@@ -63,6 +63,8 @@ Empirical benchmarks may be informative but cannot substitute for certified uppe
 
 ### Scoring and royalties
 
+Worked, implementation-independent acceptance and reward examples are specified in [scoring conformance cases](docs/SCORING_CONFORMANCE.md). These are intended as regression cases when the verifier and scoring engine are implemented.
+
 For the initial single-frontier design, maintain for each problem:
 - f: active asymptotic upper-bound function, with an identified discoverer A.
 - B: best accepted certified **upper bound on the worst-case execution cost over all valid inputs of size at most N**.
