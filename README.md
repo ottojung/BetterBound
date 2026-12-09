@@ -65,6 +65,8 @@ For an accepted concrete record improvement, let Δ = B − T(N) > 0 and update 
 
 A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e. g(n)/f(n) tends to zero. This is a strict improvement in certified asymptotic growth, not merely a constant-factor difference.
 
+**Asymptotic improvement alone generates no points or standalone discovery prize.** Every awarded point must be calculated from a certified concrete improvement Δ = B − T(N) > 0: either the submitter's Δ performance reward or an rΔ royalty bonus. A proof that lowers an asymptotic bound without lowering the concrete record receives no payout and does not activate a new royalty owner. It can still be published as a useful theoretical result.
+
 A new frontier is activated only when the submission also improves the concrete record at the predefined benchmark size. This prevents galactic algorithms from displacing practically competitive algorithms solely on the basis of asymptotics.
 
 On a breakthrough:
