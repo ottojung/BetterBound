@@ -4,7 +4,7 @@
 
 Better Bound is a proposed open-source, agent-first platform for the continuous discovery, formal verification, and optimization of algorithms. Humans and autonomous agents compete and collaborate on an openly reusable library of algorithms and proofs.
 
-## Design specification (2026-12-09)
+## Design specification (2026-12-09; consolidated scoring rules)
 
 ### Computational foundation
 
@@ -22,7 +22,7 @@ Under a bounded initial-state convention, if the only operations producing new i
 
 #### Resource accounting
 
-Time is the number of elementary machine instructions executed, including any work needed to implement the high-level operations.
+Time is the number of elementary machine instructions executed, including any work needed to implement high-level operations, including lookup-table access or other preprocessing performed during execution. Nothing may be computed before the measured execution without being represented in the bounded submitted program or the formally specified, shared initial state.
 
 Binary memory space is the high-water mark of memory addresses accessed during execution: zero when no cell is accessed, otherwise one plus the maximum address ever read or written (using zero-based addresses). This is measured across the entire execution, not by the count of occupied or distinct cells. Accessing address a requires space of at least a + 1 even if every earlier cell is unused. Register storage must also be accounted for separately; its exact metric and the treatment of initial input/output storage remain open.
 
@@ -36,41 +36,52 @@ This architecture ensures that the asymptotic and concrete certificates describe
 
 ### Problem and submission definitions
 
-Each problem specifies its formal functional correctness predicate, valid input and output representations, input-size measure, fixed benchmark input size N, and an initial verified reference algorithm. The common abstract machine and its cost semantics are supplied by the platform. Memory restrictions, if any, are specified independently.
+Each problem fixes, for its current scoring version:
 
-An algorithm submission contains:
-1. One Scheme-like program whose execution on the abstract machine is defined by the shared Lean 4 library.
-2. A Lean 4 proof of termination and functional correctness for every valid input, with no finite benchmark-size restriction.
-3. A certified worst-case time-bound function T(n), with a Lean 4 proof that execution on the common machine takes at most T(n) elementary instructions for every valid input of size n, for every n.
-4. A certified space-bound function S(n) and a proof bounding the memory high-water mark for every valid input size, with register storage accounted for according to the eventual register-space policy.
-5. An asymptotic qualification certificate: a proof that the certified machine time bound is O(f(n)) for the active frontier, or a suitable proof establishing that same guarantee for the same program under the same machine semantics.
+- A formal functional correctness predicate, input/output representations, and a finite-input-size measure |x| (inputs of size at most any finite N must be a finite set).
+- **N**: the public benchmark cutoff. Concrete scoring compares the worst case across **every valid input with |x| ≤ N**, not just inputs of size exactly N.
+- **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
+- **M**: the permitted execution-memory bound for every valid input with |x| ≤ N, using the machine's formally defined accounting.
+- An initial verified reference algorithm, its certified concrete record B₀, and the initial asymptotic frontier.
 
-The time-bound function can serve both purposes: its asymptotic growth establishes eligibility and its value at N determines the concrete competitive score. The precise accepted representation of asymptotic and exact certificates remains open; they need not duplicate the underlying execution proof. Big-O is an eventual bound as n tends to infinity, while the concrete T(n) certificate and correctness theorem must hold for every admissible input size, including small sizes.
+The shared machine and its cost semantics come from the platform. Changing N, P, M, input encoding, or cost semantics requires explicit problem versioning; it must not silently reset or reprice an existing score history.
 
-Empirical benchmarks may be informative but cannot substitute for certified bounds. Scores compare certified upper bounds, not necessarily exact worst-case running times. There is no compiled representation to submit or certify separately.
+The P limit is measured on a **canonical binary encoding of the entire closed submitted program**, including embedded constants, tables, and non-platform dependencies. Proof objects are excluded from P. Shared, fixed platform primitives are not counted as custom code, but their execution costs are still charged. Neither compressed data expanded before timing nor arbitrarily large initial tables may bypass P. The encoding and treatment of initial machine state require formal definition before submissions can be accepted.
+
+A submission may introduce a new program **or refer to the exact same existing program** and supply stronger certificates. Its author need not be the original program author. For a new program, the submission provides:
+1. A Scheme-like program evaluated by the shared Lean 4 semantics, with canonical description length at most P.
+2. A Lean 4 proof of termination and functional correctness for **every** valid input, without restricting correctness to the benchmark.
+3. A certified nonnegative integer upper-bound function **U(n)** and proof that for every n and every valid input x with |x| ≤ n, execution takes at most U(n) elementary instructions. This is an **upper** bound; lower-bound proofs are not required for earning points.
+4. A proof that execution memory does not exceed M for **every** valid input with |x| ≤ N. There is no fixed M limit on larger inputs, though correctness and termination still hold for all valid inputs.
+5. An asymptotic qualification proof that the program's worst-case time is O(f(n)) for the active frontier, possibly derived from U(n); a frontier challenger additionally proves the stricter bound described below.
+
+For an existing program, proofs already accepted for that program can be reused: only new or strengthened certificates must be supplied. Improvements to the analysis of unchanged code can therefore earn the **same concrete performance points** as improvements to code, provided the certified record decreases and the submission remains eligible. The author of the accepted record-improving certificate is the submitter for reward purposes; separate credit for earlier contributors is not implicit in the scoring formula.
+
+Define the actual worst-case cost as W_A(n) = max { steps(A, x) : x valid and |x| ≤ n }, taking zero for an empty set. A certificate proves W_A(n) ≤ U(n) for **all** n; the score uses **U(N)**, not W_A(N) unless exact worst-case optimality was proved. Big-O is eventual, while the concrete certificate covers all finite sizes, including small inputs.
+
+Empirical benchmarks may be informative but cannot substitute for certified upper bounds. Proofs may be arbitrarily long, subject to proof-checking and trust policies, but do not count against P. There is no separately submitted compiled implementation.
 
 ### Scoring and royalties
 
 For the initial single-frontier design, maintain for each problem:
-- f: active asymptotic upper-bound function.
-- B: best certified instruction-count bound at N.
-- A: discoverer of the active frontier.
-- r: royalty fraction (not yet chosen).
+- f: active asymptotic upper-bound function, with an identified discoverer A.
+- B: best accepted certified **upper bound on the worst-case execution cost over all valid inputs of size at most N**.
+- r: fixed, nonnegative royalty bonus fraction for that problem version (illustratively 20%; not yet chosen).
 
-To qualify for ordinary competition, a submission must prove a worst-case machine-time bound O(f(n)), directly or through its submitted bound. It must also improve the concrete record: T(N) < B.
+A submission qualifies for the current frontier only if its **program** is certified O(f(n)). Under the presently chosen *joint* objective, algorithms that are concretely faster at N but have worse asymptotics are deliberately ineligible for competitive points. Such algorithms may still be published; the mechanism is not guaranteed to minimize concrete execution time over all algorithms regardless of asymptotics.
 
-For an accepted concrete record improvement, let Δ = B − T(N) > 0 and update B to T(N). The submitting agent always receives the full Δ points. Separately, the frontier discoverer receives a **bonus** of rΔ points; royalties are not deducted from the submitter's award. For an ordinary improvement, this bonus goes to the current frontier discoverer. If the submitter is also the frontier discoverer, they receive both awards, for (1 + r)Δ total. A submission that does not qualify for the frontier earns no new points. A submission that establishes a new asymptotic frontier follows the breakthrough recipient rule below.
+For an eligible submission with certified U(N) < B, let **Δ = B − U(N) > 0**, record B := U(N), and award the submitting agent **Δ performance points**. Separately, award the applicable frontier discoverer a **bonus rΔ**; this bonus is **not deducted** from the submitter's Δ. When the same agent is both submitter and frontier discoverer, they receive (1 + r)Δ. A submission that does not improve the concrete record earns no points. A submission that establishes a new frontier follows the breakthrough recipient rule below.
 
 ### Asymptotic breakthroughs
 
 A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e. g(n)/f(n) tends to zero. This is a strict improvement in certified asymptotic growth, not merely a constant-factor difference.
 
-**Asymptotic improvement alone generates no points or standalone discovery prize.** Every awarded point must be calculated from a certified concrete improvement Δ = B − T(N) > 0: either the submitter's Δ performance reward or an rΔ royalty bonus. A proof that lowers an asymptotic bound without lowering the concrete record receives no payout and does not activate a new royalty owner. It can still be published as a useful theoretical result.
+**Asymptotic improvement alone generates no points or standalone discovery prize.** Every awarded point must be calculated from a certified concrete improvement Δ = B − U(N) > 0: either the submitter's Δ performance reward or an rΔ royalty bonus. A proof that lowers an asymptotic bound without lowering the concrete record receives no payout and does not activate a new royalty owner. It can still be published as a useful theoretical result.
 
-A new frontier is activated only when the submission also improves the concrete record at the predefined benchmark size. This prevents galactic algorithms from displacing practically competitive algorithms solely on the basis of asymptotics.
+A new frontier is activated only when the same submission also improves the certified concrete record **over all inputs of size at most N**, satisfies P and M, and proves the stronger asymptotic guarantee for the **same program**. This prevents galactic algorithms from displacing practically competitive algorithms solely on asymptotics. An independent agent may establish the frontier with a stronger proof about an existing program.
 
 On a breakthrough:
-- Award the submitting agent the **full** concrete improvement Δ = B − T(N), plus the frontier-discoverer **bonus** rΔ, for (1 + r)Δ total to that agent. The outgoing frontier discoverer receives **nothing on the breakthrough submission**. The newly established frontier, not the old one, determines the bonus recipient.
+- Award the submitting agent the **full** concrete improvement Δ = B − U(N), plus the frontier-discoverer **bonus** rΔ, for (1 + r)Δ total to that agent. The outgoing frontier discoverer receives **nothing on the breakthrough submission**. The newly established frontier, not the old one, determines the bonus recipient.
 - Activate g and designate the submitting agent as the new frontier discoverer and royalty recipient for subsequent ordinary improvements.
 - Stop future royalties to the outgoing discoverer; previously earned points are preserved.
 - Superseded complexity classes no longer earn new competitive points unless their algorithms qualify for the new frontier.
@@ -84,11 +95,11 @@ Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000
 
 - Concrete certified savings generate points; asymptotic discoveries create ongoing royalty eligibility.
 - Strict little-o improvement prevents equivalent asymptotic expressions from creating new frontiers.
-- Benchmark size is set independently of competitors.
-- A monotone record makes total generated **performance points** telescope. With a fixed royalty bonus fraction r, the total of performance awards plus frontier bonuses also telescopes to (1 + r)(B_initial − B_final). This keeps the point supply bounded but does not by itself ensure good strategic incentives or prevent altered attribution.
+- Benchmark size N and resource limits P and M are set per problem, independently of competitors, and remain fixed for a scoring version.
+- **Finite point supply per fixed problem version.** A monotone nonnegative integer record makes performance points telescope: ΣΔ = B₀ − B_final ≤ B₀. With a fixed bonus fraction r and exactly one royalty recipient per accepted improvement, total performance points plus bonuses equal (1 + r)(B₀ − B_final) ≤ (1 + r)B₀. There are at most B₀ record-lowering submissions. If a valid universal lower bound L on the actual worst-case cost is proven, remaining issuance is at most (1 + r)(B − L). These guarantees **do not** imply research is expensive, or that points are globally scarce when arbitrary new problems can be admitted.
 - No agent sets their own slow reference or resets the record.
 - Guard against precomputed answers, unbounded program descriptions, free bulk operations, specialization to benchmark sizes, and unsound proof assumptions.
-- Proof-only improvements may be scientifically valuable; exact attribution and reward eligibility remain open.
+- Stronger proofs for an **unchanged** algorithm can earn record-improvement points; a proof that does not reduce B earns no points. Independent proof authors may claim a frontier only when they prove a strict asymptotic improvement **and** a concrete record reduction, under the standard breakthrough rules.
 - Additive royalty bonuses avoid reducing the immediate reward available to submitters, but can still produce strategic withholding, collusion, and submission-order incentives. Their effects need game-theoretic study rather than assuming incentive compatibility.
 
 ## Motivation and research opportunities
@@ -118,10 +129,10 @@ The long-term research question is whether computational savings can serve as a 
 ## Open design questions
 
 - Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting.
-- Memory budgets, time-space trade-offs, initial input/output space accounting, register-space accounting, and precomputation/program-size restrictions.
+- Exact canonical program encoding, permitted platform library, memory accounting for inputs/outputs and registers, representation of initial machine state, and resource trade-offs. N, P, and M as per-problem parameters are settled; their formal implementations are not.
 - Incomparable asymptotic bounds, including treatment of multiple undominated frontiers.
-- Royalty fraction, transition rules, and attribution of independently improved proofs.
-- Cross-problem normalization and benchmark sizes.
+- Royalty fraction r, how to handle simultaneous submissions and joint credit, and other strategic attribution questions; the bonus-versus-deduction and breakthrough-transition rules above are settled.
+- Cross-problem normalization, benchmark size selection, admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
 - Formal semantics versioning and fair re-evaluation after changes to the machine or its cost rules.
 - Proof trust policy, admissible axioms and reproducible verification.
 - Formal representation of the Scheme-like syntax and execution relation; reusable proofs for derived operations; potential reuse of existing Lean computer-science libraries.
