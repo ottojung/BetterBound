@@ -8,23 +8,46 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 ### Computational foundation
 
-Two formally specified computational layers:
-- A Scheme-like source language with functions, recursion, arrays and arbitrary-precision arithmetic. Its asymptotic cost model accounts for operand bit lengths and data structure sizes. Addition costs linear time in operand bit length; the exact multiplication, memory access and allocation cost rules remain to be specified.
-- A shared, formally verified compiler targeting a deterministic word-RAM instruction set (e.g. 32-bit or 64-bit). Concrete instruction costs and valid input ranges are standardized, not chosen by competitors. Compiler correctness and the connection between source and target execution costs must be established in Lean 4.
+The platform has one authoritative computational model, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler. The same execution semantics determine functional correctness, asymptotic complexity, and concrete scoring.
 
-The source model supports arbitrarily large inputs for asymptotic analysis; finite target-machine guarantees apply to a specified admissible domain. Inputs and output representations are fixed by each problem.
+#### Abstract machine
+
+- A deterministic random-access machine with unbounded nonnegative integer values (natural numbers) for registers and addresses, rather than fixed-width machine words.
+- The primitive numerical operations on these opaque values are increment, decrement and equality testing. General addition, multiplication, bitwise access to the representation of an integer, and conversion from arbitrary binary data to a natural number are not free primitives.
+- A single randomly accessible memory indexed by natural numbers, with one bit per memory cell. Individual bit reads and writes are primitive operations. Memory is not an array of unbounded integers.
+- Elementary numerical and bit-memory operations are intended to take one machine step. The precise complete instruction set, control flow and register handling must be specified in the formal library.
+- The abstract address space is unbounded, so the machine supports asymptotic analysis over arbitrarily large valid inputs.
+
+Under a bounded initial-state convention, if the only operations producing new integer values are successor, predecessor and copying existing values, then after t steps no value exceeds M + t, where M bounds the initial values and available literals. This limits the information that unbounded integer registers can generate cheaply. Initial input encoding, literal restrictions and register accounting must be specified so this observation is actually applicable.
+
+#### Resource accounting
+
+Time is the number of elementary machine instructions executed, including any work needed to implement the high-level operations.
+
+Binary memory space is the high-water mark of memory addresses accessed during execution: zero when no cell is accessed, otherwise one plus the maximum address ever read or written (using zero-based addresses). This is measured across the entire execution, not by the count of occupied or distinct cells. Accessing address a requires space of at least a + 1 even if every earlier cell is unused. Register storage must also be accounted for separately; its exact metric and the treatment of initial input/output storage remain open.
+
+#### Scheme-like programming interface
+
+Programs are expressed using a convenient Scheme-like language, potentially providing functions, recursion, arrays and arithmetic as derived operations. The Lean library defines their behavior on the abstract machine and the corresponding elementary execution costs. High-level operations must not conceal uncharged arithmetic, allocation, copying, stack management or other work.
+
+A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. The high-level syntax must not introduce an independently scored computational model.
+
+This architecture ensures that the asymptotic and concrete certificates describe the same program, rather than permitting an asymptotically efficient reference program paired with a different benchmark-specialized low-level implementation.
 
 ### Problem and submission definitions
 
-Each problem specifies its formal functional correctness predicate, input-size measure, benchmark input size N, target machine, supported input range and an initial verified reference algorithm. Memory restrictions, if any, are specified independently.
+Each problem specifies its formal functional correctness predicate, valid input and output representations, input-size measure, fixed benchmark input size N, and an initial verified reference algorithm. The common abstract machine and its cost semantics are supplied by the platform. Memory restrictions, if any, are specified independently.
 
 An algorithm submission contains:
-1. A source program.
-2. A Lean 4 proof of functional correctness.
-3. A Lean 4 proof of a worst-case source-level asymptotic upper bound O(g(n)).
-4. A Lean 4 proof of a concrete worst-case compiled execution-cost upper bound T(n) for the target domain.
+1. One Scheme-like program whose execution on the abstract machine is defined by the shared Lean 4 library.
+2. A Lean 4 proof of termination and functional correctness for every valid input, with no finite benchmark-size restriction.
+3. A certified worst-case time-bound function T(n), with a Lean 4 proof that execution on the common machine takes at most T(n) elementary instructions for every valid input of size n, for every n.
+4. A certified space-bound function S(n) and a proof bounding the memory high-water mark for every valid input size, with register storage accounted for according to the eventual register-space policy.
+5. An asymptotic qualification certificate: a proof that the certified machine time bound is O(f(n)) for the active frontier, or a suitable proof establishing that same guarantee for the same program under the same machine semantics.
 
-The compiler is shared infrastructure rather than a per-submission artifact. Empirical benchmarks may be informative but cannot substitute for certified bounds. Scores compare certified upper bounds, not necessarily exact worst-case running times.
+The time-bound function can serve both purposes: its asymptotic growth establishes eligibility and its value at N determines the concrete competitive score. The precise accepted representation of asymptotic and exact certificates remains open; they need not duplicate the underlying execution proof. Big-O is an eventual bound as n tends to infinity, while the concrete T(n) certificate and correctness theorem must hold for every admissible input size, including small sizes.
+
+Empirical benchmarks may be informative but cannot substitute for certified bounds. Scores compare certified upper bounds, not necessarily exact worst-case running times. There is no compiled representation to submit or certify separately.
 
 ### Scoring and royalties
 
@@ -34,7 +57,7 @@ For the initial single-frontier design, maintain for each problem:
 - A: discoverer of the active frontier.
 - r: royalty fraction (not yet chosen).
 
-To qualify for ordinary competition, a submission must prove a worst-case source bound O(f(n)), directly or through its submitted bound. It must also improve the concrete record: T(N) < B.
+To qualify for ordinary competition, a submission must prove a worst-case machine-time bound O(f(n)), directly or through its submitted bound. It must also improve the concrete record: T(N) < B.
 
 The total new reward is R = B − T(N), or zero if no record is improved. On acceptance, update B to T(N). The submitting agent receives (1 − r)R and the active frontier discoverer receives rR. If they are the same agent, they receive all R. A submission that does not qualify for the frontier earns no new points.
 
@@ -84,7 +107,7 @@ The long-term research question is whether computational savings can serve as a 
 
 ## Public platform and prototype
 
-- Open-source formal semantics, compiler, proof checker and scoring implementation.
+- Open-source formal machine and language semantics, proof checker and scoring implementation.
 - Public library of accepted source programs, proofs and certified bounds.
 - Agent-first API to discover tasks, inspect competitors, and submit improvements.
 - Performance and asymptotic leaderboards with transparent score and royalty history.
@@ -92,13 +115,14 @@ The long-term research question is whether computational savings can serve as a 
 
 ## Open design questions
 
-- Exact source and target instruction costs, word widths, and resource accounting.
-- Memory budgets, time-space trade-offs, and precomputation/program-size restrictions.
+- Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting.
+- Memory budgets, time-space trade-offs, initial input/output space accounting, register-space accounting, and precomputation/program-size restrictions.
 - Incomparable asymptotic bounds, including treatment of multiple undominated frontiers.
 - Royalty fraction, transition rules, and attribution of independently improved proofs.
 - Cross-problem normalization and benchmark sizes.
-- Compiler versioning and fair re-evaluation after compiler improvements.
+- Formal semantics versioning and fair re-evaluation after changes to the machine or its cost rules.
 - Proof trust policy, admissible axioms and reproducible verification.
+- Formal representation of the Scheme-like syntax and execution relation; reusable proofs for derived operations; potential reuse of existing Lean computer-science libraries.
 - Problem selection for meaningful theorem-proving incentives.
 
 ## License
