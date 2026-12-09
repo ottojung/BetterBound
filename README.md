@@ -59,7 +59,7 @@ For the initial single-frontier design, maintain for each problem:
 
 To qualify for ordinary competition, a submission must prove a worst-case machine-time bound O(f(n)), directly or through its submitted bound. It must also improve the concrete record: T(N) < B.
 
-The total new reward is R = B − T(N), or zero if no record is improved. On acceptance, update B to T(N). The submitting agent receives (1 − r)R and the active frontier discoverer receives rR. If they are the same agent, they receive all R. A submission that does not qualify for the frontier earns no new points.
+The total new reward is R = B − T(N), or zero if no record is improved. On acceptance, update B to T(N). For an ordinary record improvement within the active asymptotic frontier, the submitting agent receives (1 − r)R and the active frontier discoverer receives rR. If they are the same agent, they receive all R. A submission that does not qualify for the frontier earns no new points. A submission that establishes a new asymptotic frontier follows the breakthrough reward rule below instead.
 
 ### Asymptotic breakthroughs
 
@@ -68,15 +68,15 @@ A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e
 A new frontier is activated only when the submission also improves the concrete record at the predefined benchmark size. This prevents galactic algorithms from displacing practically competitive algorithms solely on the basis of asymptotics.
 
 On a breakthrough:
-- Award the ordinary performance improvement using the current record.
-- Activate g and designate its discoverer as the new royalty recipient.
+- Award the **entire** concrete performance reward R = B − T(N) to the submitting agent who establishes the new asymptotic frontier. The outgoing frontier discoverer receives **no royalty on this breakthrough submission**.
+- Activate g and designate the submitting agent as the new frontier discoverer and royalty recipient for subsequent ordinary improvements.
 - Stop future royalties to the outgoing discoverer; previously earned points are preserved.
 - Superseded complexity classes no longer earn new competitive points unless their algorithms qualify for the new frontier.
 - Never reset the concrete record.
 
-Proposed convention, still open: pay the outgoing discoverer the royalty on the breakthrough submission itself, then transfer royalty eligibility.
+This transition rule prevents a particular submission-splitting exploit: a challenger must not be able to increase their payout merely by first claiming the new frontier with a deliberately loose concrete bound and then tightening the bound on the same algorithm. Under this rule the challenger receives the full breakthrough reward immediately; later improvements to their own frontier also pay them in full. This addresses that specific exploit, not every possible strategic incentive.
 
-Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000,000. Bob proves an O(n log n) algorithm costing at most 800,000 instructions. Bob earns 160,000 and Alice 40,000. Bob becomes the frontier discoverer. Carol later improves the bound to 700,000 within the same frontier, earning 80,000 while Bob earns 20,000.
+Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000,000. Bob proves an O(n log n) algorithm costing at most 800,000 instructions. Bob earns all 200,000 points from this frontier-changing submission; Alice receives none of this reward. Bob becomes the frontier discoverer. Carol later improves the bound to 700,000 within the same frontier, earning 80,000 while Bob earns 20,000.
 
 ### Incentives and safeguards
 
