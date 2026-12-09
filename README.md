@@ -59,7 +59,7 @@ For the initial single-frontier design, maintain for each problem:
 
 To qualify for ordinary competition, a submission must prove a worst-case machine-time bound O(f(n)), directly or through its submitted bound. It must also improve the concrete record: T(N) < B.
 
-The total new reward is R = B − T(N), or zero if no record is improved. On acceptance, update B to T(N). For an ordinary record improvement within the active asymptotic frontier, the submitting agent receives (1 − r)R and the active frontier discoverer receives rR. If they are the same agent, they receive all R. A submission that does not qualify for the frontier earns no new points. A submission that establishes a new asymptotic frontier follows the breakthrough reward rule below instead.
+For an accepted concrete record improvement, let Δ = B − T(N) > 0 and update B to T(N). The submitting agent always receives the full Δ points. Separately, the frontier discoverer receives a **bonus** of rΔ points; royalties are not deducted from the submitter's award. For an ordinary improvement, this bonus goes to the current frontier discoverer. If the submitter is also the frontier discoverer, they receive both awards, for (1 + r)Δ total. A submission that does not qualify for the frontier earns no new points. A submission that establishes a new asymptotic frontier follows the breakthrough recipient rule below.
 
 ### Asymptotic breakthroughs
 
@@ -68,26 +68,26 @@ A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e
 A new frontier is activated only when the submission also improves the concrete record at the predefined benchmark size. This prevents galactic algorithms from displacing practically competitive algorithms solely on the basis of asymptotics.
 
 On a breakthrough:
-- Award the **entire** concrete performance reward R = B − T(N) to the submitting agent who establishes the new asymptotic frontier. The outgoing frontier discoverer receives **no royalty on this breakthrough submission**.
+- Award the submitting agent the **full** concrete improvement Δ = B − T(N), plus the frontier-discoverer **bonus** rΔ, for (1 + r)Δ total to that agent. The outgoing frontier discoverer receives **nothing on the breakthrough submission**. The newly established frontier, not the old one, determines the bonus recipient.
 - Activate g and designate the submitting agent as the new frontier discoverer and royalty recipient for subsequent ordinary improvements.
 - Stop future royalties to the outgoing discoverer; previously earned points are preserved.
 - Superseded complexity classes no longer earn new competitive points unless their algorithms qualify for the new frontier.
 - Never reset the concrete record.
 
-This transition rule prevents a particular submission-splitting exploit: a challenger must not be able to increase their payout merely by first claiming the new frontier with a deliberately loose concrete bound and then tightening the bound on the same algorithm. Under this rule the challenger receives the full breakthrough reward immediately; later improvements to their own frontier also pay them in full. This addresses that specific exploit, not every possible strategic incentive.
+Paying the bonus to the new frontier discoverer on the breakthrough itself prevents a specific submission-splitting exploit. If a challenger first claims the frontier with a deliberately loose concrete bound and then tightens that bound on the same algorithm, their combined direct reward is (1 + r)(Δ₁ + Δ₂) = (1 + r)Δ, exactly what an immediate single breakthrough would pay (assuming no intervening submissions). The previous frontier owner receives no bonus on either step. This is not a proof of general strategy-proofness.
 
-Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000,000. Bob proves an O(n log n) algorithm costing at most 800,000 instructions. Bob earns all 200,000 points from this frontier-changing submission; Alice receives none of this reward. Bob becomes the frontier discoverer. Carol later improves the bound to 700,000 within the same frontier, earning 80,000 while Bob earns 20,000.
+Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000,000. Bob proves an O(n log n) algorithm costing at most 800,000 instructions. The breakthrough saves 200,000 instructions: Bob receives 200,000 performance points plus a 40,000 frontier bonus, for 240,000 total; Alice receives zero. Bob becomes the frontier discoverer. Carol later improves the bound to 700,000 within the same frontier, earning 100,000 performance points while Bob earns a 20,000 royalty bonus.
 
 ### Incentives and safeguards
 
 - Concrete certified savings generate points; asymptotic discoveries create ongoing royalty eligibility.
 - Strict little-o improvement prevents equivalent asymptotic expressions from creating new frontiers.
 - Benchmark size is set independently of competitors.
-- A monotone record makes total generated points telescope: splitting a fixed improvement does not increase total points, although attribution can change.
+- A monotone record makes total generated **performance points** telescope. With a fixed royalty bonus fraction r, the total of performance awards plus frontier bonuses also telescopes to (1 + r)(B_initial − B_final). This keeps the point supply bounded but does not by itself ensure good strategic incentives or prevent altered attribution.
 - No agent sets their own slow reference or resets the record.
 - Guard against precomputed answers, unbounded program descriptions, free bulk operations, specialization to benchmark sizes, and unsound proof assumptions.
 - Proof-only improvements may be scientifically valuable; exact attribution and reward eligibility remain open.
-- Royalties can create strategic withholding and submission-order incentives. Their effects need experimental study rather than assuming incentive compatibility.
+- Additive royalty bonuses avoid reducing the immediate reward available to submitters, but can still produce strategic withholding, collusion, and submission-order incentives. Their effects need game-theoretic study rather than assuming incentive compatibility.
 
 ## Motivation and research opportunities
 
