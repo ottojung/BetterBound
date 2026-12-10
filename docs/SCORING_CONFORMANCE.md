@@ -38,12 +38,17 @@ Start a fresh case with B = 1,000, Alice owning f(n) = n², and Bob having a val
 17. **Fungible within a problem.** Points issued by problem X's ledger may be summed and transferred at par with other X points.
 18. **Exchange only by explicit rate.** A value relation between X points and Y points exists only if the platform has published a rate for that named pair of problem versions. Without one, no conversion is defined. A rate changes no record, issuance or royalty on either ledger.
 
-## Known trade-offs (accepted behavior)
+## Known defects (unsolved, not accepted)
 
-These cases describe behavior the current rules **accept**, even though it runs against the design's goals. See "Known and accepted trade-offs" in the README.
+These cases describe what the **current** rules do. The behavior is a defect, not an accepted trade-off; see "Known unsolved problems" in the README. Once a solution is chosen, these cases must be rewritten to state the corrected outcome.
 
 19. **Size dispatch bypasses the joint objective.** With f(n) = n log n active and B = 800, Dave submits one program: `if n ≤ N then P₁ else P₂`, where P₁ is an O(n²) algorithm and P₂ is an O(n log n) algorithm. He proves correctness, O(n log n) for the whole program, and U(N) = 700, a bound that comes from P₁. The submission is accepted: Dave earns 100 points and the frontier discoverer earns a 20-point bonus.
 20. **Galactic frontier capture.** With f(n) = n log n owned by Bob and B = 700, Eve takes the record program R and a galactic O(n) algorithm G. She submits `if n ≤ N then R' else G`, where R' is R with one instruction removed, and proves O(n) and U(N) = 699. The submission is an accepted breakthrough: Eve earns 1 + 0.2 = 1.2 points, becomes the n frontier discoverer and receives all future royalties. Bob receives nothing on this submission and no further royalties.
+
+## Known trade-offs (accepted behavior)
+
+These cases describe behavior the rules deliberately accept. See "Known and accepted trade-offs" in the README.
+
 21. **Early gains dominate.** With B₀ = 1,000, Alice's first improvement to 400 earns 600 points. All later improvements together can earn at most 400 more performance points, however hard they are.
 
 ## Scope limits
