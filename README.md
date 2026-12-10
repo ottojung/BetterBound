@@ -8,8 +8,6 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 Each problem comes with a probability distribution over **all** of its valid inputs. An algorithm's score is its **expected running time** under that distribution, measured in machine instructions. Points are awarded for certified reductions of that expected running time. There is no benchmark size N, no asymptotic frontier and no royalty.
 
-Distributions come from a standard family. Each one has a **horizon** H: input sizes up to H carry real weight, and beyond H the probability decays exponentially fast, so that expected costs converge and are easy to bound.
-
 ### Computational foundation
 
 The platform has one authoritative execution semantics, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler.
@@ -43,7 +41,7 @@ A separate compiler is not part of the required architecture. The formal operati
 Each problem fixes, for its current version:
 
 - A formal functional correctness predicate, input/output representations, and the countable set of valid inputs.
-- **D**: a probability distribution over **all** valid inputs, formally defined in Lean and drawn from the standard family described in [input distributions](#input-distributions). The probabilities D(x) sum to 1 over the whole, typically infinite, set of valid inputs. There is no size cutoff.
+- **D**: a probability distribution over **all** valid inputs, any distribution definable in Lean; see [input distributions](#input-distributions). The probabilities D(x) sum to 1 over the whole, typically infinite, set of valid inputs. There is no size cutoff.
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
 - An initial verified reference program and its certified score bound B₀, which must be finite.
 
@@ -53,40 +51,28 @@ The P limit is measured on a **canonical binary encoding of the entire closed su
 
 ### Input distributions
 
-A problem's distribution D is built in two parts: a **size law** that says how likely each input size is, and a **within-size law** that says how likely each input of a given size is.
+Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** The only requirement is that the initial reference program has a finite certified score under D, since that score is the starting record B₀.
 
-#### Size law
+#### Suggestions for choosing a distribution (non-normative)
 
-Each problem defines a **size measure** on valid inputs, such as list length for sorting or the value of m for the Goldbach example below. Sizes are natural numbers n = 0, 1, 2, …. The size law has three parameters:
+The rest of this section is guidance for problem designers, not a rule. Problems are free to use any other distribution.
 
-- **H, the horizon**: the size up to which inputs carry real weight.
-- **a, the ramp exponent**: an integer a ≥ 0 that sets how weight varies below the horizon. a = 0 gives every size up to H the same weight. Larger a shifts weight toward sizes near H, with weight falling off polynomially toward small sizes.
-- **q, the tail ratio**: a rational number with 0 < q < 1 that sets how fast weight decays beyond the horizon. A suggested default is q = 1/2.
+It often helps to build D in two parts: a **size law** that says how likely each input size is, under a size measure the problem chooses (list length, the value of m, and so on), and a **within-size law** that says how likely each input of a given size is, for example uniformly random permutations or independently drawn elements. The within-size law decides which input structure, such as duplicates or presortedness, is rewarded.
 
-Size n gets weight w(n) = (n + 1)^a for n ≤ H, and w(n) = (H + 1)^a · q^(n − H) for n > H. The probability of size n is w(n)/Z, where Z = Σₙ w(n). With integer a and rational q, Z and the size probabilities are exact rational numbers: the part up to H is a finite sum of powers, and the tail is a geometric series. For example, with a = 0, Z = H + 1 + q/(1 − q).
+One suggested size law uses a **horizon** H: weight that varies at most polynomially for sizes up to H, for example (n + 1)^a, and decays exponentially beyond it, for example (H + 1)^a · q^(n − H) with rational 0 < q < 1. This shape has useful properties:
 
-The shape is deliberately asymmetric. Below the horizon, weight changes at most polynomially, so no range of realistic sizes is effectively ignored. Beyond it, weight decays exponentially, so:
+- Every program whose cost grows more slowly than (1/q)ⁿ has a finite score. With q = 1/2, that includes every polynomial-time program.
+- Score bounds are closed-form sums, and with integer a and rational q all probabilities are exact rationals.
+- No range of sizes up to H is effectively ignored, while speed beyond H barely matters. Correctness is still required everywhere, so a program that aborts beyond H is rejected.
 
-- **Expected costs converge.** Any program whose cost grows more slowly than (1/q)ⁿ has a finite score. With q = 1/2, that includes every polynomial-time program.
-- **Bounds are easy to prove.** Sums of polynomials over a finite range and polynomials times a geometric series both have closed forms. There are no slowly converging, zeta-like tails.
-- **Performance beyond the horizon barely matters.** A program can be slow above H at little cost. It cannot be wrong there: correctness is required on every valid input, so a program that aborts above H is rejected.
+The horizon then decides which algorithms are rewarded. Two illustrative choices:
 
-#### Horizon classes
+- **Earthly**: H around 10⁶, rewarding algorithms that are fast on inputs realistic today.
+- **Galactic**: H around 10⁸⁰, roughly the number of atoms in the observable universe, rewarding advantages that only appear at astronomical sizes.
 
-The horizon decides which algorithms a problem rewards. Problems are expected to use a small set of named horizon classes, for example:
+The same task can be posed with different distributions as separate problem versions, each with its own ledger.
 
-- **Earthly**: H around 10⁶. Rewards algorithms that are fast on inputs that are realistic today. A galactic algorithm earns essentially nothing.
-- **Galactic**: H around 10⁸⁰, roughly the number of atoms in the observable universe. Rewards asymptotic advantages that only show up at astronomical sizes.
-
-The same task can be posed in several classes. Each is a separate problem version with its own ledger, so earthly and galactic points are never combined.
-
-#### Within-size law
-
-Given the size, each problem defines how inputs of that size are distributed, for example uniformly random permutations, or list elements drawn independently from a fixed law over natural numbers. This law is problem-specific and decides what kinds of input structure, such as duplicates or presortedness, are rewarded.
-
-#### Admissibility
-
-A distribution is admissible only if the initial reference program has a finite certified score under it. Problems whose natural reference takes time exponential in the size need a tail ratio q small enough to beat that growth, or a size measure in which the reference is polynomial, as in the Goldbach example.
+Problems whose natural reference takes time exponential in the size need a distribution that decays faster than that growth, or a size measure in which the reference is polynomial, as in the Goldbach example below.
 
 ### Score
 
@@ -140,9 +126,9 @@ Earlier drafts scored a worst case at a fixed size N and rewarded asymptotic fro
 
 Scoring the full distribution removes that problem rather than patching it:
 
-- **Galactic algorithms earn what they are worth.** On an earthly problem, a part of a program that only helps on astronomically large inputs changes the score by those inputs' probability times the saving, which is negligible. There is no separate prize to capture. Galactic algorithms are rewarded on galactic problems, where those sizes carry the weight.
+- **Galactic algorithms earn what they are worth.** On an earthly problem, a part of a program that only helps on astronomically large inputs changes the score by those inputs' probability times the saving, which is negligible. There is no separate prize to capture. Galactic algorithms are rewarded on problems whose distribution gives weight to the sizes where they win.
 - **Switching algorithms by size is ordinary.** A hybrid that uses one algorithm for small inputs and another for large ones is scored like any other program. If it lowers the expected cost, it earns exactly that reduction.
-- **Growth rates still matter, through the horizon.** With most weight spread over sizes up to H, an algorithm's growth rate up to H largely decides its score. On an earthly sorting problem, an n log n algorithm scores far better than a quadratic one.
+- **Growth rates still matter, through D.** When D spreads weight over large sizes, an algorithm's growth rate largely decides its score. For example, with an earthly horizon, an n log n sort scores far better than a quadratic one.
 
 Asymptotic proofs can still be published as research, but they earn no points.
 
@@ -200,8 +186,8 @@ The long-term research question is whether computational savings can serve as a 
 - Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting.
 - Memory limits now that there is no size cutoff: for example a per-size space bound, a bound on expected space, or no limit beyond termination.
 - Exact canonical program encoding, permitted platform library, memory accounting for inputs/outputs and registers, and representation of initial machine state.
-- Distribution details: the exact horizon classes and their H values, default ramp exponent and tail ratio, standard within-size laws for common input types, and how size measures are defined for each problem.
-- Lookup tables for small inputs. With a = 0 and a large horizon, small inputs carry little weight, so tables of answers should matter little. Whether P alone is a sufficient guard for problems with small horizons is open.
+- Whether the platform should publish a library of recommended distributions and within-size laws for common input types.
+- Lookup tables for small inputs. When D puts much of its weight on small inputs, a table of answers for them can capture much of the score. Whether P alone is a sufficient guard is open.
 - Minimum improvement size and exact rational representation of bounds and points, since Δ can be arbitrarily small.
 - Simultaneous submissions, joint credit and other attribution questions.
 - Optional exchange rates between points of different problems (points are never combined without one), admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.

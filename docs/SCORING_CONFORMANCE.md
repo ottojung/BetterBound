@@ -4,7 +4,7 @@ These examples are **normative acceptance and ledger tests** for the design in [
 
 The score of a program A is its expected instruction count, score(A) = Σₓ D(x) · T_A(x), summed over **all** valid inputs. A submitted bound S is a certified **upper** bound on that score. All point calculations below are exact rational arithmetic.
 
-Unless stated otherwise, examples use the distribution **D₁**: an input has size n = 0, 1, 2, … with probability 1/2ⁿ⁺¹, and all valid inputs of the same size are equally likely. D₁ is the member of the standard family with horizon H = 0, ramp exponent a = 0 and tail ratio q = 1/2. It is chosen for small, exact arithmetic, not as a realistic problem distribution.
+Unless stated otherwise, examples use the distribution **D₁**: an input has size n = 0, 1, 2, … with probability 1/2ⁿ⁺¹, and all valid inputs of the same size are equally likely. D₁ is chosen for small, exact arithmetic, not as a realistic problem distribution.
 
 ## Score definition
 
@@ -48,7 +48,10 @@ These cases describe behavior the rules deliberately accept. See "Known and acce
 19. **Early gains dominate.** With B₀ = 1,000, Alice's first improvement to 400 earns 600 points. All later improvements together can earn at most 400 more points, however hard they are.
 20. **Distribution over worst case.** Program A takes 2 instructions on every input except one with probability 1/10⁶, where it takes 10⁶ + 2; its score is 3. Program B takes 4 instructions on every input; its score is 4. A holds the record despite a far worse worst case.
 
-## Standard distribution family
+## Suggested distribution shapes (illustrative)
+
+These cases use the suggested horizon shape from the README. They illustrate it; they do not make it mandatory. Any distribution definable in Lean is allowed.
+
 
 21. **Normalization.** With H = 2, a = 0 and q = 1/2, the weights are 1, 1, 1 for sizes 0 to 2, then 1/2, 1/4, … for sizes 3, 4, …. They sum to Z = 4, so sizes 0, 1 and 2 each have probability 1/4, and size 2 + k has probability 1/2ᵏ⁺². A program taking n + 1 instructions on every input of size n has score 6/4 + 5/4 = 11/4.
 22. **Earthly and galactic versions of the same task.** Sorting is posed as an earthly problem with H = 10⁶ and as a galactic problem with H = 10⁸⁰, both with a = 0 and q = 1/2. Program R takes n² + 1 instructions on size n. Program G takes 10³⁰·n + 1. On the earthly problem, R scores about 3.3·10¹¹ and G about 5·10³⁵, so G earns nothing. On the galactic problem, R scores about 3.3·10¹⁵⁹ and G about 5·10¹⁰⁹, so G improves the record. The two problems have separate ledgers.
@@ -57,4 +60,4 @@ These cases describe behavior the rules deliberately accept. See "Known and acce
 
 ## Scope limits
 
-The examples intentionally do not resolve memory limits, exact horizon classes, standard within-size laws, lookup-table policy, minimum improvement size, simultaneous submissions, proof trust or version migrations, initial-state and register accounting, canonical bytecode details, or admission of new problem instances. Those need separate policies before production launch. In particular, finite issuance **per problem version** does not imply global currency scarcity if arbitrary problems or artificially inflated initial records are allowed.
+The examples intentionally do not resolve memory limits, recommended distributions, lookup-table policy, minimum improvement size, simultaneous submissions, proof trust or version migrations, initial-state and register accounting, canonical bytecode details, or admission of new problem instances. Those need separate policies before production launch. In particular, finite issuance **per problem version** does not imply global currency scarcity if arbitrary problems or artificially inflated initial records are allowed.
