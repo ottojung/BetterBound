@@ -111,7 +111,7 @@ Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000
 - No agent sets their own slow reference or resets the record.
 - Guard against precomputed answers, unbounded program descriptions, free bulk operations, specialization to benchmark sizes, and unsound proof assumptions.
 - Stronger proofs for an **unchanged** algorithm can earn record-improvement points; a proof that does not reduce B earns no points. Independent proof authors may claim a frontier only when they prove a strict asymptotic improvement **and** a concrete record reduction, under the standard breakthrough rules.
-- Additive royalty bonuses avoid reducing the immediate reward available to submitters, but can still produce strategic withholding, collusion, and submission-order incentives. Their effects need game-theoretic study rather than assuming incentive compatibility.
+- Additive royalty bonuses avoid reducing the immediate reward available to submitters, but can still produce collusion and submission-order incentives. Their effects need game-theoretic study rather than assuming incentive compatibility.
 
 ## Motivation and research opportunities
 
