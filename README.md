@@ -10,12 +10,23 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 The platform has one authoritative execution semantics, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler.
 
-There are **two cost models over the same program**:
+#### Two independent cost models
 
-- **Concrete scoring** uses the abstract RAM machine below. U(N), the record B and all performance points are counted in its elementary instructions.
-- **Asymptotic judgment** uses the cost model of the Scheme-like language itself, which has full addition and multiplication as primitives with cost linear in the size of their operands. Frontiers, O(f) qualification and little-o breakthroughs are judged in this model, which is intended to reproduce textbook asymptotic classes.
+Better Bound has **two independent cost models**. Both apply to the same submitted program, but neither is derived from the other, and a result proved in one says nothing about the other.
 
-Functional correctness is a property of the program and holds in both.
+| | Concrete cost model | Asymptotic cost model |
+|---|---|---|
+| Defined by | The abstract RAM machine below | The Scheme-like language itself |
+| Arithmetic | Only increment, decrement and equality are primitive; everything else is paid for in RAM instructions | Full addition and multiplication are primitive, with cost linear in the size of their operands |
+| Used for | U(N), the record B, performance points and royalty amounts | O(f) qualification, the active frontier and little-o breakthroughs |
+| Never used for | Deciding asymptotic classes or frontiers | Pricing U(N), B or any points |
+| Intended to match | Nothing outside the platform; it is the platform's own measure | Textbook asymptotic classes |
+
+Consequences:
+
+- Every cost certificate states which model it is in. A concrete bound U(n) is a RAM certificate. An O(f) proof is a language-model certificate. One cannot be substituted for the other.
+- A program's asymptotic class in the two models can differ. For example, a program certified O(n log n) in the language model may have RAM cost that grows faster. Only the language-model class counts for frontiers. Only the RAM count counts for points.
+- Functional correctness is a property of the program, not of a cost model, and is proved once.
 
 #### Abstract machine
 
@@ -23,7 +34,7 @@ Functional correctness is a property of the program and holds in both.
 - The primitive numerical operations on these opaque values are increment, decrement and equality testing. General addition, multiplication, bitwise access to the representation of an integer, and conversion from arbitrary binary data to a natural number are not free primitives.
 - A single randomly accessible memory indexed by natural numbers, with one bit per memory cell. Individual bit reads and writes are primitive operations. Memory is not an array of unbounded integers.
 - Elementary numerical and bit-memory operations are intended to take one machine step. The precise complete instruction set, control flow and register handling must be specified in the formal library.
-- The abstract address space is unbounded, so the machine supports asymptotic analysis over arbitrarily large valid inputs.
+- The abstract address space is unbounded, so concrete costs are defined for arbitrarily large valid inputs. (Asymptotic classes are nevertheless judged in the separate language cost model, not on this machine.)
 
 Under a bounded initial-state convention, if the only operations producing new integer values are successor, predecessor and copying existing values, then after t steps no value exceeds M + t, where M bounds the initial values and available literals. This limits the information that unbounded integer registers can generate cheaply. Initial input encoding, literal restrictions and register accounting must be specified so this observation is actually applicable.
 
@@ -37,9 +48,9 @@ Binary memory space is the high-water mark of memory addresses accessed during e
 
 Programs are expressed using a convenient Scheme-like language, potentially providing functions, recursion, arrays and arithmetic as derived operations. The Lean library defines their behavior on the abstract machine and the corresponding elementary execution costs. High-level operations must not conceal uncharged arithmetic, allocation, copying, stack management or other work.
 
-A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. For concrete scoring, the high-level syntax must not introduce an independently scored computational model: concrete costs come only from the RAM machine.
+A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision.
 
-Separately, the language defines its own cost model, used **only** for asymptotic judgment. In it, arithmetic such as addition and multiplication is primitive with cost linear in operand size, so standard algorithms keep their textbook asymptotic classes. The RAM machine's restrictions, such as registers that support only increment, decrement and equality, affect concrete instruction counts but not asymptotic judgment.
+In the **concrete** cost model, the language has no prices of its own: every high-level operation costs exactly the RAM instructions it executes. In the **asymptotic** cost model, the language does have its own prices, such as addition and multiplication at cost linear in operand size, so standard algorithms keep their textbook asymptotic classes. These are the two independent cost models described above. The RAM machine's restrictions, such as registers that support only increment, decrement and equality, affect concrete costs only.
 
 This architecture ensures that the asymptotic and concrete certificates describe the same program, rather than permitting an asymptotically efficient reference program paired with a different benchmark-specialized low-level implementation. It does not stop one program from containing both and choosing between them by input size; see [size dispatch](#size-dispatch-decouples-the-two-objectives) under known unsolved problems.
 
