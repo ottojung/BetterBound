@@ -32,7 +32,7 @@ Programs are expressed using a convenient Scheme-like language, potentially prov
 
 A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. The high-level syntax must not introduce an independently scored computational model.
 
-This architecture ensures that the asymptotic and concrete certificates describe the same program, rather than permitting an asymptotically efficient reference program paired with a different benchmark-specialized low-level implementation.
+This architecture ensures that the asymptotic and concrete certificates describe the same program, rather than permitting an asymptotically efficient reference program paired with a different benchmark-specialized low-level implementation. It does not stop one program from containing both and choosing between them by input size; see [size dispatch](#size-dispatch-decouples-the-two-objectives) under known trade-offs.
 
 ### Problem and submission definitions
 
@@ -70,7 +70,7 @@ For the initial single-frontier design, maintain for each problem:
 - B: best accepted certified **upper bound on the worst-case execution cost over all valid inputs of size at most N**.
 - r: fixed, nonnegative royalty bonus fraction for that problem version (illustratively 20%; not yet chosen).
 
-A submission qualifies for the current frontier only if its **program** is certified O(f(n)). Under the presently chosen *joint* objective, algorithms that are concretely faster at N but have worse asymptotics are deliberately ineligible for competitive points. Such algorithms may still be published; the mechanism is not guaranteed to minimize concrete execution time over all algorithms regardless of asymptotics.
+A submission qualifies for the current frontier only if its **program** is certified O(f(n)). Under the presently chosen *joint* objective, algorithms that are concretely faster at N but have worse asymptotics are deliberately ineligible for competitive points. Such algorithms may still be published; the mechanism is not guaranteed to minimize concrete execution time over all algorithms regardless of asymptotics. In practice this filter is weak: a submitter can wrap the asymptotically worse algorithm in a size check and fall back to a qualifying algorithm above N (see [size dispatch](#size-dispatch-decouples-the-two-objectives)).
 
 For an eligible submission with certified U(N) < B, let **Δ = B − U(N) > 0**, record B := U(N), and award the submitting agent **Δ performance points**. Separately, award the applicable frontier discoverer a **bonus rΔ**; this bonus is **not deducted** from the submitter's Δ. When the same agent is both submitter and frontier discoverer, they receive (1 + r)Δ. A submission that does not improve the concrete record earns no points. A submission that establishes a new frontier follows the breakthrough recipient rule below.
 
@@ -89,7 +89,7 @@ A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e
 
 **Asymptotic improvement alone generates no points or standalone discovery prize.** Every awarded point must be calculated from a certified concrete improvement Δ = B − U(N) > 0: either the submitter's Δ performance reward or an rΔ royalty bonus. A proof that lowers an asymptotic bound without lowering the concrete record receives no payout and does not activate a new royalty owner. It can still be published as a useful theoretical result.
 
-A new frontier is activated only when the same submission also improves the certified concrete record **over all inputs of size at most N**, satisfies P and M, and proves the stronger asymptotic guarantee for the **same program**. This prevents galactic algorithms from displacing practically competitive algorithms solely on asymptotics. An independent agent may establish the frontier with a stronger proof about an existing program.
+A new frontier is activated only when the same submission also improves the certified concrete record **over all inputs of size at most N**, satisfies P and M, and proves the stronger asymptotic guarantee for the **same program**. This stops a galactic algorithm from taking the frontier *on its own*, but not when it is combined by size dispatch with a practically competitive algorithm; see [size dispatch](#size-dispatch-decouples-the-two-objectives). An independent agent may establish the frontier with a stronger proof about an existing program.
 
 On a breakthrough:
 - Award the submitting agent the **full** concrete improvement Δ = B − U(N), plus the frontier-discoverer **bonus** rΔ, for (1 + r)Δ total to that agent. The outgoing frontier discoverer receives **nothing on the breakthrough submission**. The newly established frontier, not the old one, determines the bonus recipient.
@@ -109,9 +109,35 @@ Example (illustrative r = 20%): Alice owns the quadratic frontier with B = 1,000
 - Benchmark size N and resource limits P and M are set per problem, independently of competitors, and remain fixed for a scoring version.
 - **Finite point supply per fixed problem version.** A monotone nonnegative integer record makes performance points telescope: ΣΔ = B₀ − B_final ≤ B₀. With a fixed bonus fraction r and exactly one royalty recipient per accepted improvement, total performance points plus bonuses equal (1 + r)(B₀ − B_final) ≤ (1 + r)B₀. There are at most B₀ record-lowering submissions. If a valid universal lower bound L on the actual worst-case cost is proven, remaining issuance is at most (1 + r)(B − L). These guarantees **do not** imply research is expensive, or that points are globally scarce when arbitrary new problems can be admitted.
 - No agent sets their own slow reference or resets the record.
-- Guard against precomputed answers, unbounded program descriptions, free bulk operations, specialization to benchmark sizes, and unsound proof assumptions.
+- Guard against precomputed answers, unbounded program descriptions, free bulk operations and unsound proof assumptions. Specialization to benchmark sizes is **not** prevented; see known trade-offs.
 - Stronger proofs for an **unchanged** algorithm can earn record-improvement points; a proof that does not reduce B earns no points. Independent proof authors may claim a frontier only when they prove a strict asymptotic improvement **and** a concrete record reduction, under the standard breakthrough rules.
 - Additive royalty bonuses avoid reducing the immediate reward available to submitters, but can still produce collusion and submission-order incentives. Their effects need game-theoretic study rather than assuming incentive compatibility.
+
+## Known and accepted trade-offs
+
+These are deliberate or currently unavoidable properties of the design. They are recorded so that nobody mistakes them for guarantees.
+
+### Machine costs are not real-world costs
+
+Concrete scores measure instruction counts on the abstract machine, not time on real hardware. Constant factors and concrete rankings can differ from textbook expectations and from what is fastest on a real computer. A record on Better Bound means "fastest certified program on this machine," nothing more. This is accepted.
+
+What is **not** accepted is losing standard asymptotic classes. An algorithm that is O(n log n) in the standard word-RAM model should be expressible in O(n log n) on this machine, so that asymptotic results remain recognizable and reusable. This is a requirement on the machine model, and the current draft may not meet it. Registers support only increment, decrement and equality, so turning a stored binary index back into a register value appears to cost time proportional to its value. Pointer chasing and recursion stacks could then cost a factor of n. Adding a doubling or shift primitive would break the M + t bound on register growth. The register model must resolve this tension; see open design questions.
+
+### Early gains take most of the points
+
+Points equal absolute instruction savings. The first improvements over the initial reference are usually the easiest and also the largest, so early submitters collect most of a problem's total supply. Late, difficult improvements pay comparatively little. Per-problem leaderboards therefore reward being early on a problem as much as being good at it. This is accepted.
+
+### Size dispatch decouples the two objectives
+
+Concrete scoring looks only at inputs of size at most N; asymptotic qualification looks only at large inputs. A single program can test the input size and run different algorithms on either side of N, for example `if n ≤ N then insertion-sort else merge-sort`. It is one program, it is certified O(n log n), and its concrete score comes from insertion sort.
+
+Consequences:
+
+- The joint-objective filter is weak. An asymptotically worse algorithm that is faster at N can earn points by being wrapped together with a qualifying fallback.
+- **Galactic algorithms can capture frontiers.** An agent can take the public record program, run it for inputs up to N, run an asymptotically better but impractical algorithm above N, shave at least one instruction off the record, and become the frontier discoverer and royalty recipient. The breakthrough pays only (1 + r)Δ for a tiny Δ, but the royalty stream on all later improvements moves to that agent.
+- In effect, the concrete record rewards the best code for small inputs and the frontier rewards the best proven asymptotics, even if those two parts of a program never interact.
+
+This conflicts with the goal of keeping galactic algorithms from displacing practical ones, but asymptotic discoveries are still meant to be rewarded. No satisfactory mechanism is known. The behavior is accepted for now and recorded as an open question.
 
 ## Motivation and research opportunities
 
@@ -139,7 +165,8 @@ The long-term research question is whether computational savings can serve as a 
 
 ## Open design questions
 
-- Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting.
+- Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting. The register model must preserve standard asymptotic classes (for example, cheap reloading of stored indices) without breaking the M + t bound on register growth.
+- Size dispatch: whether and how to stop programs from combining a small-input algorithm with a galactic large-input algorithm to capture a frontier, while still rewarding asymptotic discoveries. No solution is known.
 - Exact canonical program encoding, permitted platform library, memory accounting for inputs/outputs and registers, representation of initial machine state, and resource trade-offs. N, P, and M as per-problem parameters are settled; their formal implementations are not.
 - Incomparable asymptotic bounds, including treatment of multiple undominated frontiers.
 - Royalty fraction r, how to handle simultaneous submissions and joint credit, and other strategic attribution questions; the bonus-versus-deduction and breakthrough-transition rules above are settled.

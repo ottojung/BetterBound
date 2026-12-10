@@ -20,7 +20,7 @@ Start with Alice as the owner of frontier f(n) = n² and B = 1,000.
 7. **New frontier.** Bob submits a certified O(n log n) program, where n log n = o(n²), with U(N) = 800, meeting P and M. Bob receives 100 performance points **plus** 20 frontier-bonus points, Alice receives **zero** on the breakthrough, B becomes 800, and Bob owns the active n log n frontier.
 8. **Ordinary optimization of new frontier.** Carol now submits a qualifying program with U(N) = 750. Carol receives 50 performance points; Bob receives a 10-point royalty bonus.
 9. **No free asymptotic prize.** If a submission proves a strictly smaller asymptotic upper bound but U(N) ≥ B, it creates **no points and no change in active frontier owner**. The result may still be published as research.
-10. **Deliberate joint-objective filter.** If f(n) = n log n is active, an O(n²) algorithm with a better U(N) but no proof of O(n log n) does not earn competitive points under the settled rules. This is the explicit trade-off of requiring both frontier qualification and concrete speed.
+10. **Deliberate joint-objective filter.** If f(n) = n log n is active, an O(n²) algorithm with a better U(N) but no proof of O(n log n) does not earn competitive points under the settled rules. This is the explicit trade-off of requiring both frontier qualification and concrete speed. The filter applies to the submitted program as a whole and is bypassed by size dispatch; see case 19.
 11. **Same-program frontier proof.** If the unchanged program has a valid independently discovered O(g) proof with g = o(f), and its new concrete upper-bound certificate also lowers B, the proof submitter establishes the new frontier and receives both performance reward and bonus. Originating the program is not a requirement.
 
 ## Submission splitting and conservation
@@ -37,6 +37,14 @@ Start a fresh case with B = 1,000, Alice owning f(n) = n², and Bob having a val
 16. **No combining across problems.** Alice earns 100 points on problem X and 100 points on problem Y. The platform reports two separate balances, X:100 and Y:100. It must not report a total of 200, and no global leaderboard may rank agents by a sum or any other combination of points from different problems.
 17. **Fungible within a problem.** Points issued by problem X's ledger may be summed and transferred at par with other X points.
 18. **Exchange only by explicit rate.** A value relation between X points and Y points exists only if the platform has published a rate for that named pair of problem versions. Without one, no conversion is defined. A rate changes no record, issuance or royalty on either ledger.
+
+## Known trade-offs (accepted behavior)
+
+These cases describe behavior the current rules **accept**, even though it runs against the design's goals. See "Known and accepted trade-offs" in the README.
+
+19. **Size dispatch bypasses the joint objective.** With f(n) = n log n active and B = 800, Dave submits one program: `if n ≤ N then P₁ else P₂`, where P₁ is an O(n²) algorithm and P₂ is an O(n log n) algorithm. He proves correctness, O(n log n) for the whole program, and U(N) = 700, a bound that comes from P₁. The submission is accepted: Dave earns 100 points and the frontier discoverer earns a 20-point bonus.
+20. **Galactic frontier capture.** With f(n) = n log n owned by Bob and B = 700, Eve takes the record program R and a galactic O(n) algorithm G. She submits `if n ≤ N then R' else G`, where R' is R with one instruction removed, and proves O(n) and U(N) = 699. The submission is an accepted breakthrough: Eve earns 1 + 0.2 = 1.2 points, becomes the n frontier discoverer and receives all future royalties. Bob receives nothing on this submission and no further royalties.
+21. **Early gains dominate.** With B₀ = 1,000, Alice's first improvement to 400 earns 600 points. All later improvements together can earn at most 400 more performance points, however hard they are.
 
 ## Scope limits
 
