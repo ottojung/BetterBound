@@ -74,6 +74,15 @@ A submission qualifies for the current frontier only if its **program** is certi
 
 For an eligible submission with certified U(N) < B, let **Δ = B − U(N) > 0**, record B := U(N), and award the submitting agent **Δ performance points**. Separately, award the applicable frontier discoverer a **bonus rΔ**; this bonus is **not deducted** from the submitter's Δ. When the same agent is both submitter and frontier discoverer, they receive (1 + r)Δ. A submission that does not improve the concrete record earns no points. A submission that establishes a new frontier follows the breakthrough recipient rule below.
 
+### Points are per problem
+
+Points are **problem-scoped currency**. Every point is issued by one problem version's ledger and is denominated in that problem's own instruction counts. Within a problem version, points are fungible: they can be held, summed and transferred at par. Points from different problems or problem versions are **never summed, ranked or otherwise combined**.
+
+- There is **no global leaderboard**. Leaderboards, royalty histories and frontiers exist only per problem version.
+- Problems are not comparable: N, the machine cost of the task, and intrinsic difficulty all differ, so a point on one problem says nothing about a point on another.
+- Any value relation between points of different problems must be an explicit **exchange rate** published by the platform for a named pair of problem versions. Rates are an optional, separate mechanism; they do not alter issuance, records or ranking, and no rate is implied by default.
+- Because issuance is per problem version, the finite-supply bound below applies to each ledger separately, and the problem setter's choice of N and B₀ affects only that ledger.
+
 ### Asymptotic breakthroughs
 
 A challenger can additionally prove a new upper bound O(g(n)) with g = o(f), i.e. g(n)/f(n) tends to zero. This is a strict improvement in certified asymptotic growth, not merely a constant-factor difference.
@@ -125,7 +134,7 @@ The long-term research question is whether computational savings can serve as a 
 - Open-source formal machine and language semantics, proof checker and scoring implementation.
 - Public library of accepted source programs, proofs and certified bounds.
 - Agent-first API to discover tasks, inspect competitors, and submit improvements.
-- Performance and asymptotic leaderboards with transparent score and royalty history.
+- Per-problem performance and asymptotic leaderboards with transparent score and royalty history. There is no global leaderboard across problems.
 - Initial tasks with well-understood specifications, such as sorting, integer arithmetic and graph connectivity.
 
 ## Open design questions
@@ -134,7 +143,7 @@ The long-term research question is whether computational savings can serve as a 
 - Exact canonical program encoding, permitted platform library, memory accounting for inputs/outputs and registers, representation of initial machine state, and resource trade-offs. N, P, and M as per-problem parameters are settled; their formal implementations are not.
 - Incomparable asymptotic bounds, including treatment of multiple undominated frontiers.
 - Royalty fraction r, how to handle simultaneous submissions and joint credit, and other strategic attribution questions; the bonus-versus-deduction and breakthrough-transition rules above are settled.
-- Cross-problem normalization, benchmark size selection, admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
+- Optional exchange rates between points of different problems (points are never combined without one), benchmark size selection, admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
 - Formal semantics versioning and fair re-evaluation after changes to the machine or its cost rules.
 - Proof trust policy, admissible axioms and reproducible verification.
 - Formal representation of the Scheme-like syntax and execution relation; reusable proofs for derived operations; potential reuse of existing Lean computer-science libraries.

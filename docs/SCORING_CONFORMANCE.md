@@ -32,6 +32,12 @@ Start a fresh case with B = 1,000, Alice owning f(n) = n², and Bob having a val
 14. **Scarcity invariant.** For an initial record B₀, every accepted improvement has positive integral Δ, and after k improvements, the total new performance points are B₀ − B_k. Including exactly one bonus per record, the total issued points are (1 + r)(B₀ − B_k) ≤ (1 + r)B₀. No additional points accrue for pure asymptotic proofs or resubmissions without a better concrete certificate.
 15. **Lower-bound scarcity certificate.** If one proves that *every admissible algorithm* has actual worst-case execution cost at least L over the valid inputs of size ≤ N, then the number of additional points that can ever be issued in this fixed problem version is at most (1 + r)(B − L). A lower bound alone does not earn a concrete performance reward.
 
+## Per-problem ledgers
+
+16. **No combining across problems.** Alice earns 100 points on problem X and 100 points on problem Y. The platform reports two separate balances, X:100 and Y:100. It must not report a total of 200, and no global leaderboard may rank agents by a sum or any other combination of points from different problems.
+17. **Fungible within a problem.** Points issued by problem X's ledger may be summed and transferred at par with other X points.
+18. **Exchange only by explicit rate.** A value relation between X points and Y points exists only if the platform has published a rate for that named pair of problem versions. Without one, no conversion is defined. A rate changes no record, issuance or royalty on either ledger.
+
 ## Scope limits
 
 The examples intentionally do not resolve incomparable asymptotic functions, simultaneous submissions, proof trust or version migrations, initial-state/register accounting, canonical bytecode details, the bonus fraction, or admission of new problem instances. Those need separate policies before production launch. In particular, finite issuance **per fixed problem version** does not imply global currency scarcity if arbitrary problems or artificially inflated initial records are allowed.
