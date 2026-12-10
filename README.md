@@ -8,7 +8,14 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 ### Computational foundation
 
-The platform has one authoritative computational model, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler. The same execution semantics determine functional correctness, asymptotic complexity, and concrete scoring.
+The platform has one authoritative execution semantics, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler.
+
+There are **two cost models over the same program**:
+
+- **Concrete scoring** uses the abstract RAM machine below. U(N), the record B and all performance points are counted in its elementary instructions.
+- **Asymptotic judgment** uses the cost model of the Scheme-like language itself, which has full addition and multiplication as primitives with cost linear in the size of their operands. Frontiers, O(f) qualification and little-o breakthroughs are judged in this model, which is intended to reproduce textbook asymptotic classes.
+
+Functional correctness is a property of the program and holds in both.
 
 #### Abstract machine
 
@@ -30,7 +37,9 @@ Binary memory space is the high-water mark of memory addresses accessed during e
 
 Programs are expressed using a convenient Scheme-like language, potentially providing functions, recursion, arrays and arithmetic as derived operations. The Lean library defines their behavior on the abstract machine and the corresponding elementary execution costs. High-level operations must not conceal uncharged arithmetic, allocation, copying, stack management or other work.
 
-A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. The high-level syntax must not introduce an independently scored computational model.
+A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. For concrete scoring, the high-level syntax must not introduce an independently scored computational model: concrete costs come only from the RAM machine.
+
+Separately, the language defines its own cost model, used **only** for asymptotic judgment. In it, arithmetic such as addition and multiplication is primitive with cost linear in operand size, so standard algorithms keep their textbook asymptotic classes. The RAM machine's restrictions, such as registers that support only increment, decrement and equality, affect concrete instruction counts but not asymptotic judgment.
 
 This architecture ensures that the asymptotic and concrete certificates describe the same program, rather than permitting an asymptotically efficient reference program paired with a different benchmark-specialized low-level implementation. It does not stop one program from containing both and choosing between them by input size; see [size dispatch](#size-dispatch-decouples-the-two-objectives) under known trade-offs.
 
@@ -53,7 +62,7 @@ A submission may introduce a new program **or refer to the exact same existing p
 2. A Lean 4 proof of termination and functional correctness for **every** valid input, without restricting correctness to the benchmark.
 3. A certified nonnegative integer upper-bound function **U(n)** and proof that for every n and every valid input x with |x| ≤ n, execution takes at most U(n) elementary instructions. This is an **upper** bound; lower-bound proofs are not required for earning points.
 4. A proof that execution memory does not exceed M for **every** valid input with |x| ≤ N. There is no fixed M limit on larger inputs, though correctness and termination still hold for all valid inputs.
-5. An asymptotic qualification proof that the program's worst-case time is O(f(n)) for the active frontier, possibly derived from U(n); a frontier challenger additionally proves the stricter bound described below.
+5. An asymptotic qualification proof that the program's worst-case time **in the language cost model** is O(f(n)) for the active frontier; a frontier challenger additionally proves the stricter bound described below.
 
 For an existing program, proofs already accepted for that program can be reused: only new or strengthened certificates must be supplied. Improvements to the analysis of unchanged code can therefore earn the **same concrete performance points** as improvements to code, provided the certified record decreases and the submission remains eligible. The author of the accepted record-improving certificate is the submitter for reward purposes; separate credit for earlier contributors is not implicit in the scoring formula.
 
@@ -121,7 +130,7 @@ These are deliberate or currently unavoidable properties of the design. They are
 
 Concrete scores measure instruction counts on the abstract machine, not time on real hardware. Constant factors and concrete rankings can differ from textbook expectations and from what is fastest on a real computer. A record on Better Bound means "fastest certified program on this machine," nothing more. This is accepted.
 
-What is **not** accepted is losing standard asymptotic classes. An algorithm that is O(n log n) in the standard word-RAM model should be expressible in O(n log n) on this machine, so that asymptotic results remain recognizable and reusable. This is a requirement on the machine model, and the current draft may not meet it. Registers support only increment, decrement and equality, so turning a stored binary index back into a register value appears to cost time proportional to its value. Pointer chasing and recursion stacks could then cost a factor of n. Adding a doubling or shift primitive would break the M + t bound on register growth. The register model must resolve this tension; see open design questions.
+Asymptotic classes are judged in the language cost model, not on the RAM machine, so they follow textbook results. A consequence is that a program's concrete cost on the RAM machine can grow faster than its certified asymptotic class. For example, reloading a stored index into a register that supports only increment and decrement costs time proportional to its value. This affects concrete scores only and is accepted.
 
 ### Early gains take most of the points
 
@@ -165,7 +174,8 @@ The long-term research question is whether computational savings can serve as a 
 
 ## Open design questions
 
-- Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting. The register model must preserve standard asymptotic classes (for example, cheap reloading of stored indices) without breaking the M + t bound on register growth.
+- Exact primitive instruction set, control flow, literal restrictions, register model and resource accounting.
+- Exact cost model of the Scheme-like language for asymptotic judgment, including the costs of arithmetic, memory access, allocation and recursion.
 - Size dispatch: whether and how to stop programs from combining a small-input algorithm with a galactic large-input algorithm to capture a frontier, while still rewarding asymptotic discoveries. No solution is known.
 - Exact canonical program encoding, permitted platform library, memory accounting for inputs/outputs and registers, representation of initial machine state, and resource trade-offs. N, P, and M as per-problem parameters are settled; their formal implementations are not.
 - Incomparable asymptotic bounds, including treatment of multiple undominated frontiers.
