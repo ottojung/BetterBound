@@ -37,10 +37,10 @@ step by the length of its numbers, the textbook word machine, one-step
 arithmetic on numbers of any size, a pointer machine, and @ottojung's
 proposal of Scheme-style vectors with a costly `make-vector`.
 
-**Suggested pick:** vectors whose cells hold numbers or references to
-other vectors, with `make-vector n` costing about n steps (option G on
-that page). An n² charge can be dodged by nesting small vectors and
-makes flat arrays the most expensive layout.
+**Suggested pick:** vectors whose cells hold a bit or a reference to
+another vector, created for a price linear in their length such as
+1 + 2n, with conversions between bit vectors and numbers both ways at
+about one step per digit (option G on that page).
 
 ### 2. Can proofs do the program's work for free? (decided)
 

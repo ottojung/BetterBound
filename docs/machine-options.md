@@ -176,6 +176,36 @@ neighbour.
   finding a node from its 20-bit name in the input means walking a
   20-level tree, about 20 steps, and hash tables become such trees too.
 
+**Conversions between numbers and bit vectors (asked by @ottojung).**
+Take the bits-or-references cells and add two operations: turn a vector
+of b bits into the number it spells, and turn a number into the vector of
+its b bits. Each costs about b steps, one per binary digit. "Linear"
+has to mean linear in the number of digits. Linear in the number's value
+would just be counting, which programs can already do.
+
+- **The neighbour example:** node 734,021's name is 20 bits in the input.
+  Converting it costs about 20 steps, and `vector-ref` on the node table
+  is one more. Reading those 20 bits costs 20 steps anyway, so this is
+  no slower than reading the input. After that, the program can store a
+  reference to the node and follow it in one step every later time.
+- **Is it safe?** Registers can now hold long numbers, and comparing or
+  copying two of them is still one step. A long number costs one step per
+  digit to make, though, and with cells holding only bits or references,
+  long numbers can live only in the few registers a program has. As with
+  option B, that saves at most a constant factor.
+- **The one combination to avoid:** conversions together with cells that
+  hold whole numbers. Then a program could turn each of a million long
+  strings into a number, store them all in cells, and compare any two in
+  one step. That is real free bulk work, not a constant factor. So it is
+  either number cells without conversions, where numbers stay small
+  because they can only be counted to, or bits-or-references cells with
+  conversions.
+- **One direction or both?** Bits to number is the one that fixes random
+  access. Number to bits is needed whenever a program must write a
+  number out, for example a count in its answer or the input to a hash.
+  Without it, writing out the digits of a number costs about its value.
+  Neither direction opens anything the other closes, so both are safe.
+
 **Effect, with numbers in cells:** a graph stored as vectors of
 neighbour numbers is searched in about edges + nodes steps, exactly the
 textbook cost. A hash table lookup is one step once the hash is known.
@@ -249,19 +279,21 @@ number of edges in a graph with n nodes.
 | Free bulk work | none | small, at most a constant factor | none | whole words at a time | none found |
 | Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced | vectors replace bit memory |
 
-## Suggested pick: G with an n charge
+## Suggested pick: G with bits-or-references cells and conversions
 
-This replaces my earlier picks, C and then B.
+Vectors whose cells hold a bit or a reference to another vector, created
+for a price that grows linearly with their length, such as 1 + 2n, plus
+conversions between bit vectors and numbers both ways at about one step
+per digit. Following a stored reference is one step. Turning a node's
+name into a position costs about as much as reading the name. Memory
+never holds whole numbers, and long numbers can live only in the few
+registers.
 
+This replaces my earlier picks: C, then B, then G with number cells.
+Number cells without conversions are an equally safe alternative.
+Mixing number cells with conversions is not safe.
 
-Vectors whose cells hold numbers or references to other vectors, with
-`make-vector n` costing about n steps. Random access becomes one step,
-graph and hash algorithms get their textbook costs, the add-1 rule still
-keeps every number small, and it matches the Scheme-like language. The
-n² charge mostly pushes programs into trees of tiny vectors and makes
-flat arrays the worst choice.
-
-If one-bit memory should stay, B is the smallest change that fixes
-random access. If the tape-like behaviour is what you want, A is
-consistent, and nothing needs to change except saying so plainly in the
-README.
+If one-bit memory without vectors should stay, B is the smallest change
+that fixes random access. If the tape-like behaviour is what you want, A
+is consistent, and nothing needs to change except saying so plainly in
+the README.
