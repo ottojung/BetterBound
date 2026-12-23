@@ -108,6 +108,8 @@ def main():
         sys.exit("the verdict does not accept this submission")
     verdict["lean"] = E.get("LEAN_VERSION", "")
     verdict["mathlib"] = E.get("MATHLIB_REV", "")
+    verdict["exportSha256"] = E.get("EXPORT_SHA256", "")
+    verdict["exportRun"] = E.get("EXPORT_RUN", "")
     verdict_path = os.path.abspath("verdict.json")
     with open(verdict_path, "w") as f:
         json.dump(verdict, f)

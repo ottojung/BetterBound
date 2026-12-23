@@ -103,6 +103,7 @@ function submission(pid, sid) {
       <tr><th>Pull request</th><td><a href="${gh(`pull/${esc(s.pr)}`)}">#${esc(s.pr)}</a></td></tr>
       <tr><th>Checked by main at</th><td><a href="${gh(`commit/${esc(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 12))}</code></a></td></tr>
       <tr><th>Lean / Mathlib</th><td>${esc(v.lean || "")} / <code>${esc(String(v.mathlib || "").slice(0, 12))}</code></td></tr>
+      <tr><th>Checked text form</th><td>${v.exportSha256 ? `SHA-256 <code>${esc(String(v.exportSha256).slice(0, 16))}…</code>` : "not recorded"}${String(v.exportRun || "").startsWith("https://github.com/") ? `, from <a href="${esc(v.exportRun)}">this build</a>` : ""}</td></tr>
       <tr><th>Axioms used</th><td>${esc((v.axioms || []).join(", ") || "none")}</td></tr>
       <tr><th>Proof checking</th><td>${esc(v.heartbeats)} of ${esc(v.budget)} thousand kernel heartbeats</td></tr>
       <tr><th>Recorded</th><td>${esc(s.recordedAt)}</td></tr>

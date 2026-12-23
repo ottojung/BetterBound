@@ -2,8 +2,8 @@ name: Submission build
 
 # Job A: compile a submission pull request. This runs the pull request's own
 # copy of this file with a read-only token and no secrets, so nothing here is
-# trusted. The Submission workflow, which always runs from main, checks the
-# compiled file and records the result.
+# trusted. It writes the compiled declarations as text (bb-export); the Submission
+# workflow, which always runs from main, checks that text and records the result.
 
 on:
   pull_request:
@@ -43,7 +43,7 @@ jobs:
         working-directory: main
         run: |
           lake exe cache get
-          lake build BetterBound
+          lake build BetterBound bb-export
       - name: Compile the submission
         working-directory: main
         run: |
@@ -61,8 +61,11 @@ jobs:
           timeout 40m lake env lean -o ../out/Submission.olean submission-under-test/Submission.lean 2>&1 | tee ../out/compile.log || {
             msg="$(tail -n 40 ../out/compile.log)"; msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
             echo "::error file=${new#../pr/}::$msg"; exit 1; }
+      - name: Write the declarations as text
+        working-directory: main
+        run: lake env .lake/build/bin/bb-export ../out/Submission.olean ../out/submission.json
       - uses: actions/upload-artifact@v4
         with:
-          name: compiled-submission
-          path: out/Submission.olean
-          retention-days: 7
+          name: submission-export
+          path: out/submission.json
+          retention-days: 90

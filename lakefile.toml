@@ -1,6 +1,6 @@
 name = "BetterBound"
 version = "0.1.0"
-defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-ledger"]
+defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-ledger"]
 
 [leanOptions]
 autoImplicit = false
@@ -18,11 +18,15 @@ name = "BetterBoundTests"
 
 [[lean_lib]]
 name = "Tools"
-roots = ["Tools.Replay"]
+roots = ["Tools.Replay", "Tools.Export"]
 
 [[lean_exe]]
 name = "bb-check"
 root = "Tools.Check"
+
+[[lean_exe]]
+name = "bb-export"
+root = "Tools.ExportMain"
 
 [[lean_exe]]
 name = "bb-ledger"
