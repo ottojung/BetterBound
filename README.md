@@ -18,7 +18,7 @@ There is **one cost model**: the number of elementary RAM machine instructions e
 
 - A deterministic machine whose registers hold unbounded nonnegative integers (natural numbers) or vectors, rather than fixed-width machine words.
 - The primitive numerical operations on numbers are increment, decrement and equality testing. General addition, multiplication and bitwise access to the representation of a number are not primitives.
-- There is no raw addressable memory. Programs store data in **bit vectors**: `make-vector n` creates n cells, all 0, and costs 1 + 2n steps. Reading a cell, writing a cell and asking a vector's length each cost one step. Every cell holds one bit; vectors hold no numbers and no references to other vectors.
+- There is no raw addressable memory. Programs store data in **bit vectors**: `make-vector n` creates n cells, all 0, and costs 1 + 2n steps. Reading a cell, writing a cell and asking a vector's length each cost one step. Every cell holds one bit; vectors hold no numbers and no references to other vectors. Copying a register that holds a vector shares the same vector; there is no one-step copy of a vector's cells.
 - **Conversions** turn a whole bit vector of length n into the number it spells in binary, and a number into a new bit vector of its n binary digits. Each costs 1 + 2n steps. There is no conversion of part of a vector.
 - The precise complete instruction set, control flow and register handling must be specified in the formal library.
 - Vectors can be as long as a program can pay for, so programs can process arbitrarily large valid inputs.

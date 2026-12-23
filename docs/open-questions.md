@@ -135,15 +135,7 @@ intent records as authoritative where the two disagree.
 pipeline, then sorting short lists. Leave graph problems until question
 1 is settled, because they are the most sensitive to it.
 
-### 15. Copying a register that holds a vector (new)
+### 15. Copying a register that holds a vector (decided)
 
-A register can hold a vector. If copying that register copied every
-cell in one step, a program could duplicate a million bits for free.
-
-**Options:** copying a register shares the same vector, so both
-registers see the same cells; or copying a register copies the cells
-and costs as much as making the vector.
-
-**Suggested pick:** sharing. A program that wants a real copy makes a
-new vector and copies the bits one by one, paying for each.
-
+Decided by @ottojung on Dec 23: copying a register that holds a vector
+shares the vector. See the [machine intent records](intent-records/machine.md).

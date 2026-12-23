@@ -97,3 +97,13 @@ kind: requirement
 Nothing may be computed before the measured execution unless it is part
 of the size-limited submitted program or of the formally specified,
 shared initial machine state.
+
+$id-1238914371782946
+title: Copying a vector register shares the vector
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Copying a register that holds a vector makes both registers refer to the
+same vector. A write through either one is seen through both. There is
+no one-step copy of a vector's cells.
