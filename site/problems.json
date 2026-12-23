@@ -7,6 +7,6 @@
     "module": "BetterBound.Problems.ContainsOne",
     "initialRecord": "11",
     "sizeCap": 10240,
-    "budget": 2000000
+    "budget": 100000
   }
 ]

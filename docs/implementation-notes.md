@@ -52,7 +52,7 @@ The budget is counted in kernel heartbeats, Lean's deterministic count of the
 kernel's memory allocations, in units of one thousand, as Lean's own
 `maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
 the heartbeats left in the budget, so checking stops once the budget is spent.
-`contains-one` sets 2,000,000 (thousand). Heartbeat counts can change between
+`contains-one` sets 100,000 (thousand); the faster test submission needs about 170. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
 

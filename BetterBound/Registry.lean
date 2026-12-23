@@ -43,7 +43,7 @@ def problems : List ProblemInfo := [
     b0num := 11
     b0den := 1
     sizeCap := 10240
-    budget := 2000000 }
+    budget := 100000 }
 ]
 
 /-- Look up a problem version by its identifier. -/
