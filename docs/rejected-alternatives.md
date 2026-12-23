@@ -148,3 +148,13 @@ A conversion that reads "n bits starting at position k" would save
 copying bits out first. @ottojung decided against any such extra
 interface; conversions take whole vectors.
 
+## Platform
+
+### Skrynia as the back end
+
+The first implementation plan stored ledgers and submissions in Skrynia
+on vau.place and had the website read them from there. @ottojung chose to
+keep all data in the GitHub repository instead, with the website as a
+display of it. That also removes the need for a Skrynia grant, a stored
+key and cross-site reads.
+

@@ -203,6 +203,7 @@ The long-term research question is whether computational savings can serve as a 
 - [Intent records](docs/intent-records/): the current intents, one per entry.
 - [Overview](docs/overview.md): the design in plain words.
 - [Developing Better Bound](docs/development.md): how the design is changed and a proposed implementation plan.
+- [Implementation plan](docs/implementation-plan.md): how the Lean library, CI, the repository's data and the website fit together.
 - [Open questions](docs/open-questions.md): choices still to make, with options.
 - [Machine options](docs/machine-options.md): the memory designs considered, and why bit vectors were chosen.
 - [Rejected alternatives](docs/rejected-alternatives.md): designs that were dropped, and why.

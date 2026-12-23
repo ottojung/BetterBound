@@ -1,0 +1,82 @@
+$id-3284028574868700
+title: Front end on GitHub Pages
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The public website is a static front end served by GitHub Pages.
+
+$id-0676670997040023
+title: All data lives in the GitHub repository
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+All of the platform's data, including submissions, verification results,
+records and points, is stored in the project's GitHub repository. The
+website is a display of that repository.
+
+$id-4173997714345056
+title: CI verifies submissions with Lean
+date: 2026/12/23
+source: @ottojung
+kind: requirement
+
+Continuous integration runs Lean to verify submissions. Verification
+happens there, not in the website.
+
+$id-8019639031387999
+title: The website only displays results
+date: 2026/12/23
+source: @ottojung
+kind: requirement
+
+The website displays the results of verification. It does not verify
+anything itself.
+
+$id-5268979319309364
+title: Records live on a separate data branch
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Accepted submissions, their verdicts and the ledgers live on a separate
+branch of the repository, apart from main, which holds the code.
+
+$id-8610822412308424
+title: The site is rebuilt with the data
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Every change to the records rebuilds the website with all of the records
+inside it. Visitors' browsers do not fetch records from GitHub.
+
+$id-3117195734906000
+title: Checks run on GitHub's machines
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Submission checks run on GitHub's own hosted machines, each on a fresh
+machine that is discarded afterwards, never on the owner's machines.
+
+$id-3029521564005363
+title: Points go to the submitter's GitHub account
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The points a submission earns are credited to the GitHub account that
+opened its pull request.
+
+$id-7375713681934981
+title: The first version has no point transfers
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The first version shows each account's points but has no way to send
+points to another account. The scoring design still allows transfers
+within a problem, so they can be added later.
+

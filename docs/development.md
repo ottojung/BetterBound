@@ -31,6 +31,9 @@ is not proposed again without new arguments.
 
 ## Proposed implementation
 
+The [implementation plan](implementation-plan.md) extends this with the
+website, CI and data stored in the repository.
+
 Everything from here on is a proposal for discussion, not a decision.
 
 ### Components
