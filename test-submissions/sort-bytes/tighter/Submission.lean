@@ -8,6 +8,9 @@ lemmas wherever their bounds are tight enough. -/
 open BetterBound BetterBound.Lang BetterBound.Problems.SortBytes
 
 set_option linter.unusedSimpArgs false
+-- Mathlib adds many simp lemmas, so the symbolic runs need more time here than
+-- in the reference proof, which builds without Mathlib.
+set_option maxHeartbeats 4000000
 
 namespace BetterBoundSubmission
 
