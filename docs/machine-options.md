@@ -1,6 +1,7 @@
 # How should jumping around memory be priced?
 
-This page compares the options for open question 1. Everything here is
+This page compares the options for open question 1, including
+@ottojung's vector proposal (option G). Everything here is
 analysis and proposal by Claude, not a decision. The cost estimates are
 rough, worked out by hand, and should be checked against the prototype.
 
@@ -132,31 +133,113 @@ following a pointer costs one step.
 **Why not:** it has no arrays and no bit memory, so it fits neither the
 intents nor problems whose inputs are strings of bits.
 
+### G. Vectors instead of raw memory (proposed by @ottojung)
+
+**What changes:** programs no longer address one big memory. Instead
+they create vectors, as in Scheme:
+
+- `make-vector n` makes a vector of n cells, all set to 0;
+- `vector-ref v i` reads cell i;
+- `vector-set! v i x` writes cell i;
+- `vector-length v` gives n.
+
+Creating a vector is expensive, for example 1 + n² steps. Reading or
+writing a cell is then one step.
+
+**The key point: what a cell may hold.** Reading memory is already one
+step today, once the address is in a register. What is slow is getting
+the address there: memory holds single bits, and a register can only
+count, so turning bits back into a number like 1,000,000 means counting
+to it. Vectors fix this only if a cell can hold a whole number, or a
+reference to another vector. Then a program can store "my neighbour is
+node 734,021" in a cell and get that number back in one step. If cells
+hold only bits, vectors change nothing.
+
+With cells that hold numbers, the add-1-or-subtract-1 rule still keeps
+every number at most V + t after t steps. So a cell holds at most about
+log t bits, a little like a textbook word, and there is no new
+operation that could do many bits of work at once.
+
+**Effect, with numbers in cells:** a graph stored as vectors of
+neighbour numbers is searched in about edges + nodes steps, exactly the
+textbook cost. A hash table lookup is one step once the hash is known.
+Binary search costs about 20 steps if the sorted data is stored as a
+tree of vectors, or with a table of doubled numbers that takes about n
+steps to build once.
+
+**The creation charge: n² or n?** A quadratic charge can be dodged by
+nesting small vectors. For a million cells:
+
+| Layout | Cost to create | Steps per access |
+|---|---|---|
+| One flat vector, n² charge | about 10¹² | 1 |
+| 1,000 vectors of 1,000, n² charge | about 10⁹ | 2 |
+| 100 × 100 × 100, n² charge | about 10⁸ | 3 |
+| Binary tree of 2-cell vectors, n² charge | about 5 × 10⁶ | about 20 |
+| One flat vector, n charge | about 10⁶ | 1 |
+
+So under an n² charge, the cheapest way to hold a million numbers is a
+tree with about 20 steps per access. That is roughly where option B ends
+up, reached in a more roundabout way. Flat arrays, the thing vectors are
+meant to make cheap, become the most expensive choice. Merge sort, which
+needs an array as long as its input, would pay about n² just to start.
+
+A charge of about n steps is what filling n cells with zeros costs. It
+is also nearly forced already: to ask for a vector of size n, the
+program first needs n in a register, and counting to n costs about n
+steps.
+
+**Loopholes checked:**
+
+- **Reusing one huge vector:** it is paid for once per run, inside the
+  run, so nothing is carried between inputs.
+- **Nesting to dodge the charge:** works against an n² charge, as the
+  table shows. It gains nothing against an n charge.
+- **Copying:** copying a vector reference is one step but shares the
+  same cells. There is no one-step copy of a whole vector.
+- **Big numbers in cells:** cells only hold numbers the program could
+  count to, so they stay small.
+
+**Fit with the intents:** this replaces one-bit memory and changes the
+rule that memory is not an array of whole numbers. In spirit the rule
+survives, because the numbers stay small. It fits the Scheme-like
+language naturally, since Scheme already has exactly these vector
+operations. The problem's input would be given as vectors too.
+
+**What stays slow:** arithmetic. Comparing, adding or halving two
+numbers still means counting, under every option that keeps the
+add-1-or-subtract-1 rule. Tables built inside the run are the
+workaround. Adding a one-step "is x less than y" would be safe, because
+it creates no new numbers. That is a separate decision.
+
 ## Side by side
 
 Rough costs for n numbers of about log n bits each. "Edges" means the
 number of edges in a graph with n nodes.
 
-| | A: as is | B: bits in, bits out | C: cost by length | D: word machine |
-|---|---|---|---|---|
-| Read the input once | ~ n log n | ~ n log n | ~ n log² n | ~ n |
-| Merge sort | ~ n log² n | ~ n log² n | ~ n log³ n | ~ n log n |
-| Binary search | ~ n | ~ log² n | ~ log³ n | ~ log n |
-| Hash table lookup | ~ n | ~ log n | ~ log² n | ~ 1 |
-| Graph search | ~ edges × n | ~ edges × log n | ~ edges × log² n | ~ edges + n |
-| Free bulk work | none | small, at most a constant factor | none | whole words at a time |
-| Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced |
+| | A: as is | B: bits in, bits out | C: cost by length | D: word machine | G: vectors, n charge |
+|---|---|---|---|---|---|
+| Read the input once | ~ n log n | ~ n log n | ~ n log² n | ~ n | ~ n |
+| Merge sort | ~ n log² n | ~ n log² n | ~ n log³ n | ~ n log n | ~ n log n, if "less than" is one step |
+| Binary search | ~ n | ~ log² n | ~ log³ n | ~ log n | ~ log n, data stored as a tree |
+| Hash table lookup | ~ n | ~ log n | ~ log² n | ~ 1 | ~ 1 after hashing |
+| Graph search | ~ edges × n | ~ edges × log n | ~ edges × log² n | ~ edges + n | ~ edges + n |
+| Free bulk work | none | small, at most a constant factor | none | whole words at a time | none found |
+| Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced | vectors replace bit memory |
 
-## Suggested pick: B
+## Suggested pick: G with an n charge
 
-B fixes the one real problem, that random access costs distance, with the
-smallest change. It adds two instructions and keeps the score a plain
-count of instructions. Standard algorithms keep their usual advantages,
-within a log factor.
+This replaces my earlier picks, C and then B.
 
-This changes my earlier suggestion of C. C is the safest against free
-bulk work, but it makes even simple counting cost log n per step, which
-taxes every program, including ones that never jump around.
 
-If the tape-like behaviour is what you want, A is consistent, and
-nothing needs to change except saying so plainly in the README.
+Vectors whose cells hold numbers or references to other vectors, with
+`make-vector n` costing about n steps. Random access becomes one step,
+graph and hash algorithms get their textbook costs, the add-1 rule still
+keeps every number small, and it matches the Scheme-like language. The
+n² charge mostly pushes programs into trees of tiny vectors and makes
+flat arrays the worst choice.
+
+If one-bit memory should stay, B is the smallest change that fixes
+random access. If the tape-like behaviour is what you want, A is
+consistent, and nothing needs to change except saying so plainly in the
+README.

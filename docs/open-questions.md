@@ -31,15 +31,16 @@ constant factors. Graph connectivity, one of the suggested first
 problems, is where it would show first.
 
 **Options.** [How should jumping around memory be priced?](machine-options.md)
-compares six options with examples: keeping the machine as it is,
+compares seven options with examples: keeping the machine as it is,
 moving bits between registers and memory one bit per step, charging each
 step by the length of its numbers, the textbook word machine, one-step
-arithmetic on numbers of any size, and a pointer machine.
+arithmetic on numbers of any size, a pointer machine, and @ottojung's
+proposal of Scheme-style vectors with a costly `make-vector`.
 
-**Suggested pick:** move bits between registers and memory one bit per
-step (option B on that page). It replaces the earlier suggestion of
-charging each step by the length of its numbers, which taxes even simple
-counting.
+**Suggested pick:** vectors whose cells hold numbers or references to
+other vectors, with `make-vector n` costing about n steps (option G on
+that page). An n² charge can be dodged by nesting small vectors and
+makes flat arrays the most expensive layout.
 
 ### 2. Can proofs do the program's work for free? (decided)
 
