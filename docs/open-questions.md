@@ -30,26 +30,16 @@ algorithm families win, and this is a difference in growth rate, not in
 constant factors. Graph connectivity, one of the suggested first
 problems, is where it would show first.
 
-**Options.**
+**Options.** [How should jumping around memory be priced?](machine-options.md)
+compares six options with examples: keeping the machine as it is,
+moving bits between registers and memory one bit per step, charging each
+step by the length of its numbers, the textbook word machine, one-step
+arithmetic on numbers of any size, and a pointer machine.
 
-1. **Keep the machine as it is.** Random access costs distance, and that
-   is part of what the platform measures.
-2. **Add unit-cost doubling and halving.** Address a can be built in
-   about log a steps. Registers can then hold about t bits after t
-   steps, so the information they carry still grows only linearly with
-   time, but the V + t value bound no longer holds. Equality on long
-   values would then compare many bits in one step, and that needs its
-   own check for free bulk work.
-3. **Charge by operand length.** Allow doubling and halving, but every
-   primitive costs the bit length of its operands. Free bulk work is ruled
-   out by construction, and random access costs about log² a.
-
-**Suggested pick: 3.** It keeps the intent behind the current register
-rules, that registers must not do hidden work cheaply, by charging for
-bits directly instead of limiting values, and it gives standard
-random-access algorithms their usual growth up to log factors. If
-tape-like costs are intended, option 1 is consistent, and the README
-should then say plainly that random access costs distance.
+**Suggested pick:** move bits between registers and memory one bit per
+step (option B on that page). It replaces the earlier suggestion of
+charging each step by the length of its numbers, which taxes even simple
+counting.
 
 ### 2. Can proofs do the program's work for free? (decided)
 

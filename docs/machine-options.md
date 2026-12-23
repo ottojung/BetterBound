@@ -1,0 +1,162 @@
+# How should jumping around memory be priced?
+
+This page compares the options for open question 1. Everything here is
+analysis and proposal by Claude, not a decision. The cost estimates are
+rough, worked out by hand, and should be checked against the prototype.
+
+## The question in plain words
+
+Today the machine's registers can only add 1, subtract 1, copy and
+compare. A register is how a program says which memory cell it wants, so
+to reach cell 1,000,000 a program first has to count up to 1,000,000.
+Moving a long way through memory costs as many steps as the distance,
+just as on a tape.
+
+Programs that read memory in order do not notice. Programs that jump
+around do:
+
+- **Binary search** in a sorted list of a million numbers jumps half
+  the list, then a quarter, and so on. On a normal computer that is 20
+  steps. Here it costs about a million, because the jumps add up to the
+  length of the list.
+- **A hash table** jumps straight to a computed slot. Here each lookup
+  costs about the size of the table.
+- **Graph search** follows edges to arbitrary nodes. Here each edge
+  costs about the number of nodes.
+
+So under the current rules, the machine rewards algorithms that stream
+through memory and punishes almost everything built on arrays,
+pointers and indexes.
+
+## The options
+
+Each option says what changes, what it does to standard algorithms, and
+whether it opens a way to do lots of work in one step. That last point
+matters because the design forbids free bulk work.
+
+### A. Keep the machine as it is
+
+**What changes:** nothing.
+
+**Effect:** reading in order is cheap, and every jump costs its
+distance. The machine behaves like a Turing machine with several heads.
+Merge sort is fine, because its passes stream. Binary search, hashing,
+heaps, union-find and graph search lose most or all of their advantage.
+
+**Free bulk work:** none. This is what the current register rules were
+designed to prevent.
+
+**Fit with the intents:** perfect, since nothing changes. The README
+should then say plainly that random access costs distance.
+
+### B. Move bits between registers and memory, one bit per step
+
+**What changes:** two new instructions. One reads a memory bit into a
+register by doubling the register and adding the bit. The other writes a
+register's lowest bit to memory and halves the register. Each costs one
+step, like every other instruction.
+
+**Effect:** a program can turn an address stored as binary in memory
+into a register in one step per bit. Reaching cell 1,000,000, a 20-bit
+number, takes about 20 steps instead of a million. Standard algorithms
+keep their usual speed up to a small extra factor for handling numbers
+bit by bit.
+
+**Free bulk work:** registers can now hold long numbers, and comparing
+or copying two of them still costs one step. A program could pack a
+long string into a register and compare it with another in one step. But
+packing costs one step per bit, and a program has only a fixed number of
+registers, so it can hold only a few packed values at once. As far as I
+can see, this saves at most a constant factor of about the number of
+registers. That argument should be checked carefully before this option
+is adopted.
+
+**Fit with the intents:** the score is still a plain count of
+instructions. Turning binary data into a number is still not free,
+because it costs one step per bit. The README's observation that no value
+exceeds V + t after t steps changes to a register holding at most about
+t more bits after t steps. Memory addresses can then grow much faster
+than time, which is harmless while memory is not scored (open question 4).
+
+### C. Charge every step by how long its numbers are
+
+**What changes:** the same instructions as B, but each step costs the
+number of binary digits in the numbers it touches. This is the classic
+"logarithmic cost" machine (Cook and Reckhow, 1973).
+
+**Effect:** no step is ever cheap on a long number, so free bulk work is
+impossible by construction. The price is an extra factor of about log n
+on everything, even simple counting: adding 1 to a counter that counts
+to a million costs 20.
+
+**Free bulk work:** none.
+
+**Fit with the intents:** the score stops being a plain count of
+instructions and becomes a count of bit operations. That changes the
+"one cost model" record.
+
+### D. Word machine, the textbook model
+
+**What changes:** memory holds words of about log n bits, where n is the
+size of the input, and adding, subtracting, shifting and comparing words
+each cost one step. This is the model most algorithms textbooks use.
+
+**Effect:** every standard algorithm has exactly its textbook cost.
+
+**Free bulk work:** a step works on a whole word at once. Known tricks
+use that to sort faster than n log n (Andersson, Hagerup, Nilsson and
+Raman, 1995). Textbooks accept this, but it is work done many bits at a
+time.
+
+**Fit with the intents:** poor. It replaces one-bit memory and the
+add-1-or-subtract-1 registers, and the word size would have to change
+with each input's size, which is awkward under a distribution over
+inputs of every size.
+
+### E. One-step arithmetic on numbers of any size
+
+**What changes:** registers hold numbers of any size, and adding and
+multiplying them costs one step.
+
+**Why not:** multiplying a number by itself doubles its length, so after
+a few dozen steps a register holds more bits than there are atoms in the
+universe. Hartmanis and Simon (1974) showed that such a machine solves
+very hard problems in absurdly few steps. It is listed only so that
+nobody proposes it again.
+
+### F. Pointer machine
+
+**What changes:** memory is a web of nodes linked by pointers, and
+following a pointer costs one step.
+
+**Why not:** it has no arrays and no bit memory, so it fits neither the
+intents nor problems whose inputs are strings of bits.
+
+## Side by side
+
+Rough costs for n numbers of about log n bits each. "Edges" means the
+number of edges in a graph with n nodes.
+
+| | A: as is | B: bits in, bits out | C: cost by length | D: word machine |
+|---|---|---|---|---|
+| Read the input once | ~ n log n | ~ n log n | ~ n log² n | ~ n |
+| Merge sort | ~ n log² n | ~ n log² n | ~ n log³ n | ~ n log n |
+| Binary search | ~ n | ~ log² n | ~ log³ n | ~ log n |
+| Hash table lookup | ~ n | ~ log n | ~ log² n | ~ 1 |
+| Graph search | ~ edges × n | ~ edges × log n | ~ edges × log² n | ~ edges + n |
+| Free bulk work | none | small, at most a constant factor | none | whole words at a time |
+| Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced |
+
+## Suggested pick: B
+
+B fixes the one real problem, that random access costs distance, with the
+smallest change. It adds two instructions and keeps the score a plain
+count of instructions. Standard algorithms keep their usual advantages,
+within a log factor.
+
+This changes my earlier suggestion of C. C is the safest against free
+bulk work, but it makes even simple counting cost log n per step, which
+taxes every program, including ones that never jump around.
+
+If the tape-like behaviour is what you want, A is consistent, and
+nothing needs to change except saying so plainly in the README.

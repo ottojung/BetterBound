@@ -203,6 +203,7 @@ The long-term research question is whether computational savings can serve as a 
 - [Overview](docs/overview.md): the design in plain words.
 - [Developing Better Bound](docs/development.md): how the design is changed and a proposed implementation plan.
 - [Open questions](docs/open-questions.md): choices still to make, with options.
+- [Machine options](docs/machine-options.md): how jumping around memory could be priced.
 - [Rejected alternatives](docs/rejected-alternatives.md): designs that were dropped, and why.
 - [Potential and ideas](docs/ideas.md): proposals that are not part of the design.
 

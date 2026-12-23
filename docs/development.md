@@ -10,7 +10,8 @@ The repository is design-only. It holds:
 - [intent records](intent-records/), one current intent per entry;
 - explanatory pages: [overview](overview.md),
   [rejected alternatives](rejected-alternatives.md),
-  [open questions](open-questions.md) and [ideas](ideas.md).
+  [open questions](open-questions.md),
+  [machine options](machine-options.md) and [ideas](ideas.md).
 
 There is no Lean project, no verifier and no ledger yet.
 
