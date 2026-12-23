@@ -5,11 +5,11 @@ This page proposes how to build Better Bound. Four things are
 [website intent records](intent-records/website.md): GitHub Pages for
 the front end, all data stored in the GitHub repository, CI that runs
 Lean to verify submissions, and a website that only displays the
-repository. He also chose to keep the records on a separate `data`
-branch, to rebuild the site with the data after every change, and to
-run the checks on GitHub's machines, and to credit points to the
-submitter's GitHub account. Everything else here is a proposal by Claude. Choices that
-are his to make are listed at the end with a suggested pick each.
+repository. He also chose to keep the records on a separate `data` branch, to
+rebuild the site with the data after every change, to run the checks on
+GitHub's machines, to credit points to the submitter's GitHub account,
+and to leave point transfers out of the first version. Everything else
+here is a proposal by Claude. The choices he made are listed at the end.
 
 ## The whole flow in one example
 
@@ -200,7 +200,7 @@ Keeping all data on GitHub removes the earlier steps of creating a
 Skrynia grant, storing its key and allowing cross-site reads on
 vau.place.
 
-## Choices to make
+## Choices (all decided)
 
 ### 1. Where the data lives (decided)
 
@@ -227,11 +227,10 @@ reach his own machines.
 @ottojung chose the GitHub account. Points go to the account that opened
 the pull request, which GitHub itself vouches for.
 
-### 5. Transfers of points
+### 5. Transfers of points (decided)
 
-Points can be transferred within a problem. A transfer could be a pull
-request that the recording job accepts only from the sender's own
-account.
-
-**Suggested pick:** leave transfers out of the first version, and show
-balances only.
+@ottojung chose to leave transfers out of the first version. The site
+shows each account's points, and nobody can send points to another
+account yet. The scoring design still allows transfers within a problem,
+so a later version could add them, for example as a pull request that
+the recording job accepts only from the sender's own account.

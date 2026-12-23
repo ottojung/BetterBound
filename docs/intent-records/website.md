@@ -69,3 +69,14 @@ kind: decision
 
 The points a submission earns are credited to the GitHub account that
 opened its pull request.
+
+$id-7375713681934981
+title: The first version has no point transfers
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The first version shows each account's points but has no way to send
+points to another account. The scoring design still allows transfers
+within a problem, so they can be added later.
+
