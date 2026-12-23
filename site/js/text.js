@@ -1,0 +1,39 @@
+// Small text and markup helpers shared by the pages.
+
+export function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+const DAY = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+export const day = (iso) => (isNaN(new Date(iso)) ? esc(iso) : DAY.format(new Date(iso)));
+export const time = (iso) => `<time datetime="${esc(iso)}" title="${esc(String(iso).replace("T", " ").replace("Z", " UTC"))}">${day(iso)}</time>`;
+
+export const count = (n, one, many = one + "s") => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+// 2000000000 -> "2 billion"
+export function big(n) {
+  for (const [size, word] of [[1e9, "billion"], [1e6, "million"]]) {
+    if (n >= size) return `${Number((n / size).toFixed(1))} ${word}`;
+  }
+  return n.toLocaleString("en-US");
+}
+
+export const code = (text) =>
+  `<div class="code"><button type="button" class="copy" data-copy>Copy</button><pre><code>${esc(text)}</code></pre></div>`;
+
+// Each account's own mark: four bars cut to lengths taken from its name.
+const TINTS = ["#ffd95a", "#9fd8c4", "#f7b2a0", "#b9c7f2", "#d9c3ee", "#c5dc9a"];
+export function mark(account) {
+  let h = 2166136261;
+  for (const c of account.toLowerCase()) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
+  const bars = [0, 1, 2, 3].map((i) => {
+    const w = 7 + ((h >>> (4 * i + 3)) % 14);
+    return `<rect x="5" y="${6 + i * 5.4}" width="${w}" height="3.6" rx=".8"/>`;
+  }).join("");
+  return `<svg class="mark-id" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" style="fill:${TINTS[h % TINTS.length]}"/>${bars}</svg>`;
+}
+
+export const person = (account) =>
+  `<a class="person" href="https://github.com/${encodeURIComponent(account)}">${mark(account)}<span>${esc(account)}</span></a>`;

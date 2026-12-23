@@ -4,20 +4,34 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Better Bound</title>
+  <meta name="description" content="One record per programming problem: the lowest average number of steps a program is proved to stay within. Prove a lower one and earn the difference in points.">
+  <meta property="og:title" content="Better Bound">
+  <meta property="og:description" content="Better algorithms. Proven improvements. One record and one leaderboard for each problem.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f1828">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="#/">Better Bound</a>
-    <span class="tagline">Better algorithms. Proven improvements.</span>
-    <nav>
-      <a href="#/">Problems</a>
-      <a href="#/submit">How to submit</a>
-      <a href="#/rules">Rules</a>
-    </nav>
+  <a class="skip" href="#app">Skip to the content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="#/">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="2" y="6" width="28" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2.4"/><rect x="1" y="18" width="19" height="10" rx="1.5" fill="#ffcc1a"/><path d="M20.8 15.5v15" stroke="#ff5a3c" stroke-width="2.4"/></svg>
+        <span>Better Bound</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#/" data-nav="problems">Problems</a>
+        <a href="#/how" data-nav="how">How it works</a>
+        <a href="#/submit" data-nav="submit">Submit</a>
+      </nav>
+    </div>
   </header>
-  <main id="app"><p>Loading…</p></main>
+  <main id="app" tabindex="-1"><div class="band"><div class="wrap"><p>Loading the records…</p></div></div></main>
   <footer id="footer"></footer>
-  <script src="app.js"></script>
+  <div id="tip" class="tip" hidden></div>
+  <noscript><p class="wrap">This page needs JavaScript to draw the records. The same records are plain files in the <a href="https://github.com/ottojung/BetterBound/tree/data">repository's data branch</a>.</p></noscript>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

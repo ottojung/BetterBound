@@ -29,6 +29,7 @@ def main():
     os.makedirs(out_data, exist_ok=True)
 
     problems = json.load(open(os.path.join(ROOT, "site", "problems.json")))
+    words = json.load(open(os.path.join(ROOT, "site", "words.json")))
     ledgers = {}
     for p in problems:
         path = os.path.join(args.data, "problems", p["id"], "ledger.json")
@@ -41,6 +42,7 @@ def main():
                 "balances": [], "submissions": []}
     site = {
         "problems": problems,
+        "words": words,
         "ledgers": ledgers,
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
