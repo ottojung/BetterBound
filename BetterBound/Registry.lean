@@ -1,0 +1,53 @@
+/-!
+# The list of problems
+
+Facts about each problem version that the checking and recording tools need,
+kept in a file without Mathlib so that those tools stay small. The test library
+checks that each entry agrees with the problem's Lean definition, so the two
+cannot drift apart.
+-/
+
+namespace BetterBound
+
+/-- What the tools need to know about one problem version. -/
+structure ProblemInfo where
+  /-- The identifier used in submission paths, such as `contains-one`. -/
+  id : String
+  /-- A short title for the website. -/
+  title : String
+  /-- One paragraph for the website. -/
+  summary : String
+  /-- The full name of the problem's `Problem` constant. -/
+  problemConst : String
+  /-- The full name of the module that defines it. -/
+  module : String
+  /-- The starting record B₀, as numerator and denominator. -/
+  b0num : Nat
+  b0den : Nat
+  /-- The size cap P in bytes. -/
+  sizeCap : Nat
+  /-- The proof-checking budget, in thousands of kernel heartbeats. -/
+  budget : Nat
+
+/-- Every problem version that accepts submissions. -/
+def problems : List ProblemInfo := [
+  { id := "contains-one"
+    title := "Does a bit string contain a 1?"
+    summary := "The input is a bit string held in vector register 0. Halt with \
+      register 0 holding 1 if some bit is 1, and 0 otherwise. A string of \
+      length n has probability 1/2^(2n+1): its length is n with probability \
+      1/2^(n+1), and all strings of one length are equally likely. This toy \
+      problem exists to test the whole pipeline."
+    problemConst := "BetterBound.Problems.ContainsOne.problem"
+    module := "BetterBound.Problems.ContainsOne"
+    b0num := 11
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000 }
+]
+
+/-- Look up a problem version by its identifier. -/
+def findProblem? (id : String) : Option ProblemInfo :=
+  problems.find? (·.id = id)
+
+end BetterBound
