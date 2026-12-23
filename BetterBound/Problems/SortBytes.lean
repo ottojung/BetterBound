@@ -64,11 +64,13 @@ theorem certify_of_quadratic (p : Program) (a b c : ℕ) (hsize : p.byteSize ≤
     refine le_trans (Problem.score_le_of_time_le problem p
       (fun x => (a : ℝ≥0∞) * (x : List Byte).length * x.length + b * x.length + c) ?_) ?_
     · intro x
+      change List Byte at x
       obtain ⟨f, hh, hs, -⟩ := h _ (bytes_map x)
       have ht : time p (problem.init x) = (run p f (init (x.map List.Vector.toList))).steps :=
         time_eq hh
+      have hl : (x.map List.Vector.toList).length = x.length := List.length_map _
+      rw [hl] at hs
       rw [ht]
-      simp only [List.length_map] at hs
       exact_mod_cast hs
     · exact Lists.expect_quadratic_le Byte _ a b c (fun _ => le_rfl)
 
