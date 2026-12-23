@@ -1,0 +1,27 @@
+{"submissions":
+ [{"verdict":
+   {"reason": "accepted",
+    "problem": "contains-one",
+    "num": 7,
+    "mathlib": "5ed2965256430c3649e86755f9576b54eca72435",
+    "lean":
+    "Lean (version 4.34.0, x86_64-unknown-linux-gnu, commit 293d5d0c0c3f3dded4688b3ccd6a33939ac5102b, Release)",
+    "heartbeats": 172,
+    "den": 1,
+    "budget": 100000,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "accepted": true},
+   "recordedAt": "2026-12-23T20:45:58Z",
+   "recordBefore": "11",
+   "recordAfter": "7",
+   "pr": "4",
+   "points": "4",
+   "id": "faster-tonum",
+   "checkedBy": "bdbab745d0239f074eaa844a9bc676b6567fb980",
+   "bound": "7",
+   "account": "ottojung"}],
+ "record": "7",
+ "problem": "contains-one",
+ "issued": "4",
+ "initialRecord": "11",
+ "balances": [{"points": "4", "account": "ottojung"}]}
