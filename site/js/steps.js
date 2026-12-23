@@ -1,0 +1,56 @@
+// How the record fell: one step per recorded submission, in order.
+import { cmp, rat, plain, short, niceStep, axisLabel } from "./num.js";
+import { esc, day } from "./text.js";
+
+const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.text; };
+const value = (s) => { const { n, d } = rat(s); return Number((n * 1000000n) / d) / 1e6; };
+
+export function steps(problem, ledger) {
+  const subs = ledger.submissions;
+  if (!subs.length) return "";
+  const top = value(ledger.initialRecord), low = value(ledger.record);
+  const spread = top - low || top || 1;
+  let lo = low - spread * 0.1, hi = top + spread * 0.12;
+  if (lo < 0 || low < top * 0.45) lo = 0;
+  const step = niceStep(hi - lo, 4);
+  lo = Math.floor(lo / step + 1e-9) * step;
+  if (!isFinite(hi) || hi <= lo) return "";
+  const y = (v) => 100 * (1 - (Math.min(v, hi) - lo) / (hi - lo));
+
+  let grid = "", labels = "";
+  for (let i = 0; lo + i * step <= hi + 1e-9; i++) {
+    const v = lo + i * step;
+    grid += `<line class="grid" x1="0" x2="100%" y1="${y(v)}%" y2="${y(v)}%"/>`;
+    labels += `<span style="top:${y(v)}%">${axisLabel(v)}</span>`;
+  }
+
+  const band = 100 / (subs.length + 1);
+  let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
+  const few = subs.length <= 5;
+  let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
+  let hits = "", under = `<span>Start<small>reference program</small></span>`;
+  const latest = subs.findLastIndex((s) => cmp(s.points, "0") > 0);
+  subs.forEach((s, i) => {
+    const x0 = band * (i + 1), x1 = x0 + band;
+    const before = y(value(s.recordBefore)), after = y(value(s.recordAfter));
+    const won = cmp(s.points, "0") > 0, now = latest >= 0 && i >= latest;
+    if (won) line += `<line class="drop" x1="${x0}%" x2="${x0}%" y1="${before}%" y2="${after}%"/>`;
+    line += `<line class="run${now ? " now" : ""}" x1="${x0}%" x2="${x1}%" y1="${after}%" y2="${after}%"/>`;
+    if (few && won) runs += `<text class="lvl${now ? " now" : ""}" x="${x0 + band / 2}%" y="${after}%" dy="-9">${level(s.recordAfter)}</text>`;
+    if (!won) line += `<circle class="miss" cx="${x0 + band / 2}%" cy="${Math.max(y(value(s.bound)), 1.5)}%" r="4"/>`;
+    const tip = won
+      ? `<b>${esc(s.account)}</b> lowered the record<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${plain(s.points)} points<br>${day(s.recordedAt)}`
+      : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
+    hits += `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
+    under += `<span>${esc(s.account)}<small>${day(s.recordedAt)}</small></span>`;
+  });
+  const axis = few
+    ? `<div class="under n${subs.length}">${under}</div>`
+    : `<div class="ends"><span>Start</span><span>${subs.length} submissions, oldest to newest</span></div>`;
+  return `<figure class="steps${subs.length > 24 ? " dense" : ""}">
+    <div class="plot"><div class="ylab" aria-hidden="true">${labels}</div>
+      <svg width="100%" height="100%" role="group" aria-label="The record after each submission: from ${plain(ledger.initialRecord)} down to ${plain(ledger.record)} steps">${grid}${line}${runs}${hits}</svg></div>
+    ${axis}
+    ${lo > 0 ? `<figcaption>Average steps. This scale starts at ${axisLabel(lo)}, not at 0, so small cuts stay visible.</figcaption>` : `<figcaption>Average steps.</figcaption>`}
+  </figure>`;
+}

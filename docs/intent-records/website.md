@@ -80,3 +80,20 @@ The first version shows each account's points but has no way to send
 points to another account. The scoring design still allows transfers
 within a problem, so they can be added later.
 
+$id-1860663148773608
+title: The website shows a clean leaderboard for each problem
+date: 2026/12/23
+source: @ottojung
+kind: requirement
+
+Every problem has its own leaderboard on the website, laid out so that
+the ranking is easy to read.
+
+$id-7756140199531653
+title: The website has a well thought out design
+date: 2026/12/23
+source: @ottojung
+kind: requirement
+
+The website as a whole follows a considered design. It looks no worse
+than the P = NP project's site at pequalnp.com.

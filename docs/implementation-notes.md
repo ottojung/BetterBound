@@ -24,7 +24,7 @@ new problem versions.
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
 | `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `pages.yml` (website). |
-| `site/`, `scripts/site/` | The static website and its builder. |
+| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds the plain-words description, example and input odds of each problem, written by hand. A problem without an entry there shows its registry summary. |
 
 ## Machine details chosen while building
 
