@@ -90,7 +90,8 @@ kernel's memory allocations, in units of one thousand, as Lean's own
 `maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
 the heartbeats left in the budget, so checking stops once the budget is spent.
 `contains-one` sets 100,000 (thousand); the faster test submission needs about 170.
-`sort-bytes` sets 2,000,000, because a sorting proof is much longer. Heartbeat counts can change between
+`sort-bytes` sets 2,000,000, because a sorting proof is much longer; the sharper
+test proof for it needs about 3,100. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
 
