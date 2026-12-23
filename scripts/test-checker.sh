@@ -17,6 +17,7 @@ for dir in test-submissions/*/*/; do
   got="$(python3 scripts/ci/verdict_summary.py "$verdict")"
   if [ "$got" = "$expected" ]; then
     echo "ok   $dir: $got"
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice file=$dir/Submission.lean::$got: $verdict"
   else
     echo "FAIL $dir: expected '$expected', got '$got'"
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
