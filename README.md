@@ -196,6 +196,15 @@ The long-term research question is whether computational savings can serve as a 
 - Formal representation of the Scheme-like syntax and execution relation; reusable cost proofs for derived operations; reuse of existing Lean libraries for probability and infinite sums.
 - Problem selection for meaningful theorem-proving incentives.
 
+## Documentation
+
+- [Intent records](docs/intent-records/): the current intents, one per entry.
+- [Overview](docs/overview.md): the design in plain words.
+- [Developing Better Bound](docs/development.md): how the design is changed and a proposed implementation plan.
+- [Open questions](docs/open-questions.md): choices still to make, with options.
+- [Rejected alternatives](docs/rejected-alternatives.md): designs that were dropped, and why.
+- [Potential and ideas](docs/ideas.md): proposals that are not part of the design.
+
 ## License
 
 SPDX-License-Identifier: AGPL-3.0-only
