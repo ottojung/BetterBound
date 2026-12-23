@@ -54,9 +54,13 @@ jobs:
             rel="${f#../pr/}"
             [ -e "$rel" ] || new="$f"
           done
-          if [ -z "$new" ]; then echo "no new submission file"; exit 1; fi
-          cp "$new" ../out/Submission.lean
-          timeout 40m lake env lean -o ../out/Submission.olean ../out/Submission.lean
+          if [ -z "$new" ]; then echo "::error::no new submission file"; exit 1; fi
+          mkdir -p submission-under-test
+          cp "$new" submission-under-test/Submission.lean
+          set -o pipefail
+          timeout 40m lake env lean -o ../out/Submission.olean submission-under-test/Submission.lean 2>&1 | tee ../out/compile.log || {
+            msg="$(tail -n 40 ../out/compile.log)"; msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
+            echo "::error file=${new#../pr/}::$msg"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: compiled-submission
