@@ -39,7 +39,7 @@ The implementation can be small, because the scoring rule itself is
 tiny. Almost all the effort is in the Lean library.
 
 1. **Machine.** A Lean structure for machine state (registers and bit
-   memory), an instruction type, a one-step function and a run function
+   vectors), an instruction type, a one-step function and a run function
    with fuel that counts executed instructions. This is the single
    source of truth for both correctness and cost.
 2. **Language.** A Scheme-like syntax tree plus one fixed Lean function
@@ -91,7 +91,7 @@ Each slice ends with something that runs and answers a design question.
    fixes how points and records are represented (exact rationals).
 2. **Machine and interpreter.** Pin the instruction set and register
    model, run tiny programs, count steps. This forces the open questions
-   on registers, literals, initial state and random access (see
+   on registers, literals, initial state and vector copying (see
    [open questions](open-questions.md)).
 3. **One toy problem end to end.** For example, "does this bit string
    contain a 1?" under the D₁ distribution from the conformance cases. A

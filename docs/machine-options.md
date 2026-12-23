@@ -1,7 +1,12 @@
 # How should jumping around memory be priced?
 
 This page compares the options for open question 1, including
-@ottojung's vector proposal (option G). Everything here is
+@ottojung's vector proposal (option G).
+
+**Decided on Dec 23:** @ottojung chose option G with bits only:
+bit vectors, `make-vector n` at 1 + 2n, and whole-vector conversions
+between numbers and bits at 1 + 2n, with no conversion of part of a
+vector. The rest of this page is the comparison that led there. Everything here is
 analysis and proposal by Claude, not a decision. The cost estimates are
 rough, worked out by hand, and should be checked against the prototype.
 
@@ -223,7 +228,7 @@ conversion between a number and n bits.
   search tree of depth 20 take about 2 × 10⁷ steps with references and
   about 8 × 10⁸ without them, a factor of roughly 40, which grows like
   log n.
-- **Conversions should take a slice.** Converting "20 bits starting at
+- **A slice conversion (not adopted).** Converting "20 bits starting at
   position k" for 1 + 2 × 20 steps avoids first copying those 20 bits
   into a small vector of their own. Without slices, every hop also pays
   for a fresh small vector and the copy.
@@ -311,20 +316,14 @@ number of edges in a graph with n nodes.
 | Free bulk work | none | small, at most a constant factor | none | whole words at a time | none found |
 | Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced | vectors replace bit memory |
 
-## Suggested pick: G with bits only, as @ottojung proposed
+## Decision
 
-Vectors of bits, `make-vector n` at 1 + 2n, and conversions between a
-number and n bits at 1 + 2n, working on a slice of a vector. It keeps
-memory made of bits, gives every step an honest price, and opens no free
-bulk work. Following a stored pointer costs about 2 steps per bit of the
-pointer instead of one step. References in cells would remove that log n
-factor for pointer-heavy work, and can be added later if a problem needs
-them.
-
-This replaces my earlier picks. Other safe alternatives are number cells
-without conversions, and bits-or-references cells with conversions.
-Mixing number cells with conversions is not safe.
-
-If vectors are not wanted, B is the smallest change that fixes random
-access. If the tape-like behaviour is what you want, A is consistent, and
-nothing needs to change except saying so plainly in the README.
+@ottojung chose G with bits only: bit vectors, `make-vector n` at
+1 + 2n, and whole-vector conversions between a number and n bits at
+1 + 2n. He decided against a conversion that reads part of a vector.
+A program that needs a number stored inside a larger vector copies those
+bits into a small vector first, so following a 20-bit pointer costs
+about 41 steps for the new vector, 40 to copy the bits and 41 to
+convert, roughly 120 steps in all. That is still a cost that grows like
+log n per hop. References in cells could be added later if a problem
+needs cheap repeated pointer chasing.

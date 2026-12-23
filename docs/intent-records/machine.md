@@ -19,27 +19,54 @@ semantics of the Scheme-like language is defined directly in terms of
 the abstract machine.
 
 $id-9190100957724402
-title: Abstract machine with unbounded natural registers
+title: Registers hold numbers or vectors
 date: 2026/12/09
 source: @ottojung
 kind: requirement
 
-The machine is a deterministic random-access machine whose registers and
-addresses hold unbounded natural numbers. Its only primitive numerical
-operations are increment, decrement and equality testing. General
-arithmetic, bitwise access to a number's representation and conversion
-from binary data to a number are not free primitives.
+The machine is deterministic. Its registers hold unbounded natural
+numbers or vectors. Its only primitive numerical operations are
+increment, decrement and equality testing, plus the priced conversions
+between numbers and bit vectors. General arithmetic is not a primitive.
 
-$id-0060358103183633
-title: One-bit memory cells
-date: 2026/12/09
+$id-2713595934333331
+title: Memory is bit vectors
+date: 2026/12/23
 source: @ottojung
-kind: requirement
+kind: decision
 
-Memory is a single randomly addressed store indexed by natural numbers,
-with one bit per cell. Reading or writing one bit is a primitive
-operation. Memory is not an array of unbounded integers.
+There is no raw addressable memory. A program stores data only in
+vectors that it creates, and every cell of a vector holds one bit.
+Vectors do not hold numbers or references to other vectors.
 
+$id-3378225351494231
+title: Vector operations
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The vector operations are making a vector of n cells, all 0, reading a
+cell, writing a cell, and asking a vector's length. Reading, writing and
+asking the length each cost one step.
+
+$id-5812189633479178
+title: Making a vector costs 1 + 2n
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Making a vector of n cells costs 1 + 2n steps.
+
+$id-2444465126900137
+title: Conversions between numbers and bit vectors
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+A program can turn a whole bit vector of length n into the number it
+spells in binary, and a number into a new bit vector of its n binary
+digits. Each conversion costs 1 + 2n steps. Conversions work only on
+whole vectors; there is no conversion of part of a vector.
 $id-7884483084271264
 title: One cost model
 date: 2026/12/10

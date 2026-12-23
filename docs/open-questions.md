@@ -4,42 +4,20 @@ These are design choices that belong to @ottojung. Each has the
 question, why it matters, the options, and a suggested pick. The picks
 are proposals by Claude, not decisions.
 
-The first three change what the design is; questions 2 and 3 are
+The first three change what the design is, and all three are now
 decided. The rest are policies that
 can be settled as the prototype reaches them. Questions already listed
 in the README say so.
 
 ## Questions that change the design
 
-### 1. Is random access meant to cost the distance travelled?
+### 1. Is random access meant to cost the distance travelled? (decided)
 
-**Why it matters.** The README notes that with only increment, decrement
-and copying, no register value exceeds V + t after t steps. Memory
-addresses are register values, so reaching address a takes at least
-a − V steps. Moving between far-apart parts of memory therefore costs the
-distance between them, as on a tape. Sequential algorithms are fine:
-merge sort's passes walk memory in order. Algorithms built on jumping
-around pay up to the size of memory per jump: binary search, hashing,
-heaps, union-find, and graph traversal over adjacency arrays.
-
-The README accepts that machine costs differ from real hardware
-([trade-offs](intent-records/trade-offs.md)). That acceptance was made
-while asymptotic classes were still judged in a separate language cost
-model. With one cost model, the machine alone now decides which
-algorithm families win, and this is a difference in growth rate, not in
-constant factors. Graph connectivity, one of the suggested first
-problems, is where it would show first.
-
-**Options.** [How should jumping around memory be priced?](machine-options.md)
-compares seven options with examples: keeping the machine as it is,
-moving bits between registers and memory one bit per step, charging each
-step by the length of its numbers, the textbook word machine, one-step
-arithmetic on numbers of any size, a pointer machine, and @ottojung's
-proposal of Scheme-style vectors with a costly `make-vector`.
-
-**Suggested pick:** @ottojung's bits-only vectors, with `make-vector n`
-and each conversion between a number and n bits costing 1 + 2n, and
-conversions working on a slice of a vector (option G on that page).
+Decided by @ottojung on Dec 23: there is no raw memory. Programs use bit
+vectors, `make-vector n` costs 1 + 2n, reading and writing a cell costs
+one step, and whole vectors convert to and from numbers at 1 + 2n. See
+the [machine intent records](intent-records/machine.md) and the
+comparison in [machine options](machine-options.md).
 
 ### 2. Can proofs do the program's work for free? (decided)
 
@@ -59,12 +37,10 @@ Mathlib are pinned per semantics version. See the
 
 ### 4. Memory limits (listed in the README)
 
-Under the current machine, a program cannot touch an address above
-V + T, so its memory high-water mark is at most V + T + 1, where T is
-its own instruction count. A separate limit adds nothing for abuse prevention. Under options
-2 or 3 of question 1, memory can be sparse and far larger than time, but
-memory is not scored, so only the reference interpreter needs to store it
-sparsely.
+Under the vector design, making n cells costs 1 + 2n steps, so a
+program's vectors never total more than half its instruction count.
+Memory cannot outgrow time, so a separate limit adds nothing for abuse
+prevention.
 
 **Suggested pick:** no memory limit, and no space metric in the
 specification until a problem needs one.
@@ -158,3 +134,16 @@ intent records as authoritative where the two disagree.
 **Suggested pick:** one toy decision problem under D₁ to prove the
 pipeline, then sorting short lists. Leave graph problems until question
 1 is settled, because they are the most sensitive to it.
+
+### 15. Copying a register that holds a vector (new)
+
+A register can hold a vector. If copying that register copied every
+cell in one step, a program could duplicate a million bits for free.
+
+**Options:** copying a register shares the same vector, so both
+registers see the same cells; or copying a register copies the cells
+and costs as much as making the vector.
+
+**Suggested pick:** sharing. A program that wants a real copy makes a
+new vector and copies the bits one by one, paying for each.
+

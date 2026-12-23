@@ -120,3 +120,31 @@ The first draft had a source language, a shared verified compiler and a
 32- or 64-bit word-RAM target. It was replaced by one execution semantics
 defined directly on the abstract machine, so there is nothing to compile
 and no compiler correctness to prove.
+
+### Raw bit memory reached through counted addresses
+
+The machine had one big bit memory addressed by register values. Since
+registers can only count, reaching cell a meant counting to a, so random
+access cost the distance travelled. @ottojung replaced it with bit
+vectors and priced conversions. The options compared on the way are in
+[machine options](machine-options.md).
+
+### A quadratic make-vector price
+
+@ottojung first suggested making a vector of n cells cost about 1 + n².
+Programs could dodge that by nesting small vectors, which made flat
+arrays the most expensive layout. Replaced by 1 + 2n.
+
+### Vector cells that hold numbers or references
+
+Cells holding whole numbers, or references to other vectors, would make
+following a stored pointer one step. @ottojung chose bits only. Number
+cells together with conversions would also have allowed comparing
+stored long strings in one step for free.
+
+### Converting part of a vector
+
+A conversion that reads "n bits starting at position k" would save
+copying bits out first. @ottojung decided against any such extra
+interface; conversions take whole vectors.
+
