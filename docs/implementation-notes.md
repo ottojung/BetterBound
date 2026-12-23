@@ -11,12 +11,14 @@ new problem versions.
 | Path | What it is |
 |---|---|
 | `BetterBound/Machine.lean` | The machine: values, instructions, one step, runs. Core Lean only. |
+| `BetterBound/Runs.lean` | Basic facts about runs. Core Lean only. |
+| `BetterBound/Lang.lean` | The Scheme-like language: statements, their translation to machine code, the `Big` rules that state each construct's cost, and the proof that the machine code follows them. Core Lean only. |
 | `BetterBound/Encoding.lean` | The canonical byte encoding used for the size cap P. |
 | `BetterBound/Semantics.lean` | Time, problems, scores and `Certified`, the statement every submission proves. |
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
@@ -46,13 +48,49 @@ new problem versions.
 - **The encoding** is one opcode byte per instruction followed by its operands in
   LEB128.
 
+## The language
+
+The language is a translation, not a second semantics: `Stmt.compile` turns a
+statement into machine instructions and the program that runs is that list.
+`Big c s t` is a big-step relation whose rules state each construct's cost
+exactly, and `Big.sound` proves that the machine code does what the rules say.
+The intent record says no verified compiler is required; this one is only a
+convenience for proofs, and nothing trusts it, because the checker checks
+statements about the machine code itself.
+
+Choices made here: statements are plain instructions, sequences, `if` and
+`while` on equality or inequality of two registers, and `repeat`, which writes a
+statement out several times. There are no procedures or a stack yet.
+`(if (= a b) t e)` costs 1 step beyond its branch when equal and 2 when not;
+`(while (≠ a b) body)` costs 2 per round and 1 to leave. The table in
+`BetterBound/Lang.lean` lists all of them.
+
+## Problem versions
+
+A problem id names one version: changing a distribution, a size cap, an
+encoding or the machine means a new id, such as `sort-bytes-v2`, with its own
+ledger. The data branch therefore keeps `problems/<id>/ledger.json` rather than
+the plan's `problems/<problem>/<version>/`.
+
+## The sorting problem
+
+`sort-bytes` takes a list of bytes, each 8 bits stored least significant first,
+one after another in the input vector, and asks for the same bytes in order of
+value. A list of n bytes has probability 1/(2^(n+1) 256^n). The reference
+program is an insertion sort that compares two bytes from the top bit down and
+swaps them bit by bit. Its proof gives at most 174 n² + 121 n + 5 steps, and the
+mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 5 = 648. A sharper
+count of the same program gives 564; that proof is the test submission
+`test-submissions/sort-bytes/tighter`.
+
 ## The proof-checking budget
 
 The budget is counted in kernel heartbeats, Lean's deterministic count of the
 kernel's memory allocations, in units of one thousand, as Lean's own
 `maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
 the heartbeats left in the budget, so checking stops once the budget is spent.
-`contains-one` sets 100,000 (thousand); the faster test submission needs about 170. Heartbeat counts can change between
+`contains-one` sets 100,000 (thousand); the faster test submission needs about 170.
+`sort-bytes` sets 2,000,000, because a sorting proof is much longer. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
 

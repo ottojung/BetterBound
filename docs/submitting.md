@@ -4,8 +4,8 @@ A submission is a pull request against `main` that adds exactly one file:
 
     submissions/<problem>/<id>/Submission.lean
 
-`<problem>` is a problem id from `BetterBound/Registry.lean`, such as
-`contains-one`. `<id>` is your choice: lowercase letters, digits and dashes, at
+`<problem>` is a problem id from `BetterBound/Registry.lean`: `contains-one`
+or `sort-bytes`. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves
@@ -44,6 +44,33 @@ theorem certificate : Certified problem program 7 1 :=
 
 end BetterBoundSubmission
 ```
+
+For `sort-bytes`, `certify_of_quadratic` turns a bound of `a n² + b n + c`
+steps on n bytes into a score of `3a + b + c`.
+[test-submissions/sort-bytes/tighter](../test-submissions/sort-bytes/tighter/Submission.lean)
+proves a sharper bound for the reference program, 564 instead of 648.
+
+## Writing the program in the language
+
+`BetterBound.Lang` translates a Scheme-like language into machine instructions.
+A construct costs exactly the instructions it translates to, and the rules of
+`Big` say how many:
+
+```lean
+open BetterBound.Lang
+
+def body : Stmt := [bb| (begin
+  (vector-length 1 0) (const 2 0)
+  (while (≠ 2 1) (vector-ref 3 0 2) (inc 2))) ]
+
+def program' : Program := program body
+```
+
+`program_run` turns a `Big body (init x) t` derivation into a halting run that
+pays `t.steps + 1` steps, so a proof reasons with loops and branches and never
+with jump targets. The reference program in
+[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
+shows the style.
 
 ## Checking it yourself first
 
