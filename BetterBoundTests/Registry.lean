@@ -1,5 +1,6 @@
 import BetterBound.Registry
 import BetterBound.Problems.ContainsOne
+import BetterBound.Problems.SortBytes
 
 /-!
 # The registry agrees with the problems
@@ -23,5 +24,15 @@ example : containsOne.sizeCap = Problems.ContainsOne.problem.sizeCap := rfl
 example : Certified Problems.ContainsOne.problem Problems.ContainsOne.reference
     containsOne.b0num containsOne.b0den :=
   Problems.ContainsOne.reference_certified
+
+/-- The registry entry for `sort-bytes`. -/
+def sortBytes : ProblemInfo := (findProblem? "sort-bytes").get (by decide)
+
+example : sortBytes.problemConst = "BetterBound.Problems.SortBytes.problem" := by decide
+example : sortBytes.module = "BetterBound.Problems.SortBytes" := by decide
+example : sortBytes.sizeCap = Problems.SortBytes.problem.sizeCap := rfl
+example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
+    sortBytes.b0num sortBytes.b0den :=
+  Problems.SortBytes.reference_certified
 
 end BetterBoundTests.Registry

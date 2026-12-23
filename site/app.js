@@ -99,6 +99,7 @@ function submission(pid, sid) {
       <tr><th>Points earned</th><td>${showRat(s.points)}</td></tr>
       <tr><th>Record before and after</th><td>${showRat(s.recordBefore)} → ${showRat(s.recordAfter)}</td></tr>
       <tr><th>Files</th><td><a href="${gh(`blob/data/${file}`)}">${esc(file)}</a></td></tr>
+      <tr><th>Recorded in</th><td><a href="${gh(`commits/data/${file}`)}">the data branch commit that added it</a></td></tr>
       <tr><th>Pull request</th><td><a href="${gh(`pull/${esc(s.pr)}`)}">#${esc(s.pr)}</a></td></tr>
       <tr><th>Checked by main at</th><td><a href="${gh(`commit/${esc(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 12))}</code></a></td></tr>
       <tr><th>Lean / Mathlib</th><td>${esc(v.lean || "")} / <code>${esc(String(v.mathlib || "").slice(0, 12))}</code></td></tr>
@@ -129,8 +130,22 @@ def program : Program := [ ... ]
 theorem certificate : Certified problem program 7 1 := ...
 
 end BetterBoundSubmission</pre>
-  <p>A complete example is in
-  <a href="${gh("blob/main/test-submissions/contains-one/tonum/Submission.lean")}">test-submissions/contains-one/tonum</a>.
+  <p>Complete examples are in
+  <a href="${gh("blob/main/test-submissions/contains-one/tonum/Submission.lean")}">test-submissions/contains-one/tonum</a>
+  and <a href="${gh("blob/main/test-submissions/sort-bytes/tighter/Submission.lean")}">test-submissions/sort-bytes/tighter</a>.</p>
+  <h2>Writing programs</h2>
+  <p>You can write the program as a list of machine instructions, or in the Scheme-like
+  language of <a href="${gh("blob/main/BetterBound/Lang.lean")}">BetterBound.Lang</a>,
+  which translates to machine instructions and charges exactly the instructions it runs:</p>
+  <pre>open BetterBound.Lang
+def body : Stmt := [bb| (begin
+  (vector-length 1 0) (const 2 0)
+  (while (≠ 2 1) (vector-ref 3 0 2) (inc 2))) ]
+def program' : Program := program body</pre>
+  <p>Its rules, such as <code>Big.loop_ne_step</code>, state the exact cost of each
+  construct, so proofs reason about loops and branches without looking at jump targets.
+  The <a href="${gh("blob/main/BetterBound/Problems/SortBytes/Reference.lean")}">sorting
+  reference program</a> is written and proved this way.
   You can check a submission on your own computer first with
   <code>scripts/check-submission.sh contains-one path/to/Submission.lean</code>.</p>
   <h2>What happens next</h2>
@@ -160,6 +175,8 @@ function rules() {
     <li>A submission proves an upper bound S on its program's score. If S is below the
       record B, the record becomes S and the submitter earns B − S points.</li>
     <li>Points belong to one problem. They are never added across problems.</li>
+    <li>Changing a problem's distribution, size cap, encoding or the machine makes a new
+      problem with its own identifier and its own record.</li>
   </ul>`;
 }
 
