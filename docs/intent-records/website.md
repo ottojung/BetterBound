@@ -6,14 +6,15 @@ kind: decision
 
 The public website is a static front end served by GitHub Pages.
 
-$id-4893724839603540
-title: Back end on Skrynia
+$id-0676670997040023
+title: All data lives in the GitHub repository
 date: 2026/12/23
 source: @ottojung
 kind: decision
 
-The platform's stored data, such as verification results, lives in
-Skrynia.
+All of the platform's data, including submissions, verification results,
+records and points, is stored in the project's GitHub repository. The
+website is a display of that repository.
 
 $id-4173997714345056
 title: CI verifies submissions with Lean

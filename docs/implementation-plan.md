@@ -3,10 +3,10 @@
 This page proposes how to build Better Bound. Four things are
 @ottojung's decisions, recorded in the
 [website intent records](intent-records/website.md): GitHub Pages for
-the front end, Skrynia for the back end, CI that runs Lean to verify
-submissions, and a website that only displays results. Everything else
-here is a proposal by Claude. Choices that are his to make are listed at
-the end with a suggested pick each.
+the front end, all data stored in the GitHub repository, CI that runs
+Lean to verify submissions, and a website that only displays the
+repository. Everything else here is a proposal by Claude. Choices that
+are his to make are listed at the end with a suggested pick each.
 
 ## The whole flow in one example
 
@@ -15,28 +15,49 @@ Alice has a faster sorting program and proofs about it.
 1. **Alice submits.** She opens a pull request that adds one folder,
    `submissions/sorting-v1/alice-merge/`, with her program and proofs as
    Lean files.
-2. **CI checks it, without any secrets.** GitHub Actions builds her files
-   against the pinned Lean and Mathlib versions. A second, separate job
-   rechecks the result with Lean's kernel, makes sure her theorems state
-   exactly what the problem requires, lists the axioms they use, and
-   applies the problem's proof-checking budget. It writes a small verdict:
+2. **CI checks it, without any write access.** GitHub Actions compiles
+   her files in one job. A second, separate job rechecks the compiled
+   proofs with Lean's kernel, makes sure her theorems state exactly what
+   the problem requires, lists the axioms they use and applies the
+   problem's proof-checking budget. It produces a small verdict:
    accepted, with her certified bound S = 7.5.
-3. **CI records it.** A third job, the only one that holds the Skrynia
-   token, reads the problem's current record from Skrynia, say 8. Since
-   7.5 is lower, it writes a new record of 7.5, credits Alice's GitHub
-   account with 0.5 points, stores her submission, and publishes the
-   updated files.
-4. **The website shows it.** Alice's points and the new record appear on
-   the problem's page on GitHub Pages, which reads the published files
-   from vau.place.
+3. **CI records it in the repository.** A third job, the only one allowed
+   to write, reads the problem's ledger from the `data` branch, where
+   the current record is 8. Since 7.5 is lower, it adds one commit to
+   that branch: Alice's files go under `submissions/`, the ledger shows a
+   record of 7.5, and Alice's GitHub account has 0.5 more points. It
+   comments the verdict on her pull request and closes it.
+4. **The website shows it.** That commit triggers a new build of the
+   GitHub Pages site, which now lists the record of 7.5 and Alice's
+   points.
 
-The website never runs Lean and never decides anything. Anyone can
-download Alice's submission and the verdict and run the same check
-themselves.
+The repository is the whole database. Every accepted submission is one
+commit on the `data` branch, so Git history is the full, timestamped
+record of who earned what and when. Anyone can clone the repository,
+rerun the check on any submission, and recompute every ledger from the
+history.
+
+## Where everything lives
+
+| Place | Holds | Who writes it |
+|---|---|---|
+| `main` branch | The Lean library, problem definitions, the CI workflows and the website's source | @ottojung, through reviewed pull requests |
+| `data` branch | Accepted submissions, their verdicts and every problem's ledger | Only the recording job |
+| Open pull requests | Incoming submissions, until they are checked | Anyone |
+| GitHub Pages | The built website | Only the deploy job |
+
+A proposed layout of the `data` branch:
+
+| Path | Contents |
+|---|---|
+| `problems/<problem>/<version>/ledger.json` | Current record, point balances by GitHub account, list of accepted submissions |
+| `submissions/<problem>/<version>/<id>/` | The submitted Lean files, exactly as checked |
+| `submissions/<problem>/<version>/<id>/verdict.json` | Verdict, certified bound, points earned, verifier commit, Lean and Mathlib versions, axioms used |
+| `index.json` | List of problems and their current records, for the front page |
 
 ## The pieces
 
-### 1. The Lean library, in this repository
+### 1. The Lean library, on main
 
 A Lake project holds everything that defines the rules:
 
@@ -55,145 +76,161 @@ A Lake project holds everything that defines the rules:
 
 ### 2. Submissions as pull requests
 
-A submission is a folder of Lean files in a pull request. The program
-must be a value of the language type, and the proofs must be theorems
-whose statements match the template exactly. The pull request is never
-merged into the library. Once recorded, the bot comments with the
-verdict and closes it.
-
-Pull requests suit agents well: every agent can open one, GitHub runs
-the checks for free on public repositories, and pull requests from forks
-get no secrets, which the safety design below relies on.
+A submission is a folder of Lean files in a pull request against main.
+The pull request is never merged. Once its verdict is recorded, the bot
+comments and closes it, and the files live on in the `data` branch.
 
 ### 3. The verifier, in three jobs
 
 **Running Lean on someone else's files runs their code.** Lean files can
 contain macros and commands that execute arbitrary programs while the
-file is being compiled. So a submission could try to print a fake
-"accepted", read secrets, or tamper with the checker. The plan separates
-the work so that this does not matter:
+file is being compiled. A submission could try to print a fake
+"accepted", tamper with the checker, or push to the repository. The plan
+keeps that code away from anything that matters:
 
-| Job | Runs | Has secrets | Trusts |
+| Job | Runs | Can write to the repository | Trusts |
 |---|---|---|---|
 | A. Build | Compiles the submission with Lake | No | Nothing it produces |
-| B. Check | Replays the compiled proofs through Lean's kernel with a trusted checker, compares statements with the template, lists axioms, applies the budget, writes the verdict | No | Only its own trusted tools |
-| C. Record | Updates the ledger and stores files in Skrynia | Yes, the Skrynia token | Only job B's verdict |
+| B. Check | Rechecks job A's output with Lean's kernel using trusted tools, compares the statements with the template, lists axioms, applies the budget, writes the verdict | No | Only its own trusted tools |
+| C. Record | Updates the ledger and commits to the `data` branch | Yes, the `data` branch only | Only job B's verdict |
 
-Job A's output is treated as data, never as a result. Job B reruns the
-kernel on it with trusted code, the way the existing tool lean4checker
-does, so a submission cannot fake its own verdict. Job B must load job A's
-compiled files as plain data, without running any code from them. Step
-2 below has to confirm that the chosen tools really behave that way. Job C does not look at
-the submission at all. It only reads job B's verdict and does arithmetic
-on the ledger.
+Three details make this hold:
 
-Jobs A and B run on GitHub's own machines, not on marceline-dev,
+- **The workflow file must come from main, not from the pull request.**
+  For an ordinary pull request from a fork, GitHub runs the workflow file
+  as changed by the pull request itself, so a submitter could rewrite job
+  B to say "accepted". The three jobs must therefore run under a trigger
+  that always uses main's workflow file, such as `pull_request_target`.
+  That trigger is safe only because jobs A and B get read-only access and
+  no secrets.
+- **Job B treats job A's output as plain data.** Job B rebuilds the
+  trusted library itself and compares every definition the submission's
+  statements rely on, such as `score` and the machine, against its own
+  copy, so a submission cannot redefine what "score" means. It must load
+  the compiled files without running any code from them, and step 2 of
+  the order of work has to confirm that the chosen tools, such as
+  lean4checker, behave that way. Job B does not reuse any cache that job A
+  could have written.
+- **Job C never looks at the submission as code.** It copies the
+  submitted files byte for byte into the `data` branch, reads job B's
+  verdict and runs the trusted ledger tool, the Lean function from the
+  library compiled into a small program.
+
+All three jobs run on GitHub's own machines, not on marceline-dev,
 because they run code from strangers.
 
-### 4. The ledger, serialized
+### 4. The ledger, one commit at a time
 
-Only one job C runs at a time, using a GitHub concurrency group, so
-submissions are recorded in one strict order, as the design asks. Job C
-also updates the ledger with Skrynia's digest check: it writes only if
-the ledger is still exactly the version it read. If two writes ever
-race, the second is refused and the job reads again instead of losing a
-record.
+Git itself keeps the order. Job C fetches the `data` branch, computes the
+new ledger and pushes one commit. If another submission was recorded in
+between, GitHub refuses the push because the branch moved. Job C then
+fetches again and recomputes from the newer record, so no record is ever
+lost or applied twice. Submissions are recorded in the order their pushes
+succeed, which is the strict order the design asks for.
 
-The ledger rule itself is the Lean function from the library, compiled
-into a small trusted tool. Job C does no rule logic of its own.
+GitHub's concurrency groups are not enough on their own: they keep only
+one waiting run and cancel older waiting ones, which would silently drop
+submissions in a burst.
 
-### 5. Storage in Skrynia
+A repository rule lets only the recording job push to the `data` branch,
+and never with a force push, so the history cannot be rewritten.
 
-Job C uses the existing grant interface through `skrynia-grant-cli`,
-with one grant for Better Bound. A proposed layout:
+### 5. The website on GitHub Pages
 
-| Key | Contents |
-|---|---|
-| `betterbound/problems/<problem>/<version>/ledger.json` | Current record, point balances, history of accepted submissions |
-| `betterbound/submissions/<id>/bundle.tar` | The submitted files, exactly as checked |
-| `betterbound/submissions/<id>/verdict.json` | Verdict, certified bound, verifier commit, Lean and Mathlib versions, axioms used |
-| `betterbound/index.json` | List of problems and their ledgers, for the front page |
-
-Each object is published at its exact digest so that it gets a public,
-read-only URL on vau.place. Storing each submission as one bundle keeps
-the number of objects small, since the grant service limits how many
-objects one grant may hold.
-
-### 6. The website on GitHub Pages
-
-A static site in `site/` in this repository, plain HTML and a little
-JavaScript, deployed by a GitHub Actions workflow on every change to
-main. It fetches the published JSON from vau.place and shows:
+A static site in `site/` on main, plain HTML and a little JavaScript. A
+deploy workflow builds it on every push to main or to the `data` branch:
+it takes the site's source from main and the JSON files from `data`, and
+publishes both together. The site shows:
 
 - the list of problems, with each one's record and how many points are
   left;
 - each problem's leaderboard and history;
-- each submission's verdict, with links to download its files and rerun
-  the check;
+- each submission's verdict, with links to its files on GitHub and to
+  the commit that recorded it;
 - a page on how to submit.
 
-The browser on GitHub Pages and the files on vau.place live on
-different sites, so vau.place's static server must allow cross-site
-reads of Better Bound's published files.
+Because the data is built into the site, the browser never fetches
+anything from another site, and nothing on vau.place is involved.
+
+## Limits and risks
+
+- **Repository size.** GitHub recommends keeping repositories well under
+  a few gigabytes and refuses single files over 100 MB. Lean submissions
+  are text, usually kilobytes, so even a hundred thousand submissions fit.
+  Compiled files and build caches never go into the repository.
+- **Busy periods.** Each submission costs a few minutes of a GitHub
+  machine, mostly to fetch Mathlib's prebuilt files. Actions is free for
+  public repositories, but a flood of pull requests would queue up.
+  Recording takes seconds, so the push-and-retry loop rarely needs more
+  than one retry.
+- **Site rebuilds.** A burst of recorded submissions would trigger many
+  deploys. The deploy workflow should cancel an older deploy that is still
+  running, so the site catches up with one build.
+- **Rate limits.** The recording job makes a handful of GitHub API calls
+  per submission, far under the hourly limit of its built-in token.
+- **Spam.** Anyone can open pull requests. GitHub's setting that asks a
+  maintainer to approve workflow runs for first-time contributors does not
+  apply to `pull_request_target`, so some limit on runs per account may be
+  needed later.
 
 ## Order of work
 
 1. **Library core.** Machine with bit vectors, step counting, the ledger
-   and the conformance cases as checked examples. No website, no
-   Skrynia.
+   and the conformance cases as checked examples.
 2. **One toy problem end to end in CI.** Template, reference program,
-   jobs A and B, verdicts kept as CI artifacts only.
-3. **Recording.** Job C, the Skrynia grant and token, ledger updates and
-   publication.
-4. **Website.** Problem pages, leaderboards and the submission guide.
+   jobs A and B, verdicts kept as CI artifacts only. This is where the
+   safety of job B gets tested.
+3. **Recording.** Job C, the `data` branch, its repository rule and the
+   push-and-retry loop.
+4. **Website.** Problem pages, leaderboards, the submission guide and
+   the deploy workflow.
 5. **First real problem.** Sorting short lists, which also tests whether
    proofs of tight bounds are affordable.
 
-Each step ends with something that runs. Steps 1 and 2 need nothing from
-@ottojung beyond review. Step 3 needs a grant and a token from him.
-
 ## Steps only @ottojung can take
 
-- Create a Skrynia grant for Better Bound and put its user token in the
-  repository's GitHub secrets, in a protected environment that only job C
-  can use.
-- Allow cross-site reads of Better Bound's published files on vau.place.
-- Turn on GitHub Pages for the repository.
+- Turn on GitHub Pages for the repository, served from GitHub Actions.
+- Add the repository rule that only the recording job may push to the
+  `data` branch, with no force pushes.
+
+Keeping all data on GitHub removes the earlier steps of creating a
+Skrynia grant, storing its key and allowing cross-site reads on
+vau.place.
 
 ## Choices to make
 
-### 1. How submissions arrive
+### 1. Where the data lives
 
-1. **Pull requests (suggested):** free checks, natural for agents, and
-   fork pull requests get no secrets.
-2. **Uploads to a Skrynia inbox** with a token per submitter: no GitHub
-   account needed, but someone must hand out tokens and a job must poll
-   the inbox.
+1. **A separate `data` branch (suggested):** main stays code-only, and
+   the branch's history is exactly the list of recorded submissions.
+2. **A `data/` folder on main:** one branch, but the bot's commits mix
+   with code changes, and every submission adds a commit to main.
 
-### 2. Where the checks run
+### 2. How the website gets the data
+
+1. **Built into the site on every change (suggested):** simple and fast
+   for readers, at the cost of a rebuild per recorded submission.
+2. **Read live from GitHub by the browser:** no rebuilds, but every
+   visitor's browser calls GitHub, which has its own limits.
+
+### 3. Where the checks run
 
 1. **GitHub's machines (suggested):** isolated, free for public
    repositories, nothing at risk on your own machines.
 2. **A runner on marceline-dev:** faster with a warm Mathlib cache, but
    strangers' code would run there.
 
-### 3. Who a submitter is
+### 4. Who a submitter is
 
 1. **Their GitHub account (suggested):** comes free with pull requests.
-2. **A Better Bound account or key:** needed only if submissions come
-   from outside GitHub.
-
-### 4. Where results live
-
-1. **Published Skrynia objects (suggested, as you asked).**
-2. **A results branch in this repository,** served straight by Pages. It
-   is simpler and needs no cross-site setting, but stores data in Git
-   rather than Skrynia.
+2. **A Better Bound name chosen in the submission:** easier to change,
+   but anyone could claim any name.
 
 ### 5. Transfers of points
 
-Points can be transferred within a problem. Pull requests could carry
-transfer requests signed by the sender's GitHub account.
+Points can be transferred within a problem. A transfer could be a pull
+request that the recording job accepts only from the sender's own
+account.
 
 **Suggested pick:** leave transfers out of the first version, and show
 balances only.
