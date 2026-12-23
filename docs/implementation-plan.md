@@ -6,7 +6,8 @@ This page proposes how to build Better Bound. Four things are
 the front end, all data stored in the GitHub repository, CI that runs
 Lean to verify submissions, and a website that only displays the
 repository. He also chose to keep the records on a separate `data`
-branch and to rebuild the site with the data after every change. Everything else here is a proposal by Claude. Choices that
+branch, to rebuild the site with the data after every change, and to
+run the checks on GitHub's machines. Everything else here is a proposal by Claude. Choices that
 are his to make are listed at the end with a suggested pick each.
 
 ## The whole flow in one example
@@ -214,12 +215,11 @@ submission triggers a fresh build that includes every record, so the
 site is a minute or two behind the `data` branch and visitors' browsers
 never call GitHub.
 
-### 3. Where the checks run
+### 3. Where the checks run (decided)
 
-1. **GitHub's machines (suggested):** isolated, free for public
-   repositories, nothing at risk on your own machines.
-2. **A runner on marceline-dev:** faster with a warm Mathlib cache, but
-   strangers' code would run there.
+@ottojung chose GitHub's machines. Each check runs on a fresh machine
+that is thrown away afterwards, so code hidden in a submission cannot
+reach his own machines.
 
 ### 4. Who a submitter is
 

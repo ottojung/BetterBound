@@ -51,3 +51,12 @@ kind: decision
 
 Every change to the records rebuilds the website with all of the records
 inside it. Visitors' browsers do not fetch records from GitHub.
+
+$id-3117195734906000
+title: Checks run on GitHub's machines
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Submission checks run on GitHub's own hosted machines, each on a fresh
+machine that is discarded afterwards, never on the owner's machines.
