@@ -107,3 +107,14 @@ kind: decision
 Copying a register that holds a vector makes both registers refer to the
 same vector. A write through either one is seen through both. There is
 no one-step copy of a vector's cells.
+
+$id-4920615387310264
+title: Programs are Scheme code
+date: 2026/12/23
+source: @ottojung
+kind: requirement
+
+A submitted program is written in the Scheme language, with named
+variables and the language's own `if` and `while`. A list of raw
+machine instructions is not accepted as a program. The machine and the
+price of each construct in machine steps are unchanged.

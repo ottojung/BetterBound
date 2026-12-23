@@ -1,5 +1,6 @@
 import BetterBound.Machine
 import BetterBound.Runs
+import BetterBound.Lang
 import BetterBound.Encoding
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 
@@ -12,9 +13,11 @@ import Mathlib.Probability.ProbabilityMassFunction.Constructions
   correct final state is, a distribution `dist` over all valid inputs
   (`$id-3181722737821941`) and the size cap P.
 * `score` is the expected time under `dist`, a sum in `ℝ≥0∞`.
-* `Certified P p num den` is everything a submission must prove: the program
-  fits the cap, halts correctly on every valid input, and its score is at most
-  `num / den`.
+* `Certified P p num den` is everything a submission must prove about its
+  program `p`, which is written in the Scheme language (`Lang.Scheme`): its
+  machine code fits the cap, halts correctly on every valid input, and its
+  score is at most `num / den`. A list of raw machine instructions is not a
+  `Lang.Scheme`, so it cannot be submitted.
 -/
 
 open scoped ENNReal
@@ -81,11 +84,12 @@ noncomputable def score (p : Program) : ℝ≥0∞ :=
 
 end Problem
 
-/-- Everything a submission proves about its program: it fits the size cap, it
-is correct on every valid input, and its score is at most `num / den`. -/
-structure Certified (P : Problem) (p : Program) (num den : Nat) : Prop where
-  size : p.byteSize ≤ P.sizeCap
-  correct : P.AllCorrect p
-  score : P.score p ≤ (num : ℝ≥0∞) / den
+/-- Everything a submission proves about its Scheme program: its machine code
+fits the size cap, it is correct on every valid input, and its score is at most
+`num / den`. -/
+structure Certified (P : Problem) (p : Lang.Scheme) (num den : Nat) : Prop where
+  size : p.code.byteSize ≤ P.sizeCap
+  correct : P.AllCorrect p.code
+  score : P.score p.code ≤ (num : ℝ≥0∞) / den
 
 end BetterBound

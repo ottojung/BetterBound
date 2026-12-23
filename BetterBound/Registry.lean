@@ -28,10 +28,14 @@ structure ProblemInfo where
   sizeCap : Nat
   /-- The proof-checking budget, in thousands of kernel heartbeats. -/
   budget : Nat
+  /-- Empty while the version takes submissions. A closed version keeps its
+  ledger and its records, takes no more submissions, and says here why it closed
+  and which version replaced it. -/
+  closed : String := ""
 
-/-- Every problem version that accepts submissions. -/
+/-- Every problem version: the open ones first, then the closed ones. -/
 def problems : List ProblemInfo := [
-  { id := "contains-one"
+  { id := "contains-one-v2"
     title := "Does a bit string contain a 1?"
     summary := "The input is a bit string held in vector register 0. Halt with \
       register 0 holding 1 if some bit is 1, and 0 otherwise. A string of \
@@ -44,7 +48,7 @@ def problems : List ProblemInfo := [
     b0den := 1
     sizeCap := 10240
     budget := 100000 },
-  { id := "sort-bytes"
+  { id := "sort-bytes-v2"
     title := "Sort a short list of bytes"
     summary := "The input is a list of bytes, each 8 bits with the least \
       significant bit first, stored one after another in the vector that \
@@ -57,7 +61,31 @@ def problems : List ProblemInfo := [
     b0num := 648
     b0den := 1
     sizeCap := 10240
-    budget := 2000000 }
+    budget := 2000000 },
+  { id := "contains-one"
+    title := "Does a bit string contain a 1? (first version)"
+    summary := "The first version of contains-one-v2. It also took programs \
+      written as raw machine instructions."
+    problemConst := "BetterBound.Problems.ContainsOne.problem"
+    module := "BetterBound.Problems.ContainsOne"
+    b0num := 11
+    b0den := 1
+    sizeCap := 10240
+    budget := 100000
+    closed := "Closed on Dec 23, 2026, when submissions became Scheme programs \
+      only. Its records stay as they were. New submissions go to contains-one-v2." },
+  { id := "sort-bytes"
+    title := "Sort a short list of bytes (first version)"
+    summary := "The first version of sort-bytes-v2. It also took programs \
+      written as raw machine instructions."
+    problemConst := "BetterBound.Problems.SortBytes.problem"
+    module := "BetterBound.Problems.SortBytes"
+    b0num := 648
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    closed := "Closed on Dec 23, 2026, when submissions became Scheme programs \
+      only. Its records stay as they were. New submissions go to sort-bytes-v2." }
 ]
 
 /-- Look up a problem version by its identifier. -/

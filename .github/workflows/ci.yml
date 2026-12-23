@@ -41,9 +41,9 @@ jobs:
         run: scripts/test-checker.sh
       - name: Checker on broken and hostile text forms
         run: |
-          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one \
-            test-submissions/contains-one/tonum/Submission.lean > /dev/null
-          python3 scripts/test-hostile.py /tmp/tonum.json contains-one 7/1
+          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one-v2 \
+            test-submissions/contains-one-v2/tonum/Submission.lean > /dev/null
+          python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v2 8/1
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Website arithmetic and ranking

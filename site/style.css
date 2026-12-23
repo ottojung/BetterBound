@@ -264,3 +264,7 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
 @media (forced-colors: active) {
   .live, .piece.focus, .bar i { forced-color-adjust: none; }
 }
+.closed { list-style: none; display: grid; gap: .6rem; }
+.closed li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.closed span { color: var(--ink-2); }
+.intro.shut { font-size: 1rem; }

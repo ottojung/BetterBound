@@ -3,7 +3,7 @@
 set -euo pipefail
 tmp="$(mktemp -d)"
 trap 'rm -r -- "$tmp"' EXIT
-v() { echo "{\"accepted\":true,\"reason\":\"accepted\",\"problem\":\"contains-one\",\"num\":$1,\"den\":$2}" > "$tmp/v.json"; }
+v() { echo "{\"accepted\":true,\"reason\":\"accepted\",\"problem\":\"contains-one-v2\",\"num\":$1,\"den\":$2}" > "$tmp/v.json"; }
 apply() { lake exe bb-ledger apply "$tmp/ledger.json" "$tmp/v.json" "$1" "$2" 1 abc 2026-12-23T00:00:00Z > "$tmp/new.json"; mv "$tmp/new.json" "$tmp/ledger.json"; }
 
 v 7 1;  apply alice a    # a fresh ledger starts at B0 = 11; 7 earns 4

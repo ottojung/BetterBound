@@ -1,6 +1,7 @@
 import BetterBound.Machine
 import BetterBound.Runs
 import BetterBound.Lang
+import BetterBound.Scheme
 import BetterBound.Encoding
 import BetterBound.Semantics
 import BetterBound.Ledger

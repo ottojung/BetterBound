@@ -6,13 +6,13 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 ## Status
 
-A first version runs. The Lean library defines the machine, the [Scheme-like language](BetterBound/Lang.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes`](BetterBound/Problems/SortBytes.lean), sorting a short list of bytes. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
+A first version runs. The Lean library defines the machine, the [Scheme language](BetterBound/Lang.lean) with its [syntax](BetterBound/Scheme.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one-v2`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes-v2`](BetterBound/Problems/SortBytes.lean), sorting a short list of bytes. Their first versions, `contains-one` and `sort-bytes`, also took raw machine instructions; they are closed, and their records stay as they were. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
 
 - [How to submit](docs/submitting.md)
 - [Implementation notes](docs/implementation-notes.md): what the code does where the design leaves details open, and its known limits
 - [Implementation plan](docs/implementation-plan.md)
 
-Programs can be written as machine instructions or in the Scheme-like language, whose rules state the exact cost of every construct. The sorting problem's reference program, an insertion sort, is written and proved in it.
+Programs are written in Scheme, with named variables, `if` and `while`; a list of raw machine instructions is not accepted. The language's rules state the exact cost of every construct in machine steps. Both reference programs, a scan for `contains-one-v2` and an insertion sort for `sort-bytes-v2`, are written and proved in it.
 
 ## Design specification (2026-12-10; distribution-based scoring)
 
