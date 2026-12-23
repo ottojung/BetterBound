@@ -1,0 +1,45 @@
+name: CI
+
+# Builds the library, checks the conformance examples, and runs the checker and
+# the ledger tool on the test submissions. Submissions themselves are handled by
+# submission.yml, never here.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths-ignore: ['submissions/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib's prebuilt files
+        run: lake exe cache get
+      - name: Build the library, tests and tools
+        run: |
+          set -o pipefail
+          lake build 2>&1 | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
+      - name: The registry's website copy is current
+        run: |
+          lake exe bb-ledger problems > /tmp/problems.json
+          python3 -c 'import json,sys; a=json.load(open("site/problems.json")); b=json.load(open("/tmp/problems.json")); sys.exit(0) if a==b else sys.exit("::error file=site/problems.json::out of date; run lake exe bb-ledger problems > site/problems.json")'
+      - name: Checker on the test submissions
+        run: scripts/test-checker.sh
+      - name: Ledger tool
+        run: scripts/test-ledger.sh
+      - name: Website builds
+        run: python3 scripts/site/build.py --data test-data --out /tmp/site
