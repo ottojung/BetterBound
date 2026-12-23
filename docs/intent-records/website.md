@@ -42,3 +42,12 @@ kind: decision
 
 Accepted submissions, their verdicts and the ledgers live on a separate
 branch of the repository, apart from main, which holds the code.
+
+$id-8610822412308424
+title: The site is rebuilt with the data
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Every change to the records rebuilds the website with all of the records
+inside it. Visitors' browsers do not fetch records from GitHub.

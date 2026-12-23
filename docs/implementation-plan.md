@@ -6,7 +6,7 @@ This page proposes how to build Better Bound. Four things are
 the front end, all data stored in the GitHub repository, CI that runs
 Lean to verify submissions, and a website that only displays the
 repository. He also chose to keep the records on a separate `data`
-branch. Everything else here is a proposal by Claude. Choices that
+branch and to rebuild the site with the data after every change. Everything else here is a proposal by Claude. Choices that
 are his to make are listed at the end with a suggested pick each.
 
 ## The whole flow in one example
@@ -207,12 +207,12 @@ the recording job can push to `data`. Every verdict records the main
 commit whose checker accepted it, so a record always says which version
 of the rules it was judged by.
 
-### 2. How the website gets the data
+### 2. How the website gets the data (decided)
 
-1. **Built into the site on every change (suggested):** simple and fast
-   for readers, at the cost of a rebuild per recorded submission.
-2. **Read live from GitHub by the browser:** no rebuilds, but every
-   visitor's browser calls GitHub, which has its own limits.
+@ottojung chose to rebuild the site with the data. Each recorded
+submission triggers a fresh build that includes every record, so the
+site is a minute or two behind the `data` branch and visitors' browsers
+never call GitHub.
 
 ### 3. Where the checks run
 
