@@ -7,7 +7,8 @@ the front end, all data stored in the GitHub repository, CI that runs
 Lean to verify submissions, and a website that only displays the
 repository. He also chose to keep the records on a separate `data`
 branch, to rebuild the site with the data after every change, and to
-run the checks on GitHub's machines. Everything else here is a proposal by Claude. Choices that
+run the checks on GitHub's machines, and to credit points to the
+submitter's GitHub account. Everything else here is a proposal by Claude. Choices that
 are his to make are listed at the end with a suggested pick each.
 
 ## The whole flow in one example
@@ -221,11 +222,10 @@ never call GitHub.
 that is thrown away afterwards, so code hidden in a submission cannot
 reach his own machines.
 
-### 4. Who a submitter is
+### 4. Who a submitter is (decided)
 
-1. **Their GitHub account (suggested):** comes free with pull requests.
-2. **A Better Bound name chosen in the submission:** easier to change,
-   but anyone could claim any name.
+@ottojung chose the GitHub account. Points go to the account that opened
+the pull request, which GitHub itself vouches for.
 
 ### 5. Transfers of points
 

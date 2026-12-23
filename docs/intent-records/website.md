@@ -60,3 +60,12 @@ kind: decision
 
 Submission checks run on GitHub's own hosted machines, each on a fresh
 machine that is discarded afterwards, never on the owner's machines.
+
+$id-3029521564005363
+title: Points go to the submitter's GitHub account
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+The points a submission earns are credited to the GitHub account that
+opened its pull request.
