@@ -85,9 +85,10 @@ This prints the same verdict that CI would.
 ## What CI does
 
 1. **Job A** compiles the file on a fresh GitHub machine that cannot write to
-   the repository.
-2. **Job B** rebuilds the trusted library itself and sends every declaration of
-   the compiled file to Lean's kernel under the problem's proof-checking budget.
+   the repository, and writes its declarations as text.
+2. **Job B** rebuilds the trusted library itself, reads that text without
+   running or loading anything from the submission, and sends every declaration
+   to Lean's kernel under the problem's proof-checking budget.
    It checks the statement and the axioms. Only `propext`, `Classical.choice`
    and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
    are rejected.

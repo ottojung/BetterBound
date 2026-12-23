@@ -6,8 +6,9 @@ name: Submission
 # pull request itself, with a read-only token. This workflow starts when that
 # build finishes and always runs as it is on main, so a submitter cannot change
 # these checks. It learns which pull request it is about from GitHub's API, not
-# from the build. The check job reads the compiled file only as data, and the
-# one job that can write (record) never runs submission code. No job uses the
+# from the build. The check job reads the submission only in its text form and
+# never loads a compiled file from it, and the one job that can write (record)
+# never runs submission code. No job uses the
 # Actions cache.
 
 on:
@@ -66,6 +67,7 @@ jobs:
       verdict: ${{ steps.check.outputs.verdict }}
       accepted: ${{ steps.check.outputs.accepted }}
       lean: ${{ steps.check.outputs.lean }}
+      export_sha256: ${{ steps.check.outputs.export_sha256 }}
       mathlib: ${{ steps.check.outputs.mathlib }}
     steps:
       - name: Check out main
@@ -81,10 +83,10 @@ jobs:
         run: |
           lake exe cache get
           lake build BetterBound bb-check
-      - name: Fetch the compiled submission
+      - name: Fetch the submission's text form
         uses: actions/download-artifact@v4
         with:
-          name: compiled-submission
+          name: submission-export
           path: untrusted
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
@@ -93,7 +95,8 @@ jobs:
         env:
           PROBLEM: ${{ needs.inspect.outputs.problem }}
         run: |
-          verdict="$(timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" untrusted/Submission.olean)"
+          echo "export_sha256=$(sha256sum untrusted/submission.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          verdict="$(timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" untrusted/submission.json)"
           echo "$verdict"
           echo "verdict=$(printf '%s' "$verdict" | base64 -w0)" >> "$GITHUB_OUTPUT"
           echo "accepted=$(printf '%s' "$verdict" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["accepted"]).lower())')" >> "$GITHUB_OUTPUT"
@@ -160,5 +163,7 @@ jobs:
           CHECKED_BY: ${{ github.sha }}
           LEAN_VERSION: ${{ needs.check.outputs.lean }}
           MATHLIB_REV: ${{ needs.check.outputs.mathlib }}
+          EXPORT_SHA256: ${{ needs.check.outputs.export_sha256 }}
+          EXPORT_RUN: ${{ github.event.workflow_run.html_url }}
           MAIN_DIR: main
         run: python3 main/scripts/ci/record.py

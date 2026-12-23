@@ -109,33 +109,51 @@ files, checks the compiled file (job B) and records the result (job C).
 
 ## How a submission is checked
 
-`bb-check PROBLEM SUBMISSION.olean`:
+Job A compiles the submission and writes its declarations in a plain-text form
+with `bb-export` (the format is described in `Tools/Export.lean`). Job B never
+loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
 
-1. reads the compiled file as data, without loading it into Lean the usual way;
-2. loads only the trusted modules it imports, with no environment extensions,
-   so nothing in the submission runs;
+1. reads the text form with an ordinary JSON reader and rebuilds every name,
+   universe level, term and declaration from it. The tables only refer back to
+   earlier entries, and the reader refuses forward or out-of-range references,
+   unknown entries, huge numbers, files over 512 MB, nesting deeper than the
+   format uses, and anything that is not UTF-8 JSON, so a broken or hostile file
+   can only be rejected;
+2. loads only the trusted modules it names as imports, from job B's own build,
+   with no environment extensions, so nothing in the submission runs. A module
+   that is not in the trusted build stops the check;
 3. requires a theorem `BetterBoundSubmission.certificate` whose statement is
    exactly `BetterBound.Certified P program NUM DEN` with NUM and DEN written as
    numbers, and checks that `Certified` and `P` come from the trusted library,
    not from the submission;
-4. sends every declaration of the submission to Lean's kernel under the budget,
-   using a copy of Lean's own replay code;
+4. sends every declaration to Lean's kernel under the budget, using a copy of
+   Lean's own replay code. A declaration the kernel does not accept, or that
+   reuses a name the trusted library already has, rejects the submission;
 5. collects every axiom the certificate depends on and accepts only `propext`,
    `Classical.choice` and `Quot.sound`. `sorry` and `native_decide` show up as
    the axioms `sorryAx` and `Lean.ofReduceBool` and are rejected.
 
+Job B also records the SHA-256 of the text form it checked in the verdict, and
+job A keeps the file itself as a workflow artifact for 90 days.
+`scripts/test-hostile.py` runs in CI and feeds the checker 18 broken or hostile
+text forms, from cut-off JSON to a proof swapped for its own statement, and checks
+that each is rejected for the expected reason.
+
 ## Known limits
 
-- **Reading a compiled file is not fully safe.** Job B reads job A's output
-  with Lean's own loader, which trusts the file's layout. A deliberately broken
-  file could crash the checker, and in the worst case exploit a bug in the
-  loader. Job B has no write access and no secrets, so the worst outcome would
-  be a false verdict passed to job C. A stronger design would have job A export
-  the declarations in Lean's text export format and job B parse that.
-- **The recorded source is the pull request's file, the verdict is about job A's
-  compiled file.** A submission whose code makes the compiler write something
-  other than its source would be recorded with source that does not reproduce
-  the verdict. Anyone can rerun the check on recorded files to catch this.
+- **The checked text form is only as faithful as the compiler.** Job B judges
+  exactly the declarations in the text form, and the kernel checks each one, so a
+  crafted file can no longer mislead the checker's loader: its worst outcome is
+  a rejection, or a crash that leaves no verdict. What a text form cannot show is
+  whether it came from the recorded source. A submission whose code made the
+  compiler or `bb-export` in job A write something else would be judged on what
+  it wrote. That can only make the recorded source wrong, never make an unproved
+  claim pass: whatever the text says is checked by the kernel against the trusted
+  library. The verdict's SHA-256 makes the mismatch detectable:
+  `scripts/reproduce.sh` compiles a recorded source again and compares.
+- **Deeply nested terms.** The kernel checks terms recursively, so a term nested
+  millions of levels deep could exhaust the checker's stack and crash it. A crash
+  gives no verdict, so the bot reports that the checker could not finish.
 - **Spam.** Anyone can open pull requests. GitHub asks the repository owner to
   approve the first workflow runs of a first-time contributor, which slows
   floods; there is no other rate limit yet.

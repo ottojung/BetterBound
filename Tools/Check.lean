@@ -1,16 +1,19 @@
 import Lean
 import BetterBound.Registry
 import Tools.Replay
+import Tools.Export
 
 /-!
 # `bb-check`: the trusted submission checker
 
 Usage, run through `lake env` so that the trusted library is on the search path:
 
-    lake env .lake/build/bin/bb-check PROBLEM-ID SUBMISSION.olean
+    lake env .lake/build/bin/bb-check PROBLEM-ID SUBMISSION.json
 
-It never runs code from the submission. It reads the compiled module as data,
-loads only the trusted modules the submission imports, sends every declaration
+It never runs code from the submission and never loads a compiled file from it.
+It reads the submission's declarations in the text form of `Tools.Export`, which
+job A writes with `bb-export`, loads only the trusted modules the submission
+imports, sends every declaration
 of the submission to Lean's kernel under the problem's proof-checking budget
 (`$id-3591573085631838`), checks that the theorem `BetterBoundSubmission.certificate`
 states exactly `BetterBound.Certified <problem> <program> num den`, and checks
@@ -87,22 +90,23 @@ def Verdict.toJson (v : Verdict) : Json :=
     ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
     ("heartbeats", v.heartbeats), ("budget", v.budget)]
 
-def check (problemId : String) (olean : System.FilePath) (budgetOverride : Option Nat := none) :
+def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : Option Nat := none) :
     IO Verdict := do
   let reject (reason : String) : Verdict :=
     { accepted := false, reason, problem := problemId }
   let some info := findProblem? problemId
     | return reject s!"unknown problem {problemId}"
   let info := { info with budget := budgetOverride.getD info.budget }
-  let (mod, _region) ← readModuleData olean
-  if mod.isModule then
-    return reject "submissions must not use the module system"
+  let sub ← match ← Export.readFile exportFile with
+    | .ok s => pure s
+    | .error e => return reject s!"the submission's text form was rejected: {e}"
   initSearchPath (← findSysroot)
-  let env ← importModules mod.imports {} (loadExts := false)
+  -- Only modules that exist in the trusted build can be imported; a missing one
+  -- stops the check here.
+  let env ← try importModules (sub.imports.map ({ module := · })) {} (loadExts := false)
+    catch e => return reject s!"the submission imports something outside the trusted build: {e}"
   let base := env.toKernelEnv
-  let mut newConstants : Std.HashMap Name ConstantInfo := {}
-  for ci in mod.constants do
-    newConstants := newConstants.insert ci.name ci
+  let newConstants := sub.constants
   let some cert := newConstants[certificateName]?
     | return reject s!"no theorem named {certificateName}"
   unless cert matches .thmInfo _ do
@@ -148,13 +152,13 @@ end BetterBound.Check
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | [problemId, olean] =>
-    IO.println (← BetterBound.Check.check problemId olean).toJson.compress
+  | [problemId, file] =>
+    IO.println (← BetterBound.Check.check problemId file).toJson.compress
     return 0
-  | [problemId, olean, budget] =>
+  | [problemId, file, budget] =>
     let some b := budget.toNat? | IO.eprintln "the budget must be a number"; return 2
-    IO.println (← BetterBound.Check.check problemId olean (some b)).toJson.compress
+    IO.println (← BetterBound.Check.check problemId file (some b)).toJson.compress
     return 0
   | _ =>
-    IO.eprintln "usage: bb-check PROBLEM-ID SUBMISSION.olean [BUDGET]"
+    IO.eprintln "usage: bb-check PROBLEM-ID SUBMISSION.json [BUDGET]"
     return 2

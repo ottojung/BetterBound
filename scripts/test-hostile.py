@@ -1,0 +1,153 @@
+"""Feed the checker broken and hostile text forms and check that each is rejected
+for the expected reason, and that the untouched text form is still accepted.
+
+    python3 scripts/test-hostile.py GOOD_EXPORT.json PROBLEM EXPECTED
+
+GOOD_EXPORT.json is the text form of a submission that the checker accepts with
+bound EXPECTED (written "NUM/DEN"). Run from the repository root after
+`lake build`.
+"""
+
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+good_path, problem, expected = sys.argv[1:4]
+good_text = open(good_path, "rb").read()
+good = json.loads(good_text)
+
+
+def names_table(d):
+    out = [()]
+    for row in d["names"]:
+        out.append(out[row[1]] + (str(row[2]),))
+    return out
+
+
+def name_index(d, dotted):
+    parts = tuple(dotted.split("."))
+    for i, n in enumerate(names_table(d)):
+        if n == parts:
+            return i
+    raise KeyError(dotted)
+
+
+def add_name(d, dotted):
+    parent = 0
+    table = names_table(d)
+    for k in range(1, len(dotted.split(".")) + 1):
+        prefix = tuple(dotted.split(".")[:k])
+        if prefix in table:
+            parent = table.index(prefix)
+        else:
+            d["names"].append(["s", parent, prefix[-1]])
+            table.append(prefix)
+            parent = len(table) - 1
+    return parent
+
+
+def cert(d):
+    idx = name_index(d, "BetterBoundSubmission.certificate")
+    for c in d["constants"]:
+        if c["name"] == idx:
+            return c
+    raise KeyError("certificate")
+
+
+def mut(f):
+    d = copy.deepcopy(good)
+    f(d)
+    return json.dumps(d).encode()
+
+
+def forward_ref(d):
+    for i, row in enumerate(d["exprs"]):
+        if row[0] == "a":
+            row[1] = i
+            return
+
+
+def bad_inductive(d):
+    n = add_name(d, "Evil.T")
+    k = add_name(d, "Evil.T.mk")
+    d["levels"].append(["0"])
+    d["exprs"].append(["S", len(d["levels"]) - 1])
+    d["constants"].append({"kind": "induct", "name": n, "levelParams": [],
+        "type": len(d["exprs"]) - 1, "numParams": 0, "numIndices": 0, "all": [n],
+        "ctors": [k], "numNested": 0, "isRec": False, "unsafe": False, "isReflexive": False})
+
+
+def swap_proof(d):
+    c = cert(d)
+    c["value"] = c["type"]
+
+
+def unknown_constant(d):
+    n = add_name(d, "Evil.undefined")
+    d["exprs"].append(["c", n, []])
+    cert(d)["value"] = len(d["exprs"]) - 1
+
+
+def redefine_certified(d):
+    c = copy.deepcopy(cert(d))
+    c["name"] = name_index(d, "BetterBound.Certified")
+    d["constants"].append(c)
+
+
+def drop_certificate(d):
+    c = cert(d)
+    d["constants"] = [x for x in d["constants"] if x is not c]
+
+
+cases = [
+    ("not JSON", b"this is not { json", "not valid JSON"),
+    ("cut in half", good_text[: len(good_text) // 2], "not valid JSON"),
+    ("not UTF-8", b"\xff\xfe\xfd", "not valid UTF-8"),
+    ("nested too deeply", b"[" * 100000 + b"]" * 100000, "nested too deeply"),
+    ("wrong format", mut(lambda d: d.update(format="something-else")), "unknown format"),
+    ("forward reference", mut(forward_ref), "not an earlier entry"),
+    ("name out of range", mut(lambda d: d["constants"][0].update(name=10 ** 9)), "not an earlier entry"),
+    ("huge bound variable", mut(lambda d: d["exprs"].append(["v", 10 ** 9])), "bound variable index too large"),
+    ("huge numeral", mut(lambda d: d["exprs"].append(["N", "9" * 100001])), "numeral too long"),
+    ("unknown entry", mut(lambda d: d["exprs"].append(["m", 0])), "malformed expression entry"),
+    ("unknown kind", mut(lambda d: d["constants"][0].update(kind="quot")), "unknown kind"),
+    ("declared twice", mut(lambda d: d["constants"].append(copy.deepcopy(d["constants"][0]))), "declared twice"),
+    ("inductive without its constructor", mut(bad_inductive), "not a constructor here"),
+    ("unknown import", mut(lambda d: d["imports"].append("Evil.Module")), "outside the trusted build"),
+    ("proof replaced by its statement", mut(swap_proof), "the kernel rejected"),
+    ("proof uses an undefined constant", mut(unknown_constant), "the kernel rejected"),
+    ("redefines Certified", mut(redefine_certified), "must come from the trusted library"),
+    ("no certificate", mut(drop_certificate), "no theorem named"),
+]
+
+fail = 0
+with tempfile.TemporaryDirectory() as tmp:
+    def run(data):
+        path = os.path.join(tmp, "case.json")
+        with open(path, "wb") as f:
+            f.write(data)
+        out = subprocess.run(["lake", "env", ".lake/build/bin/bb-check", problem, path],
+                             capture_output=True, text=True)
+        if out.returncode != 0:
+            return None, out.stderr[-500:]
+        return json.loads(out.stdout), ""
+
+    v, err = run(good_text)
+    if v and v["accepted"] and f'{v["num"]}/{v["den"]}' == expected:
+        print(f"ok   untouched text form: accepted {expected}")
+    else:
+        print(f"FAIL untouched text form: {v or err}")
+        fail = 1
+    for name, data, reason in cases:
+        v, err = run(data)
+        if v is not None and not v["accepted"] and reason in v["reason"]:
+            print(f"ok   {name}: {v['reason'][:120]}")
+        else:
+            print(f"FAIL {name}: expected a rejection mentioning '{reason}', got {v or err}")
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(f"::error file=scripts/test-hostile.py::{name}: expected '{reason}', got {str(v or err)[:300]}")
+            fail = 1
+sys.exit(fail)
