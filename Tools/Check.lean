@@ -84,7 +84,7 @@ structure Verdict where
 def Verdict.toJson (v : Verdict) : Json :=
   Json.mkObj [
     ("accepted", v.accepted), ("reason", v.reason), ("problem", v.problem),
-    ("num", v.num), ("den", v.den), ("axioms", toJson v.axioms),
+    ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
     ("heartbeats", v.heartbeats), ("budget", v.budget)]
 
 def check (problemId : String) (olean : System.FilePath) : IO Verdict := do

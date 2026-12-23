@@ -20,7 +20,7 @@ namespace BetterBound
 /-- A pointwise bound on running time gives a bound on the score. -/
 theorem Problem.score_le_of_time_le (P : Problem) (p : Program) (g : P.Input → ℝ≥0∞)
     (h : ∀ x, time p (P.init x) ≤ g x) : P.score p ≤ ∑' x, P.dist x * g x :=
-  ENNReal.tsum_le_tsum fun x => mul_le_mul_left' (h x) _
+  ENNReal.tsum_le_tsum fun x => by gcongr; exact h x
 
 /-! ## Sums over bit strings, grouped by length -/
 
@@ -117,7 +117,7 @@ expected cost of at most `a + b`. -/
 theorem expect_linear_le (g : List Bool → ℝ≥0∞) (a b : ℕ)
     (h : ∀ l, g l ≤ a * l.length + b) : ∑' l, d1 l * g l ≤ a + b := by
   calc ∑' l, d1 l * g l ≤ ∑' l, d1 l * ((a : ℝ≥0∞) * l.length + b) :=
-        ENNReal.tsum_le_tsum fun l => mul_le_mul_left' (h l) _
+        ENNReal.tsum_le_tsum fun l => by gcongr; exact h l
     _ = ∑' n : ℕ, 2⁻¹ ^ (n + 1) * ((a : ℝ≥0∞) * n + b) :=
         expect_length (fun n => (a : ℝ≥0∞) * n + b)
     _ = a * ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ (n + 1) * n + b * ∑' n : ℕ, (2⁻¹ : ℝ≥0∞) ^ (n + 1) := by
