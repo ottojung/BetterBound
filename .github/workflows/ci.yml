@@ -46,5 +46,7 @@ jobs:
           python3 scripts/test-hostile.py /tmp/tonum.json contains-one 7/1
       - name: Ledger tool
         run: scripts/test-ledger.sh
+      - name: Website arithmetic and ranking
+        run: node scripts/site/test.mjs
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
