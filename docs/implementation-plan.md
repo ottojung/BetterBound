@@ -5,7 +5,8 @@ This page proposes how to build Better Bound. Four things are
 [website intent records](intent-records/website.md): GitHub Pages for
 the front end, all data stored in the GitHub repository, CI that runs
 Lean to verify submissions, and a website that only displays the
-repository. Everything else here is a proposal by Claude. Choices that
+repository. He also chose to keep the records on a separate `data`
+branch. Everything else here is a proposal by Claude. Choices that
 are his to make are listed at the end with a suggested pick each.
 
 ## The whole flow in one example
@@ -52,7 +53,7 @@ A proposed layout of the `data` branch:
 |---|---|
 | `problems/<problem>/<version>/ledger.json` | Current record, point balances by GitHub account, list of accepted submissions |
 | `submissions/<problem>/<version>/<id>/` | The submitted Lean files, exactly as checked |
-| `submissions/<problem>/<version>/<id>/verdict.json` | Verdict, certified bound, points earned, verifier commit, Lean and Mathlib versions, axioms used |
+| `submissions/<problem>/<version>/<id>/verdict.json` | Verdict, certified bound, points earned, the main commit whose checker accepted it, Lean and Mathlib versions, axioms used |
 | `index.json` | List of problems and their current records, for the front page |
 
 ## The pieces
@@ -199,12 +200,12 @@ vau.place.
 
 ## Choices to make
 
-### 1. Where the data lives
+### 1. Where the data lives (decided)
 
-1. **A separate `data` branch (suggested):** main stays code-only, and
-   the branch's history is exactly the list of recorded submissions.
-2. **A `data/` folder on main:** one branch, but the bot's commits mix
-   with code changes, and every submission adds a commit to main.
+@ottojung chose a separate `data` branch. Main stays code only, and only
+the recording job can push to `data`. Every verdict records the main
+commit whose checker accepted it, so a record always says which version
+of the rules it was judged by.
 
 ### 2. How the website gets the data
 

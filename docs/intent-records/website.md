@@ -33,3 +33,12 @@ kind: requirement
 
 The website displays the results of verification. It does not verify
 anything itself.
+
+$id-5268979319309364
+title: Records live on a separate data branch
+date: 2026/12/23
+source: @ottojung
+kind: decision
+
+Accepted submissions, their verdicts and the ledgers live on a separate
+branch of the repository, apart from main, which holds the code.
