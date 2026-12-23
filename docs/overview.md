@@ -35,6 +35,8 @@ things:
 - a **distribution**: how likely each possible input is, over all
   inputs, with no size limit;
 - a **size cap** on programs, so nobody can store every answer;
+- a **proof-checking budget**, so a proof cannot quietly do the
+  program's work;
 - a **reference program** and a proven upper bound on its score. That
   bound is the starting **record**.
 

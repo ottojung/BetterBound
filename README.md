@@ -42,6 +42,7 @@ Each problem fixes, for its current version:
 
 - A formal functional correctness predicate, input/output representations, and the countable set of valid inputs.
 - **D**: a probability distribution over **all** valid inputs, any distribution definable in Lean; see [input distributions](#input-distributions). The probabilities D(x) sum to 1 over the whole, typically infinite, set of valid inputs. There is no size cutoff.
+- A **proof-checking budget**: how much computation the verifier may spend checking one submission's proofs.
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
 - An initial verified reference program and its certified score bound B₀, which must be finite.
 
@@ -99,7 +100,7 @@ There are two broad ways to prove a bound on the score:
 - **From worst-case bounds per size.** If U(n) bounds the instruction count of every valid input of size n, then score(A) ≤ Σₙ D(size = n) · U(n). This reuses ordinary worst-case analysis and only adds a series bound. It is always valid, but usually loose.
 - **True average-case analysis.** A proof that uses how D distributes inputs within each size gives a tighter bound and earns more, at the cost of a harder proof.
 
-Both are accepted; the platform only compares the resulting numbers. Empirical benchmarks may be informative but cannot substitute for certified bounds. Proofs may be arbitrarily long, subject to proof-checking and trust policies, but do not count against P.
+Both are accepted; the platform only compares the resulting numbers. Empirical benchmarks may be informative but cannot substitute for certified bounds. Proofs do not count against P. They are checked by Lean's kernel with only its three standard axioms, under the problem's proof-checking budget; see the [verification intent records](docs/intent-records/verification.md).
 
 ### Scoring
 
@@ -192,7 +193,7 @@ The long-term research question is whether computational savings can serve as a 
 - Simultaneous submissions, joint credit and other attribution questions.
 - Optional exchange rates between points of different problems (points are never combined without one), admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
 - Formal semantics versioning and fair re-evaluation after changes to the machine or its cost rules.
-- Proof trust policy, admissible axioms and reproducible verification.
+- The deterministic measure of proof-checking work and how each problem's budget is set.
 - Formal representation of the Scheme-like syntax and execution relation; reusable cost proofs for derived operations; reuse of existing Lean libraries for probability and infinite sums.
 - Problem selection for meaningful theorem-proving incentives.
 

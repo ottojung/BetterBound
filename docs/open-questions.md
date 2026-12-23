@@ -4,7 +4,8 @@ These are design choices that belong to @ottojung. Each has the
 question, why it matters, the options, and a suggested pick. The picks
 are proposals by Claude, not decisions.
 
-The first three change what the design is. The rest are policies that
+The first three change what the design is; questions 2 and 3 are
+decided. The rest are policies that
 can be settled as the prototype reaches them. Questions already listed
 in the README say so.
 
@@ -50,55 +51,19 @@ random-access algorithms their usual growth up to log factors. If
 tape-like costs are intended, option 1 is consistent, and the README
 should then say plainly that random access costs distance.
 
-### 2. Can proofs do the program's work for free?
+### 2. Can proofs do the program's work for free? (decided)
 
-**Why it matters.** Proofs do not count toward P, and checking them is
-not part of the score. Take the README's Goldbach problem. A program can
-be `if m ≤ X then true else check-from(X)`, which is a few bytes. Its
-correctness proof must show the conjecture for every even number up to
-X, and Lean can prove that by brute-force computation in the kernel. The
-work moves from the measured run into proof checking, which nobody pays
-for, and whoever spends the most checking time takes the points. This is
-not new mathematics, only relocated computation. The cap P cannot stop
-it, because the program stays tiny. It matters for any problem whose
-answers on a large range compress well. It does not matter for sorting,
-where every input needs its own answer.
+Decided by @ottojung on Dec 23: each problem version sets a
+deterministic proof-checking budget. See the
+[verification intent records](intent-records/verification.md).
 
-**Options.**
+### 3. Which representation and trust policy does the first verifier use? (decided)
 
-1. **Accept it.** A checked fact is knowledge, and the checker's time is
-   its price.
-2. **Give each problem a deterministic proof-checking budget**, for
-   example a cap on kernel work per submission. The verifier needs some
-   budget anyway to protect itself, and the budget then decides how much
-   precomputation-by-proof a problem allows.
-3. **Count proof-checking work in the score.** Precise but complicated,
-   and it ties scores to Lean's implementation details.
-
-**Suggested pick: 2.** It turns an accident into a parameter, keeps the
-verifier safe, and still lets real theorems, whose proofs are short, pay
-off.
-
-### 3. Which representation and trust policy does the first verifier use?
-
-**Why it matters.** "Any distribution definable in Lean" and "proof
-trust policy" are both open in the README. Together they decide what a
-submission concretely is, and every certificate depends on them.
-
-**Options.**
-
-1. Distributions as Mathlib's `PMF` over the problem's input type,
-   scores as infinite sums in the extended non-negative reals, bounds as
-   rationals. Trust only Lean's kernel with its three standard axioms
-   (`propext`, `Classical.choice`, `Quot.sound`), and reject `sorry`,
-   `native_decide` and any added axiom. Pin the Lean and Mathlib
-   versions per semantics version.
-2. A custom, more restricted distribution language, for example only
-   finite mixtures of named shapes. Easier to check, but it contradicts
-   the intent that any Lean-definable distribution is allowed.
-
-**Suggested pick: 1.** It matches the intents and uses what Mathlib
-already provides.
+Decided by @ottojung on Dec 23: distributions are Mathlib `PMF`s, scores
+are sums in the extended non-negative reals, bounds are rationals, only
+the kernel and its three standard axioms are trusted, and Lean and
+Mathlib are pinned per semantics version. See the
+[verification intent records](intent-records/verification.md).
 
 ## Policies to settle along the way
 
