@@ -87,11 +87,13 @@ def Verdict.toJson (v : Verdict) : Json :=
     ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
     ("heartbeats", v.heartbeats), ("budget", v.budget)]
 
-def check (problemId : String) (olean : System.FilePath) : IO Verdict := do
+def check (problemId : String) (olean : System.FilePath) (budgetOverride : Option Nat := none) :
+    IO Verdict := do
   let reject (reason : String) : Verdict :=
     { accepted := false, reason, problem := problemId }
   let some info := findProblem? problemId
     | return reject s!"unknown problem {problemId}"
+  let info := { info with budget := budgetOverride.getD info.budget }
   let (mod, _region) ← readModuleData olean
   if mod.isModule then
     return reject "submissions must not use the module system"
@@ -147,9 +149,12 @@ end BetterBound.Check
 def main (args : List String) : IO UInt32 := do
   match args with
   | [problemId, olean] =>
-    let v ← BetterBound.Check.check problemId olean
-    IO.println (v.toJson.compress)
+    IO.println (← BetterBound.Check.check problemId olean).toJson.compress
+    return 0
+  | [problemId, olean, budget] =>
+    let some b := budget.toNat? | IO.eprintln "the budget must be a number"; return 2
+    IO.println (← BetterBound.Check.check problemId olean (some b)).toJson.compress
     return 0
   | _ =>
-    IO.eprintln "usage: bb-check PROBLEM-ID SUBMISSION.olean"
+    IO.eprintln "usage: bb-check PROBLEM-ID SUBMISSION.olean [BUDGET]"
     return 2

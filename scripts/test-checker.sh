@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run the checker on every test submission and compare with the expected result.
 # Each test-submissions/<problem>/<case>/ holds Submission.lean and
-# expected.txt: "accepted NUM/DEN" or "rejected".
+# expected.txt: "accepted NUM/DEN" or "rejected". An optional budget.txt
+# replaces the problem's proof-checking budget, to test that it is enforced.
 set -uo pipefail
 fail=0
 err="$(mktemp)"
@@ -10,15 +11,10 @@ for dir in test-submissions/*/*/; do
   dir="${dir%/}"
   problem="$(basename "$(dirname "$dir")")"
   expected="$(cat "$dir/expected.txt")"
-  verdict="$(scripts/check-submission.sh "$problem" "$dir/Submission.lean" 2>"$err" || true)"
-  got="$(python3 -c '
-import json, sys
-try:
-    v = json.loads(sys.argv[1])
-except Exception:
-    print("checker-failed"); sys.exit()
-print(f"accepted {v[\"num\"]}/{v[\"den\"]}" if v["accepted"] else "rejected")
-' "$verdict")"
+  budget=()
+  [ -f "$dir/budget.txt" ] && budget=("$(cat "$dir/budget.txt")")
+  verdict="$(scripts/check-submission.sh "$problem" "$dir/Submission.lean" "${budget[@]}" 2>"$err" || true)"
+  got="$(python3 scripts/ci/verdict_summary.py "$verdict")"
   if [ "$got" = "$expected" ]; then
     echo "ok   $dir: $got"
   else
