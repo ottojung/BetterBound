@@ -1,0 +1,51 @@
+name: Website
+
+# Builds the GitHub Pages site from main's site source and the records on the
+# data branch, and publishes it. The recording job starts this workflow after
+# each recorded submission.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch the data branch
+        run: |
+          if git ls-remote --exit-code origin data > /dev/null; then
+            git fetch --depth 1 origin data
+            git worktree add --detach data FETCH_HEAD
+          else
+            mkdir data
+          fi
+      - name: Build the site
+        run: python3 scripts/site/build.py --data data --out _site --data-commit "$(git -C data rev-parse HEAD 2>/dev/null || true)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

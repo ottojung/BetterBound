@@ -1,0 +1,205 @@
+name: Submission
+
+# Checks a submission pull request and records it on the data branch.
+#
+# pull_request_target always runs this file as it is on main, so a submitter
+# cannot change the checks. That is safe only because the jobs that touch the
+# submission (build and check) get read-only access and no secrets, and the one
+# job that can write (record) never runs the submission's code. No job uses the
+# Actions cache, which a submission's code could poison.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths: ['submissions/**']
+
+permissions: {}
+
+concurrency:
+  group: submission-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  REPO: ${{ github.repository }}
+  PR: ${{ github.event.pull_request.number }}
+
+jobs:
+  inspect:
+    name: Read the pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      ok: ${{ steps.inspect.outputs.ok }}
+      reason: ${{ steps.inspect.outputs.reason }}
+      problem: ${{ steps.inspect.outputs.problem }}
+      id: ${{ steps.inspect.outputs.id }}
+      path: ${{ steps.inspect.outputs.path }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - id: inspect
+        run: python3 scripts/ci/inspect.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  build:
+    name: "A. Compile (untrusted)"
+    needs: inspect
+    if: needs.inspect.outputs.ok == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: main
+          persist-credentials: false
+      - name: Check out the submission
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          persist-credentials: false
+          sparse-checkout: ${{ needs.inspect.outputs.path }}
+          sparse-checkout-cone-mode: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the library
+        working-directory: main
+        run: |
+          lake exe cache get
+          lake build BetterBound
+      - name: Compile the submission
+        working-directory: main
+        run: |
+          mkdir -p ../out
+          cp "../pr/${{ needs.inspect.outputs.path }}" ../out/Submission.lean
+          timeout 40m lake env lean -o ../out/Submission.olean ../out/Submission.lean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compiled-submission
+          path: out/Submission.olean
+          retention-days: 7
+
+  check:
+    name: "B. Check with the kernel"
+    needs: [inspect, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.check.outputs.verdict }}
+      accepted: ${{ steps.check.outputs.accepted }}
+      lean: ${{ steps.check.outputs.lean }}
+      mathlib: ${{ steps.check.outputs.mathlib }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the trusted library and checker
+        run: |
+          lake exe cache get
+          lake build BetterBound bb-check
+      - uses: actions/download-artifact@v4
+        with:
+          name: compiled-submission
+          path: untrusted
+      - id: check
+        name: Check
+        env:
+          PROBLEM: ${{ needs.inspect.outputs.problem }}
+        run: |
+          verdict="$(timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" untrusted/Submission.olean)"
+          echo "$verdict"
+          echo "verdict=$(printf '%s' "$verdict" | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "accepted=$(printf '%s' "$verdict" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["accepted"]).lower())')" >> "$GITHUB_OUTPUT"
+          echo "lean=$(lean --version | head -1)" >> "$GITHUB_OUTPUT"
+          echo "mathlib=$(python3 -c 'import json; print([p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"]=="mathlib"][0])')" >> "$GITHUB_OUTPUT"
+
+  record:
+    name: "C. Record"
+    needs: [inspect, build, check]
+    if: always() && needs.inspect.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: main
+          persist-credentials: false
+      - name: Report a malformed pull request
+        if: needs.inspect.outputs.ok != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REASON: ${{ needs.inspect.outputs.reason }}
+        run: python3 main/scripts/ci/comment.py "Not checked. $REASON"
+      - name: Report a failed compile
+        if: needs.inspect.outputs.ok == 'true' && needs.build.result != 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 main/scripts/ci/comment.py "The submission did not compile. The log is at $RUN (job A). Push a fix to this pull request to check it again."
+      - name: Report a checker failure
+        if: needs.build.result == 'success' && needs.check.result != 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 main/scripts/ci/comment.py "The checker could not finish. The log is at $RUN (job B)."
+      - name: Report a rejection
+        if: needs.check.result == 'success' && needs.check.outputs.accepted != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERDICT_B64: ${{ needs.check.outputs.verdict }}
+        run: python3 main/scripts/ci/comment.py --verdict
+      - name: Install elan
+        if: needs.check.outputs.accepted == 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the ledger tool
+        if: needs.check.outputs.accepted == 'true'
+        working-directory: main
+        run: lake build bb-ledger
+      - name: Record on the data branch
+        if: needs.check.outputs.accepted == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBLEM: ${{ needs.inspect.outputs.problem }}
+          ID: ${{ needs.inspect.outputs.id }}
+          PATH_IN_PR: ${{ needs.inspect.outputs.path }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          VERDICT_B64: ${{ needs.check.outputs.verdict }}
+          CHECKED_BY: ${{ github.sha }}
+          LEAN_VERSION: ${{ needs.check.outputs.lean }}
+          MATHLIB_REV: ${{ needs.check.outputs.mathlib }}
+          MAIN_DIR: main
+        run: python3 main/scripts/ci/record.py

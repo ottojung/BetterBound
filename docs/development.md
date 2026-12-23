@@ -2,18 +2,22 @@
 
 ## Where things stand
 
-The repository is design-only. It holds:
+A first implementation exists: the Lean library in `BetterBound/`, tests in
+`BetterBoundTests/`, the checker and recording tools in `Tools/`, the workflows
+in `.github/workflows/` and the website in `site/`. `lake build` builds and
+checks all of it; `scripts/test-checker.sh` and `scripts/test-ledger.sh` run the
+tools. [Implementation notes](implementation-notes.md) list the details the
+code chose and its known limits. The design documents are:
 
 - the design specification in the [README](../README.md);
 - [scoring conformance cases](SCORING_CONFORMANCE.md), written as
-  normative tests for an implementation that does not exist yet;
+  normative tests; the ledger cases are checked in `BetterBoundTests/Ledger.lean`;
 - [intent records](intent-records/), one current intent per entry;
 - explanatory pages: [overview](overview.md),
   [rejected alternatives](rejected-alternatives.md),
   [open questions](open-questions.md),
   [machine options](machine-options.md) and [ideas](ideas.md).
 
-There is no Lean project, no verifier and no ledger yet.
 
 ## Changing the design
 

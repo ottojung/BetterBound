@@ -2,7 +2,9 @@
 
 ## Orientation
 
-Better Bound is design-only for now. Before any work, read the
+Better Bound has a first implementation: a Lean library, a submission checker,
+a recording tool, GitHub workflows and a static website; see
+[docs/implementation-notes.md](docs/implementation-notes.md). Before any work, read the
 [intent records](docs/intent-records/), the design specification in the
 [README](README.md) and the
 [scoring conformance cases](docs/SCORING_CONFORMANCE.md).

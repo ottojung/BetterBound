@@ -1,0 +1,29 @@
+name = "BetterBound"
+version = "0.1.0"
+defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-ledger"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.34.0"
+
+[[lean_lib]]
+name = "BetterBound"
+
+[[lean_lib]]
+name = "BetterBoundTests"
+
+[[lean_lib]]
+name = "Tools"
+roots = ["Tools.Replay"]
+
+[[lean_exe]]
+name = "bb-check"
+root = "Tools.Check"
+
+[[lean_exe]]
+name = "bb-ledger"
+root = "Tools.LedgerMain"
