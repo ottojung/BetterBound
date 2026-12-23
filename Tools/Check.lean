@@ -63,7 +63,7 @@ structure Statement where
 must be a constant and `num`, `den` literals. -/
 def readStatement (ty : Expr) : Except String Statement := do
   let args := ty.getAppArgs
-  unless ty.getAppFn.isConstOf ``BetterBound.Certified && args.size == 4 do
+  unless ty.getAppFn.isConstOf `BetterBound.Certified && args.size == 4 do
     throw "the certificate does not state `BetterBound.Certified P program num den`"
   let .const problem [] := args[0]! | throw "the problem must be named directly"
   let some num := natLit? args[2]! | throw "the bound's numerator must be a literal"
@@ -114,7 +114,7 @@ def check (problemId : String) (olean : System.FilePath) : IO Verdict := do
     return reject s!"the certificate is about {stmt.problem}, not {info.problemConst}"
   -- The statement must mean what the trusted library says: `Certified` and the
   -- problem must come from the trusted modules, not from the submission.
-  for n in [``BetterBound.Certified, stmt.problem] do
+  for n in [`BetterBound.Certified, stmt.problem] do
     if newConstants.contains n || (base.find? n).isNone then
       return reject s!"{n} must come from the trusted library; import {info.module}"
   let start ← IO.getNumHeartbeats

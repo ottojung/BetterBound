@@ -1,5 +1,6 @@
 import BetterBound.Ledger
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Ledger conformance cases
@@ -17,26 +18,26 @@ def l0 : Ledger := start 10
 
 /-- Case 8: Alice certifies S = 8, earns 2, and the record becomes 8. -/
 def l1 : Ledger := l0.submit "alice" 8
-example : l0.award 8 = 2 := by decide
-example : l1.record = 8 ∧ l1.balance "alice" = 2 := by decide
+example : l0.award 8 = 2 := by decide +kernel
+example : l1.record = 8 ∧ l1.balance "alice" = 2 := by decide +kernel
 
 /-- Case 9: Carol proves S = 15/2 for Alice's program and earns 1/2; Alice earns
 nothing from it. -/
 def l2 : Ledger := l1.submit "carol" (15 / 2)
 example : l2.record = 15 / 2 ∧ l2.balance "carol" = 1 / 2 ∧ l2.balance "alice" = 2 := by
-  decide
+  decide +kernel
 
 /-- Case 10: a bound equal to the record earns nothing and changes nothing. -/
-example : l2.submit "bob" (15 / 2) = l2 ∧ l2.award (15 / 2) = 0 := by decide
+example : l2.submit "bob" (15 / 2) = l2 ∧ l2.award (15 / 2) = 0 := by decide +kernel
 
 /-- Case 11: splitting does not pay. Lowering 15/2 to 7 and then 6 pays 3/2, the
 same as going to 6 at once. -/
 example : ((l2.submit "dave" 7).submit "dave" 6).balance "dave" = 3 / 2 ∧
-    (l2.submit "dave" 6).balance "dave" = 3 / 2 := by decide
+    (l2.submit "dave" 6).balance "dave" = 3 / 2 := by decide +kernel
 
 /-- Case 19: early gains dominate. From B₀ = 1000, a first improvement to 400 earns
 600; the case 12 theorem below bounds everything later by 400. -/
-example : ((start 1000).submit "alice" 400).balance "alice" = 600 := by decide
+example : ((start 1000).submit "alice" 400).balance "alice" = 600 := by decide +kernel
 
 /-! ## Case 12: the supply is finite
 
@@ -51,8 +52,8 @@ theorem sum_credit (bs : List (String × Rat)) (a : String) (d : Rat) :
     obtain ⟨b, x⟩ := b
     unfold credit
     split_ifs
-    · simp; ring
-    · simp [ih]; ring
+    · simp only [List.map_cons, List.sum_cons]; ring
+    · simp only [List.map_cons, List.sum_cons, ih]; ring
 
 theorem issued_add_record_submit (l : Ledger) (a : String) (S : Rat) :
     (l.submit a S).issued + (l.submit a S).record = l.issued + l.record := by
@@ -70,12 +71,15 @@ theorem issued_add_record (l : Ledger) (xs : List (String × Rat)) :
     simp only [submitAll]
     rw [ih, issued_add_record_submit]
 
+theorem issued_start (b0 : Rat) : (start b0).issued = 0 := rfl
+theorem record_start (b0 : Rat) : (start b0).record = b0 := rfl
+
 /-- Case 12: after any submissions from a fresh ledger, the points issued are
 `B₀ - B`. -/
 theorem issued_eq (b0 : Rat) (xs : List (String × Rat)) :
     ((start b0).submitAll xs).issued = b0 - ((start b0).submitAll xs).record := by
   have := issued_add_record (start b0) xs
-  simp [start, issued] at this
+  rw [issued_start, zero_add, record_start] at this
   linarith
 
 /-- The record never goes up. -/

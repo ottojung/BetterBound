@@ -15,36 +15,36 @@ def start : State := State.init zeroRegs []
 
 /-- Making a vector of 5 cells costs 1 + 2·5 = 11 steps; the two other
 instructions cost one step each. -/
-example : (run [.const 1 5, .mkvec 2 1, .halt] 3 start).steps = 13 := by decide
+example : (run [.const 1 5, .mkvec 2 1, .halt] 3 start).steps = 13 := by decide +kernel
 example : (run [.const 1 5, .mkvec 2 1, .halt] 3 start).heap = [List.replicate 5 false] := by
-  decide
+  decide +kernel
 
 /-- Converting the 3-cell vector 1,0,1 (least significant first) gives 5 and
 costs 1 + 2·3 = 7 steps. -/
 def bits101 : State := State.init (fun r => if r = 0 then .vec 0 else .num 0) [[true, false, true]]
-example : (run [.toNum 1 0, .halt] 2 bits101).regs 1 = .num 5 := by decide
-example : (run [.toNum 1 0, .halt] 2 bits101).steps = 8 := by decide
+example : (run [.toNum 1 0, .halt] 2 bits101).regs 1 = .num 5 := by decide +kernel
+example : (run [.toNum 1 0, .halt] 2 bits101).steps = 8 := by decide +kernel
 
 /-- Converting 6 gives the vector 0,1,1 and costs 1 + 2·3 = 7 steps. -/
 example : (run [.const 1 6, .toBits 2 1, .halt] 3 start).heap = [[false, true, true]] := by
-  decide
-example : (run [.const 1 6, .toBits 2 1, .halt] 3 start).steps = 9 := by decide
+  decide +kernel
+example : (run [.const 1 6, .toBits 2 1, .halt] 3 start).steps = 9 := by decide +kernel
 
 /-- Copying a register that holds a vector shares the vector: a write through the
 copy is seen through the original. -/
 def shareProg : Program :=
   [.const 1 2, .mkvec 2 1, .copy 3 2, .const 4 1, .write 3 0 4, .read 5 2 0, .halt]
-example : (run shareProg 7 start).regs 5 = .num 1 := by decide
+example : (run shareProg 7 start).regs 5 = .num 1 := by decide +kernel
 
 /-- Reading past the end of a vector is a fault. -/
 example : (run [.const 1 1, .mkvec 2 1, .read 3 2 1, .halt] 4 start).status = .faulted := by
-  decide
+  decide +kernel
 
 /-- Running off the end of the program is a fault, not a halt. -/
-example : (run [.const 1 1] 2 start).status = .faulted := by decide
+example : (run [.const 1 1] 2 start).status = .faulted := by decide +kernel
 
 /-- Size cap examples: one byte per opcode and per small operand. -/
-example : Program.byteSize [.const 1 5, .halt] = 4 := by decide
-example : Program.byteSize [.const 0 300] = 4 := by decide
+example : Program.byteSize [.const 1 5, .halt] = 4 := by decide +kernel
+example : Program.byteSize [.const 0 300] = 4 := by decide +kernel
 
 end BetterBoundTests.Machine
