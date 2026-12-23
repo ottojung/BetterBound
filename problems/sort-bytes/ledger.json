@@ -1,0 +1,27 @@
+{"submissions":
+ [{"verdict":
+   {"reason": "accepted",
+    "problem": "sort-bytes",
+    "num": 564,
+    "mathlib": "5ed2965256430c3649e86755f9576b54eca72435",
+    "lean":
+    "Lean (version 4.34.0, x86_64-unknown-linux-gnu, commit 293d5d0c0c3f3dded4688b3ccd6a33939ac5102b, Release)",
+    "heartbeats": 3129,
+    "den": 1,
+    "budget": 2000000,
+    "axioms": ["propext", "Quot.sound", "Classical.choice"],
+    "accepted": true},
+   "recordedAt": "2026-12-23T22:30:04Z",
+   "recordBefore": "648",
+   "recordAfter": "564",
+   "pr": "10",
+   "points": "84",
+   "id": "sharper-count",
+   "checkedBy": "bed3c6dffefc22183dedd5e3b2cfda48173907a7",
+   "bound": "564",
+   "account": "ottojung"}],
+ "record": "564",
+ "problem": "sort-bytes",
+ "issued": "84",
+ "initialRecord": "648",
+ "balances": [{"points": "84", "account": "ottojung"}]}
