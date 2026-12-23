@@ -15,7 +15,9 @@ open BetterBound
 /-- The registry entry for `contains-one`. -/
 def containsOne : ProblemInfo := (findProblem? "contains-one").get (by decide)
 
-example : containsOne.problemConst = toString ``Problems.ContainsOne.problem := by decide
+-- The checker test (`scripts/test-checker.sh`) confirms that this name is the
+-- constant submissions must use.
+example : containsOne.problemConst = "BetterBound.Problems.ContainsOne.problem" := by decide
 example : containsOne.module = "BetterBound.Problems.ContainsOne" := by decide
 example : containsOne.sizeCap = Problems.ContainsOne.problem.sizeCap := rfl
 example : Certified Problems.ContainsOne.problem Problems.ContainsOne.reference
