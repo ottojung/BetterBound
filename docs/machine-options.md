@@ -160,6 +160,22 @@ every number at most V + t after t steps. So a cell holds at most about
 log t bits, a little like a textbook word, and there is no new
 operation that could do many bits of work at once.
 
+**A worked example.** Take a graph where node 5 has node 734,021 as a
+neighbour.
+
+- **Cells hold bits:** the neighbour is stored as its 20 binary digits.
+  To look at node 734,021, the program needs the number 734,021 in a
+  register to use as an index. Registers can only count, so it counts to
+  734,021: about 734,000 steps for one edge.
+- **Cells hold numbers:** `vector-ref` puts 734,021 straight into a
+  register. One step for one edge.
+- **Cells hold bits or references to vectors:** the neighbour is stored
+  as a reference to node 734,021's own vector, so no number is ever
+  needed. Following an edge is one step. This keeps memory free of whole
+  numbers. The cost moves to anything that turns bits into a position:
+  finding a node from its 20-bit name in the input means walking a
+  20-level tree, about 20 steps, and hash tables become such trees too.
+
 **Effect, with numbers in cells:** a graph stored as vectors of
 neighbour numbers is searched in about edges + nodes steps, exactly the
 textbook cost. A hash table lookup is one step once the hash is known.
@@ -188,6 +204,12 @@ A charge of about n steps is what filling n cells with zeros costs. It
 is also nearly forced already: to ask for a vector of size n, the
 program first needs n in a register, and counting to n costs about n
 steps.
+
+Any charge of the form a + b·n works the same way, for example
+@ottojung's 1 + 2n. Nesting never pays under such a charge, because the
+total number of cells is the same and every extra vector adds its own
+fixed part. The exact constants only shift how much a program saves by
+reusing a vector instead of making a new one.
 
 **Loopholes checked:**
 
