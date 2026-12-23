@@ -8,11 +8,32 @@ ledger next to it as JSON, so the browser never calls GitHub.
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
+import re
 import shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def stamp(out):
+    """Give every script, style and data address in the built site the same
+    ?v=<hash of the whole site>, so a browser never mixes files from two builds."""
+    digest = hashlib.sha256()
+    paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(out) for f in fs)
+    for path in paths:
+        with open(path, "rb") as f:
+            digest.update(os.path.relpath(path, out).encode() + b"\0" + f.read())
+    version = digest.hexdigest()[:12]
+    for path in paths:
+        if path.endswith((".js", ".html")):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+            text = re.sub(r'(from "\./[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css)|"data/site\.json)"',
+                          rf'\1?v={version}"', text)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
 
 
 def main():
@@ -52,6 +73,7 @@ def main():
         json.dump(site, f, indent=1)
     with open(os.path.join(args.out, ".nojekyll"), "w"):
         pass
+    stamp(args.out)
     print(f"built {args.out} with {len(problems)} problems, "
           f"{sum(len(l['submissions']) for l in ledgers.values())} submissions")
 
