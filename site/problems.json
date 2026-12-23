@@ -1,0 +1,12 @@
+[
+  {
+    "id": "contains-one",
+    "title": "Does a bit string contain a 1?",
+    "summary": "The input is a bit string held in vector register 0. Halt with register 0 holding 1 if some bit is 1, and 0 otherwise. A string of length n has probability 1/2^(2n+1): its length is n with probability 1/2^(n+1), and all strings of one length are equally likely. This toy problem exists to test the whole pipeline.",
+    "problemConst": "BetterBound.Problems.ContainsOne.problem",
+    "module": "BetterBound.Problems.ContainsOne",
+    "initialRecord": "11",
+    "sizeCap": 10240,
+    "budget": 2000000
+  }
+]
