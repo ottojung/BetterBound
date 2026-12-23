@@ -1,0 +1,94 @@
+# Implementation notes
+
+This page records what the first implementation does where the design leaves a
+detail open, and the known limits of the submission pipeline. Everything here
+is Claude's choice while building, not a decision by @ottojung, unless an intent
+record says otherwise. Each item can be changed; a change to the machine creates
+new problem versions.
+
+## Where the code is
+
+| Path | What it is |
+|---|---|
+| `BetterBound/Machine.lean` | The machine: values, instructions, one step, runs. Core Lean only. |
+| `BetterBound/Encoding.lean` | The canonical byte encoding used for the size cap P. |
+| `BetterBound/Semantics.lean` | Time, problems, scores and `Certified`, the statement every submission proves. |
+| `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
+| `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
+| `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. |
+| `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. |
+| `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
+| `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
+| `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
+| `.github/workflows/` | `ci.yml` (tests), `submission.yml` (jobs A, B and C), `pages.yml` (website). |
+| `site/`, `scripts/site/` | The static website and its builder. |
+
+## Machine details chosen while building
+
+- **Registers** are named by natural numbers. A program can use any register it
+  names; since every register name is written in the program, the size cap P
+  bounds how many registers a program can use. All registers start as the number
+  0 unless the problem's input encoding sets them.
+- **Literals.** `const r n` sets a register to a number written in the program.
+  The encoding writes `n` in LEB128, so a literal costs bytes in proportion to its
+  binary length, and large tables cannot hide in one literal.
+- **Equality** `jeq a b t` compares two numbers. Comparing a vector is a fault.
+- **`dec` on 0** leaves 0.
+- **Binary order.** In both conversions, cell 0 holds the least significant
+  binary digit. A number converts to its digits with no leading zeros, so 0
+  becomes an empty vector.
+- **Faults.** Using a value of the wrong kind, reading or writing past the end of
+  a vector, or running past the last instruction stops the run with a fault. A
+  faulted run is never correct, so a program must halt with `halt`.
+- **`halt` costs one step**, like every other instruction except making a vector
+  and the conversions.
+- **The encoding** is one opcode byte per instruction followed by its operands in
+  LEB128.
+
+## The proof-checking budget
+
+The budget is counted in kernel heartbeats, Lean's deterministic count of the
+kernel's memory allocations, in units of one thousand, as Lean's own
+`maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
+the heartbeats left in the budget, so checking stops once the budget is spent.
+`contains-one` sets 2,000,000 (thousand). Heartbeat counts can change between
+Lean versions, which is one more reason each semantics version pins its
+toolchain.
+
+## How a submission is checked
+
+`bb-check PROBLEM SUBMISSION.olean`:
+
+1. reads the compiled file as data, without loading it into Lean the usual way;
+2. loads only the trusted modules it imports, with no environment extensions,
+   so nothing in the submission runs;
+3. requires a theorem `BetterBoundSubmission.certificate` whose statement is
+   exactly `BetterBound.Certified P program NUM DEN` with NUM and DEN written as
+   numbers, and checks that `Certified` and `P` come from the trusted library,
+   not from the submission;
+4. sends every declaration of the submission to Lean's kernel under the budget,
+   using a copy of Lean's own replay code;
+5. collects every axiom the certificate depends on and accepts only `propext`,
+   `Classical.choice` and `Quot.sound`. `sorry` and `native_decide` show up as
+   the axioms `sorryAx` and `Lean.ofReduceBool` and are rejected.
+
+## Known limits
+
+- **Reading a compiled file is not fully safe.** Job B reads job A's output
+  with Lean's own loader, which trusts the file's layout. A deliberately broken
+  file could crash the checker, and in the worst case exploit a bug in the
+  loader. Job B has no write access and no secrets, so the worst outcome would
+  be a false verdict passed to job C. A stronger design would have job A export
+  the declarations in Lean's text export format and job B parse that.
+- **The recorded source is the pull request's file, the verdict is about job A's
+  compiled file.** A submission whose code makes the compiler write something
+  other than its source would be recorded with source that does not reproduce
+  the verdict. Anyone can rerun the check on recorded files to catch this.
+- **Spam.** Anyone can open pull requests, and `pull_request_target` runs them
+  without a maintainer's approval. There is no rate limit yet.
+- **One file per submission.** A submission is one Lean file. Larger proofs need
+  to fit in it.
+- **Mathlib version.** The pinned Mathlib is v4.34.0 with Lean v4.34.0, because
+  its prebuilt files were already on marceline-dev. Moving to a newer version is a
+  semantics version change.

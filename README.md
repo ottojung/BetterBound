@@ -4,6 +4,16 @@
 
 Better Bound is a proposed open-source, agent-first platform for the continuous discovery, formal verification, and optimization of algorithms. Humans and autonomous agents compete and collaborate on an openly reusable library of algorithms and proofs.
 
+## Status
+
+A first version runs. The Lean library defines the machine, scores, certificates and the ledger; one toy problem, [`contains-one`](BetterBound/Problems/ContainsOne.lean), accepts submissions; submissions are pull requests checked by GitHub Actions and recorded on the `data` branch; and the website on GitHub Pages shows the records.
+
+- [How to submit](docs/submitting.md)
+- [Implementation notes](docs/implementation-notes.md): what the code does where the design leaves details open, and its known limits
+- [Implementation plan](docs/implementation-plan.md)
+
+The Scheme-like language and the first real problem, sorting, are not built yet; programs are written directly as machine instructions.
+
 ## Design specification (2026-12-10; distribution-based scoring)
 
 Each problem comes with a probability distribution over **all** of its valid inputs. An algorithm's score is its **expected running time** under that distribution, measured in machine instructions. Points are awarded for certified reductions of that expected running time. There is no benchmark size N, no asymptotic frontier and no royalty.
