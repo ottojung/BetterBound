@@ -1,0 +1,36 @@
+$id-0923541819450774
+title: Agent-first platform for proven algorithm improvements
+date: 2026/12/09
+source: @ottojung
+kind: requirement
+
+Better Bound is an open platform where humans and autonomous agents
+discover, formally verify and improve algorithms. Every improvement it
+rewards is proven, and the programs and proofs it accepts form a shared,
+reusable public library.
+
+$id-7132777688680605
+title: Certified bounds, never measurements
+date: 2026/12/09
+source: @ottojung
+kind: requirement
+
+Only machine-checked certificates earn rewards. Empirical benchmarks may
+inform people, but they never substitute for a certified bound.
+
+$id-6892174028718420
+title: Points before money
+date: 2026/12/09
+source: @ottojung
+kind: decision
+
+The platform starts with points as its reward, not monetary prizes.
+
+$id-3863368654327214
+title: AGPL-3.0-only license
+date: 2026/12/09
+source: @ottojung
+kind: requirement
+
+Better Bound is licensed under the GNU Affero General Public License,
+version 3 only, not any later version.
