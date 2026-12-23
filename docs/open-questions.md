@@ -37,10 +37,9 @@ step by the length of its numbers, the textbook word machine, one-step
 arithmetic on numbers of any size, a pointer machine, and @ottojung's
 proposal of Scheme-style vectors with a costly `make-vector`.
 
-**Suggested pick:** vectors whose cells hold a bit or a reference to
-another vector, created for a price linear in their length such as
-1 + 2n, with conversions between bit vectors and numbers both ways at
-about one step per digit (option G on that page).
+**Suggested pick:** @ottojung's bits-only vectors, with `make-vector n`
+and each conversion between a number and n bits costing 1 + 2n, and
+conversions working on a slice of a vector (option G on that page).
 
 ### 2. Can proofs do the program's work for free? (decided)
 

@@ -206,6 +206,38 @@ would just be counting, which programs can already do.
   Without it, writing out the digits of a number costs about its value.
   Neither direction opens anything the other closes, so both are safe.
 
+**Bits only, with conversions (proposed by @ottojung).** Cells hold only
+bits, with no references. `make-vector n` costs 1 + 2n, and so does each
+conversion between a number and n bits.
+
+- **Pointers become stored numbers.** Without references, a program
+  keeps its vectors only in its few registers, so in practice it works in
+  a handful of big bit vectors. A graph is laid out inside one of them,
+  and "my neighbour is node 734,021" is stored as 20 bits. Following that
+  edge means converting the 20 bits, about 41 steps, and then one
+  `vector-ref`.
+- **What that costs.** Graph search reads each edge once, and the input
+  already spends about 20 steps per edge just being read, so the search
+  costs about as much as reading the graph. The difference shows up when
+  the same pointers are followed many times. A million lookups in a
+  search tree of depth 20 take about 2 × 10⁷ steps with references and
+  about 8 × 10⁸ without them, a factor of roughly 40, which grows like
+  log n.
+- **Conversions should take a slice.** Converting "20 bits starting at
+  position k" for 1 + 2 × 20 steps avoids first copying those 20 bits
+  into a small vector of their own. Without slices, every hop also pays
+  for a fresh small vector and the copy.
+- **Is it safe?** Yes. Long numbers can live only in registers, so the
+  one-step comparison of long numbers saves at most a constant factor,
+  as in option B. A conversion costs as much as making the bits, and
+  every price grows linearly with the number of bits.
+- **Fit with the intents:** best of the vector variants. Memory still
+  holds only bits, as the one-bit-memory record says. Vectors and
+  conversions replace raw addresses and the hidden counting.
+
+In effect this is option B packaged as Scheme vectors, with an honest
+price for every step.
+
 **Effect, with numbers in cells:** a graph stored as vectors of
 neighbour numbers is searched in about edges + nodes steps, exactly the
 textbook cost. A hash table lookup is one step once the hash is known.
@@ -279,21 +311,20 @@ number of edges in a graph with n nodes.
 | Free bulk work | none | small, at most a constant factor | none | whole words at a time | none found |
 | Changes to the intents | none | two instructions added | cost becomes bit operations | machine replaced | vectors replace bit memory |
 
-## Suggested pick: G with bits-or-references cells and conversions
+## Suggested pick: G with bits only, as @ottojung proposed
 
-Vectors whose cells hold a bit or a reference to another vector, created
-for a price that grows linearly with their length, such as 1 + 2n, plus
-conversions between bit vectors and numbers both ways at about one step
-per digit. Following a stored reference is one step. Turning a node's
-name into a position costs about as much as reading the name. Memory
-never holds whole numbers, and long numbers can live only in the few
-registers.
+Vectors of bits, `make-vector n` at 1 + 2n, and conversions between a
+number and n bits at 1 + 2n, working on a slice of a vector. It keeps
+memory made of bits, gives every step an honest price, and opens no free
+bulk work. Following a stored pointer costs about 2 steps per bit of the
+pointer instead of one step. References in cells would remove that log n
+factor for pointer-heavy work, and can be added later if a problem needs
+them.
 
-This replaces my earlier picks: C, then B, then G with number cells.
-Number cells without conversions are an equally safe alternative.
+This replaces my earlier picks. Other safe alternatives are number cells
+without conversions, and bits-or-references cells with conversions.
 Mixing number cells with conversions is not safe.
 
-If one-bit memory without vectors should stay, B is the smallest change
-that fixes random access. If the tape-like behaviour is what you want, A
-is consistent, and nothing needs to change except saying so plainly in
-the README.
+If vectors are not wanted, B is the smallest change that fixes random
+access. If the tape-like behaviour is what you want, A is consistent, and
+nothing needs to change except saying so plainly in the README.
