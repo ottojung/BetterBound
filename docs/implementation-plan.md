@@ -104,6 +104,9 @@ Three details make this hold:
   as changed by the pull request itself, so a submitter could rewrite job
   B to say "accepted". The three jobs must therefore run under a trigger
   that always uses main's workflow file, such as `pull_request_target`.
+  (GitHub has blocked that trigger on public repositories by default since
+  December 2026, so the implementation uses `workflow_run` instead; see the
+  [implementation notes](implementation-notes.md).)
   That trigger is safe only because jobs A and B get read-only access and
   no secrets.
 - **Job B treats job A's output as plain data.** Job B rebuilds the

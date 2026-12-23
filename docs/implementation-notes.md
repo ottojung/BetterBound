@@ -21,7 +21,7 @@ new problem versions.
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
-| `.github/workflows/` | `ci.yml` (tests), `submission.yml` (jobs A, B and C), `pages.yml` (website). |
+| `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `pages.yml` (website). |
 | `site/`, `scripts/site/` | The static website and its builder. |
 
 ## Machine details chosen while building
@@ -56,6 +56,18 @@ the heartbeats left in the budget, so checking stops once the budget is spent.
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
 
+## Why the checks use two workflows
+
+Since December 2, 2026, GitHub blocks the `pull_request_target` trigger on
+public repositories unless the owner re-allows it, so the plan's suggestion of
+running all three jobs under it no longer works by default. Job A runs instead
+in `submission-build.yml` on the pull request itself. For a pull request from
+a fork that is the fork's copy of the file, with a read-only token and no
+secrets, which is fine because nothing about job A is trusted. When it finishes,
+`submission.yml` starts through `workflow_run`, which always runs main's copy.
+It finds the pull request through GitHub's API by the built commit, inspects its
+files, checks the compiled file (job B) and records the result (job C).
+
 ## How a submission is checked
 
 `bb-check PROBLEM SUBMISSION.olean`:
@@ -85,8 +97,9 @@ toolchain.
   compiled file.** A submission whose code makes the compiler write something
   other than its source would be recorded with source that does not reproduce
   the verdict. Anyone can rerun the check on recorded files to catch this.
-- **Spam.** Anyone can open pull requests, and `pull_request_target` runs them
-  without a maintainer's approval. There is no rate limit yet.
+- **Spam.** Anyone can open pull requests. GitHub asks the repository owner to
+  approve the first workflow runs of a first-time contributor, which slows
+  floods; there is no other rate limit yet.
 - **One file per submission.** A submission is one Lean file. Larger proofs need
   to fit in it.
 - **Mathlib version.** The pinned Mathlib is v4.34.0 with Lean v4.34.0, because
