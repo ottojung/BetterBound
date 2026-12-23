@@ -59,7 +59,7 @@ theorem certify_of_linear (p : Lang.Scheme) (a b : ℕ)
       (fun x => (a : ℝ≥0∞) * (x : List Bool).length + b) ?_) ?_
     · intro x
       obtain ⟨f, hh, hs, -⟩ := h x
-      have ht : time p.code (problem.init x) = (run p f (init x)).steps := time_eq hh
+      have ht : time p.code (problem.init x) = (run p.code f (init x)).steps := time_eq hh
       rw [ht]
       exact_mod_cast hs
     · exact BitStrings.expect_linear_le _ a b (fun _ => le_rfl)
