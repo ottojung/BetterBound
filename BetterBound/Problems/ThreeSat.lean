@@ -58,10 +58,11 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
     (h : ∀ cs : List Clause, Valid cs → ∃ f, (run p.code f (init cs)).status = .halted ∧
       (run p.code f (init cs)).steps ≤ a * cs.length + b ∧ Correct cs (run p.code f (init cs))) :
     Certified problem p (51 * a + b) 1 := by
-  refine certify_of_bound problem p (fun x => (a : ℝ≥0∞) * (x : List Cond).length + b) _ 1
+  refine certify_of_bound problem p (fun (x : List Cond) => (a : ℝ≥0∞) * x.length + b) _ 1
     hvalid hsize trivial (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h (clauses x) (valid_clauses x)
-    simp only [clauses, List.length_map] at hs
+    have hl : (clauses x).length = x.length := by simp [clauses]
+    rw [hl] at hs
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
   · rw [Nat.cast_one, div_one]
     refine le_trans (Lists.expect_quadratic_le Cond 51 _ 0 a b (fun l => by simp)) (le_of_eq ?_)

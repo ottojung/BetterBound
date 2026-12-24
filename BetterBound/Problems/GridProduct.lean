@@ -47,8 +47,10 @@ theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid =
       Correct k a b (run p.code f (init k a b))) :
     Certified problem p (Lists.polyMean 16 cs) 1 := by
   refine certify_of_bound problem p (fun x => (Lists.polyAt cs x.1 : ℝ≥0∞)) _ 1
-    hvalid hsize trivial (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h x.1 _ _ (by simp) (by simp)
+    hvalid hsize trivial (fun (x : Σ n, Grids n) => ?_) ?_
+  · obtain ⟨f, hh, hs, hc⟩ := h x.1 _ _
+      (by rw [List.length_take, List.Vector.toList_length]; generalize x.1 * x.1 = t; omega)
+      (by rw [List.length_drop, List.Vector.toList_length]; generalize x.1 * x.1 = t; omega)
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
   · rw [Nat.cast_one, div_one]
     exact Sized.expect_poly_le Grids 16 _ cs (fun _ => le_rfl)

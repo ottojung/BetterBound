@@ -49,9 +49,9 @@ theorem certify_of_runs (p : Scheme.Program) (c : Nat → Nat) (total : Nat)
     rw [← Finset.mul_sum, ENNReal.div_eq_inv_mul]
     gcongr
     have hs : ∑ x : Fin 256, c x.val = ((List.range 256).map c).sum := by
-      rw [Fin.sum_univ_eq_sum_range c 256, Finset.sum_range, ← List.sum_ofFn]
-      congr 1
-      apply List.ext_getElem <;> simp
+      rw [Fin.sum_univ_eq_sum_range c 256]
+      simp only [Finset.sum_eq_multiset_sum, Finset.range_val, Multiset.range, Multiset.map_coe,
+        Multiset.sum_coe]
     rw [← Nat.cast_sum, hs]
     exact_mod_cast ht
 

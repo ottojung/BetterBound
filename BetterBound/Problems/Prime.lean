@@ -15,8 +15,8 @@ import Mathlib.Data.Nat.Prime.Defs
   fits covers less than 1% of the inputs.
 * **Reference program:** trial division by every number from 2 to n − 1, each
   tested by counting (`Prime/Reference.lean`). It takes at most `6 n² + 14`
-  steps. The mean of n² is 2,000,001,000,000, so its score is at most
-  12,000,006,000,014, which is the starting record B₀.
+  steps. Bounding the mean of n² by 2 · 1,000,001², its score is at most
+  12,000,024,000,026, which is the starting record B₀.
 -/
 
 open scoped ENNReal
@@ -38,26 +38,28 @@ noncomputable def problem : Problem where
   dist := Nats.geom 1000000
   sizeCap := 1024
 
-/-- If every run halts correctly within `a n² + b n + c` steps, the program is
-correct and its score is at most `2,000,001,000,000 a + 1,000,000 b + c`. -/
-theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.valid = true)
+/-- If every run halts correctly within the polynomial `cs` of n (lowest
+coefficient first), the program is correct and its score is at most
+`Lists.polyMean 1000000 cs`. -/
+theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 1024)
     (h : ∀ n, ∃ f, (run p.code f (init n)).status = .halted ∧
-      (run p.code f (init n)).steps ≤ a * n * n + b * n + c ∧ Correct n (run p.code f (init n))) :
-    Certified problem p (2000001000000 * a + 1000000 * b + c) 1 := by
-  refine certify_of_bound problem p (fun n => (a : ℝ≥0∞) * (n : ℕ) * n + b * n + c) _ 1
+      (run p.code f (init n)).steps ≤ Lists.polyAt cs n ∧ Correct n (run p.code f (init n))) :
+    Certified problem p (Lists.polyMean 1000000 cs) 1 := by
+  refine certify_of_bound problem p (fun n => (Lists.polyAt cs n : ℝ≥0∞)) _ 1
     hvalid hsize trivial (fun n => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h n
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
   · rw [Nat.cast_one, div_one]
-    change ∑' n, Lists.lengthMass 1000000 n * ((a : ℝ≥0∞) * n * n + b * n + c) ≤ _
-    rw [Lists.expect_poly]
-    push_cast
-    exact le_of_eq (by ring)
+    exact Nats.expect_poly_le 1000000 _ cs (fun _ => le_rfl)
 
 /-- The reference program's certificate: its score is at most
-12,000,006,000,014 = B₀. -/
-theorem reference_certified : Certified problem reference 12000006000014 1 :=
-  certify_of_quadratic reference 6 0 14 reference_valid reference_size reference_spec
+12,000,024,000,026 = B₀. -/
+theorem reference_certified : Certified problem reference 12000024000026 1 :=
+  certify_of_poly reference [14, 0, 6] reference_valid reference_size fun n => by
+    obtain ⟨f, hh, hs, hc⟩ := reference_spec n
+    refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
+    simp [Lists.polyAt, List.range_succ]
+    ring
 
 end BetterBound.Problems.Prime

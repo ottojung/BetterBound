@@ -40,10 +40,15 @@ def first (x : List Site) : List ℕ := x.map fun e => e.1.val
 /-- The second strand: at roll 0 the letter is replaced by the spare letter, at
 roll 1 it is taken out, at roll 2 the spare letter is put in after it, and
 otherwise it is kept. -/
-def second (x : List Site) : List ℕ :=
-  x.flatMap fun e =>
-    if e.2.1 = 0 then [e.2.2.val] else if e.2.1 = 1 then [] else if e.2.1 = 2 then
-      [e.1.val, e.2.2.val] else [e.1.val]
+def piece (e : Site) : List ℕ :=
+  if e.2.1 = 0 then [e.2.2.val] else if e.2.1 = 1 then [] else if e.2.1 = 2 then
+    [e.1.val, e.2.2.val] else [e.1.val]
+
+/-- The second strand. -/
+def second (x : List Site) : List ℕ := x.flatMap piece
+
+theorem length_piece_le (e : Site) : (piece e).length ≤ 2 := by
+  unfold piece; split_ifs <;> simp
 
 theorem length_first (x : List Site) : (first x).length = x.length := by simp [first]
 
@@ -51,15 +56,16 @@ theorem length_second_le (x : List Site) : (second x).length ≤ 2 * x.length :=
   induction x with
   | nil => simp [second]
   | cons e x ih =>
+    have := length_piece_le e
     simp only [second, List.flatMap_cons, List.length_append, List.length_cons] at ih ⊢
-    split <;> (try split) <;> (try split) <;> simp <;> omega
+    omega
 
 theorem lt_four_first (x : List Site) : ∀ a ∈ first x, a < 4 := by
   intro a h; simp only [first, List.mem_map] at h; obtain ⟨e, -, rfl⟩ := h; exact e.1.isLt
 
 theorem lt_four_second (x : List Site) : ∀ a ∈ second x, a < 4 := by
   intro a h
-  simp only [second, List.mem_flatMap] at h
+  simp only [second, piece, List.mem_flatMap] at h
   obtain ⟨e, -, he⟩ := h
   split at he <;> (try split at he) <;> (try split at he) <;> simp at he <;>
     rcases he with rfl | rfl <;> omega
@@ -81,7 +87,7 @@ theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid =
       (run p.code f (init (first x) (second x))).steps ≤ Lists.polyAt cs x.length ∧
       Correct (first x) (second x) (run p.code f (init (first x) (second x)))) :
     Certified problem p (Lists.polyMean 100 cs) 1 := by
-  refine certify_of_bound problem p (fun x => (Lists.polyAt cs (x : List Site).length : ℝ≥0∞)) _ 1
+  refine certify_of_bound problem p (fun (x : List Site) => (Lists.polyAt cs x.length : ℝ≥0∞)) _ 1
     hvalid hsize trivial (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h x
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
@@ -96,11 +102,17 @@ theorem reference_certified : Certified problem reference 842447298 1 :=
     refine ⟨f, hh, le_trans hs ?_, hc⟩
     have hN : (first x).length + (second x).length ≤ 3 * x.length := by
       have := length_second_le x; rw [length_first]; omega
-    simp only [Lists.polyAt, List.range_succ, List.range_zero, List.nil_append, List.map_cons,
-      List.map_nil, List.sum_cons, List.sum_nil, List.length_cons, List.length_nil,
-      List.getD_cons_zero, List.getD_cons_succ, pow_zero, pow_one]
-    have h1 := Nat.pow_le_pow_left hN 3
-    have h2 := Nat.pow_le_pow_left hN 2
-    nlinarith [h1, h2, hN]
+    have e : Lists.polyAt [36, 78, 387, 135] x.length =
+        36 + 78 * x.length + 387 * x.length ^ 2 + 135 * x.length ^ 3 := by
+      simp [Lists.polyAt, List.range_succ]; ring
+    rw [e]
+    generalize (first x).length + (second x).length = N at hN ⊢
+    generalize x.length = n at hN ⊢
+    have h3 : N ^ 3 ≤ (3 * n) ^ 3 := Nat.pow_le_pow_left hN 3
+    have h2 : N ^ 2 ≤ (3 * n) ^ 2 := Nat.pow_le_pow_left hN 2
+    rw [show (3 * n) ^ 3 = 27 * n ^ 3 by ring] at h3
+    rw [show (3 * n) ^ 2 = 9 * n ^ 2 by ring] at h2
+    simp only [pow_one, pow_zero, mul_one]
+    linarith
 
 end BetterBound.Problems.EditDistance

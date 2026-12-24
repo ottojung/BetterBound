@@ -47,7 +47,7 @@ theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid =
     (h : ∀ x, ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ Lists.polyAt cs (x + 1) ∧ Correct x (run p.code f (init x))) :
     Certified problem p (Lists.polyMean 1000 cs) 1 := by
-  refine certify_of_bound problem p (fun x => (Lists.polyAt cs ((x : ℕ) + 1) : ℝ≥0∞)) _ 1
+  refine certify_of_bound problem p (fun (x : ℕ) => (Lists.polyAt cs (x + 1) : ℝ≥0∞)) _ 1
     hvalid hsize trivial (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h x
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
