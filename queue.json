@@ -1,5 +1,5 @@
 {
-  "paused": true,
+  "paused": false,
   "perAccountPerDay": 10,
   "waiting": [
     {
@@ -8,8 +8,8 @@
       "openedAt": "2026-12-24T18:25:32Z",
       "problem": "contains-one",
       "id": "queue-test",
-      "waitingFor": "pause"
+      "waitingFor": "the checker"
     }
   ],
-  "changedAt": "2026-12-24T18:33:41Z"
+  "changedAt": "2026-12-24T18:34:57Z"
 }
