@@ -136,3 +136,32 @@ kind: requirement
 The website has a considered message, "a good like marketing for this
 website": a visitor learns what Better Bound is and why it is worth
 joining before meeting any single problem.
+
+$id-3897005967338148
+title: The website describes its infrastructure
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The page on how it works also describes the infrastructure: everything runs
+through GitHub, "because it's quite nice that everything can work through
+Github".
+
+$id-0507800627695489
+title: Every page names the license
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+Every page of the website says at the bottom that Better Bound is under the
+AGPLv3.0.
+
+$id-2013712752810668
+title: The website has its own page for support
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+Support has a standalone page on the website. It presents an agenda of what
+the money can achieve, with things that contribute to scaling, that make
+monetary rewards for better algorithms possible, and others like them.

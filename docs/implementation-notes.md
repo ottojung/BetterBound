@@ -387,6 +387,11 @@ holding, releasing and the queue against a local copy of the data branch.
   record, the hatched part has been cut off. The page header, the README and the
   link picture use the same file, and `site/icon.png` is the square version for
   phones. Pages do not explain their own drawings or say where their data is from.
+- The support page (`site/js/support.js`, `#/support`) names goals and promises
+  nothing: no money rewards exist, and it says so. The machine sizes and the limit
+  of 20 jobs on it are GitHub's, from its documentation on Dec 24, 2026.
+- The license line stands in `site/index.html` itself, so it shows even when the
+  records do not load.
 - The tape of a problem with no reference program is drawn as an outline until
   someone proves a program.
 - Up to 8 problems show as a plain list. Beyond that the catalog page adds a

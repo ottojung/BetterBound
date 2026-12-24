@@ -6,6 +6,7 @@ import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { support } from "../../site/js/support.js";
 import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
@@ -63,6 +64,9 @@ for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
 for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
 
+// Every page ends with the license, also when the records do not load.
+assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
+
 // Every page renders: with empty boards, with a submission on each problem, and
 // with a problem that has no starting program and no words of its own.
 const bare = { ...problems[0], id: "bare", title: "A problem without a program", initialRecord: "50", reference: false };
@@ -84,7 +88,7 @@ const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
 for (const full of [false, true]) {
   const st = site(full);
-  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh) })) clean(page, what);
+  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh) })) clean(page, what);
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
