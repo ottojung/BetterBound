@@ -6,13 +6,13 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 ## Status
 
-A first version runs. The Lean library defines the machine, the [Scheme language](BetterBound/Lang.lean) with its [syntax](BetterBound/Scheme.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one-v2`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes-v2`](BetterBound/Problems/SortBytes.lean), sorting a short list of bytes. Their first versions, `contains-one` and `sort-bytes`, also took raw machine instructions; they are closed, and their records stay as they were. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
+A first version runs. The Lean library defines the machine, the [Scheme language](BetterBound/Lang.lean) with its [syntax](BetterBound/Scheme.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one-v3`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes-v3`](BetterBound/Problems/SortBytes.lean), sorting a short list of bytes. Their earlier versions are closed, and their records stay as they were: the first versions also took raw machine instructions, and the second versions took an earlier Scheme-like language with `while` loops. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
 
 - [How to submit](docs/submitting.md)
 - [Implementation notes](docs/implementation-notes.md): what the code does where the design leaves details open, and its known limits
 - [Implementation plan](docs/implementation-plan.md)
 
-Programs are written in Scheme, with named variables, `if` and `while`; a list of raw machine instructions is not accepted. The language's rules state the exact cost of every construct in machine steps. Both reference programs, a scan for `contains-one-v2` and an insertion sort for `sort-bytes-v2`, are written and proved in it.
+Programs are written in a subset of R5RS Scheme, with `define`, `set!`, `if`, `begin` and loops written as tail recursion; a list of raw machine instructions is not accepted. With two helper definitions put in front, every accepted program runs in an ordinary R5RS Scheme and gives the same answer, and CI checks that in chibi-scheme. The language's rules state the exact cost of every construct in machine steps. Both reference programs, a scan for `contains-one-v3` and an insertion sort for `sort-bytes-v3`, are written and proved in it.
 
 ## Design specification (2026-12-10; distribution-based scoring)
 
@@ -26,7 +26,7 @@ There is **one cost model**: the number of elementary RAM machine instructions e
 
 #### Abstract machine
 
-- A deterministic machine whose registers hold unbounded nonnegative integers (natural numbers) or vectors, rather than fixed-width machine words.
+- A deterministic machine whose registers hold unbounded integers (positive, negative and 0) or vectors, rather than fixed-width machine words. (Changed from nonnegative integers on 2026-12-24, `$id-6620417203856112`; vectors still convert only to and from numbers 0 or more.)
 - The primitive numerical operations on numbers are increment, decrement and equality testing. General addition, multiplication and bitwise access to the representation of a number are not primitives.
 - There is no raw addressable memory. Programs store data in **bit vectors**: `make-vector n` creates n cells, all 0, and costs 1 + 2n steps. Reading a cell, writing a cell and asking a vector's length each cost one step. Every cell holds one bit; vectors hold no numbers and no references to other vectors. Copying a register that holds a vector shares the same vector; there is no one-step copy of a vector's cells.
 - **Conversions** turn a whole bit vector of length n into the number it spells in binary, and a number into a new bit vector of its n binary digits. Each costs 1 + 2n steps. There is no conversion of part of a vector.

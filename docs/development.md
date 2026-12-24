@@ -4,11 +4,12 @@
 
 A first implementation exists, covering the whole implementation plan: the Lean
 library in `BetterBound/` with the Scheme language and the problems
-`contains-one-v2` and `sort-bytes-v2`, tests in
+`contains-one-v3` and `sort-bytes-v3`, tests in
 `BetterBoundTests/`, the checker and recording tools in `Tools/`, the workflows
 in `.github/workflows/` and the website in `site/`. `lake build` builds and
 checks all of it; `scripts/test-checker.sh` and `scripts/test-ledger.sh` run the
-tools. [Implementation notes](implementation-notes.md) list the details the
+tools, and `scripts/test-r5rs.sh` runs example programs in chibi-scheme's R5RS
+mode and compares them with the machine. [Implementation notes](implementation-notes.md) list the details the
 code chose and its known limits. The design documents are:
 
 - the design specification in the [README](../README.md);

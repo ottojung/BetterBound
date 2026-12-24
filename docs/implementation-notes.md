@@ -12,15 +12,17 @@ new problem versions.
 |---|---|
 | `BetterBound/Machine.lean` | The machine: values, instructions, one step, runs. Core Lean only. |
 | `BetterBound/Runs.lean` | Basic facts about runs. Core Lean only. |
-| `BetterBound/Lang.lean` | The Scheme language: operations, statements, whole programs (`Scheme`), their translation to machine code, the `Big` rules that state each construct's cost, and the proof that the machine code follows them. Core Lean only. |
-| `BetterBound/Scheme.lean` | The Scheme syntax with named variables: `scheme_variables` and `[scheme| ... ]`. |
+| `BetterBound/Lang.lean` | The structured language that programs translate to: operations, statements, their translation to machine code, the `Big` rules that state each construct's cost, and the proof that the machine code follows them. Core Lean only. |
+| `BetterBound/Scheme.lean` | Programs in a subset of R5RS Scheme (`Scheme.Program`), their rules (`valid`), their translation to the structured language, the R5RS text they print as (`render`) and the R5RS definitions of the two conversions (`prelude`). Core Lean only. |
+| `BetterBound/SchemeSyntax.lean` | `scheme! "..."`, which reads R5RS text into a `Scheme.Program` while the file is compiled and explains any rule it breaks. |
 | `BetterBound/Encoding.lean` | The canonical byte encoding used for the size cap P. |
 | `BetterBound/Semantics.lean` | Time, problems, scores and `Certified`, the statement every submission proves. |
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
 | `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
-| `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. |
+| `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
+| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
@@ -33,11 +35,15 @@ new problem versions.
   names; since every register name is written in the program, the size cap P
   bounds how many registers a program can use. All registers start as the number
   0 unless the problem's input encoding sets them.
+- **Numbers** are whole numbers, 0, positive and negative (`$id-6620417203856112`).
+  `dec` on 0 gives -1. Vectors only convert to and from numbers 0 or more:
+  `toBits` of a negative number, a vector of negative length, and a negative
+  position are faults. A cell holds a bit, so `write` faults unless the value is
+  0 or 1.
 - **Literals.** `const r n` sets a register to a number written in the program.
   The encoding writes `n` in LEB128, so a literal costs bytes in proportion to its
   binary length, and large tables cannot hide in one literal.
 - **Equality** `jeq a b t` compares two numbers. Comparing a vector is a fault.
-- **`dec` on 0** leaves 0.
 - **Binary order.** In both conversions, cell 0 holds the least significant
   binary digit. A number converts to its digits with no leading zeros, so 0
   becomes an empty vector.
@@ -62,50 +68,85 @@ statements about the machine code itself.
 Choices made here: statements are operations, sequences, `if` and `while` on
 equality or inequality of two registers. An operation is any instruction except
 a jump or `halt` (`Lang.Op`), so a program's control flow is always the
-language's own; nothing can embed a raw jump. There are no procedures or a
-stack yet. `(if (= a b) t e)` costs 1 step beyond its branch when equal and 2
-when not; `(while (not (= a b)) body)` costs 2 per round and 1 to leave. The
-table in `BetterBound/Lang.lean` and in `docs/submitting.md` lists all of them.
+language's own; nothing can embed a raw jump. `(if (= a b) t e)` costs 1 step
+beyond its branch when equal and 2 when not; a loop on `(not (= a b))` costs 2
+per round and 1 to leave.
 
-Submissions are Scheme programs only (`$id-4920615387310264`). `Certified` takes
-a `Lang.Scheme`: an input variable, a body and an answer variable. Its machine
-code is the body with a copy from register 0 into the input variable before it
-and a copy from the answer variable into register 0 after it, each left out when
-the variable is register 0, then `halt`.
+Submissions are programs in a subset of R5RS Scheme only (`$id-4920615387310264`,
+`$id-6620417203856112`). `Certified` takes a `Scheme.Program`: a procedure name,
+the names of its variables (the input first), variable definitions, inner
+procedures, the body's forms and the answer variable. `Program.code` translates
+it: definitions and body run in order, a procedure call stores its arguments in
+its parameters and puts the procedure's statement in place, a loop (a procedure
+that calls itself last in one branch of its `if`) becomes a `while` statement,
+then the answer is copied into register 0 and `halt` follows. A declaration costs
+what storing its value costs, 1 step for a literal or a variable; defining a
+procedure costs nothing. There is no stack, because the only recursion allowed is
+a tail call of a loop to itself.
 
-`BetterBound/Scheme.lean` holds the syntax. `scheme_variables a b c` defines
-`Var.a := 0`, `Var.b := 1` and so on, and inside `[scheme| ... ]` a name is
-replaced by its number while the file is compiled. The terms that come out
-contain only numbers, so proofs see registers by number, and a comment in each
-reference program lists which number is which name. `(set! x (+ x k))` writes
-`inc x` out k times; it is the same as the old `repeat`. A piece used as
-`(piece)` is put in place, so it is not a procedure call and costs nothing
-extra.
+`Program.valid` is a rule check that runs as `decide +kernel` in each
+certificate: names are distinct lowercase identifiers that are not words of the
+language, a definition uses only the input (R5RS's `letrec` rule), procedures
+call only earlier ones or themselves in the loop shape, and a call's arguments
+can be evaluated in any order with the same result, because none uses a
+parameter that the call stores before it.
+
+`scheme! "..."` in `BetterBound/SchemeSyntax.lean` reads the R5RS text while the
+file is compiled. The term that comes out contains only numbers, so proofs see
+registers by number; each reference file writes out the translated statements
+by name and checks them against the program with `decide +kernel`.
+
+### How close it is to R5RS
+
+`Program.render` prints a program as R5RS text, and `prelude` defines
+`vector->number` and `number->vector` in R5RS (cell 0 is the least significant
+bit; a negative number makes `number->vector` stop with an error, through
+`(vector-ref (vector) 0)`, since R5RS has no `error` procedure). CI writes a
+range of programs and inputs with `bb-r5rs`, runs them in chibi-scheme with
+`-xscheme.r5rs`, and checks that the answer, or the error, is the same as on the
+machine (`scripts/test-r5rs.sh`).
+
+The known differences:
+
+- R5RS's `vector-set!` stores any value; the machine stops unless the value is 0
+  or 1. A program that stores anything else is never correct, because its run
+  faults, so this never affects an accepted program. The test includes such a
+  program and expects the difference.
+- R5RS leaves unspecified what `(if ...)` with no other branch returns, and what
+  `set!` and `vector-set!` return. A program never uses those values: the answer
+  is always a variable.
+- Running out of a step limit has no R5RS counterpart; the machine's step count
+  is the cost, not part of the answer.
 
 ## Problem versions
 
 A problem id names one version: changing a distribution, a size cap, an
-encoding, the machine or what a submission may be means a new id, such as
-`sort-bytes-v2`, with its own ledger. When submissions became Scheme programs
-only, `contains-one` and `sort-bytes` closed and `contains-one-v2` and
-`sort-bytes-v2` opened, with the same tasks, distributions, caps and starting
-records. A closed version stays in the registry with a `closed` note: the
-checker turns its submissions away, and the website shows its records under
-"Closed versions". Its ledger on the data branch is left exactly as it was. The
-Lean definitions of the first versions are no longer on main; each verdict on
-the data branch names the main commit that checked it, where they are. The data branch therefore keeps `problems/<id>/ledger.json` rather than
-the plan's `problems/<problem>/<version>/`.
+encoding, the machine or what a submission may be means a new id, with its own
+ledger. When submissions became Scheme programs only (Dec 23, 2026),
+`contains-one` and `sort-bytes` closed and `contains-one-v2` and `sort-bytes-v2`
+opened. When programs became a subset of R5RS and numbers whole numbers that can
+be negative (Dec 24, 2026), those closed and `contains-one-v3` and
+`sort-bytes-v3` opened, with the same tasks, distributions and caps. Their
+starting records moved, because declaring a variable now costs a step: 14 for
+`contains-one-v3` (was 11) and 659 for `sort-bytes-v3` (was 648). A closed version
+stays in the registry with a `closed` note: the checker turns its submissions
+away, and the website shows its records under "Closed versions". Its ledger on
+the data branch is left exactly as it was. The Lean definitions of earlier
+versions are no longer on main; each verdict on the data branch names the main
+commit that checked it, where they are. The data branch therefore keeps
+`problems/<id>/ledger.json` rather than the plan's `problems/<problem>/<version>/`.
 
 ## The sorting problem
 
-`sort-bytes-v2` takes a list of bytes, each 8 bits stored least significant first,
+`sort-bytes-v3` takes a list of bytes, each 8 bits stored least significant first,
 one after another in the input vector, and asks for the same bytes in order of
 value. A list of n bytes has probability 1/(2^(n+1) 256^n). The reference
 program is an insertion sort that compares two bytes from the top bit down and
-swaps them bit by bit. Its proof gives at most 174 n² + 121 n + 5 steps, and the
-mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 5 = 648. A sharper
-count of the same program gives 564; that proof is the test submission
-`test-submissions/sort-bytes-v2/tighter`.
+swaps them bit by bit. Its proof gives at most 174 n² + 121 n + 16 steps, and the
+mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 16 = 659. The 13
+variable declarations cost 13 steps where the earlier version's setup cost 2
+copies, which is the 11 steps it moved by. A sharper count of the same program
+gives 575; that proof is the test submission `test-submissions/sort-bytes-v3/tighter`.
 
 ## The proof-checking budget
 
@@ -113,8 +154,8 @@ The budget is counted in kernel heartbeats, Lean's deterministic count of the
 kernel's memory allocations, in units of one thousand, as Lean's own
 `maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
 the heartbeats left in the budget, so checking stops once the budget is spent.
-`contains-one-v2` sets 100,000 (thousand); the faster test submission needs about 170.
-`sort-bytes-v2` sets 2,000,000, because a sorting proof is much longer; the sharper
+`contains-one-v3` sets 100,000 (thousand); the faster test submission needs about 170.
+`sort-bytes-v3` sets 2,000,000, because a sorting proof is much longer; the sharper
 test proof for it needs about 3,100. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
