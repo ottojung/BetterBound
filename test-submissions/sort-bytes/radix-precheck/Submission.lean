@@ -714,8 +714,8 @@ theorem setup_spec (x : List (List Bool)) (hx : Bytes x) :
          simp [Op.instr, init, State.init, initRegs, exec, State.next, State.cells?, setReg])
       | apply Big.block_cons
   case st =>
-    constructor <;> simp [*, hp, init, State.init, initRegs, exec, State.next, State.cells?, setReg]
-  case steps => simp [*, init, State.init, initRegs, exec, State.next, State.cells?, setReg]; omega
+    constructor <;> simp [hlen, hp, init, State.init, initRegs, exec, State.next, State.cells?, setReg]
+  case steps => simp [hlen, init, State.init, initRegs, exec, State.next, State.cells?, setReg]; omega
 
 theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
     ∃ t W, Big program.main (init x) t ∧ t.regs 0 = .vec 0 ∧

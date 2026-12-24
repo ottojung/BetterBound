@@ -270,12 +270,15 @@ theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
       repeat' first
         | exact Big.skip _
         | (apply Big.op
-           simp [Op.instr, init, State.init, initRegs, exec, State.next, State.cells?, setReg])
+           simp [Op.instr, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
+          -BetterBound.Problems.SortBytes.pull_ite])
         | apply Big.block_cons
     case is =>
-      constructor <;> simp [*, init, State.init, initRegs, exec, State.next, State.cells?, setReg]
+      constructor <;> simp [hlen, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
+          -BetterBound.Problems.SortBytes.pull_ite]
         <;> try wide_auto
-    case st => simp [init, State.init, initRegs, exec, State.next, State.cells?, setReg]
+    case st => simp [init, State.init, initRegs, exec, State.next, State.cells?, setReg,
+          -BetterBound.Problems.SortBytes.pull_ite]
   obtain ⟨t, S, J, K, GT, ht, hSp, hSs, ht1, hts⟩ :=
     outer_loop x hx x.length [] u 0 0 0 (Nat.le_refl _) (by simp) (by simp [Sorted]) hu1
   refine ⟨t, S, J, K, GT, ?_, hSp, hSs, ht1, by omega⟩
@@ -307,6 +310,6 @@ theorem program_spec (x : List (List Bool)) (hx : Bytes x) :
 /-- Certified with the memory limit, and so for `sort-bytes` too. -/
 theorem certificate : Certified problem program 156101014 1 :=
   (SortBytesLowMemory.certify_of_quadratic program 78 23 14 4 (by decide +kernel)
-    (by decide +kernel) program_spec).toSortBytes
+    (by decide +kernel) program_spec |> SortBytesLowMemory.Certified.toSortBytes
 
 end BetterBoundSubmission
