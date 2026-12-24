@@ -24,9 +24,35 @@
    "id": "insertion-sort",
    "checkedBy": "d7bf3ac1ae7ec7867e27ab9d0777705084da5842",
    "bound": "156101014",
+   "account": "ottojung"},
+  {"verdict":
+   {"reason": "accepted",
+    "problem": "sort-bytes",
+    "num": 400103,
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean":
+    "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 9571,
+    "exportSha256":
+    "95a60bf47afeabccdd03f854ca1fee6e6045a7ddc96d31bb829839409827bfd8",
+    "exportRun":
+    "https://github.com/ottojung/BetterBound/actions/runs/51641577915",
+    "den": 1,
+    "checkers": ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"],
+    "budget": 2000000,
+    "axioms": ["propext", "Classical.choice", "Quot.sound"],
+    "accepted": true},
+   "recordedAt": "2026-12-24T18:18:41Z",
+   "recordBefore": "156101014",
+   "recordAfter": "400103",
+   "pr": "49",
+   "points": "155700911",
+   "id": "radix-sort",
+   "checkedBy": "4c7b6f488aa22a63e825d4f77040fdd501a812d8",
+   "bound": "400103",
    "account": "ottojung"}],
- "record": "156101014",
+ "record": "400103",
  "problem": "sort-bytes",
- "issued": "154054000",
+ "issued": "309754911",
  "initialRecord": "310155014",
- "balances": [{"points": "154054000", "account": "ottojung"}]}
+ "balances": [{"points": "309754911", "account": "ottojung"}]}
