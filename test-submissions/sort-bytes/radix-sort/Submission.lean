@@ -263,13 +263,8 @@ theorem passS_rotN {U : List (List Bool)} (hU : Bytes U) {k : Nat} (hk : k < 8) 
     have h := first_rotN (hU b hb) hk
     simp only [Function.comp, h]
   simp only [passS, keep, part, hf, List.map_append, List.map_map]
-  congr 2
-  · congr 1
-    funext b
-    cases b.getD k false <;> rfl
-  · congr 1
-    funext b
-    cases b.getD k false <;> rfl
+  -- Newer Mathlib closes the goal with the simp above; older needed the rest.
+  try (congr 2 <;> (congr 1; funext b; cases b.getD k false <;> rfl))
 
 /-- `k` passes. -/
 def passesS : Nat → List (List Bool) → List (List Bool)
