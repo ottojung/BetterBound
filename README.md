@@ -1,3 +1,5 @@
+<img src="site/favicon.svg" width="72" height="72" alt="">
+
 # Better Bound
 
 **Make algorithms faster. Prove every step.**

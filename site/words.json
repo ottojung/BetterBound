@@ -34,7 +34,7 @@
       ]
     ],
     "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
-    "hint": "On lists this long the method decides. Bubble sort, the starting program, works through the whole list once for each number, so its work grows with the square of the list's length. Methods such as radix sort grow only in step with the length. After that, every step saved on each number counts about 1,000 times.",
+    "hint": "Bubble sort, the starting program, goes through the whole list once for each number in it. Radix sort gets by with a few passes, however long the list is. After that, every step saved on each number counts about 1,000 times.",
     "example": {
       "path": "sort-bytes/reference",
       "text": "the starting program with its own proof"

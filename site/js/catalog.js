@@ -73,7 +73,7 @@ function row(e, i) {
 }
 
 export function rows(list) {
-  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left of the tape</span><span>Average steps</span></div>
+  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>Cut so far</span><span>Average steps</span></div>
     <ol class="rows-list">${list.map(row).join("")}</ol>
     ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
 }
@@ -121,7 +121,7 @@ export function catalog(site, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>${many ? `${list.length.toLocaleString("en-US")} problems` : "Problems"}</h1>
-    <p class="intro">Each one has its own record and its own leaderboard. Points are never added across problems.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}</p>
+    <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>

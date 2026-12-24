@@ -88,7 +88,7 @@ for (const full of [false, true]) {
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
-    assert.ok(page.html.includes(esc(p.title)) && page.html.includes(`https://example.org/agents/${p.id}.txt`), p.id);
+    assert.ok(page.html.includes(esc(p.title)) && page.html.replaceAll("<wbr>", "").includes(`https://example.org/agents/${p.id}.txt`), p.id);
     clean(submit(st, gh, p.id), p.id);
     clean(agents(st, gh, p.id), p.id);
     if (full) {
