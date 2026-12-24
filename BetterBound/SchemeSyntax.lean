@@ -130,7 +130,7 @@ partial def form (scope : List Var) (self : Option Nat) : SExp → M Form
   | .list [.atom "if", c, t] => return .ifThen (← test scope c) (← form scope self t)
   | .list (.atom "while" :: _) =>
     throw "'while' is not part of the language, because it is not R5RS: write a loop as a \
-      procedure that calls itself as the last form of one branch of its 'if'"
+      procedure that calls itself as its last step"
   | .list (.atom "when" :: _) =>
     throw "'when' is not part of the language, because it is not R5RS: write (if test form)"
   | .list (.atom f :: args) => do
@@ -139,8 +139,7 @@ partial def form (scope : List Var) (self : Option Nat) : SExp → M Form
     | some i => return .call i (← args.mapM (expr scope))
     | none =>
       if self.isSome && (n.fns.size == self.get!) then
-        throw s!"'{f}' calls itself; that is only allowed as the last form of one branch of \
-          its top 'if'"
+        throw s!"'{f}' calls itself; that is only allowed as the last step of a branch"
       else throw s!"'{f}' is not a procedure defined before this point"
   | e => throw s!"not a form this language has: {e.show}"
 
@@ -211,9 +210,9 @@ def read (s : String) : Except String Program := do
       let f := p.fns[i]
       unless f.ok p.fns scope i do
         throw s!"'{f.name}' breaks a rule: a procedure calls only procedures defined \
-          before it, a loop calls itself only as the last form of one branch of its top \
-          'if', and a call gives one argument per parameter, where no argument uses a \
-          parameter that the same call sets before it"
+          before it, calls itself only as the last step of a branch (a tail call, which \
+          needs no stack), and a call gives one argument per parameter, where no \
+          argument uses a parameter that the same call sets before it"
     throw "the body breaks a rule: a call gives one argument per parameter, where no \
       argument uses a parameter that the same call sets before it"
   return p
