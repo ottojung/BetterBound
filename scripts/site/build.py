@@ -5,7 +5,8 @@
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
-data/programs/<problem>/<id>.scm for viewing and download.
+data/programs/<problem>/<id>.scm for viewing and download. Every problem's
+reference program is in site/programs/<problem>.scm.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.

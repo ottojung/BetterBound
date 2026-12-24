@@ -1,14 +1,21 @@
 import BetterBoundTests.R5RS
+import BetterBound.Registry
 
 /-!
 # `bb-r5rs`: the comparison cases, written out for an R5RS interpreter
 
     bb-r5rs OUT-DIR
+    bb-r5rs --references OUT-DIR
 
 For every case of `BetterBoundTests.R5RS` and every input, writes
 `NAME-K.scm`, the prelude, the program and a line that writes its answer, and
 `NAME-K.expected`, what an R5RS interpreter must print: the machine's answer, or
 `error` where the machine stops with an error. `scripts/test-r5rs.sh` runs them.
+
+With `--references`, writes every problem's reference program as `PROBLEM.scm`,
+the file the website offers for download. Every problem has one; the list here
+must name exactly the registry's problems. CI checks that `site/programs/` holds
+exactly these files.
 -/
 
 open BetterBound BetterBound.Scheme BetterBoundTests.R5RS
@@ -35,8 +42,47 @@ def answer (p : Scheme.Program) (x : Input) : String :=
   | .faulted => "error"
   | .running => "no answer"
 
+/-- Every problem's reference program. -/
+def references : List (String × Scheme.Program) :=
+  [("contains-one", Problems.ContainsOne.reference),
+   ("sort-bytes", Problems.SortBytes.reference),
+   ("sort-bytes-low-memory", Problems.SortBytes.reference),
+   ("collatz", Problems.Collatz.reference),
+   ("palindrome", Problems.Palindrome.reference),
+   ("balanced-brackets", Problems.BalancedBrackets.reference),
+   ("best-trade", Problems.BestTrade.reference),
+   ("fibonacci-last-digit", Problems.FibonacciLastDigit.reference),
+   ("josephus", Problems.Josephus.reference),
+   ("take-away", Problems.TakeAway.reference),
+   ("square-root", Problems.SquareRoot.reference),
+   ("fewest-coins", Problems.FewestCoins.reference),
+   ("rule-30", Problems.Rule30.reference),
+   ("abundant-number", Problems.AbundantNumber.reference),
+   ("three-squares", Problems.ThreeSquares.reference),
+   ("three-in-a-row", Problems.ThreeInARow.reference),
+   ("repair-bit", Problems.RepairBit.reference),
+   ("three-friends", Problems.ThreeFriends.reference),
+   ("greatest-common-divisor", Problems.GreatestCommonDivisor.reference),
+   ("largest-number", Problems.LargestNumber.reference),
+   ("look-up", Problems.LookUp.reference),
+   ("repeated-number", Problems.RepeatedNumber.reference),
+   ("repeated-number-in-place", Problems.RepeatedNumber.reference),
+   ("count-inversions", Problems.CountInversions.reference)]
+
 def main (args : List String) : IO UInt32 := do
-  let [dir] := args | IO.eprintln "usage: bb-r5rs OUT-DIR"; return 2
+  if let ["--references", dir] := args then
+    if references.map (·.1) != problems.map (·.id) then
+      IO.eprintln "the reference programs here must name exactly the registry's problems, in order"
+      return 1
+    IO.FS.createDirAll dir
+    for (id, p) in references do
+      let some info := findProblem? id | IO.eprintln s!"unknown problem {id}"; return 1
+      let b0 := if info.b0den = 1 then s!"{info.b0num}" else s!"{info.b0num}/{info.b0den}"
+      IO.FS.writeFile s!"{dir}/{id}.scm" <| p.file [s!"Better Bound, {id}: the problem's reference program.",
+        s!"The problem's starting record is {b0} steps on average."]
+        info.sampleInput info.sampleAnswer
+    return 0
+  let [dir] := args | IO.eprintln "usage: bb-r5rs [--references] OUT-DIR"; return 2
   IO.FS.createDirAll dir
   for c in cases do
     for h : k in [0:c.inputs.length] do

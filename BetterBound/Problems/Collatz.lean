@@ -1,5 +1,6 @@
 import BetterBound.Distributions
 import BetterBound.Problems.Collatz.Task
+import BetterBound.Problems.Collatz.Reference
 
 /-!
 # Problem `collatz`: does a number reach 1?
@@ -12,15 +13,14 @@ import BetterBound.Problems.Collatz.Task
 * **Distribution:** n has probability 1/2^n: half of all inputs are 1, a quarter
   are 2, and so on.
 * **Size cap:** 10,240 bytes.
-* **No reference program.** A program proved correct on every number settles
-  which numbers reach 1, and that is the open Collatz conjecture
-  (`Collatz/Task.lean`). So the problem declares its starting record B₀ = 68
-  instead of taking it from a program. 68 is what the plain program that follows
-  the sequence step by step, counting with `+ 1` and `- 1`, takes on average:
-  run on every number below 80, which covers all but 2⁻⁷⁹ of the probability.
-  Nobody can certify that program, because proving that it stops is the
-  conjecture itself. If the conjecture holds, `alwaysOne` is correct and scores
-  3 (`certified_of_conjecture`).
+* **Reference program:** `reference` (`Collatz/Reference.lean`) follows the
+  sequence step by step, counting with `+ 1` and `- 1`. It takes about 63.2 steps
+  on average, run on every number below 27 on Lean's machine. It is not
+  certified: a program proved correct on every number settles which numbers
+  reach 1, and that is the open Collatz conjecture (`Collatz/Task.lean`). So the
+  problem declares its starting record B₀ = 68, which an earlier sketch of the
+  same plain method took on average. If the conjecture holds, `alwaysOne` is
+  correct and scores 3 (`certified_of_conjecture`).
 -/
 
 open scoped ENNReal

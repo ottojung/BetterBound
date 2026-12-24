@@ -41,6 +41,10 @@ jobs:
           python3 -c 'import json,sys; a=json.load(open("site/problems.json")); b=json.load(open("/tmp/problems.json")); sys.exit(0) if a==b else sys.exit("::error file=site/problems.json::out of date; run lake exe bb-ledger problems > site/problems.json")'
       - name: Checker on the test submissions
         run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
+      - name: Every problem's reference program file is current
+        run: |
+          lake env .lake/build/bin/bb-r5rs --references /tmp/programs
+          diff -r site/programs /tmp/programs || { echo "::error file=site/programs::out of date; run lake env .lake/build/bin/bb-r5rs --references site/programs"; exit 1; }
       - name: Checker on broken and hostile text forms
         run: |
           EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one \
@@ -59,6 +63,10 @@ jobs:
         run: scripts/test-ledger.sh
       - name: Recording, holding for review and the queue
         run: python3 scripts/test-ci.py
+      - name: Signed results from a contributor's copy cannot be forged or borrowed
+        run: |
+          python3 scripts/test-verify.py
+          python3 scripts/test-check-workflow.py
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
       - name: Website builds
@@ -86,4 +94,4 @@ jobs:
       - name: An ordinary R5RS Scheme gives the same answers
         run: scripts/test-r5rs.sh r5rs-cases
       - name: The certified programs' files run and answer correctly
-        run: python3 scripts/test-program-files.py r5rs-cases/files/*.scm
+        run: python3 scripts/test-program-files.py site/programs/*.scm r5rs-cases/files/*.scm

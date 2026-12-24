@@ -125,19 +125,21 @@ export function problem(site, gh, id) {
   </div>` };
 }
 
-// The program to beat: the record holder's. Before anyone has beaten the
-// start there is none to show.
+// The program to beat: the record holder's, and every problem's reference program.
 function programs({ p, king }) {
-  if (!king) return "";
-  return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
-    `The program that holds the record: <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`);
+  const ref = [`programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`];
+  if (king) {
+    return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
+      `The program that holds the record: <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`, ref);
+  }
+  return scheme(...ref, "The problem's reference program.");
 }
 
 // A program as R5RS Scheme: fetched and shown on request, with a link to download the file.
-function scheme(href, name, intro) {
+function scheme(href, name, intro, also = null) {
   return `<section class="full scheme"><h2>The program in Scheme</h2>
     <p>${intro} It runs in any R5RS Scheme.</p>
-    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
+    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a>${also ? `<a class="btn quiet" href="${esc(also[0])}" download="${esc(also[1])}">Download the reference program</a>` : ""}</p>
     <details data-src="${esc(href)}"><summary>View the code</summary><div></div></details></section>`;
 }
 

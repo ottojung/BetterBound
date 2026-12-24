@@ -18,11 +18,13 @@ new problem versions.
 | `BetterBound/Encoding.lean` | The canonical byte encoding used for the size cap P. |
 | `BetterBound/Semantics.lean` | Time, problems, scores and `Certified`, the statement every submission proves. |
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
+| `BetterBound/Exec.lean`, `BetterBound/ExecTactic.lean` | Rules and the tactic `wp`, with which a proof follows a program form by form while Lean keeps the registers, vectors and steps. Core Lean only. |
+| `BetterBound/Expectations.lean` | Means of polynomials in the input's size, for lists, whole numbers and other inputs with a size. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate where it has one. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program, and its certificate where it is certified. A problem's folder holds `Task.lean`, what the problem asks, and `Reference.lean`, the program and its proof of correctness and steps, both without Mathlib; the file beside the folder adds the distribution and the score. `Certify.lean` turns a bound on the steps into a certificate, and `Rows.lean` has the lemmas about numbers written one after another in a vector. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
-| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers. |
+| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
@@ -157,6 +159,31 @@ use them.
 (`$id-2581742747057230`). The same bubble sort is its reference program, with
 the same B₀, so the two boards show what the limit costs.
 
+## Choosing inputs so that a list of answers does not win
+
+A program may hold any constant that fits in the size cap, so a problem whose
+likely inputs are few can be won by writing their answers into the program. These
+choices keep that from ending a board:
+
+* `rule-30` and `abundant-number` have mean 100,000. A table of answers that fits
+  in 10,240 bytes ends well before that, and the inputs beyond it cost the most,
+  so the method decides the score.
+* `three-squares` has mean 1,000,000, although Legendre's theorem answers it in a
+  few steps. With a small mean a proof could run through all likely inputs and
+  leave the rest to a slow search, and nobody would need the theorem.
+* A problem that asked for perfect numbers was dropped, because comparing the
+  input with 6, 28, 496 and 8,128 settles every input that matters.
+* Half the rows of `palindrome` are made to be palindromes. In a random row the
+  first few bits nearly always settle the answer.
+* `three-in-a-row` and `repair-bit` have 512 and 128 inputs on purpose. The
+  kernel can run a program on all of them, so a proof needs no argument about
+  loops, and what is left is how few looks are enough.
+
+`repeated-number-in-place` is `repeated-number` for programs that make no vector
+(`MakesNoVector`). A limit on how memory grows, as `sort-bytes-low-memory` has,
+would not do here: a table with one bit for each of the 65,536 numbers has a
+fixed size, so it stays within any growing limit.
+
 ## Memory limits
 
 `BetterBound.Space` measures a run's extra memory as `State.made`, the cells of
@@ -187,13 +214,15 @@ the most binary digits of any number put in a register. These choices:
 `collatz` gives a whole number n of at least 1 in register 0 and asks whether
 repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
 proved correct on every number settles which numbers reach 1, which is the
-open Collatz conjecture, so the problem has no reference program and declares
-B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
-the same shape as the other problems' lengths. 68 is the average cost of the
-plain program that follows the sequence step by step with `+ 1` and `- 1`,
-measured on every n below 80 (all but 2⁻⁷⁹ of the probability; the exact sum is
-about 67.99). Nobody can certify that program, since proving that it stops is
-the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
+open Collatz conjecture, so the problem's reference program is not certified and
+the problem declares B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
+the same shape as the other problems' lengths. The reference program
+(`Collatz/Reference.lean`) follows the sequence step by step, halving by counting
+down by 2 and building 3n + 1 by adding 6 for each half. On Lean's machine it
+takes about 63.2 steps on average over every number below 27, which covers all
+but 2⁻²⁶ of the probability; 68 was measured on an earlier sketch of the same
+method and stays the declared start. Nobody can certify the program, since
+proving that it stops is the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
 `alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
 every input exactly when the conjecture holds and is then certified at 3. Its
 registry entry and words have the same fields as every other problem's
@@ -226,7 +255,8 @@ stores it as `program.scm` beside `Submission.lean` on the data branch. A
 certified program that cannot be read back this way is rejected, so every record
 has its file.
 
-CI runs every such
+For every problem's reference program, `bb-r5rs --references site/programs`
+writes the file, and CI fails if the committed ones are out of date. CI runs every such
 file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
 wrote for the accepted test submissions, and checks each answer against the
 problem's definition (`scripts/test-program-files.py`).

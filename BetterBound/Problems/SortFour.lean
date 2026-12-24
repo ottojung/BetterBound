@@ -27,7 +27,7 @@ noncomputable def problem : Problem where
   Input := Fin 256
   init x := init x.val
   Correct x s := Correct x.val s
-  dist := PMF.uniformOfFintype (Fin 256)
+  dist := uniform (Fin 256)
   sizeCap := 10240
 
 /-- If every run on input `x` halts correctly within `c x` steps, and the costs
@@ -44,8 +44,8 @@ theorem certify_of_runs (p : Scheme.Program) (c : Nat → Nat) (total : Nat)
     (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h x.val x.isLt
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · change ∑' x : Fin 256, (PMF.uniformOfFintype (Fin 256)) x * (c x.val : ℝ≥0∞) ≤ _
-    simp only [PMF.uniformOfFintype_apply, Fintype.card_fin, tsum_fintype]
+  · change ∑' x : Fin 256, (uniform (Fin 256)) x * (c x.val : ℝ≥0∞) ≤ _
+    simp only [uniform_apply, Fintype.card_fin, tsum_fintype]
     rw [← Finset.mul_sum, ENNReal.div_eq_inv_mul]
     gcongr
     have hs : ∑ x : Fin 256, c x.val = ((List.range 256).map c).sum := by
