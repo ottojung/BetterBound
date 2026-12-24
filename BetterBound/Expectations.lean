@@ -25,7 +25,7 @@ theorem pow_le_factorial_mul_choose (n d : ℕ) : n ^ d ≤ d.factorial * (n + d
   induction d with
   | zero => simp
   | succ d ih =>
-    have h := Nat.succ_mul_choose_eq (n + d) d
+    have h := Nat.add_one_mul_choose_eq (n + d) d
     have e : (n + (d + 1)).choose (d + 1) * (d + 1) = (n + d + 1) * (n + d).choose d := by
       rw [show n + (d + 1) = n + d + 1 by omega]; exact h.symm
     calc n ^ (d + 1) = n ^ d * n := pow_succ n d
@@ -43,7 +43,7 @@ theorem succ_pow_le_factorial_mul_choose (n d : ℕ) :
   induction d with
   | zero => simp
   | succ d ih =>
-    have h := Nat.succ_mul_choose_eq (n + d) d
+    have h := Nat.add_one_mul_choose_eq (n + d) d
     have e : (n + (d + 1)).choose (d + 1) * (d + 1) = (n + d + 1) * (n + d).choose d := by
       rw [show n + (d + 1) = n + d + 1 by omega]; exact h.symm
     calc (n + 1) ^ (d + 1) = (n + 1) ^ d * (n + 1) := pow_succ _ d
@@ -100,10 +100,9 @@ theorem expect_choose (m d : ℕ) :
     ← ENNReal.ofReal_natCast]
   congr 1
   have h1r : 1 - (m : ℝ) / (m + 1) = (m + 1 : ℝ)⁻¹ := by field_simp; ring
-  rw [h1r]
+  rw [h1r, inv_pow, one_div, inv_inv, pow_succ]
   push_cast
-  field_simp
-  ring
+  rw [mul_comm, mul_assoc, mul_inv_cancel₀ hm.ne', mul_one]
 
 /-- Under `lengthMass m`, n^d has mean at most d! (m + 1)^d. -/
 theorem expect_pow_le (m d : ℕ) :
@@ -156,7 +155,7 @@ theorem expect_polyAt_succ_le (m : ℕ) (cs : List ℕ) :
         ≤ ∑' n, lengthMass m n * (((cs.getD d 0 * (d.factorial * (n + d).choose d) : ℕ)) : ℝ≥0∞) :=
           ENNReal.tsum_le_tsum fun n => by
             gcongr
-            exact Nat.mul_le_mul_left _ (succ_pow_le_factorial_mul_choose n d)
+            exact succ_pow_le_factorial_mul_choose n d
       _ = ((cs.getD d 0 * d.factorial : ℕ) : ℝ≥0∞) *
             ∑' n, lengthMass m n * (((n + d).choose d : ℕ) : ℝ≥0∞) := by
           rw [← ENNReal.tsum_mul_left]; congr 1; funext n; push_cast; ring
@@ -199,7 +198,10 @@ theorem expect_linear_le (m : ℕ) (g : ℕ → ℝ≥0∞) (a b d : ℕ)
       = ∑' n, geom m n * ((d : ℝ≥0∞) * g n) := by congr 1; funext n; ring
     _ ≤ ∑' n, Lists.lengthMass m n * ((0 : ℝ≥0∞) * n * n + a * n + b) :=
         ENNReal.tsum_le_tsum fun n => by simp only [geom_apply, zero_mul, zero_add]; gcongr; exact h n
-    _ = _ := by rw [Lists.expect_poly m 0 a b]; simp
+    _ = _ := by
+        have e := Lists.expect_poly m 0 a b
+        simp only [Nat.cast_zero, zero_mul, zero_add] at e ⊢
+        rw [e]
 
 /-- A cost of at most the polynomial `cs` in n has mean at most `polyMean m cs`. -/
 theorem expect_poly_le (m : ℕ) (g : ℕ → ℝ≥0∞) (cs : List ℕ)
@@ -237,7 +239,9 @@ theorem tsum_size (m : ℕ) (f : ℕ → ℝ≥0∞) :
   rw [ENNReal.tsum_sigma']
   congr 1
   funext n
-  rw [tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc, card_mul_mass]
+  rw [tsum_fintype]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [← mul_assoc, card_mul_mass]
 
 /-- Inputs of every size: the size n has probability `Lists.lengthMass m n`,
 and all inputs of that size are equally likely. -/
