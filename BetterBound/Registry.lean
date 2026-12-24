@@ -375,17 +375,16 @@ def problems : List ProblemInfo := [
     budget := 2000000
     sampleInput := "(vector 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0)"
     sampleAnswer := "1" },
-  { id := "repeated-number-low-memory"
-    title := "Find a repeated number with little extra memory"
+  { id := "repeated-number-in-place"
+    title := "Find a repeated number without a second list"
     summary := "The program takes a vector holding a list of whole numbers from 0 to \
       65,535, one after another, 16 bits each with the least significant bit first. It \
-      returns 1 if some number is in the list more than once, and 0 otherwise. Its extra \
-      memory may grow only as fast as the number of digits in the list's length: the \
-      vectors it makes and the numbers it holds count, and the input vector's own cells \
-      do not. Lists have 100 numbers on average: the length is n with probability \
-      (1/101) * (100/101)^n, and all of one length are equally likely."
-    problemConst := "BetterBound.Problems.RepeatedNumberLowMemory.problem"
-    module := "BetterBound.Problems.RepeatedNumberLowMemory"
+      returns 1 if some number is in the list more than once, and 0 otherwise. The \
+      program may not make any vector, so it may not use make-vector or number->vector. \
+      It may change the input vector. Lists have 100 numbers on average: the length is n \
+      with probability (1/101) * (100/101)^n, and all of one length are equally likely."
+    problemConst := "BetterBound.Problems.RepeatedNumberInPlace.problem"
+    module := "BetterBound.Problems.RepeatedNumberInPlace"
     b0num := 1517563
     b0den := 1
     sizeCap := 10240

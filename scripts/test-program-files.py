@@ -117,7 +117,7 @@ LISTS = {
     "largest-number": (8, lambda x: str(max(x, default=0))),
     "count-inversions": (8, lambda x: str(sum(a > b for i, a in enumerate(x) for b in x[i:]))),
     "repeated-number": (16, lambda x: yes(len(set(x)) < len(x))),
-    "repeated-number-low-memory": (16, lambda x: yes(len(set(x)) < len(x))),
+    "repeated-number-in-place": (16, lambda x: yes(len(set(x)) < len(x))),
 }
 
 

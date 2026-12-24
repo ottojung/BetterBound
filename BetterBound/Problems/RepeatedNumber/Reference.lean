@@ -1,14 +1,12 @@
 import BetterBound.ExecTactic
-import BetterBound.SpaceBySteps
 import BetterBound.Problems.RepeatedNumber.Task
 
 /-!
-# The reference program for `repeated-number` and `repeated-number-low-memory`
+# The reference program for `repeated-number` and `repeated-number-in-place`
 
 It compares every number with every later one, all 16 digits each time, and never
-stops early. It makes no vector and keeps only a few counters, so it also meets
-the memory limit of `repeated-number-low-memory`. This file uses only Lean's core
-library.
+stops early. It makes no vector, as `repeated-number-in-place` asks. This file
+uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.RepeatedNumber
@@ -227,24 +225,5 @@ theorem reference_spec (xs : List Nat) (hxs : ∀ n ∈ xs, n < 65536) :
       fun t ht _ => flag_answers h1 (by rw [h2]; simp) (ht 0 _ rfl)⟩
   obtain ⟨f, h1, h2, h3⟩ := key
   exact ⟨f, h1, by omega, h3⟩
-
-/-- The program makes no vector and converts nothing, so its bound on steps
-bounds its memory too: at most a constant times the digits of n, plus one. -/
-theorem reference_memory :
-    LogMemory reference.code (fun xs : { xs : List Nat // ∀ n ∈ xs, n < 65536 } => init xs.1)
-      (fun xs => xs.1.length) := by
-  refine logMemory_of_steps (p := reference.code)
-    (row := fun xs : { xs : List Nat // ∀ n ∈ xs, n < 65536 } => numbersRow 16 xs.1)
-    (size := fun xs => xs.1.length) 16 256 8 2 (by decide +kernel) (by decide) fun xs => ?_
-  obtain ⟨f, h1, h2, -⟩ := reference_spec xs.1 xs.2
-  refine ⟨f, h1, ?_⟩
-  change 16 + (numbersRow 16 xs.1).length + (run reference.code f (init xs.1)).steps < _
-  rw [length_numbersRow]
-  have : 256 * (xs.1.length + 1) ^ 2 =
-      151 * xs.1.length * xs.1.length + 105 * xs.1.length * xs.1.length + 512 * xs.1.length + 256 := by
-    simp only [Nat.pow_succ, Nat.pow_zero, Nat.one_mul, Nat.mul_add, Nat.add_mul, Nat.mul_one,
-      Nat.mul_assoc]
-    omega
-  omega
 
 end BetterBound.Problems.RepeatedNumber

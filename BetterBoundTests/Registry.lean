@@ -21,7 +21,7 @@ import BetterBound.Problems.GreatestCommonDivisor
 import BetterBound.Problems.LargestNumber
 import BetterBound.Problems.LookUp
 import BetterBound.Problems.RepeatedNumber
-import BetterBound.Problems.RepeatedNumberLowMemory
+import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions
 
 /-!
@@ -262,17 +262,17 @@ example : Certified Problems.RepeatedNumber.problem Problems.RepeatedNumber.refe
     repeatedNumber.b0num repeatedNumber.b0den :=
   Problems.RepeatedNumber.reference_certified
 
-/-- The registry entry for `repeated-number-low-memory`. -/
-def repeatedNumberLowMemory : ProblemInfo :=
-  (findProblem? "repeated-number-low-memory").get (by decide +kernel)
+/-- The registry entry for `repeated-number-in-place`. -/
+def repeatedNumberInPlace : ProblemInfo :=
+  (findProblem? "repeated-number-in-place").get (by decide +kernel)
 
-example : repeatedNumberLowMemory.problemConst = "BetterBound.Problems.RepeatedNumberLowMemory.problem" := by
+example : repeatedNumberInPlace.problemConst = "BetterBound.Problems.RepeatedNumberInPlace.problem" := by
   decide
-example : repeatedNumberLowMemory.module = "BetterBound.Problems.RepeatedNumberLowMemory" := by decide
-example : repeatedNumberLowMemory.sizeCap = Problems.RepeatedNumberLowMemory.problem.sizeCap := rfl
-example : Certified Problems.RepeatedNumberLowMemory.problem Problems.RepeatedNumber.reference
-    repeatedNumberLowMemory.b0num repeatedNumberLowMemory.b0den :=
-  Problems.RepeatedNumberLowMemory.reference_certified
+example : repeatedNumberInPlace.module = "BetterBound.Problems.RepeatedNumberInPlace" := by decide
+example : repeatedNumberInPlace.sizeCap = Problems.RepeatedNumberInPlace.problem.sizeCap := rfl
+example : Certified Problems.RepeatedNumberInPlace.problem Problems.RepeatedNumber.reference
+    repeatedNumberInPlace.b0num repeatedNumberInPlace.b0den :=
+  Problems.RepeatedNumberInPlace.reference_certified
 
 /-- The registry entry for `count-inversions`. -/
 def countInversions : ProblemInfo := (findProblem? "count-inversions").get (by decide +kernel)
@@ -289,6 +289,6 @@ example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number", "three-squares",
   "three-in-a-row", "repair-bit", "three-friends", "greatest-common-divisor", "largest-number",
-  "look-up", "repeated-number", "repeated-number-low-memory", "count-inversions"] := by decide +kernel
+  "look-up", "repeated-number", "repeated-number-in-place", "count-inversions"] := by decide +kernel
 
 end BetterBoundTests.Registry

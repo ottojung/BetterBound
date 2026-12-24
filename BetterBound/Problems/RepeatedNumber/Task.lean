@@ -1,7 +1,7 @@
 import BetterBound.Problems.Rows
 
 /-!
-# The task of `repeated-number` and `repeated-number-low-memory`
+# The task of `repeated-number` and `repeated-number-in-place`
 
 The program takes a list of whole numbers from 0 to 65,535 and returns 1 if some
 number is in the list more than once, and 0 if all are different. This file uses

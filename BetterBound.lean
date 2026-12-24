@@ -10,7 +10,6 @@ import BetterBound.Ledger
 import BetterBound.Registry
 import BetterBound.Exec
 import BetterBound.ExecTactic
-import BetterBound.SpaceBySteps
 import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
@@ -34,5 +33,5 @@ import BetterBound.Problems.GreatestCommonDivisor
 import BetterBound.Problems.LargestNumber
 import BetterBound.Problems.LookUp
 import BetterBound.Problems.RepeatedNumber
-import BetterBound.Problems.RepeatedNumberLowMemory
+import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions

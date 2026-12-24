@@ -66,7 +66,7 @@ def references : List (String × Scheme.Program) :=
    ("largest-number", Problems.LargestNumber.reference),
    ("look-up", Problems.LookUp.reference),
    ("repeated-number", Problems.RepeatedNumber.reference),
-   ("repeated-number-low-memory", Problems.RepeatedNumber.reference),
+   ("repeated-number-in-place", Problems.RepeatedNumber.reference),
    ("count-inversions", Problems.CountInversions.reference)]
 
 def main (args : List String) : IO UInt32 := do

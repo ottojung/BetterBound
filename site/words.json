@@ -564,37 +564,6 @@
       "text": "the starting program with its own proof"
     }
   },
-  "repeated-number-low-memory": {
-    "featured": false,
-    "first": false,
-    "by": "ottojung",
-    "topic": "Searching",
-    "win": "program",
-    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, using only a little memory beyond the list itself.",
-    "examples": [
-      [
-        "7, 5, 9, 5",
-        "yes"
-      ],
-      [
-        "7, 5, 9",
-        "no"
-      ]
-    ],
-    "likely": "Lists hold 100 numbers on average, and all lists of the same length are equally likely. So most lists have no number twice, and the answer comes only after a full search.",
-    "start": "The reference program is the same as for the problem without the limit. It compares every number with every later one, and is proved to take at most 75.5n² + 13 steps on a list of n numbers and to use only a few counters of extra memory, which set the starting record.",
-    "rules": [
-      {
-        "name": "Little extra memory",
-        "text": "Extra memory may grow only as fast as the number of digits in the list's length. A list ten times longer may use only a fixed amount more. The program may rearrange the list where it is, so sorting in place costs nothing extra, but a table of the numbers seen so far does not fit."
-      }
-    ],
-    "hint": "Without the limit, a program can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
-    "example": {
-      "path": "repeated-number-low-memory/reference",
-      "text": "the starting program with its own proof"
-    }
-  },
   "count-inversions": {
     "featured": false,
     "first": false,
@@ -618,6 +587,37 @@
     "hint": "Merge sort can count these pairs while it sorts. There are only 256 different numbers, so counting how often each has come up works too.",
     "example": {
       "path": "count-inversions/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "repeated-number-in-place": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Searching",
+    "win": "program",
+    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, without making a second list or a table.",
+    "examples": [
+      [
+        "7, 5, 9, 5",
+        "yes"
+      ],
+      [
+        "7, 5, 9",
+        "no"
+      ]
+    ],
+    "likely": "Lists hold 100 numbers on average, and all lists of the same length are equally likely. So most lists have no number twice, and the answer comes only after a full search.",
+    "start": "The reference program is the same as for the problem without this rule. It compares every number with every later one, and is proved to take at most 75.5n² + 13 steps on a list of n numbers, which set the starting record.",
+    "rules": [
+      {
+        "name": "No new vectors",
+        "text": "The program may not make a vector, so it may not use make-vector or number->vector. It has the list itself, which it may rearrange, and the numbers it gives names to."
+      }
+    ],
+    "hint": "A program that may make vectors can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
+    "example": {
+      "path": "repeated-number-in-place/reference",
       "text": "the starting program with its own proof"
     }
   }
