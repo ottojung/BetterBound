@@ -4,8 +4,9 @@ A submission is a pull request against `main` that adds exactly one file:
 
     submissions/<problem>/<id>/Submission.lean
 
-`<problem>` is a problem id from `BetterBound/Registry.lean`: `contains-one`
-or `sort-bytes`. `<id>` is your choice: lowercase letters, digits and dashes, at
+`<problem>` is the id of an open problem from `BetterBound/Registry.lean`:
+`contains-one-v2` or `sort-bytes-v2`. The first versions, `contains-one` and
+`sort-bytes`, are closed and turn every submission away. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves
@@ -15,62 +16,90 @@ The file imports the problem's module and proves one theorem,
 
     BetterBound.Certified <problem> <program> NUM DEN
 
-with `NUM` and `DEN` written as numbers. `Certified` bundles everything the
-rules ask for: the program fits the size cap, it halts with a correct answer on
-every valid input, and its score, the expected number of steps under the
-problem's distribution, is at most NUM/DEN.
+with `NUM` and `DEN` written as numbers. `<program>` is a program in the Scheme
+language, of type `BetterBound.Lang.Scheme`. A list of machine instructions is
+not one, so a file that certifies such a list does not compile. `Certified`
+bundles everything the rules ask for: the program's machine code fits the size
+cap, it halts with a correct answer on every valid input, and its score, the
+expected number of steps under the problem's distribution, is at most NUM/DEN.
 
 The program can be new, or an existing one with a better proof. For example, a
-faster program for `contains-one` (the full proof is in
-[test-submissions/contains-one/tonum](../test-submissions/contains-one/tonum/Submission.lean)):
+faster program for `contains-one-v2` (the full proof is in
+[test-submissions/contains-one-v2/tonum](../test-submissions/contains-one-v2/tonum/Submission.lean)):
 
 ```lean
 import BetterBound.Problems.ContainsOne
 
-open BetterBound BetterBound.Problems.ContainsOne
+open BetterBound BetterBound.Lang BetterBound.Problems.ContainsOne
 
 namespace BetterBoundSubmission
 
-def program : Program := [
-  .toNum 1 0, .const 2 0, .jeq 1 2 5, .const 0 1, .halt, .const 0 0, .halt ]
+scheme_variables bits number answer
 
-theorem spec (x : List Bool) : ∃ f, (run program f (init x)).status = .halted ∧
-    (run program f (init x)).steps ≤ 2 * x.length + 5 ∧
-    Correct x (run program f (init x)) := by
+def program : Scheme := [scheme|
+  (define (containsOne bits)
+    (set! number (vector->number bits))
+    (when (not (= number answer))
+      (set! answer 1))
+    answer) ]
+
+theorem spec (x : List Bool) : ∃ f, (run program.code f (init x)).status = .halted ∧
+    (run program.code f (init x)).steps ≤ 2 * x.length + 6 ∧
+    Correct x (run program.code f (init x)) := by
   ...
 
-theorem certificate : Certified problem program 7 1 :=
-  certify_of_linear program 2 5 (by decide) spec
+theorem certificate : Certified problem program 8 1 :=
+  certify_of_linear program 2 6 (by decide) spec
 
 end BetterBoundSubmission
 ```
 
-For `sort-bytes`, `certify_of_quadratic` turns a bound of `a n² + b n + c`
+For `sort-bytes-v2`, `certify_of_quadratic` turns a bound of `a n² + b n + c`
 steps on n bytes into a score of `3a + b + c`.
-[test-submissions/sort-bytes/tighter](../test-submissions/sort-bytes/tighter/Submission.lean)
+[test-submissions/sort-bytes-v2/tighter](../test-submissions/sort-bytes-v2/tighter/Submission.lean)
 proves a sharper bound for the reference program, 564 instead of 648.
 
-## Writing the program in the language
+## The language
 
-`BetterBound.Lang` translates a Scheme-like language into machine instructions.
-A construct costs exactly the instructions it translates to, and the rules of
-`Big` say how many:
+`scheme_variables` names the program's variables. Each name is one register of
+the machine, numbered in the order given, from 0. Every variable starts at 0,
+except that the problem puts its input in register 0.
 
-```lean
-open BetterBound.Lang
+`(define (name input) form ... answer)` is a whole program. It starts by copying
+register 0 into `input` and ends by copying `answer` into register 0, where the
+problem reads the answer. Each copy costs one step and is left out when the
+variable is register 0 already.
 
-def body : Stmt := [bb| (begin
-  (vector-length 1 0) (const 2 0)
-  (while (≠ 2 1) (vector-ref 3 0 2) (inc 2))) ]
+The forms, with what each costs beyond the forms inside it:
 
-def program' : Program := program body
-```
+| Form | Steps |
+|---|---|
+| `(set! x 5)`, `(set! x y)` | 1 |
+| `(set! x (+ x k))`, `(set! x (- x k))` | k (`-` stops at 0) |
+| `(set! x (+ y k))` | k + 1 |
+| `(set! v (make-vector n))` | 1 + 2n |
+| `(set! b (vector-ref v i))`, `(vector-set! v i b)` | 1 |
+| `(set! n (vector-length v))` | 1 |
+| `(set! n (vector->number v))`, `(set! v (number->vector n))` | 1 + 2 × the number of bits |
+| `(begin form ...)` | 0 |
+| `(if (= a b) then else)` | 1 if equal, 2 if not |
+| `(if (not (= a b)) then else)` | 2 if not equal, 1 if equal |
+| `(when c form ...)` | as `(if c (begin form ...) (begin))` |
+| `(while (not (= a b)) form ...)` | 2 per round, 1 to leave |
+| `(while (= a b) form ...)` | 2 per round, 2 to leave |
+| `(piece)` | what the statements of `piece` cost |
 
-`program_run` turns a `Big body (init x) t` derivation into a halting run that
-pays `t.steps + 1` steps, so a proof reasons with loops and branches and never
-with jump targets. The reference program in
-[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
-shows the style.
+A piece is a statement defined on its own, `def piece : Stmt := [scheme| ... ]`,
+and used inside another as `(piece)`. Its statements are put in its place, so
+using it costs nothing extra. A vector cell holds one bit; `vector-set!` stores
+1 if `b` is not 0. Conditions compare two variables that hold numbers.
+
+`Scheme.run` turns a `Big program.main (init x) t` derivation into a halting run
+that pays `t.steps + 1` steps, so a proof reasons with `Big`'s rules for loops
+and branches and never with jump targets. The reference programs in
+[`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean)
+and [`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
+show the style.
 
 ## Checking it yourself first
 
@@ -78,7 +107,7 @@ With [Lean installed through elan](https://lean-lang.org/install/):
 
     lake exe cache get
     lake build
-    scripts/check-submission.sh contains-one path/to/Submission.lean
+    scripts/check-submission.sh contains-one-v2 path/to/Submission.lean
 
 This prints the same verdict that CI would.
 

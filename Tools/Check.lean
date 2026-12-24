@@ -96,6 +96,8 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
     { accepted := false, reason, problem := problemId }
   let some info := findProblem? problemId
     | return reject s!"unknown problem {problemId}"
+  unless info.closed.isEmpty do
+    return reject s!"{problemId} takes no more submissions. {info.closed}"
   let info := { info with budget := budgetOverride.getD info.budget }
   let sub ← match ← Export.readFile exportFile with
     | .ok s => pure s

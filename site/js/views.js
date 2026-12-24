@@ -10,9 +10,21 @@ const examples = (w) => (w.examples || []).map(([a, b]) =>
 
 const words = (site, p) => site.words[p.id] || { plain: p.summary };
 
+const isOpen = (p) => !p.closed;
+
 function featured(site) {
   const last = (p) => { const s = holder(site.ledgers[p.id]); return s ? s.recordedAt : ""; };
-  return [...site.problems].sort((a, b) => (last(a) < last(b) ? 1 : -1))[0];
+  return site.problems.filter(isOpen).sort((a, b) => (last(a) < last(b) ? 1 : -1))[0];
+}
+
+function closedList(site) {
+  const old = site.problems.filter((p) => !isOpen(p));
+  if (!old.length) return "";
+  const items = old.map((p) => `<li><a href="#/problem/${esc(p.id)}">${esc(p.title)}</a>
+    <span>record ${num(site.ledgers[p.id].record)} steps</span></li>`).join("");
+  return `<section class="wrap block"><div class="headline"><h2>Closed versions</h2>
+    <p>These first versions also took programs written as raw machine instructions. They take no more submissions, and their records stay as they were.</p></div>
+    <ul class="closed">${items}</ul></section>`;
 }
 
 export function home(site) {
@@ -20,7 +32,7 @@ export function home(site) {
   const story = king
     ? `Newest record: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. ${esc(king.account)} cut it from ${num(king.recordBefore)} to ${num(king.recordAfter)} steps and earned ${num(king.points)} points.`
     : `First up: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. The tape is still at full length.`;
-  const cards = site.problems.map((p) => {
+  const cards = site.problems.filter(isOpen).map((p) => {
     const l = site.ledgers[p.id], w = words(site, p);
     return `<article class="card">
       <div class="what"><h3><a href="#/problem/${esc(p.id)}">${esc(p.title)}</a></h3>
@@ -42,10 +54,11 @@ export function home(site) {
     <p>Every problem keeps its own leaderboard. A step saved in one problem says nothing about a step in another, so points are never added across problems.</p></div>
     <div class="cards">${cards}</div></section>
   <section class="wrap block three">
-    <div><h3>Write a program</h3><p>In a small Scheme-like language, or directly in the machine's instructions. Every instruction has a known price in steps.</p></div>
+    <div><h3>Write a program</h3><p>In a small Scheme, with named variables, <code>if</code> and <code>while</code>. Every operation has a known price in steps.</p></div>
     <div><h3>Prove two things</h3><p>That it gives the right answer on every possible input, and that its average number of steps is at most your number.</p></div>
     <div><h3>Let the checker decide</h3><p>Lean, a proof checker, reads the proof on GitHub. No stopwatch, no judges. If your number is below the record, it becomes the record.</p></div>
-  </section>` };
+  </section>
+  ${closedList(site)}` };
 }
 
 function missing(what) {
@@ -72,10 +85,13 @@ export function problem(site, gh, id) {
   const by = king
     ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
     : `Set by the reference program. Nobody has beaten it yet.`;
+  const act = isOpen(p)
+    ? `<a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a>`
+    : `<a class="btn quiet" href="#/">See the open problems</a>`;
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/">Problems</a> / ${esc(p.id)}</p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p>${isOpen(p) ? "" : `<p class="intro shut">${esc(p.closed)}</p>`}<div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${plain(l.record).length > 6 ? ' class="long"' : ""}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l)}
   </div></section>
@@ -86,7 +102,7 @@ export function problem(site, gh, id) {
         <div><dt>Most that can still be won</dt><dd>${num(l.record)}</dd></div>
         <div><dt>Submissions</dt><dd>${l.submissions.length}</dd></div></dl>
       <p>One point is one step off the average. Nothing can take fewer than 0 steps, so what is left on the tape is the most that can still be won.</p>
-      <a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a></aside>
+      ${act}</aside>
     ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
       <div class="cols"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note ? `<p>${esc(w.note)}</p>` : ""}</div>

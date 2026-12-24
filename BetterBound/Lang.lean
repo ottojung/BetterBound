@@ -1,32 +1,37 @@
 import BetterBound.Runs
 
 /-!
-# The Scheme-like language
+# The Scheme language
 
-Programs are written in a small structured language and translated into machine
-instructions. The language has no prices of its own (`$id-2781158505418289`):
-its meaning is the machine code it translates to, and every construct costs
-exactly the instructions that code executes. There is no separate compiler to
-trust (`$id-0488754872838970`): `Stmt.compile` is a short definition, and the
-lemmas in this file are theorems about the machine code it produces.
+Programs are written in a small Scheme and translated into machine
+instructions. Every submission is a program in this language
+(`$id-4920615387310264`); a list of raw machine instructions is not one. The
+language has no prices of its own (`$id-2781158505418289`): its meaning is the
+machine code it translates to, and every construct costs exactly the
+instructions that code executes. There is no separate compiler to trust
+(`$id-0488754872838970`): `Stmt.compile` is a short definition, and the lemmas
+in this file are theorems about the machine code it produces.
 
 A statement is one of:
 
-* a plain machine instruction (anything but a jump or `halt`);
+* an operation (`Op`): any machine instruction except a jump or `halt`;
 * `seq a b`, `a` then `b`;
 * `ite c t e`, if `c` then `t` else `e`;
 * `loop c b`, while `c` repeat `b`.
 
-A condition compares two registers holding numbers, for equality `(= a b)` or
-inequality `(≠ a b)`. `program c` is `c` followed by `halt`.
+So a program's control flow is always the language's own `if` and `while`. A
+condition compares two registers holding numbers, for equality `(= a b)` or
+inequality `(not (= a b))`. A whole program, `Scheme`, names the variable that
+receives the input and the one that holds the answer; `Scheme.code` is its
+machine code.
 
 The cost of each construct, beyond the statements inside it:
 
 | Construct | Extra steps |
 |---|---|
 | `(if (= a b) t e)` | 1 if equal, 2 if not |
-| `(if (≠ a b) t e)` | 2 if not equal, 1 if equal |
-| `(while (≠ a b) body)` | 2 per round, 1 to leave |
+| `(if (not (= a b)) t e)` | 2 if not equal, 1 if equal |
+| `(while (not (= a b)) body)` | 2 per round, 1 to leave |
 | `(while (= a b) body)` | 2 per round, 2 to leave |
 
 `Big c s t` says that running `c` from the data in state `s` ends with the data
@@ -34,28 +39,39 @@ in state `t`, its rules state the costs exactly, and `Big.sound` proves that the
 machine code does exactly that. Proofs about programs reason with `Big`'s rules
 and never need to look at jump targets.
 
-## Syntax
-
-`[bb| ... ]` writes a statement in Scheme-like syntax, once
-`open BetterBound.Lang` is in effect:
-
-```
-[bb| (begin
-       (vector-length 1 0)
-       (const 2 0)
-       (while (≠ 2 1)
-         (vector-ref 3 0 2)
-         (inc 2))) ]
-```
-
-The statement forms are `(const r n)`, `(inc r)`, `(dec r)`, `(copy dst src)`,
-`(make-vector dst len)`, `(vector-ref dst v i)`, `(vector-set! v i b)`,
-`(vector-length dst v)`, `(vector->number dst v)`, `(number->vector dst n)`,
-`(begin s ...)`, `(if c t e)`, `(when c s ...)`, `(while c s ...)` and
-`(repeat k s)`, which writes `s` out `k` times. Registers are numbers.
+The syntax, with named variables, is in `BetterBound.Scheme`.
 -/
 
 namespace BetterBound.Lang
+
+/-- An operation that does one thing to the data: anything the machine does
+except jumping and halting. Only these can appear in a program, so a program's
+control flow is always the language's own `if` and `while`. -/
+inductive Op where
+  | const (dst : Reg) (n : Nat)
+  | inc (r : Reg)
+  | dec (r : Reg)
+  | copy (dst src : Reg)
+  | mkvec (dst len : Reg)
+  | read (dst v i : Reg)
+  | write (v i b : Reg)
+  | len (dst v : Reg)
+  | toNum (dst v : Reg)
+  | toBits (dst src : Reg)
+  deriving DecidableEq, Repr
+
+/-- The machine instruction an operation is. -/
+@[simp] def Op.instr : Op → Instr
+  | .const d n => .const d n
+  | .inc r => .inc r
+  | .dec r => .dec r
+  | .copy d s => .copy d s
+  | .mkvec d l => .mkvec d l
+  | .read d v i => .read d v i
+  | .write v i b => .write v i b
+  | .len d v => .len d v
+  | .toNum d v => .toNum d v
+  | .toBits d s => .toBits d s
 
 /-- A condition on two registers that hold numbers. -/
 inductive Cond where
@@ -66,7 +82,7 @@ inductive Cond where
 /-- A statement of the language. -/
 inductive Stmt where
   | skip
-  | instr (i : Instr)
+  | op (o : Op)
   | seq (a b : Stmt)
   | ite (c : Cond) (t e : Stmt)
   | loop (c : Cond) (body : Stmt)
@@ -83,19 +99,10 @@ def Stmt.rep : Nat → Stmt → Stmt
   | 0, _ => .skip
   | k + 1, s => .seq s (Stmt.rep k s)
 
-end Lang
-
-/-- Instructions that are not jumps and do not halt. -/
-def Instr.isPlain : Instr → Bool
-  | .jmp _ | .jeq _ _ _ | .halt => false
-  | _ => true
-
-namespace Lang
-
 /-- The number of machine instructions a statement translates to. -/
 def Stmt.size : Stmt → Nat
   | .skip => 0
-  | .instr _ => 1
+  | .op _ => 1
   | .seq a b => a.size + b.size
   | .ite _ t e => t.size + e.size + 2
   | .loop (.eq _ _) b => b.size + 3
@@ -104,7 +111,7 @@ def Stmt.size : Stmt → Nat
 /-- The machine code of a statement placed at instruction `o`. -/
 def Stmt.compile : Stmt → Nat → Program
   | .skip, _ => []
-  | .instr i, _ => [i]
+  | .op o, _ => [o.instr]
   | .seq a b, o => a.compile o ++ b.compile (o + a.size)
   | .ite (.eq x y) t e, o =>
     .jeq x y (o + e.size + 2) ::
@@ -123,7 +130,7 @@ def program (c : Stmt) : Program := c.compile 0 ++ [.halt]
 theorem Stmt.length_compile (c : Stmt) (o : Nat) : (c.compile o).length = c.size := by
   induction c generalizing o with
   | skip => rfl
-  | instr => rfl
+  | op => rfl
   | seq a b iha ihb => simp [compile, size, iha, ihb]
   | ite c t e iht ihe =>
     cases c <;> simp [compile, size, iht, ihe] <;> omega
@@ -144,8 +151,8 @@ def tick (s : State) (k : Nat) : State := { s with steps := s.steps + k }
 without a fault. The position in the program is not part of it. -/
 inductive Big : Stmt → State → State → Prop
   | skip (s : State) : Big .skip s s
-  | instr (i : Instr) (s : State) : i.isPlain = true → (exec i s).status = .running →
-      Big (.instr i) s (exec i s)
+  | op (o : Op) (s : State) : (exec o.instr s).status = .running →
+      Big (.op o) s (exec o.instr s)
   | seq {a b : Stmt} {s u t : State} : Big a s u → Big b u t → Big (.seq a b) s t
   | ite_eq_true {x y : Reg} {t e : Stmt} {s r : State} {m n : Nat} :
       s.regs x = .num m → s.regs y = .num n → m = n →
@@ -224,18 +231,19 @@ def State.at (s : State) (o : Nat) : State := { s with pc := o }
 
 namespace Lang
 
-/-- A plain instruction does the same wherever it is, and moves on by one. -/
-theorem exec_at (i : Instr) (s : State) (o : Nat) (hp : i.isPlain = true)
-    (h : (exec i s).status = .running) : exec i (s.at o) = (exec i s).at (o + 1) := by
-  cases i <;> simp only [Instr.isPlain] at hp <;>
-    simp only [exec, State.cells?, State.at, State.next, State.fault] at h ⊢ <;>
+/-- An operation does the same wherever it is, and moves on by one. -/
+theorem exec_at (o' : Op) (s : State) (o : Nat)
+    (h : (exec o'.instr s).status = .running) :
+    exec o'.instr (s.at o) = (exec o'.instr s).at (o + 1) := by
+  cases o' <;>
+    simp only [Op.instr, exec, State.cells?, State.at, State.next, State.fault] at h ⊢ <;>
     (repeat' split) <;> simp_all
 
 theorem Big.running {c : Stmt} {s t : State} (h : Big c s t) (hs : s.status = .running) :
     t.status = .running := by
   induction h with
   | skip => exact hs
-  | instr _ _ _ h => exact h
+  | op _ _ h => exact h
   | seq _ _ iha ihb => exact ihb (iha hs)
   | ite_eq_true _ _ _ _ ih => exact ih hs
   | ite_eq_false _ _ _ _ ih => exact ih hs
@@ -269,12 +277,12 @@ theorem Big.sound {c : Stmt} {s t : State} (h : Big c s t) :
       ∃ n, run p n (s.at o) = t.at (o + c.size) := by
   induction h with
   | skip s => intro p o _ _; exact ⟨0, by simp [Stmt.size]⟩
-  | instr i s hp hr =>
+  | op o' s hr =>
     intro p o hc hs
-    have hc' : p[o]? = some i := hc 0 (by simp [Stmt.compile])
+    have hc' : p[o]? = some o'.instr := hc 0 (by simp [Stmt.compile])
     refine ⟨0 + 1, run_cons ?_ rfl⟩
     simp only [step, State.at_status, hs, State.at_pc, hc', Stmt.size]
-    exact exec_at i s o hp hr
+    exact exec_at o' s o hr
   | @seq a b s u t ha hb iha ihb =>
     intro p o hc hs
     obtain ⟨hca, hcb⟩ := CodeAt.append hc
@@ -422,65 +430,35 @@ theorem Big.rep_succ {k : Nat} {c : Stmt} {s u t : State}
     (h₁ : Big c s u) (h₂ : Big (Stmt.rep k c) u t) : Big (Stmt.rep (k + 1) c) s t :=
   Big.seq h₁ h₂
 
-/-! ## Syntax -/
+/-! ## Programs -/
 
-/-- Statements in Scheme-like syntax. -/
-declare_syntax_cat bbstmt
-/-- Conditions in Scheme-like syntax. -/
-declare_syntax_cat bbcond
+/-- A whole program: `(define (f input) body ... output)`. The machine puts the
+problem's input in register 0 and reads the answer from register 0, so the
+program first copies register 0 into its `input` variable and at the end copies
+its `output` variable into register 0. Each copy is one step, and a copy that
+would be from a register to itself is left out. -/
+structure Scheme where
+  input : Reg
+  body : Stmt
+  output : Reg
+  deriving Repr
 
-scoped syntax "(" "=" term:max term:max ")" : bbcond
-scoped syntax "(" "≠" term:max term:max ")" : bbcond
+/-- The statement a program runs: the body with the two copies around it. -/
+def Scheme.main (p : Scheme) : Stmt :=
+  let s := if p.output = 0 then p.body else .seq p.body (.op (.copy 0 p.output))
+  if p.input = 0 then s else .seq (.op (.copy p.input 0)) s
 
-scoped syntax "(" &"const" term:max term:max ")" : bbstmt
-scoped syntax "(" &"inc" term:max ")" : bbstmt
-scoped syntax "(" &"dec" term:max ")" : bbstmt
-scoped syntax "(" &"copy" term:max term:max ")" : bbstmt
-scoped syntax "(" "make-vector" term:max term:max ")" : bbstmt
-scoped syntax "(" "vector-ref" term:max term:max term:max ")" : bbstmt
-scoped syntax "(" "vector-set!" term:max term:max term:max ")" : bbstmt
-scoped syntax "(" "vector-length" term:max term:max ")" : bbstmt
-scoped syntax "(" "vector->number" term:max term:max ")" : bbstmt
-scoped syntax "(" "number->vector" term:max term:max ")" : bbstmt
-scoped syntax "(" &"begin" bbstmt* ")" : bbstmt
-scoped syntax "(" "if" bbcond bbstmt bbstmt ")" : bbstmt
-scoped syntax "(" &"when" bbcond bbstmt* ")" : bbstmt
-scoped syntax "(" "while" bbcond bbstmt* ")" : bbstmt
-scoped syntax "(" "repeat" term:max bbstmt ")" : bbstmt
-/-- Splice a statement written in Lean. -/
-scoped syntax "(" &"lean" term ")" : bbstmt
+/-- The machine code of a program: its main statement, then `halt`. -/
+def Scheme.code (p : Scheme) : Program := program p.main
 
-/-- A statement in Scheme-like syntax. -/
-scoped syntax "[bb|" bbstmt "]" : term
-/-- A condition in Scheme-like syntax. -/
-scoped syntax "[bbc|" bbcond "]" : term
-
-macro_rules
-  | `([bbc| (= $a $b)]) => `(Cond.eq $a $b)
-  | `([bbc| (≠ $a $b)]) => `(Cond.ne $a $b)
-
-macro_rules
-  | `([bb| (const $r $n)]) => `(Stmt.instr (Instr.const $r $n))
-  | `([bb| (inc $r)]) => `(Stmt.instr (Instr.inc $r))
-  | `([bb| (dec $r)]) => `(Stmt.instr (Instr.dec $r))
-  | `([bb| (copy $d $s)]) => `(Stmt.instr (Instr.copy $d $s))
-  | `([bb| (make-vector $d $n)]) => `(Stmt.instr (Instr.mkvec $d $n))
-  | `([bb| (vector-ref $d $v $i)]) => `(Stmt.instr (Instr.read $d $v $i))
-  | `([bb| (vector-set! $v $i $b)]) => `(Stmt.instr (Instr.write $v $i $b))
-  | `([bb| (vector-length $d $v)]) => `(Stmt.instr (Instr.len $d $v))
-  | `([bb| (vector->number $d $v)]) => `(Stmt.instr (Instr.toNum $d $v))
-  | `([bb| (number->vector $d $n)]) => `(Stmt.instr (Instr.toBits $d $n))
-  | `([bb| (lean $t)]) => `(($t : Stmt))
-  | `([bb| (begin $ss*)]) => do
-    let ts ← ss.mapM fun s => `([bb| $s])
-    `(Stmt.block [$ts,*])
-  | `([bb| (if $c $t $e)]) => `(Stmt.ite [bbc| $c] [bb| $t] [bb| $e])
-  | `([bb| (when $c $ss*)]) => do
-    let ts ← ss.mapM fun s => `([bb| $s])
-    `(Stmt.ite [bbc| $c] (Stmt.block [$ts,*]) Stmt.skip)
-  | `([bb| (while $c $ss*)]) => do
-    let ts ← ss.mapM fun s => `([bb| $s])
-    `(Stmt.loop [bbc| $c] (Stmt.block [$ts,*]))
-  | `([bb| (repeat $k $s)]) => `(Stmt.rep $k [bb| $s])
+/-- Running a whole program: if its main statement goes from `s` to `t`, the
+machine code halts from `s` with the data of `t`, one step later for `halt`. -/
+theorem Scheme.run {p : Scheme} {s t : State} (h : Big p.main s t) (hpc : s.pc = 0)
+    (hs : s.status = .running) :
+    ∃ n, (BetterBound.run p.code n s).status = .halted ∧
+      (BetterBound.run p.code n s).steps = t.steps + 1 ∧
+      (BetterBound.run p.code n s).regs = t.regs ∧
+      (BetterBound.run p.code n s).heap = t.heap :=
+  program_run h hpc hs
 
 end BetterBound.Lang

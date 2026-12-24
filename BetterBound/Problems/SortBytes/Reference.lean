@@ -1,71 +1,104 @@
-import BetterBound.Lang
+import BetterBound.Scheme
 import BetterBound.Problems.SortBytes.Lists
 
 set_option linter.unusedSimpArgs false
 
 /-!
-# The reference program for `sort-bytes`
+# The reference program for `sort-bytes-v2`
 
-Insertion sort, written in the Scheme-like language. It inserts the bytes into
-the sorted end of the list one at a time, from the last byte to the first. A
-byte moves right past each smaller... larger neighbour, by comparing the two
-bytes from the top bit down and swapping their bits.
+Insertion sort, written in Scheme. It inserts the bytes into the sorted end of
+the list one at a time, from the last byte to the first. A byte moves right past
+each smaller neighbour, by comparing the two bytes from the top bit down and
+swapping their bits.
 
-Registers: 0 the vector, 1 its length in bits, 2 the start of the next byte to
-insert, 3 the start of the byte being moved, 4 the start of the byte after it,
-5 whether to keep moving, 6 the number 1, 7 whether the moving byte is larger,
-8 to 12 scratch, 13 the number 0.
+The proofs below name registers by number, in the order of
+`scheme_variables`: 0 `xs`, the vector; 1 `len`, its length in bits; 2 `next`,
+the start of the next byte to insert; 3 `mover`, the start of the byte being
+moved; 4 `after`, the start of the byte after it; 5 `going`, whether to keep
+moving; 6 `one`; 7 `bigger`; 8 `i` and 9 `j`, positions; 10 `bitA` and 11
+`bitB`, bits read; 12 `stop`; 13 `zero`, which is never set.
 -/
 
 namespace BetterBound.Problems.SortBytes
 
 open BetterBound BetterBound.Lang
 
-/-- One bit of the comparison: step down one bit in both bytes and stop at the
-first bit where they differ. -/
-def cmpBody : Stmt := [bb| (begin
-  (dec 8) (dec 9) (vector-ref 10 0 8) (vector-ref 11 0 9)
-  (when (≠ 10 11) (copy 7 10) (copy 8 3))) ]
+/-! ## The program -/
 
-/-- Register 7 := 1 if the byte at register 3 is larger than the byte at
-register 4, else 0. Scans the bits from the top down. -/
-def cmp : Stmt := [bb| (begin
-  (copy 8 4) (copy 9 4) (repeat 8 (inc 9)) (const 7 0)
-  (lean Stmt.loop (.ne 8 3) cmpBody)) ]
+scheme_variables xs len next mover after going one bigger i j bitA bitB stop zero
+
+/-- One bit of the comparison: step down one bit in both bytes, and stop at the
+first bit where they differ, noting which byte has the 1 there. -/
+def compareBit : Stmt := [scheme| (begin
+  (set! i (- i 1))
+  (set! j (- j 1))
+  (set! bitA (vector-ref xs i))
+  (set! bitB (vector-ref xs j))
+  (when (not (= bitA bitB))
+    (set! bigger bitA)
+    (set! i mover))) ]
+
+/-- Set `bigger` to 1 if the byte at `mover` is larger than the byte at
+`after`, else to 0, by scanning the bits from the top down. -/
+def compare : Stmt := [scheme| (begin
+  (set! i after)
+  (set! j after)
+  (set! j (+ j 8))
+  (set! bigger 0)
+  (while (not (= i mover))
+    (compareBit))) ]
 
 /-- Exchange one bit of the two bytes. -/
-def swapBody : Stmt := [bb| (begin
-  (vector-ref 10 0 8) (vector-ref 11 0 9)
-  (vector-set! 0 8 11) (vector-set! 0 9 10)
-  (inc 8) (inc 9)) ]
+def swapBit : Stmt := [scheme| (begin
+  (set! bitA (vector-ref xs i))
+  (set! bitB (vector-ref xs j))
+  (vector-set! xs i bitB)
+  (vector-set! xs j bitA)
+  (set! i (+ i 1))
+  (set! j (+ j 1))) ]
 
-/-- Exchange the bits of the bytes at registers 3 and 4, then move both one
-byte on. -/
-def swap : Stmt := [bb| (begin
-  (copy 8 3) (copy 9 4) (copy 12 4)
-  (lean Stmt.loop (.ne 8 12) swapBody)
-  (copy 3 4) (repeat 8 (inc 4))) ]
+/-- Exchange the bytes at `mover` and `after`, then move both one byte on. -/
+def swap : Stmt := [scheme| (begin
+  (set! i mover)
+  (set! j after)
+  (set! stop after)
+  (while (not (= i stop))
+    (swapBit))
+  (set! mover after)
+  (set! after (+ after 8))) ]
 
-/-- One round of moving a byte right. -/
-def innerBody : Stmt := [bb|
-  (if (= 4 1) (const 5 0)
-    (begin (lean cmp) (if (= 7 6) (lean swap) (const 5 0)))) ]
+/-- One round of moving a byte right: stop at the end of the list or at a
+larger neighbour, and otherwise swap. -/
+def moveStep : Stmt := [scheme|
+  (if (= after len)
+      (set! going 0)
+      (begin
+        (compare)
+        (if (= bigger one)
+            (swap)
+            (set! going 0)))) ]
 
-/-- Move the byte at register 3 right while it is larger than the next one. -/
-def inner : Stmt := [bb| (while (= 5 6) (lean innerBody)) ]
+/-- Move the byte at `mover` right while it is larger than the next one. -/
+def moveRight : Stmt := [scheme| (while (= going one) (moveStep)) ]
 
-/-- Insert the next byte. -/
-def outerBody : Stmt := [bb| (begin
-  (repeat 8 (dec 2)) (copy 3 2) (copy 4 3) (repeat 8 (inc 4)) (const 5 1)
-  (lean inner)) ]
+/-- Insert the next byte, going from the end of the list towards its start. -/
+def insertNext : Stmt := [scheme| (begin
+  (set! next (- next 8))
+  (set! mover next)
+  (set! after mover)
+  (set! after (+ after 8))
+  (set! going 1)
+  (moveRight)) ]
 
-/-- The whole program. -/
-def body : Stmt := [bb| (begin
-  (vector-length 1 0) (const 6 1) (copy 2 1)
-  (while (≠ 2 13) (lean outerBody))) ]
-
-/-- The reference program. -/
-def reference : Program := program body
+/-- The reference program: insertion sort, in place. -/
+def reference : Scheme := [scheme|
+  (define (sortBytes xs)
+    (set! len (vector-length xs))
+    (set! one 1)
+    (set! next len)
+    (while (not (= next zero))
+      (insertNext))
+    xs) ]
 
 /-- Register 0 refers to vector 0, the input; every other register holds 0. -/
 def initRegs : Reg → Val := fun r => if r = 0 then .vec 0 else .num 0
@@ -105,21 +138,21 @@ theorem Is.tick {L I J K GO GT : Nat} {cells : List Bool} {s : State}
 /-- Solve `Big c s ?t` for straight-line `c`. -/
 macro "big_auto" : tactic => `(tactic| (repeat' first
   | exact Big.skip _
-  | (apply Big.instr; rfl; simp_all [exec, State.next, State.cells?, setReg])
+  | (apply Big.op; simp_all [Op.instr, exec, State.next, State.cells?, setReg])
   | apply Big.block_cons
   | apply Big.seq))
 
 /-- `big_auto` with only the hypotheses as simp lemmas, for large contexts. -/
 macro "big_auto'" : tactic => `(tactic| (repeat' first
   | exact Big.skip _
-  | (apply Big.instr; rfl; simp [*, exec, State.next, State.cells?, setReg])
+  | (apply Big.op; simp [*, Op.instr, exec, State.next, State.cells?, setReg])
   | apply Big.block_cons
   | apply Big.seq))
 
 theorem start_outer {L I J K GO GT : Nat} {cells : List Bool} {s : State}
     (h : Is L I J K GO GT cells s) :
-    ∃ t, Big [bb| (begin (repeat 8 (dec 2)) (copy 3 2) (copy 4 3) (repeat 8 (inc 4))
-      (const 5 1))] s t ∧ Is L (I - 8) (I - 8) (I - 8 + 8) 1 GT cells t ∧
+    ∃ t, Big [scheme| (begin (set! next (- next 8)) (set! mover next) (set! after mover)
+      (set! after (+ after 8)) (set! going 1))] s t ∧ Is L (I - 8) (I - 8) (I - 8 + 8) 1 GT cells t ∧
       t.steps = s.steps + 19 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ⟨v8, h11⟩, ⟨v9, h12⟩, ⟨v10, h13⟩,
     ⟨v11, h14⟩, ⟨v12, h15⟩, h16⟩ := h
@@ -142,7 +175,7 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
     (hK : K = J + 8) :
     ∀ b, b ≤ 8 → X.drop b = Y.drop b → ∀ s, Is L I J K GO 0 (P ++ X :: Y :: R).flatten s →
       s.regs 8 = .num (J + b) → s.regs 9 = .num (K + b) →
-      ∃ t, Big (Stmt.loop (.ne 8 3) cmpBody) s t ∧
+      ∃ t, Big (Stmt.loop (.ne 8 3) compareBit) s t ∧
         Is L I J K GO (if ofBits Y < ofBits X then 1 else 0) (P ++ X :: Y :: R).flatten t ∧
         t.steps ≤ s.steps + 10 * b + 1 := by
   intro b
@@ -165,8 +198,8 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
       ⟨v11, h14⟩, ⟨v12, h15⟩, h16⟩ := hs
     -- the four instructions before the test
     obtain ⟨u, hu, hu1, hu8, hu9, hu10, hu11, hus⟩ : ∃ u,
-        Big (Stmt.block [.instr (.dec 8), .instr (.dec 9), .instr (.read 10 0 8),
-          .instr (.read 11 0 9)]) (Lang.tick s 1) u ∧
+        Big (Stmt.block [.op (.dec 8), .op (.dec 9), .op (.read 10 0 8),
+          .op (.read 11 0 9)]) (Lang.tick s 1) u ∧
         Is L I J K GO 0 (P ++ X :: Y :: R).flatten u ∧
         u.regs 8 = .num (J + b) ∧ u.regs 9 = .num (K + b) ∧
         u.regs 10 = .num (if X[b] then 1 else 0) ∧ u.regs 11 = .num (if Y[b] then 1 else 0) ∧
@@ -178,10 +211,10 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
     have hd' : X.drop (b + 1) = Y.drop (b + 1) := hd
     by_cases hxy : X[b] = Y[b]
     · -- equal bits: carry on one bit lower
-      have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.instr (.copy 7 10), .instr (.copy 8 3)])
+      have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)])
           .skip) u (Lang.tick u 1) :=
         Big.ite_ne_false hu10 hu11 (by rw [hxy]) (Big.skip _)
-      have hbody : Big cmpBody (Lang.tick s 1) (Lang.tick u 1) :=
+      have hbody : Big compareBit (Lang.tick s 1) (Lang.tick u 1) :=
         Big.block_append hu (Big.block_cons hite (Big.skip _))
       have hdb : X.drop b = Y.drop b :=
         drop_eq_of_getElem? (by omega) hd' hbX
@@ -192,7 +225,7 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
       simp at hts; omega
     · -- the first differing bit decides
       obtain ⟨r, hr, hr1, hr8, hrs⟩ : ∃ r,
-          Big (Stmt.block [.instr (.copy 7 10), .instr (.copy 8 3)]) (Lang.tick u 1) r ∧
+          Big (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)]) (Lang.tick u 1) r ∧
           Is L I J K GO (if X[b] then 1 else 0) (P ++ X :: Y :: R).flatten r ∧
           r.regs 8 = .num J ∧ r.steps = u.steps + 3 := by
         obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, -, ⟨w9, g12⟩, ⟨w10, g13⟩,
@@ -203,11 +236,11 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
         all_goals simp_all [exec, State.next, State.cells?, setReg, Lang.tick] <;> omega
       have hne : (if X[b] then 1 else 0) ≠ (if Y[b] then 1 else 0) := by
         cases hx : X[b] <;> cases hy : Y[b] <;> simp_all
-      have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.instr (.copy 7 10), .instr (.copy 8 3)])
+      have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)])
           .skip) u (Lang.tick r 1) := Big.ite_ne_true hu10 hu11 hne hr
-      have hbody : Big cmpBody (Lang.tick s 1) (Lang.tick r 1) :=
+      have hbody : Big compareBit (Lang.tick s 1) (Lang.tick r 1) :=
         Big.block_append hu (Big.block_cons hite (Big.skip _))
-      have hdone : Big (Stmt.loop (.ne 8 3) cmpBody) (Lang.tick (Lang.tick r 1) 1)
+      have hdone : Big (Stmt.loop (.ne 8 3) compareBit) (Lang.tick (Lang.tick r 1) 1)
           (Lang.tick (Lang.tick (Lang.tick r 1) 1) 1) :=
         Big.loop_ne_done (by simpa using hr1.status) (by simpa using hr8)
           (by simpa using hr1.r3) rfl
@@ -223,12 +256,12 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
 theorem cmp_spec {L I J K GO GT : Nat} {P R : List (List Bool)} {X Y : List Bool}
     (hP : Bytes P) (hX : X.length = 8) (hY : Y.length = 8) (hJ : J = 8 * P.length)
     (hK : K = J + 8) (s : State) (hs : Is L I J K GO GT (P ++ X :: Y :: R).flatten s) :
-    ∃ t, Big cmp s t ∧
+    ∃ t, Big compare s t ∧
       Is L I J K GO (if ofBits Y < ofBits X then 1 else 0) (P ++ X :: Y :: R).flatten t ∧
       t.steps ≤ s.steps + 92 := by
   obtain ⟨u, hu, hu1, hu8, hu9, hus⟩ : ∃ u,
-      Big (Stmt.block [.instr (.copy 8 4), .instr (.copy 9 4), Stmt.rep 8 (.instr (.inc 9)),
-        .instr (.const 7 0)]) s u ∧
+      Big (Stmt.block [.op (.copy 8 4), .op (.copy 9 4), Stmt.rep 8 (.op (.inc 9)),
+        .op (.const 7 0)]) s u ∧
       Is L I J K GO 0 (P ++ X :: Y :: R).flatten u ∧
       u.regs 8 = .num (J + 8) ∧ u.regs 9 = .num (K + 8) ∧ u.steps = s.steps + 11 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ⟨v8, h11⟩, ⟨v9, h12⟩, ⟨v10, h13⟩,
@@ -257,7 +290,7 @@ theorem swap_step {L I J K GO GT k : Nat} {cells₀ cells₁ cells₂ : List Boo
     (hrx : cells₀[J + k]? = some bx) (hry : cells₀[K + k]? = some by')
     (hl1 : J + k < cells₀.length) (hl2 : K + k < cells₁.length)
     (hw1 : cells₀.set (J + k) by' = cells₁) (hw2 : cells₁.set (K + k) bx = cells₂) :
-    ∃ u, Big swapBody s u ∧ Is L I J K GO GT cells₂ u ∧
+    ∃ u, Big swapBit s u ∧ Is L I J K GO GT cells₂ u ∧
       u.regs 8 = .num (J + (k + 1)) ∧ u.regs 9 = .num (K + (k + 1)) ∧
       u.regs 12 = .num K ∧ u.steps = s.steps + 6 := by
   have hrx' : cells₀[J + k] = bx := by
@@ -276,7 +309,7 @@ theorem swap_loop {L I J K GO GT : Nat} {P R : List (List Bool)} {X Y : List Boo
     ∀ d k, k + d = 8 → ∀ s,
       Is L I J K GO GT (P ++ mixed X Y k :: mixed Y X k :: R).flatten s →
       s.regs 8 = .num (J + k) → s.regs 9 = .num (K + k) → s.regs 12 = .num K →
-      ∃ t, Big (Stmt.loop (.ne 8 12) swapBody) s t ∧
+      ∃ t, Big (Stmt.loop (.ne 8 12) swapBit) s t ∧
         Is L I J K GO GT (P ++ Y :: X :: R).flatten t ∧ t.steps = s.steps + 8 * d + 1 := by
   intro d
   induction d with
@@ -325,7 +358,7 @@ theorem swap_spec {L I J K GO GT : Nat} {P R : List (List Bool)} {X Y : List Boo
     ∃ t, Big swap s t ∧ Is L I K (K + 8) GO GT (P ++ Y :: X :: R).flatten t ∧
       t.steps = s.steps + 77 := by
   obtain ⟨u, hu, hu1, hu8, hu9, hu12, hus⟩ : ∃ u,
-      Big (Stmt.block [.instr (.copy 8 3), .instr (.copy 9 4), .instr (.copy 12 4)]) s u ∧
+      Big (Stmt.block [.op (.copy 8 3), .op (.copy 9 4), .op (.copy 12 4)]) s u ∧
       Is L I J K GO GT (P ++ mixed X Y 0 :: mixed Y X 0 :: R).flatten u ∧
       u.regs 8 = .num (J + 0) ∧ u.regs 9 = .num (K + 0) ∧ u.regs 12 = .num K ∧
       u.steps = s.steps + 3 := by
@@ -338,7 +371,7 @@ theorem swap_spec {L I J K GO GT : Nat} {P R : List (List Bool)} {X Y : List Boo
     all_goals simp_all [exec, State.next, State.cells?, setReg]
   obtain ⟨v, hv, hv1, hvs⟩ := swap_loop hP hR hX hY hJ hK 8 0 rfl u hu1 hu8 hu9 hu12
   obtain ⟨w, hw, hw1, hws⟩ : ∃ w,
-      Big (Stmt.block [.instr (.copy 3 4), Stmt.rep 8 (.instr (.inc 4))]) v w ∧
+      Big (Stmt.block [.op (.copy 3 4), Stmt.rep 8 (.op (.inc 4))]) v w ∧
       Is L I K (K + 8) GO GT (P ++ Y :: X :: R).flatten w ∧ w.steps = v.steps + 9 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ⟨v8, h11⟩, ⟨v9, h12⟩, ⟨v10, h13⟩,
       ⟨v11, h14⟩, ⟨v12, h15⟩, h16⟩ := hv1
@@ -351,10 +384,10 @@ theorem swap_spec {L I J K GO GT : Nat} {P R : List (List Bool)} {X Y : List Boo
 
 theorem go0_spec {L I J K GO GT : Nat} {cells : List Bool} (s : State)
     (hs : Is L I J K GO GT cells s) :
-    ∃ r, Big (.instr (.const 5 0)) s r ∧ Is L I J K 0 GT cells r ∧ r.steps = s.steps + 1 := by
+    ∃ r, Big (.op (.const 5 0)) s r ∧ Is L I J K 0 GT cells r ∧ r.steps = s.steps + 1 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ⟨v8, h11⟩, ⟨v9, h12⟩, ⟨v10, h13⟩,
     ⟨v11, h14⟩, ⟨v12, h15⟩, h16⟩ := hs
-  refine ⟨_, Big.instr _ _ rfl (by simp [exec, State.next, h1]), ?_, ?_⟩
+  refine ⟨_, Big.op _ _ (by simp [exec, State.next, h1]), ?_, ?_⟩
   · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
   · simp [exec, State.next]
 
@@ -365,20 +398,20 @@ theorem inner_loop {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
       J = 8 * (Pre.length + A.length) → K = J + 8 →
       L = 8 * (Pre.length + A.length + 1 + B.length) →
       Is L I J K 1 GT (Pre ++ A ++ v :: B).flatten s →
-      ∃ t S J' K' GO' GT', Big inner s t ∧ S.Perm (A ++ v :: B) ∧ Sorted S ∧
+      ∃ t S J' K' GO' GT', Big moveRight s t ∧ S.Perm (A ++ v :: B) ∧ Sorted S ∧
         Is L I J' K' GO' GT' (Pre ++ S).flatten t ∧ t.steps ≤ s.steps + 174 * B.length + 100 := by
   intro B
   induction B with
   | nil =>
     intro A v J K GT s hA _ hv hAB hlt hJ hK hL hs
     obtain ⟨r, hr, hr1, hrs⟩ := go0_spec _ ((hs.tick 1).tick 1)
-    have hite : Big innerBody (Lang.tick s 1) r :=
+    have hite : Big moveStep (Lang.tick s 1) r :=
       Big.ite_eq_true (by simpa using hs.r4) (by simpa using hs.r1) (by simp at hL; omega) hr
-    have hdone : Big inner (Lang.tick r 1) (Lang.tick (Lang.tick r 1) 2) :=
+    have hdone : Big moveRight (Lang.tick r 1) (Lang.tick (Lang.tick r 1) 2) :=
       Big.loop_eq_done (by simpa using hr1.status) (by simpa using hr1.r5)
         (by simpa using hr1.r6) (by omega)
     refine ⟨_, A ++ v :: [], J, K, 0, GT,
-      Big.loop_eq_step hs.r5 hs.r6 rfl (Big.block_cons hite (Big.skip _)) hdone,
+      Big.loop_eq_step hs.r5 hs.r6 rfl hite hdone,
       List.Perm.refl _, sorted_insert_stop (by simpa using hAB) hlt (by simp), ?_, ?_⟩
     · simpa [List.append_assoc] using (hr1.tick 1).tick 2
     · simp at hrs ⊢; omega
@@ -396,11 +429,11 @@ theorem inner_loop {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
     · -- swap and go on
       simp only [hYv, ite_true] at hc1
       obtain ⟨w, hw, hw1, hws⟩ := swap_spec hPA hB' hv hY (by simp; omega) hK _ (hc1.tick 1)
-      have hsw : Big (Stmt.ite (.eq 7 6) swap (.instr (.const 5 0))) c w :=
+      have hsw : Big (Stmt.ite (.eq 7 6) swap (.op (.const 5 0))) c w :=
         Big.ite_eq_true hc1.r7 hc1.r6 rfl hw
-      have he : Big (Stmt.block [cmp, Stmt.ite (.eq 7 6) swap (.instr (.const 5 0))])
+      have he : Big (Stmt.block [compare, Stmt.ite (.eq 7 6) swap (.op (.const 5 0))])
           (Lang.tick (Lang.tick s 1) 1) w := Big.block_cons hc (Big.block_cons hsw (Big.skip _))
-      have hbody : Big innerBody (Lang.tick s 1) (Lang.tick w 1) :=
+      have hbody : Big moveStep (Lang.tick s 1) (Lang.tick w 1) :=
         Big.ite_eq_false (by simpa using hs.r4) (by simpa using hs.r1)
           (by simp at hL; omega) he
       have hcells' : ((Pre ++ A) ++ Y :: v :: B').flatten = (Pre ++ (A ++ [Y]) ++ v :: B').flatten := by
@@ -417,7 +450,7 @@ theorem inner_loop {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
             · simp at ha; subst ha; exact hYv)
           (by simp; omega) rfl (by simp at hL ⊢; omega) ((hw1.tick 1).tick 1)
       refine ⟨t, S, J', K', GO', GT',
-        Big.loop_eq_step hs.r5 hs.r6 rfl (Big.block_cons hbody (Big.skip _)) ht, ?_, hSs, ht1, ?_⟩
+        Big.loop_eq_step hs.r5 hs.r6 rfl hbody ht, ?_, hSs, ht1, ?_⟩
       · refine hSp.trans ?_
         simp only [List.append_assoc, List.singleton_append]
         exact List.Perm.append_left A (List.Perm.swap v Y B')
@@ -425,27 +458,27 @@ theorem inner_loop {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
     · -- stop here
       simp only [hYv, ite_false] at hc1
       obtain ⟨r, hr, hr1, hrs⟩ := go0_spec _ (hc1.tick 1)
-      have hno : Big (Stmt.ite (.eq 7 6) swap (.instr (.const 5 0))) c (Lang.tick r 1) :=
+      have hno : Big (Stmt.ite (.eq 7 6) swap (.op (.const 5 0))) c (Lang.tick r 1) :=
         Big.ite_eq_false hc1.r7 hc1.r6 (by omega) hr
-      have he : Big (Stmt.block [cmp, Stmt.ite (.eq 7 6) swap (.instr (.const 5 0))])
+      have he : Big (Stmt.block [compare, Stmt.ite (.eq 7 6) swap (.op (.const 5 0))])
           (Lang.tick (Lang.tick s 1) 1) (Lang.tick r 1) :=
         Big.block_cons hc (Big.block_cons hno (Big.skip _))
-      have hbody : Big innerBody (Lang.tick s 1) (Lang.tick (Lang.tick r 1) 1) :=
+      have hbody : Big moveStep (Lang.tick s 1) (Lang.tick (Lang.tick r 1) 1) :=
         Big.ite_eq_false (by simpa using hs.r4) (by simpa using hs.r1)
           (by simp at hL; omega) he
-      have hdone : Big inner (Lang.tick (Lang.tick (Lang.tick r 1) 1) 1)
+      have hdone : Big moveRight (Lang.tick (Lang.tick (Lang.tick r 1) 1) 1)
           (Lang.tick (Lang.tick (Lang.tick (Lang.tick r 1) 1) 1) 2) :=
         Big.loop_eq_done (by simpa using hr1.status) (by simpa using hr1.r5)
           (by simpa using hr1.r6) (by omega)
       refine ⟨_, A ++ v :: Y :: B', J, K, 0, 0,
-        Big.loop_eq_step hs.r5 hs.r6 rfl (Big.block_cons hbody (Big.skip _)) hdone,
+        Big.loop_eq_step hs.r5 hs.r6 rfl hbody hdone,
         List.Perm.refl _, sorted_insert_stop hAB hlt (by simpa using hYv), ?_, ?_⟩
       · have := ((((hr1.tick 1).tick 1).tick 1).tick 2)
         rwa [List.append_assoc] at this
       · simp at hrs hcs ⊢; omega
 
 /-- The loop over the bytes to insert. -/
-def outer : Stmt := Stmt.loop (.ne 2 13) (Stmt.block [outerBody])
+def outer : Stmt := Stmt.loop (.ne 2 13) insertNext
 
 theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     ∀ i (S : List (List Bool)) (s : State) (J K GO GT : Nat), i ≤ x.length →
@@ -481,8 +514,8 @@ theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
       exact hSp.trans (List.Perm.cons _ hp)
     obtain ⟨w, S'', J'', K'', GO'', GT'', hw, hSp', hSs', hw1, hws⟩ :=
       ih S' (Lang.tick t 1) J' K' GO' GT' (by omega) hp' hSs (ht1.tick 1)
-    have hbody : Big (Stmt.block [outerBody]) (Lang.tick s 1) t :=
-      Big.block_cons (Big.block_append hu (Big.block_cons ht (Big.skip _))) (Big.skip _)
+    have hbody : Big insertNext (Lang.tick s 1) t :=
+      Big.block_append hu (Big.block_cons ht (Big.skip _))
     refine ⟨w, S'', J'', K'', GO'', GT'', Big.loop_ne_step hs.r2 hs.r13 (by omega) hbody hw,
       hSp', hSs', hw1, ?_⟩
     have : S.length ≤ x.length := by omega
@@ -492,11 +525,11 @@ theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     omega
 
 theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
-    ∃ t S, Big body (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
+    ∃ t S, Big reference.body (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
       t.heap = [S.flatten] ∧ t.steps ≤ x.length * (174 * x.length + 121) + 4 := by
   have hlen := length_flatten_bytes hx
-  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block [.instr (.len 1 0), .instr (.const 6 1),
-      .instr (.copy 2 1)]) (init x) u ∧
+  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block [.op (.len 1 0), .op (.const 6 1),
+      .op (.copy 2 1)]) (init x) u ∧
       Is (8 * x.length) (8 * x.length) 0 0 0 0 (x.take x.length ++ []).flatten u ∧
       u.steps = 3 := by
     simp only [List.take_length, List.append_nil]
@@ -504,8 +537,8 @@ theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
     case big =>
       repeat' first
         | exact Big.skip _
-        | (apply Big.instr; rfl
-           simp [init, State.init, initRegs, exec, State.next, State.cells?, setReg])
+        | (apply Big.op
+           simp [Op.instr, init, State.init, initRegs, exec, State.next, State.cells?, setReg])
         | apply Big.block_cons
     case is =>
       constructor <;> simp [*, init, State.init, initRegs, exec, State.next, State.cells?, setReg]
@@ -518,10 +551,10 @@ theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
 /-- The reference program sorts every list of bytes in at most
 `174 n² + 121 n + 5` steps. -/
 theorem reference_spec (x : List (List Bool)) (hx : Bytes x) :
-    ∃ f, (run reference f (init x)).status = .halted ∧
-      (run reference f (init x)).steps ≤ 174 * x.length * x.length + 121 * x.length + 5 ∧
-      Correct x (run reference f (init x)) := by
-  rw [show reference = program body from rfl]
+    ∃ f, (run reference.code f (init x)).status = .halted ∧
+      (run reference.code f (init x)).steps ≤ 174 * x.length * x.length + 121 * x.length + 5 ∧
+      Correct x (run reference.code f (init x)) := by
+  rw [show reference.code = program reference.body from rfl]
   obtain ⟨t, S, ht, hSp, hSs, h0, hheap, hts⟩ := body_spec x hx
   obtain ⟨f, hf, hfs, hfr, hfh⟩ := program_run ht rfl rfl
   refine ⟨f, hf, ?_, 0, S, by rw [hfr, h0], by rw [hfh, hheap]; rfl, hSp, hSs⟩

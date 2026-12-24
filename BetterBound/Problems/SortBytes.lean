@@ -2,9 +2,10 @@ import BetterBound.Distributions
 import BetterBound.Problems.SortBytes.Reference
 
 /-!
-# Problem `sort-bytes`: sort a short list of bytes
+# Problem `sort-bytes-v2`: sort a short list of bytes
 
-The first real problem.
+The first real problem. Version 2 takes programs in the Scheme language only;
+version 1 (`sort-bytes`) also took raw machine instructions and is closed.
 
 * **Input:** a list of bytes. A byte is 8 bits, least significant first, and its
   value is the number they spell. The bytes sit one after another in a vector
@@ -15,7 +16,7 @@ The first real problem.
   length is n with probability 1/2^(n+1), and all lists of one length are
   equally likely.
 * **Size cap:** 10,240 bytes.
-* **Reference program:** insertion sort, written in the Scheme-like language
+* **Reference program:** insertion sort, written in Scheme
   (`Reference.lean`). It takes at most `174 n² + 121 n + 5` steps on n bytes,
   so its score is at most 3·174 + 121 + 5 = 648, which is the starting record
   B₀.
@@ -32,7 +33,7 @@ abbrev Byte := List.Vector Bool 8
 
 instance : Nonempty Byte := ⟨List.Vector.replicate 8 false⟩
 
-/-- The problem, version 1. -/
+/-- The problem, version 2: submissions are Scheme programs. -/
 noncomputable def problem : Problem where
   Input := List Byte
   init x := init (x.map List.Vector.toList)
@@ -48,10 +49,11 @@ theorem bytes_map (x : List Byte) : Bytes (x.map List.Vector.toList) := by
 /-- If every run on n bytes halts correctly within `a n² + b n + c` steps, the
 program is correct and its score is at most `3a + b + c`. This is the usual way
 to certify a program for this problem. -/
-theorem certify_of_quadratic (p : Program) (a b c : ℕ) (hsize : p.byteSize ≤ 10240)
-    (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p f (init x)).status = .halted ∧
-      (run p f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
-      Correct x (run p f (init x))) :
+theorem certify_of_quadratic (p : Lang.Scheme) (a b c : ℕ)
+    (hsize : p.code.byteSize ≤ 10240)
+    (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
+      (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
+      Correct x (run p.code f (init x))) :
     Certified problem p (3 * a + b + c) 1 where
   size := hsize
   correct := by
@@ -61,12 +63,12 @@ theorem certify_of_quadratic (p : Program) (a b c : ℕ) (hsize : p.byteSize ≤
   score := by
     rw [Nat.cast_one, div_one]
     push_cast
-    refine le_trans (Problem.score_le_of_time_le problem p
+    refine le_trans (Problem.score_le_of_time_le problem p.code
       (fun x => (a : ℝ≥0∞) * (x : List Byte).length * x.length + b * x.length + c) ?_) ?_
     · intro x
       change List Byte at x
       obtain ⟨f, hh, hs, -⟩ := h _ (bytes_map x)
-      have ht : time p (problem.init x) = (run p f (init (x.map List.Vector.toList))).steps :=
+      have ht : time p.code (problem.init x) = (run p.code f (init (x.map List.Vector.toList))).steps :=
         time_eq hh
       have hl : (x.map List.Vector.toList).length = x.length := List.length_map _
       rw [hl] at hs

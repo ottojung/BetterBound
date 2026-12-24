@@ -30,7 +30,7 @@ export function how(site, gh) {
     <div><h3>Right every time</h3><p>A program must give the correct answer on every possible input, even the very unlikely ones. One wrong answer and the submission is rejected.</p></div>
     <div><h3>Proved, not measured</h3><p>There is no benchmark run. The number of steps is worked out in a proof, and a computer checks every line of it.</p></div>
     <div><h3>Averages follow the odds</h3><p>Each problem says how likely each input is. If half of all inputs are empty lists, one step saved on the empty list lowers the average by half a step.</p></div>
-    <div><h3>Every step has a price</h3><p>Adding 1, comparing two numbers or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back.</p></div>
+    <div><h3>Every step has a price</h3><p>Programs are written in a small Scheme. Adding 1, comparing two numbers or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code> or a <code>while</code> costs the jumps it makes, 1 or 2 steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board. Old results stay as they are.</p></div></div>
     <p>The full design is in the <a href="${gh("blob/main/README.md")}">README</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
@@ -38,16 +38,17 @@ export function how(site, gh) {
 }
 
 const TEMPLATE = {
-  "contains-one": ["contains-one/tonum", "a faster program for this problem, proved at 7 steps"],
-  "sort-bytes": ["sort-bytes/tighter", "a closer proof about the sorting program, at 564 steps"],
+  "contains-one-v2": ["contains-one-v2/tonum", "a faster program for this problem, proved at 8 steps"],
+  "sort-bytes-v2": ["sort-bytes-v2/tighter", "a closer proof about the sorting program, at 564 steps"],
 };
 
 export function submit(site, gh, id) {
-  const p = site.problems.find((x) => x.id === id) || site.problems[site.problems.length - 1];
+  const open = site.problems.filter((x) => !x.closed);
+  const p = open.find((x) => x.id === id) || open[open.length - 1];
   const l = site.ledgers[p.id], ns = p.problemConst.replace(/\.problem$/, "");
   const { n, d } = rat(l.record);
   const below = d === 1n && n > 0n ? `${n - 1n} 1` : "NUM DEN";
-  const pick = site.problems.map((x) =>
+  const pick = open.map((x) =>
     `<a href="#/submit/${esc(x.id)}"${x.id === p.id ? ' aria-current="true"' : ""}>${esc(x.title)}</a>`).join("");
   const ex = TEMPLATE[p.id];
   const guide = gh("blob/main/docs/submitting.md");
@@ -59,20 +60,25 @@ export function submit(site, gh, id) {
     <section><h2>Write one file</h2><div>
       <p>Fork <a href="${gh("")}">${esc(site.repository)}</a> and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}
-      <p>It holds your program and one theorem named <code>certificate</code>. The record is ${num(l.record)}, so the two numbers at the end, a fraction written as top and bottom, have to come to less than that.</p>
+      <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The record is ${num(l.record)}, so the two numbers at the end, a fraction written as top and bottom, have to come to less than that.</p>
       ${code(`import ${p.module}
 
-open BetterBound ${ns}
+open BetterBound BetterBound.Lang ${ns}
 
 namespace BetterBoundSubmission
 
-def program : Program := [ ... ]
+scheme_variables input answer ...
+
+def program : Scheme := [scheme|
+  (define (solve input)
+    ...
+    answer) ]
 
 theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
-      <p>${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}Long programs are easier in the <a href="${gh("blob/main/BetterBound/Lang.lean")}">Scheme-like language</a>, which has loops and branches with known prices.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> has <code>set!</code>, <code>if</code>, <code>when</code>, <code>while</code> and the vector operations, each with a known price. A list of raw machine instructions is not accepted.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a>, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build

@@ -13,8 +13,8 @@ namespace BetterBoundTests.Registry
 
 open BetterBound
 
-/-- The registry entry for `contains-one`. -/
-def containsOne : ProblemInfo := (findProblem? "contains-one").get (by decide)
+/-- The registry entry for `contains-one-v2`. -/
+def containsOne : ProblemInfo := (findProblem? "contains-one-v2").get (by decide)
 
 -- The checker test (`scripts/test-checker.sh`) confirms that this name is the
 -- constant submissions must use.
@@ -25,8 +25,8 @@ example : Certified Problems.ContainsOne.problem Problems.ContainsOne.reference
     containsOne.b0num containsOne.b0den :=
   Problems.ContainsOne.reference_certified
 
-/-- The registry entry for `sort-bytes`. -/
-def sortBytes : ProblemInfo := (findProblem? "sort-bytes").get (by decide)
+/-- The registry entry for `sort-bytes-v2`. -/
+def sortBytes : ProblemInfo := (findProblem? "sort-bytes-v2").get (by decide)
 
 example : sortBytes.problemConst = "BetterBound.Problems.SortBytes.problem" := by decide
 example : sortBytes.module = "BetterBound.Problems.SortBytes" := by decide
@@ -34,5 +34,11 @@ example : sortBytes.sizeCap = Problems.SortBytes.problem.sizeCap := rfl
 example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
     sortBytes.b0num sortBytes.b0den :=
   Problems.SortBytes.reference_certified
+
+-- The second versions are open and the first versions are closed.
+example : ((findProblem? "contains-one-v2").map (·.closed.isEmpty)) = some true := by decide +kernel
+example : ((findProblem? "sort-bytes-v2").map (·.closed.isEmpty)) = some true := by decide +kernel
+example : ((findProblem? "contains-one").map (·.closed.isEmpty)) = some false := by decide +kernel
+example : ((findProblem? "sort-bytes").map (·.closed.isEmpty)) = some false := by decide +kernel
 
 end BetterBoundTests.Registry
