@@ -18,9 +18,11 @@ new problem versions.
 | `BetterBound/Encoding.lean` | The canonical byte encoding used for the size cap P. |
 | `BetterBound/Semantics.lean` | Time, problems, scores and `Certified`, the statement every submission proves. |
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
+| `BetterBound/Exec.lean`, `BetterBound/ExecTactic.lean` | Rules and the tactic `wp`, with which a proof follows a program form by form while Lean keeps the registers, vectors and steps. Core Lean only. |
+| `BetterBound/Expectations.lean` | Means of polynomials in the input's size, for lists, whole numbers and other inputs with a size. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program, and its certificate where it is certified. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program, and its certificate where it is certified. A problem's folder holds `Task.lean`, what the problem asks, and `Reference.lean`, the program and its proof of correctness and steps, both without Mathlib; the file beside the folder adds the distribution and the score. `Certify.lean` turns a bound on the steps into a certificate, and `Rows.lean` has the lemmas about numbers written one after another in a vector. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
@@ -156,6 +158,31 @@ use them.
 `sort-bytes-low-memory` is the same problem with `Behaves` set to `LogMemory`
 (`$id-2581742747057230`). The same bubble sort is its reference program, with
 the same B₀, so the two boards show what the limit costs.
+
+## Choosing inputs so that a list of answers does not win
+
+A program may hold any constant that fits in the size cap, so a problem whose
+likely inputs are few can be won by writing their answers into the program. These
+choices keep that from ending a board:
+
+* `rule-30` and `abundant-number` have mean 100,000. A table of answers that fits
+  in 10,240 bytes ends well before that, and the inputs beyond it cost the most,
+  so the method decides the score.
+* `three-squares` has mean 1,000,000, although Legendre's theorem answers it in a
+  few steps. With a small mean a proof could run through all likely inputs and
+  leave the rest to a slow search, and nobody would need the theorem.
+* A problem that asked for perfect numbers was dropped, because comparing the
+  input with 6, 28, 496 and 8,128 settles every input that matters.
+* Half the rows of `palindrome` are made to be palindromes. In a random row the
+  first few bits nearly always settle the answer.
+* `three-in-a-row` and `repair-bit` have 512 and 128 inputs on purpose. The
+  kernel can run a program on all of them, so a proof needs no argument about
+  loops, and what is left is how few looks are enough.
+
+`repeated-number-in-place` is `repeated-number` for programs that make no vector
+(`MakesNoVector`). A limit on how memory grows, as `sort-bytes-low-memory` has,
+would not do here: a table with one bit for each of the 65,536 numbers has a
+fixed size, so it stays within any growing limit.
 
 ## Memory limits
 
