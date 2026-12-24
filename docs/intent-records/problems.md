@@ -26,12 +26,13 @@ date: 2026/12/24
 source: @ottojung
 kind: requirement
 
-Each problem version has a finite starting record B₀. Usually B₀ is the
-certified score bound of its reference program. A problem for which no
-program is known to be provably correct instead declares B₀, as the Collatz
-problem does for every number: "no step limit, please". Its reference
-program is then not certified and sets no record. Correctness on every
-valid input stays required of every submission.
+Every problem has a reference program whose score is proved, and its
+starting record B₀ is that proved score: "the reference program must
+automatically define the steps". A problem whose reference program cannot
+be proved correct is not a problem here; the Collatz problem was removed for
+that reason: "collatz is actually a bad example since it cannot be proved.
+let's delete collatz problem from the website." Correctness on every valid
+input stays required of every submission.
 
 $id-2581742747057230
 title: Requirements on how a program runs
@@ -95,6 +96,4 @@ or page asks which kind of problem it is. Every accepted result is recorded
 the same way and at once; no problem holds results back ("remove the
 hold"). A problem's own rules, such as a memory limit, are part of its
 definition and are written in the same fields as every other problem's.
-Every problem has a reference program: "each with a reference program.
-also add a reference program for the collatz problem." Where it is not
-certified, as for Collatz, the site says so.
+Every problem has a reference program: "each with a reference program."

@@ -84,22 +84,6 @@ def problems : List ProblemInfo := [
     budget := 2000000
     sampleInput := "(vector 0 1 0 0 0 0 0 0  1 0 0 0 0 0 0 0)"
     sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" },
-  { id := "collatz"
-    title := "Does a number reach 1 in the Collatz sequence?"
-    summary := "The program takes a whole number n of at least 1. Repeat: halve \
-      n if it is even, otherwise replace it with 3n + 1. The program returns 1 \
-      if this reaches 1, and 0 if it never does. The number n has probability \
-      1/2^n. No program has been proved correct, because that would settle the \
-      Collatz conjecture, so the problem sets its starting record at 68 steps, \
-      about what the plain step-by-step program takes on average."
-    problemConst := "BetterBound.Problems.Collatz.problem"
-    module := "BetterBound.Problems.Collatz"
-    b0num := 68
-    b0den := 1
-    sizeCap := 10240
-    budget := 2000000
-    sampleInput := "6"
-    sampleAnswer := "1" },
   { id := "palindrome"
     title := "Does a row read the same both ways?"
     summary := "The program takes a vector of bits and returns 1 if it equals itself \
