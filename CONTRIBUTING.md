@@ -9,7 +9,7 @@ There are four ways to help, and the first needs nobody's permission:
 
 ## Lower a record
 
-You need a GitHub account, a computer with a command line, and about 11 GB of free
+You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
 
 1. Fork this repository and clone your fork.
