@@ -5,10 +5,15 @@
 # is an error there too.
 #
 #   scripts/test-r5rs.sh            (after lake build)
+#   scripts/test-r5rs.sh DIR        (with files that bb-r5rs already wrote)
 set -uo pipefail
-dir="$(mktemp -d)"
-trap 'rm -r -- "$dir"' EXIT
-lake env .lake/build/bin/bb-r5rs "$dir" || exit 1
+if [ $# -ge 1 ]; then
+  dir="$1"
+else
+  dir="$(mktemp -d)"
+  trap 'rm -r -- "$dir"' EXIT
+  lake env .lake/build/bin/bb-r5rs "$dir" || exit 1
+fi
 fail=0
 count=0
 for scm in "$dir"/*.scm; do

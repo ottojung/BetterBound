@@ -44,14 +44,38 @@ jobs:
           EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one-v3 \
             test-submissions/contains-one-v3/tonum/Submission.lean > /dev/null
           python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v3 9/1
-      - name: An ordinary R5RS Scheme gives the same answers
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q chibi-scheme
-          scripts/test-r5rs.sh
+      - name: Write the programs to run in an R5RS Scheme
+        run: lake env .lake/build/bin/bb-r5rs r5rs-cases
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r5rs-cases
+          path: r5rs-cases
+          retention-days: 7
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
+
+  # Runs the programs written by bb-r5rs in chibi-scheme's R5RS mode and
+  # compares the answers with the machine's. Ubuntu 26.04 has no chibi-scheme
+  # package, so this job runs on 24.04.
+  r5rs:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: r5rs-cases
+          path: r5rs-cases
+      - name: Install chibi-scheme
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q chibi-scheme
+      - name: An ordinary R5RS Scheme gives the same answers
+        run: scripts/test-r5rs.sh r5rs-cases
