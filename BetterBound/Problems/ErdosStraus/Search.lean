@@ -1,33 +1,30 @@
-import BetterBound.SchemeSyntax
-import BetterBound.Encoding
 import BetterBound.Problems.ErdosStraus.Bounds
 import BetterBound.Problems.Prime.Count
 
 set_option linter.unusedSimpArgs false
 
 /-!
-# The reference program for `erdos-straus`
+# The search of the reference program for `erdos-straus`
 
-A plain brute-force search, done with nothing but adding and taking away 1. For
-every a from n down to 1, and every b from 2n² down to 1, the program works out
-`num = n·a·b` and `den = 4ab - na - nb` by counting (multiplying is adding over
-and over), and then tests whether `den` is at least 1 and divides `num`: it
-counts `num` down to 0, with a second counter that counts down from `den` and
-starts again at `den` whenever it reaches 0. That counter is back at `den` at the
-end exactly when `den` divides `num`; when `den` is 0 or less the counter only
-goes down and never comes back. If some pair passes, the answer is 1, and then
-`c = num / den` completes 4/n = 1/a + 1/b + 1/c. It always tries every pair, so it
-takes about `10 n⁷` steps; the proved bound is
-`40 n⁷ + 64 n⁶ + 28 n⁵ + 24 n⁴ + 32 n³ + 5 n² + 10 n + 16`.
-Why the bounds 1 ≤ a ≤ n and 1 ≤ b ≤ 2n² are enough is in `Bounds.lean`.
-This file uses only Lean's core library.
+The first part of the reference program (`Reference.lean`): a plain brute-force
+search, done with nothing but adding and taking away 1. For every a from n down
+to 1, and every b from 2n² down to 1, it works out `num = n·a·b` and
+`den = 4ab - na - nb` by counting (multiplying is adding over and over), and then
+tests whether `den` is at least 1 and divides `num`: it counts `num` down to 0,
+with a second counter that counts down from `den` and starts again at `den`
+whenever it reaches 0. That counter is back at `den` at the end exactly when
+`den` divides `num`; when `den` is 0 or less the counter only goes down and never
+comes back. When a pair passes, the program writes down a, b, `num` and `den`
+in `fa`, `fb`, `fnum` and `fden`. It always tries every pair, so at the end these
+hold the last good pair it found, or `fa` is still 0 when there is none. Why the
+bounds 1 ≤ a ≤ n and 1 ≤ b ≤ 2n² are enough is in `Bounds.lean`. This file uses
+only Lean's core library.
 
-The proofs reason about the statement the program translates to
-(`Scheme.Program.main`), where each variable is a register numbered in the order
-the program names it: 0 `n`, the input; 1 `zero`; 2 `a`; 3 `b`; 4 `bmax`, which
-is 2n²; 5 `i`, 6 `j` and 7 `k`, counters of the counting loops; 8 `num`; 9 `den`;
-10 `left` and 11 `count`, the counters of the divisibility test; 12 `answer`.
-The divisibility test is `countDown` from `Prime/Count.lean`.
+The registers are those of the program: 0 `n`, the input; 1 `zero`; 2 `a`; 3 `b`;
+4 `bmax`, which is 2n²; 5 `i`, 6 `j` and 7 `k`, counters of the counting loops;
+8 `num`; 9 `den`; 10 `left` and 11 `count`, the counters of the divisibility
+test; 12 `fa`, 13 `fb`, 14 `fnum` and 15 `fden`, the good pair found. The
+divisibility test is `countDown` from `Prime/Count.lean`.
 -/
 
 namespace BetterBound.Problems.ErdosStraus
@@ -395,31 +392,64 @@ theorem const_run (dst : Reg) (k : Nat) (u : State) (hu : u.status = .running) :
 
 /-! ## One pair (a, b) -/
 
+/-- `(begin (set! fa a) (set! fb b) (set! fnum num) (set! fden den))`: write
+down the good pair. -/
+def record : Stmt :=
+  Stmt.block [.op (.copy 12 2), .op (.copy 13 3), .op (.copy 14 8), .op (.copy 15 9)]
+
 /-- The forms of `try-b` for one `b`: work out `num = nab` and
-`den = 4ab - na - nb`, test whether `den` is at least 1 and divides `num`, and
-move on to `b - 1`. -/
+`den = 4ab - na - nb`, test whether `den` is at least 1 and divides `num`, write
+the pair down if it does, and move on to `b - 1`. -/
 def tryBBody : List Stmt :=
   [.op (.const 8 0), .op (.copy 5 2), addNB, .op (.const 9 0), .op (.copy 5 2), add4bn,
     .op (.copy 5 3), takeN, .op (.copy 10 8), .op (.copy 11 9), countDown 10 11 9 1,
-    .ite (.eq 11 9) (.op (.const 12 1)) .skip, .op (.dec 3)]
+    .ite (.eq 11 9) record .skip, .op (.dec 3)]
 
-/-- The test at the end of one pair: `count-down`, then `answer := 1` if `count`
-is back at `den`. From `left = N ≥ 1` and `count = den = d`, it sets the answer
-to 1 exactly when `4ab - na - nb` is at least 1 and divides `N`. -/
-theorem test_spec (u : State) (n a b : Nat) (v : Val) (hs : u.status = .running)
+/-- The registers 12 to 15 hold the pair (a, b), with `fnum = nab` and
+`fden = 4ab - na - nb`. -/
+def Holds (n a b : Nat) (s : State) : Prop :=
+  s.regs 12 = .num (a : Int) ∧ s.regs 13 = .num (b : Int) ∧
+    s.regs 14 = .num ((n * a * b : Nat) : Int) ∧
+    s.regs 15 = .num ((4 * a * b - (n * a + n * b) : Nat) : Int)
+
+theorem record_run (u : State) (hu : u.status = .running) :
+    ∃ t, Big record u t ∧ t.status = .running ∧ t.regs 12 = u.regs 2 ∧
+      t.regs 13 = u.regs 3 ∧ t.regs 14 = u.regs 8 ∧ t.regs 15 = u.regs 9 ∧
+      Frame u t [12, 13, 14, 15] ∧ t.steps = u.steps + 4 := by
+  obtain ⟨b1, r1, k1, f1, s1⟩ := copy_run 12 2 u hu
+  obtain ⟨b2, r2, k2, f2, s2⟩ := copy_run 13 3 _ r1
+  obtain ⟨b3, r3, k3, f3, s3⟩ := copy_run 14 8 _ r2
+  obtain ⟨b4, r4, k4, f4, s4⟩ := copy_run 15 9 _ r3
+  refine ⟨_, Big.block_cons b1 (Big.block_cons b2 (Big.block_cons b3
+    (Big.block_cons b4 (Big.skip _)))), r4, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [f4 12 (by decide), f3 12 (by decide), f2 12 (by decide), k1]
+  · rw [f4 13 (by decide), f3 13 (by decide), k2, f1 3 (by decide)]
+  · rw [f4 14 (by decide), k3, f2 8 (by decide), f1 8 (by decide)]
+  · rw [k4, f3 9 (by decide), f2 9 (by decide), f1 9 (by decide)]
+  · intro r hr
+    simp at hr
+    rw [f4 r (by simp [hr]), f3 r (by simp [hr]), f2 r (by simp [hr]), f1 r (by simp [hr])]
+  · omega
+
+/-- The test at the end of one pair: `count-down`, then write the pair down if
+`count` is back at `den`. From `left = N ≥ 1` and `count = den = d`, it writes
+the pair down exactly when `4ab - na - nb` is at least 1 and divides `N`. -/
+theorem test_spec (u : State) (n a b : Nat) (hs : u.status = .running)
     (hN : 1 ≤ n * a * b) (hz : u.regs 1 = .num 0)
+    (ha : u.regs 2 = .num (a : Int)) (hb : u.regs 3 = .num (b : Int))
+    (h8 : u.regs 8 = .num ((n * a * b : Nat) : Int))
     (hl : u.regs 10 = .num ((n * a * b : Nat) : Int))
     (hc : u.regs 11 = .num (((4 * a * b : Nat) : Int) - ((n * a + n * b : Nat) : Int)))
-    (hd : u.regs 9 = .num (((4 * a * b : Nat) : Int) - ((n * a + n * b : Nat) : Int)))
-    (hv : u.regs 12 = v) :
-    ∃ t, Big (Stmt.block [countDown 10 11 9 1, .ite (.eq 11 9) (.op (.const 12 1)) .skip]) u t ∧
-      t.status = .running ∧ t.regs 12 = (if Good n a b then .num 1 else v) ∧
-      Frame u t [10, 11, 12] ∧ t.steps ≤ u.steps + 6 * (n * a * b) + 3 := by
+    (hd : u.regs 9 = .num (((4 * a * b : Nat) : Int) - ((n * a + n * b : Nat) : Int))) :
+    ∃ t, Big (Stmt.block [countDown 10 11 9 1, .ite (.eq 11 9) record .skip]) u t ∧
+      t.status = .running ∧
+      ((Good n a b ∧ Holds n a b t) ∨ (¬ Good n a b ∧ Frame u t [10, 11])) ∧
+      Frame u t [10, 11, 12, 13, 14, 15] ∧ t.steps ≤ u.steps + 6 * (n * a * b) + 6 := by
   by_cases h : n * a + n * b < 4 * a * b
   · have hD : ((4 * a * b : Nat) : Int) - ((n * a + n * b : Nat) : Int) =
         ((4 * a * b - (n * a + n * b) : Nat) : Int) := by omega
     rw [hD] at hc hd
-    obtain ⟨t, ht, h1, h2, h3, h4, h5, h6⟩ := countDown_spec (left := 10) (count := 11) (d := 9)
+    obtain ⟨t, ht, h1, -, h3, h4, h5, h6⟩ := countDown_spec (left := 10) (count := 11) (d := 9)
       (zero := 1) ⟨by decide, by decide, by decide, by decide, by decide⟩
       (4 * a * b - (n * a + n * b)) (n * a * b) (4 * a * b - (n * a + n * b)) u (by omega)
       (Nat.le_refl _) hs hl hc hd hz
@@ -429,16 +459,21 @@ theorem test_spec (u : State) (n a b : Nat) (v : Val) (hs : u.status = .running)
     by_cases hm : n * a * b % (4 * a * b - (n * a + n * b)) = 0
     · rw [hm, Nat.sub_zero] at h4
       have hg : Good n a b := ⟨h, hm⟩
-      obtain ⟨b1, r1, k1, f1, s1⟩ := const_run 12 1 (tick t 1) (by simp [h1])
-      refine ⟨_, Big.block_cons ht (Big.block_cons (Big.ite_eq_true h4 h9 rfl b1) (Big.skip _)),
-        r1, by rw [k1]; simp [hg], ?_, by rw [s1]; simp; omega⟩
-      intro r hr; simp at hr
-      rw [f1 r (by simp [hr.2.2]), tick_regs, h5 r hr.1 hr.2.1]
+      obtain ⟨t', b1, r1, k12, k13, k14, k15, f1, s1⟩ := record_run (tick t 1) (by simp [h1])
+      refine ⟨t', Big.block_cons ht (Big.block_cons (Big.ite_eq_true h4 h9 rfl b1) (Big.skip _)),
+        r1, Or.inl ⟨hg, ?_, ?_, ?_, ?_⟩, ?_, by rw [s1]; simp; omega⟩
+      · rw [k12, tick_regs, h5 2 (by decide) (by decide), ha]
+      · rw [k13, tick_regs, h5 3 (by decide) (by decide), hb]
+      · rw [k14, tick_regs, h5 8 (by decide) (by decide), h8]
+      · rw [k15, tick_regs, h9]
+      · intro r hr; simp at hr
+        rw [f1 r (by simp [hr]), tick_regs, h5 r hr.1 hr.2.1]
     · have hg : ¬ Good n a b := fun g => hm g.2
       have hlt := Nat.mod_lt (n * a * b) (show 0 < 4 * a * b - (n * a + n * b) by omega)
-      refine ⟨_, Big.block_cons ht (Big.block_cons (Big.ite_eq_false (t := .op (.const 12 1)) h4 h9
-        (by omega) (Big.skip _)) (Big.skip _)), by simp [h1], ?_, ?_, by simp; omega⟩
-      · simp [hg, h5 12 (by decide) (by decide), hv]
+      refine ⟨_, Big.block_cons ht (Big.block_cons (Big.ite_eq_false (t := record) h4 h9
+        (by omega) (Big.skip _)) (Big.skip _)), by simp [h1], Or.inr ⟨hg, ?_⟩, ?_,
+        by simp; omega⟩
+      · intro r hr; simp at hr; simp [h5 r hr.1 hr.2]
       · intro r hr; simp at hr; simp [h5 r hr.1 hr.2.1]
   · have hg : ¬ Good n a b := fun g => h g.1
     obtain ⟨t, ht, h1, h2, h3, h4⟩ := countDown_nonpos
@@ -446,22 +481,22 @@ theorem test_spec (u : State) (n a b : Nat) (v : Val) (hs : u.status = .running)
       hs hl hc hd hz
     have h9 : t.regs 9 = .num (((4 * a * b : Nat) : Int) - ((n * a + n * b : Nat) : Int)) := by
       rw [h3 9 (by decide), hd]
-    refine ⟨_, Big.block_cons ht (Big.block_cons (Big.ite_eq_false (t := .op (.const 12 1)) h2 h9
-      (by omega) (Big.skip _)) (Big.skip _)), by simp [h1], ?_, ?_, by simp; omega⟩
-    · simp [hg, h3 12 (by decide), hv]
+    refine ⟨_, Big.block_cons ht (Big.block_cons (Big.ite_eq_false (t := record) h2 h9
+      (by omega) (Big.skip _)) (Big.skip _)), by simp [h1], Or.inr ⟨hg, ?_⟩, ?_, by simp; omega⟩
+    · intro r hr; simp [h3 r hr]
     · intro r hr; simp at hr; simp [h3 r (by simp [hr.1, hr.2.1])]
 
 /-- One round of `try-b` for the pair (a, b + 1): `b` goes down by one, and the
-answer becomes 1 if the pair is good. -/
-theorem round_spec (u : State) (n a b : Nat) (v : Val) (hn1 : 1 ≤ n) (ha1 : 1 ≤ a)
+pair is written down if it is good. -/
+theorem round_spec (u : State) (n a b : Nat) (hn1 : 1 ≤ n) (ha1 : 1 ≤ a)
     (hs : u.status = .running) (hn : u.regs 0 = .num (n : Int)) (hz : u.regs 1 = .num 0)
-    (ha : u.regs 2 = .num (a : Int)) (hb : u.regs 3 = .num ((b + 1 : Nat) : Int))
-    (hv : u.regs 12 = v) :
+    (ha : u.regs 2 = .num (a : Int)) (hb : u.regs 3 = .num ((b + 1 : Nat) : Int)) :
     ∃ t, Big (Stmt.block tryBBody) u t ∧ t.status = .running ∧ t.regs 3 = .num (b : Int) ∧
-      t.regs 12 = (if Good n a (b + 1) then .num 1 else v) ∧
-      Frame u t [3, 5, 6, 7, 8, 9, 10, 11, 12] ∧
+      ((Good n a (b + 1) ∧ Holds n a (b + 1) t) ∨
+        (¬ Good n a (b + 1) ∧ ∀ r : Nat, 12 ≤ r → r ≤ 15 → t.regs r = u.regs r)) ∧
+      Frame u t [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] ∧
       t.steps ≤ u.steps + (10 * (n * a * (b + 1)) + 12 * (a * (b + 1)) + 4 * (n * a) + 12 * a +
-        4 * (n * (b + 1)) + 5 * (b + 1) + 14) := by
+        4 * (n * (b + 1)) + 5 * (b + 1) + 17) := by
   -- `num := 0`, `i := a`, then `add-nb`
   obtain ⟨b1, r1, k1, f1, s1⟩ := const_run 8 0 u hs
   obtain ⟨b2, r2, k2, f2, s2⟩ := copy_run 5 2 _ r1
@@ -505,32 +540,52 @@ theorem round_spec (u : State) (n a b : Nat) (v : Val) (hn1 : 1 ≤ n) (ha1 : 1 
   have e8 : ∀ r, r ∉ [5, 9, 7] → r ∉ [5] → r ∉ [5, 9, 6, 7] → r ∉ [9] → r ∉ [5] →
       t8.regs r = t3.regs r := by
     intro r h1 h2 h3 h4 h5; rw [f8 r h1, f7 r h2, e6 r h3 h4 h5]
-  obtain ⟨t12, b12, r12, k12, f12, s12⟩ := test_spec _ n a (b + 1) v r10 hN
+  obtain ⟨t12, b12, r12, k12, f12, s12⟩ := test_spec _ n a (b + 1) r10 hN
     (by rw [f10 1 (by decide), f9 1 (by decide), f8 1 (by decide), f7 1 (by decide),
       e6 1 (by decide) (by decide) (by decide), g1])
+    (by rw [f10 2 (by decide), f9 2 (by decide), e8 2 (by decide) (by decide) (by decide)
+      (by decide) (by decide), g2])
+    (by rw [f10 3 (by decide), f9 3 (by decide), e8 3 (by decide) (by decide) (by decide)
+      (by decide) (by decide), g3])
+    (by rw [f10 8 (by decide), f9 8 (by decide), e8 8 (by decide) (by decide) (by decide)
+      (by decide) (by decide), k3, hnum])
     (by rw [f10 10 (by decide), k9, e8 8 (by decide) (by decide) (by decide) (by decide)
       (by decide), k3, hnum])
     (by rw [k10, f9 9 (by decide), k8, hden])
     (by rw [f10 9 (by decide), f9 9 (by decide), k8, hden])
-    (by rw [f10 12 (by decide), f9 12 (by decide), e8 12 (by decide) (by decide) (by decide)
-      (by decide) (by decide), f3 12 (by decide), f2 12 (by decide), f1 12 (by decide), hv])
   -- `b := b - 1`
   obtain ⟨t13, b13, r13, k13, f13, s13⟩ := dec_spec 3 t12 (b + 1 : Nat) r12
     (by rw [f12 3 (by decide), f10 3 (by decide), f9 3 (by decide), f8 3 (by decide),
       f7 3 (by decide), e6 3 (by decide) (by decide) (by decide), g3])
-  refine ⟨t13, ?_, r13, by rw [k13]; congr 1; omega, by rw [f13 12 (by decide), k12], ?_, ?_⟩
+  have e13 : ∀ r : Nat, 12 ≤ r → r ≤ 15 → t13.regs r = t12.regs r := by
+    intro r h1 h2
+    have : r ≠ 3 := by omega
+    exact f13 r (by simp [this])
+  refine ⟨t13, ?_, r13, by rw [k13]; congr 1; omega, ?_, ?_, ?_⟩
   · simp only [tryBBody]
     exact Big.block_cons b1 (Big.block_cons b2 (Big.block_cons b3 (Big.block_cons b4
       (Big.block_cons b5 (Big.block_cons b6 (Big.block_cons b7 (Big.block_cons b8
         (Big.block_cons b9 (Big.block_cons b10 (Big.block_append b12 b13))))))))))
+  · rcases k12 with ⟨hg, h12, h13, h14, h15⟩ | ⟨hg, hf⟩
+    · exact Or.inl ⟨hg, by rw [e13 12 (by omega) (by omega), h12],
+        by rw [e13 13 (by omega) (by omega), h13], by rw [e13 14 (by omega) (by omega), h14],
+        by rw [e13 15 (by omega) (by omega), h15]⟩
+    · refine Or.inr ⟨hg, fun r h1 h2 => ?_⟩
+      have hr : r ≠ 3 ∧ r ≠ 5 ∧ r ≠ 6 ∧ r ≠ 7 ∧ r ≠ 8 ∧ r ≠ 9 ∧ r ≠ 10 ∧ r ≠ 11 := by omega
+      obtain ⟨h3, h5, h6, h7, h8, h9, h10, h11⟩ := hr
+      rw [e13 r h1 h2, hf r (by simp [h10, h11]), f10 r (by simp [h11]),
+        f9 r (by simp [h10]), f8 r (by simp [h5, h9, h7]), f7 r (by simp [h5]),
+        e6 r (by simp [h5, h9, h6, h7]) (by simp [h9]) (by simp [h5]),
+        f3 r (by simp [h5, h8, h6, h7]), f2 r (by simp [h5]), f1 r (by simp [h8])]
   · intro r hr
     simp at hr
-    obtain ⟨h3, h5, h6, h7, h8, h9, h10, h11, h12⟩ := hr
-    rw [f13 r (by simp [h3]), f12 r (by simp [h10, h11, h12]), f10 r (by simp [h11]),
+    obtain ⟨h3, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15⟩ := hr
+    rw [f13 r (by simp [h3]), f12 r (by simp [h10, h11, h12, h13, h14, h15]), f10 r (by simp [h11]),
       f9 r (by simp [h10]), f8 r (by simp [h5, h9, h7]), f7 r (by simp [h5]),
       e6 r (by simp [h5, h9, h6, h7]) (by simp [h9]) (by simp [h5]),
       f3 r (by simp [h5, h8, h6, h7]), f2 r (by simp [h5]), f1 r (by simp [h8])]
   · grind
+
 
 /-! ## The search over b -/
 
@@ -553,47 +608,64 @@ theorem below_step {n a B i : Nat} (hi : i + 1 ≤ B) :
     · exact ⟨a', b', h1, h2, by omega, h4⟩
     · exact ⟨a, i + 1, by omega, hi, by omega, h⟩
 
-theorem says_update {q q' g : Prop} [Decidable g] {v : Val} (hq : q' ↔ q ∨ g) (h : Says q v) :
-    Says q' (if g then .num 1 else v) := by
-  by_cases hg : g
-  · left; exact ⟨hq.2 (Or.inr hg), by simp [hg]⟩
-  · simp only [hg, ite_false]
-    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · left; exact ⟨hq.2 (Or.inl h1), h2⟩
-    · right; exact ⟨fun h => (hq.1 h).elim h1 hg, h2⟩
+/-- What registers 12 to 15 say about the question `q`, whether some pair in the
+part searched so far is good: `fa` is still 0 and none is, or they hold a good
+pair with `1 ≤ a ≤ n` and `1 ≤ b ≤ B`. -/
+def Rec (n B : Nat) (q : Prop) (s : State) : Prop :=
+  (s.regs 12 = .num 0 ∧ ¬ q) ∨
+    ∃ a b, 1 ≤ a ∧ a ≤ n ∧ 1 ≤ b ∧ b ≤ B ∧ Good n a b ∧ Holds n a b s
 
-theorem says_iff {q q' : Prop} {v : Val} (hq : q ↔ q') (h : Says q v) : Says q' v := by
-  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · left; exact ⟨hq.1 h1, h2⟩
-  · right; exact ⟨fun h => h1 (hq.2 h), h2⟩
+theorem Rec.congr {n B : Nat} {q q' : Prop} {s t : State} (hq : q ↔ q')
+    (h : ∀ r : Nat, 12 ≤ r → r ≤ 15 → t.regs r = s.regs r) (hs : Rec n B q s) :
+    Rec n B q' t := by
+  rcases hs with ⟨h12, hn⟩ | ⟨a, b, h1, h2, h3, h4, h5, h12, h13, h14, h15⟩
+  · exact Or.inl ⟨by rw [h 12 (by omega) (by omega), h12], fun h' => hn (hq.2 h')⟩
+  · exact Or.inr ⟨a, b, h1, h2, h3, h4, h5, by rw [h 12 (by omega) (by omega), h12],
+      by rw [h 13 (by omega) (by omega), h13], by rw [h 14 (by omega) (by omega), h14],
+      by rw [h 15 (by omega) (by omega), h15]⟩
+
+/-- After one more pair (a, b) is tested. -/
+theorem rec_update {n B a b : Nat} {q q' : Prop} {s t : State} (hq : q' ↔ q ∨ Good n a b)
+    (ha : 1 ≤ a) (han : a ≤ n) (hb : 1 ≤ b) (hbB : b ≤ B) (hs : Rec n B q s)
+    (ht : (Good n a b ∧ Holds n a b t) ∨
+      (¬ Good n a b ∧ ∀ r : Nat, 12 ≤ r → r ≤ 15 → t.regs r = s.regs r)) : Rec n B q' t := by
+  rcases ht with ⟨hg, hh⟩ | ⟨hg, hf⟩
+  · exact Or.inr ⟨a, b, ha, han, hb, hbB, hg, hh⟩
+  · exact Rec.congr ⟨fun h => hq.2 (Or.inl h), fun h => (hq.1 h).resolve_right hg⟩ hf hs
+
+/-- `Rec` looks only at registers 12 to 15, which `tick` keeps. -/
+theorem Rec.tick {n B : Nat} {q : Prop} {s : State} (h : Rec n B q s) (k : Nat) :
+    Rec n B q (Lang.tick s k) := Rec.congr Iff.rfl (fun _ _ _ => rfl) h
 
 /-- The most one round of `try-b` costs, with `a ≤ n` and `b ≤ B`. -/
 def roundCost (n B : Nat) : Nat :=
-  10 * (n * n * B) + 12 * (n * B) + 4 * (n * n) + 12 * n + 4 * (n * B) + 5 * B + 15
+  10 * (n * n * B) + 12 * (n * B) + 4 * (n * n) + 12 * n + 4 * (n * B) + 5 * B + 18
 
-/-- `try-b` from `b = B`: it tries every b from B down to 1 with this a, and the
-answer ends up saying whether a good pair has a larger a, or this a. -/
+/-- `try-b` from `b = B`: it tries every b from B down to 1 with this a, and
+registers 12 to 15 end up saying whether a good pair has a larger a, or this a. -/
 theorem tryB_spec (s : State) (n a B : Nat) (hn1 : 1 ≤ n) (ha1 : 1 ≤ a) (han : a ≤ n)
     (hs : s.status = .running) (hn : s.regs 0 = .num (n : Int)) (hz : s.regs 1 = .num 0)
     (ha : s.regs 2 = .num (a : Int)) (hb : s.regs 3 = .num (B : Int))
-    (hv : Says (Below n a B B) (s.regs 12)) :
-    ∃ t, Big tryB s t ∧ t.status = .running ∧ Says (Below n a B 0) (t.regs 12) ∧
-      Frame s t [3, 5, 6, 7, 8, 9, 10, 11, 12] ∧
+    (hv : Rec n B (Below n a B B) s) :
+    ∃ t, Big tryB s t ∧ t.status = .running ∧ Rec n B (Below n a B 0) t ∧
+      Frame s t [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] ∧
       t.steps ≤ s.steps + B * (roundCost n B + 1) + 1 := by
   obtain ⟨t, ht, ⟨h1, -, -, h4, h5, -⟩, hts⟩ := loop_spec (k := 3) (z := 1) (body := tryBBody)
     (fun i u => u.status = .running ∧ u.regs 3 = .num (i : Int) ∧ u.regs 1 = .num 0 ∧
-      Frame s u [3, 5, 6, 7, 8, 9, 10, 11, 12] ∧ Says (Below n a B i) (u.regs 12) ∧ i ≤ B)
+      Frame s u [3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] ∧ Rec n B (Below n a B i) u ∧ i ≤ B)
     (roundCost n B)
-    (fun i u h => ⟨h.1, h.2.1, h.2.2.1⟩) (fun i u h => by simpa [Frame] using h)
+    (fun i u h => ⟨h.1, h.2.1, h.2.2.1⟩)
+    (fun i u h => ⟨h.1, h.2.1, h.2.2.1, fun r hr => h.2.2.2.1 r hr, h.2.2.2.2.1.tick 1,
+      h.2.2.2.2.2⟩)
     (by
       intro i u ⟨hu1, hu2, hu3, hu4, hu5, hu6⟩
-      obtain ⟨t, ht, h1, h2, h3, h4, h5⟩ := round_spec (tick u 1) n a i (u.regs 12) hn1 ha1
+      obtain ⟨t, ht, h1, h2, h3, h4, h5⟩ := round_spec (tick u 1) n a i hn1 ha1
         (by simpa using hu1) (by rw [tick_regs, hu4 0 (by decide), hn]) (by simpa using hu3)
-        (by rw [tick_regs, hu4 2 (by decide), ha]) (by simpa using hu2) (by simp)
+        (by rw [tick_regs, hu4 2 (by decide), ha]) (by simpa using hu2)
       refine ⟨t, ht, ⟨h1, h2, ?_, ?_, ?_, by omega⟩, ?_⟩
       · rw [h4 1 (by decide)]; simpa using hu3
       · intro r hr; rw [h4 r hr, tick_regs, hu4 r hr]
-      · rw [h3]; exact says_update (below_step hu6) hu5
+      · exact rec_update (below_step hu6) ha1 han (by omega) hu6 hu5 h3
       · have m1 : n * a * (i + 1) ≤ n * n * B :=
           Nat.mul_le_mul (Nat.mul_le_mul_left n han) hu6
         have m2 : a * (i + 1) ≤ n * B := Nat.mul_le_mul han hu6
@@ -625,267 +697,51 @@ theorem below_bottom {n i B : Nat} (hi : i + 1 ≤ n) : Below n (i + 1) B 0 ↔ 
   · rintro ⟨a', b', h1, h2, h3, h4⟩; exact ⟨a', b', h1, h2, by omega, h4⟩
   · rintro ⟨a', b', h1, h2, h3, h4⟩; exact ⟨a', b', h1, h2, by omega, h4⟩
 
-/-- `try-a` from `a = n`, with `bmax = B`: the answer ends up saying whether some
-pair with `1 ≤ a ≤ n` and `1 ≤ b ≤ B` is good. -/
+/-- `try-a` from `a = n`, with `bmax = B`: registers 12 to 15 end up saying
+whether some pair with `1 ≤ a ≤ n` and `1 ≤ b ≤ B` is good. -/
 theorem tryA_spec (s : State) (n B : Nat) (hn1 : 1 ≤ n)
     (hs : s.status = .running) (hn : s.regs 0 = .num (n : Int)) (hz : s.regs 1 = .num 0)
     (ha : s.regs 2 = .num (n : Int)) (hb : s.regs 4 = .num (B : Int))
     (hv : s.regs 12 = .num 0) :
-    ∃ t, Big tryA s t ∧ t.status = .running ∧ Says (Above n B 0) (t.regs 12) ∧
-      t.steps ≤ s.steps + n * (B * (roundCost n B + 1) + 4 + 1) + 1 := by
-  obtain ⟨t, ht, ⟨h1, -, -, -, -, h6, -⟩, hts⟩ := loop_spec (k := 2) (z := 1)
+    ∃ t, Big tryA s t ∧ t.status = .running ∧ Rec n B (Above n B 0) t ∧
+      Frame s t [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] ∧ t.steps ≤ s.steps + n * (B * (roundCost n B + 1) + 4 + 1) + 1 := by
+  obtain ⟨t, ht, ⟨h1, -, -, -, -, h6, -, h8⟩, hts⟩ := loop_spec (k := 2) (z := 1)
     (body := [.op (.copy 3 4), tryB, .op (.dec 2)])
     (fun i u => u.status = .running ∧ u.regs 2 = .num (i : Int) ∧ u.regs 1 = .num 0 ∧
-      u.regs 0 = .num (n : Int) ∧ u.regs 4 = .num (B : Int) ∧ Says (Above n B i) (u.regs 12) ∧
-      i ≤ n)
+      u.regs 0 = .num (n : Int) ∧ u.regs 4 = .num (B : Int) ∧ Rec n B (Above n B i) u ∧
+      i ≤ n ∧ Frame s u [2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])
     (B * (roundCost n B + 1) + 4)
-    (fun i u h => ⟨h.1, h.2.1, h.2.2.1⟩) (fun i u h => by simpa using h)
+    (fun i u h => ⟨h.1, h.2.1, h.2.2.1⟩)
+    (fun i u h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1.tick 1,
+      h.2.2.2.2.2.2.1, fun r hr => h.2.2.2.2.2.2.2 r hr⟩)
     (by
-      intro i u ⟨hu1, hu2, hu3, hu4, hu5, hu6, hu7⟩
+      intro i u ⟨hu1, hu2, hu3, hu4, hu5, hu6, hu7, hu8⟩
       obtain ⟨b1, r1, k1, f1, s1⟩ := copy_run 3 4 (tick u 1) (by simpa using hu1)
       obtain ⟨t2, b2, r2, h2, f2, s2⟩ := tryB_spec _ n (i + 1) B hn1 (by omega) hu7 r1
         (by rw [f1 0 (by decide), tick_regs, hu4]) (by rw [f1 1 (by decide), tick_regs, hu3])
         (by rw [f1 2 (by decide), tick_regs, hu2]) (by rw [k1, tick_regs, hu5])
-        (by rw [f1 12 (by decide), tick_regs]; exact says_iff below_top.symm hu6)
+        (Rec.congr below_top.symm (fun r h1 h2 => by
+          have : r ≠ 3 := by omega
+          rw [f1 r (by simp [this]), tick_regs]) hu6)
       obtain ⟨t3, b3, r3, k3, f3, s3⟩ := dec_spec 2 t2 ((i + 1 : Nat) : Int) r2
         (by rw [f2 2 (by decide), f1 2 (by decide), tick_regs, hu2])
-      refine ⟨t3, Big.block_cons b1 (Big.block_cons b2 b3), ⟨r3, ?_, ?_, ?_, ?_, ?_, by omega⟩, ?_⟩
+      refine ⟨t3, Big.block_cons b1 (Big.block_cons b2 b3),
+        ⟨r3, ?_, ?_, ?_, ?_, ?_, by omega, ?_⟩, ?_⟩
       · rw [k3]; congr 1; omega
       · rw [f3 1 (by decide), f2 1 (by decide), f1 1 (by decide), tick_regs, hu3]
       · rw [f3 0 (by decide), f2 0 (by decide), f1 0 (by decide), tick_regs, hu4]
       · rw [f3 4 (by decide), f2 4 (by decide), f1 4 (by decide), tick_regs, hu5]
-      · rw [f3 12 (by decide)]; exact says_iff (below_bottom hu7) h2
+      · exact Rec.congr (below_bottom hu7) (fun r h1 h2 => by
+          have : r ≠ 2 := by omega
+          rw [f3 r (by simp [this])]) h2
+      · intro r hr
+        simp at hr
+        rw [f3 r (by simp [hr]), f2 r (by simp [hr]), f1 r (by simp [hr]), tick_regs,
+          hu8 r (by simp [hr])]
       · simp only [tick_steps] at s1; omega)
-    n s ⟨hs, ha, hz, hn, hb, Or.inr ⟨fun ⟨_, _, _, _, ⟨h1, h2⟩, _⟩ => by omega, hv⟩, Nat.le_refl _⟩
-  exact ⟨t, ht, h1, h6, hts⟩
+    n s ⟨hs, ha, hz, hn, hb, Or.inl ⟨hv, fun ⟨_, _, _, _, ⟨h1, h2⟩, _⟩ => by omega⟩,
+      Nat.le_refl _, Frame.refl _ _⟩
+  exact ⟨t, ht, h1, h6, h8, hts⟩
 
-/-! ## The program -/
-
-/-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (erdos-straus n)
-  (define zero 0)
-  (define a n)
-  (define b 0)
-  (define bmax 0)
-  (define i n)
-  (define j 0)
-  (define k 0)
-  (define num 0)
-  (define den 0)
-  (define left 0)
-  (define count 0)
-  (define answer 0)
-  ; bmax := bmax + 2 k
-  (define (add-two)
-    (if (not (= k zero))
-        (begin
-          (set! k (- k 1))
-          (set! bmax (+ bmax 1))
-          (set! bmax (+ bmax 1))
-          (add-two))))
-  ; bmax := 2 n i, here 2 n n
-  (define (make-bmax)
-    (if (not (= i zero))
-        (begin
-          (set! i (- i 1))
-          (set! k n)
-          (add-two)
-          (make-bmax))))
-  ; num := num + k
-  (define (add-one)
-    (if (not (= k zero))
-        (begin
-          (set! k (- k 1))
-          (set! num (+ num 1))
-          (add-one))))
-  ; num := num + n j
-  (define (add-n)
-    (if (not (= j zero))
-        (begin
-          (set! j (- j 1))
-          (set! k n)
-          (add-one)
-          (add-n))))
-  ; num := num + n b i, here n b a
-  (define (add-nb)
-    (if (not (= i zero))
-        (begin
-          (set! i (- i 1))
-          (set! j b)
-          (add-n)
-          (add-nb))))
-  ; den := den - k
-  (define (take-one)
-    (if (not (= k zero))
-        (begin
-          (set! k (- k 1))
-          (set! den (- den 1))
-          (take-one))))
-  ; den := den + 4 j
-  (define (add-four)
-    (if (not (= j zero))
-        (begin
-          (set! j (- j 1))
-          (set! den (+ den 1))
-          (set! den (+ den 1))
-          (set! den (+ den 1))
-          (set! den (+ den 1))
-          (add-four))))
-  ; den := den + (4 b - n) i, here (4 b - n) a
-  (define (add-4b-n)
-    (if (not (= i zero))
-        (begin
-          (set! i (- i 1))
-          (set! j b)
-          (add-four)
-          (set! k n)
-          (take-one)
-          (add-4b-n))))
-  ; den := den - n i, here - n b
-  (define (take-n)
-    (if (not (= i zero))
-        (begin
-          (set! i (- i 1))
-          (set! k n)
-          (take-one)
-          (take-n))))
-  ; count left down to 0, and count down from den alongside, starting again at
-  ; den whenever it reaches 0: count is back at den exactly when den is at least
-  ; 1 and divides left
-  (define (count-down)
-    (if (not (= left zero))
-        (begin
-          (set! left (- left 1))
-          (set! count (- count 1))
-          (if (= count zero)
-              (set! count den))
-          (count-down))))
-  ; try every b from b down to 1, with this a
-  (define (try-b)
-    (if (not (= b zero))
-        (begin
-          (set! num 0)
-          (set! i a)
-          (add-nb)
-          (set! den 0)
-          (set! i a)
-          (add-4b-n)
-          (set! i b)
-          (take-n)
-          (set! left num)
-          (set! count den)
-          (count-down)
-          (if (= count den)
-              (set! answer 1))
-          (set! b (- b 1))
-          (try-b))))
-  ; try every a from a down to 1, and every b from 2 n n down to 1
-  (define (try-a)
-    (if (not (= a zero))
-        (begin
-          (set! b bmax)
-          (try-b)
-          (set! a (- a 1))
-          (try-a))))
-  (make-bmax)
-  (try-a)
-  answer)"
-
-/-- The program's twelve definitions. -/
-def defs : List Stmt :=
-  [.op (.const 1 0), .op (.copy 2 0), .op (.const 3 0), .op (.const 4 0), .op (.copy 5 0),
-    .op (.const 6 0), .op (.const 7 0), .op (.const 8 0), .op (.const 9 0), .op (.const 10 0),
-    .op (.const 11 0), .op (.const 12 0)]
-
-theorem reference_main :
-    reference.main = .seq (Stmt.block (defs ++ [makeB, tryA])) (.op (.copy 0 12)) := by
-  decide +kernel
-
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-/-! ## The whole run -/
-
-/-- The state after the definitions. -/
-def afterDefs (x : Nat) : State :=
-  exec (Op.const 12 0).instr (exec (Op.const 11 0).instr (exec (Op.const 10 0).instr
-    (exec (Op.const 9 0).instr (exec (Op.const 8 0).instr (exec (Op.const 7 0).instr
-      (exec (Op.const 6 0).instr (exec (Op.copy 5 0).instr (exec (Op.const 4 0).instr
-        (exec (Op.const 3 0).instr (exec (Op.copy 2 0).instr (exec (Op.const 1 0).instr
-          (init x))))))))))))
-
-theorem afterDefs_regs (x r : Nat) : (afterDefs x).regs r =
-    if r = 0 ∨ r = 2 ∨ r = 5 then .num ((x + 1 : Nat) : Int) else .num 0 := by
-  by_cases h0 : r = 0
-  · subst h0; simp [afterDefs, exec, State.next, setReg, init, numInit, State.init, numRegs]
-  by_cases h2 : r = 2
-  · subst h2; simp [afterDefs, exec, State.next, setReg, init, numInit, State.init, numRegs]
-  by_cases h5 : r = 5
-  · subst h5; simp [afterDefs, exec, State.next, setReg, init, numInit, State.init, numRegs]
-  simp [afterDefs, exec, State.next, setReg, init, numInit, State.init, numRegs, h0, h2, h5]
-
-@[simp] theorem afterDefs_status (x : Nat) : (afterDefs x).status = .running := by
-  simp [afterDefs, exec, State.next, init, numInit, State.init]
-
-@[simp] theorem afterDefs_steps (x : Nat) : (afterDefs x).steps = 12 := by
-  simp [afterDefs, exec, State.next, init, numInit, State.init]
-
-theorem defs_run (x : Nat) : Big (Stmt.block defs) (init x) (afterDefs x) := by
-  simp only [defs, afterDefs]
-  repeat' first
-    | exact Big.skip _
-    | (apply Big.op; simp [Op.instr, exec, State.next, init, numInit, State.init])
-    | apply Big.block_cons
-
-/-- The search's step count, as a polynomial in n. -/
-theorem total_eq (n : Nat) :
-    12 + (n * (1 + (n * (2 + 3) + 1) + 3) + 1) +
-      (n * (2 * n * n * (roundCost n (2 * n * n) + 1) + 4 + 1) + 1) + 1 + 1 =
-    40 * n ^ 7 + 64 * n ^ 6 + 28 * n ^ 5 + 24 * n ^ 4 + 32 * n ^ 3 + 5 * n ^ 2 + 10 * n + 16 := by
-  unfold roundCost; grind
-
-/-- The reference program answers every input `x`, for the number n = x + 1, in
-at most `40 n⁷ + 64 n⁶ + 28 n⁵ + 24 n⁴ + 32 n³ + 5 n² + 10 n + 16` steps. -/
-theorem reference_spec (x : Nat) :
-    ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤
-        40 * (x + 1) ^ 7 + 64 * (x + 1) ^ 6 + 28 * (x + 1) ^ 5 + 24 * (x + 1) ^ 4 +
-          32 * (x + 1) ^ 3 + 5 * (x + 1) ^ 2 + 10 * (x + 1) + 16 ∧
-      Correct x (run reference.code f (init x)) := by
-  have hr := afterDefs_regs x
-  -- `bmax := 2 n n`
-  obtain ⟨t1, b1, r1, k15, k14, f1, s1⟩ := makeB_spec (afterDefs x) (x + 1) (x + 1) 0
-    (afterDefs_status x) (by simp [hr]) (by simp [hr]) (by simp [hr]) (by simp [hr])
-  have hB : (0 : Int) + ((x + 1 : Nat) : Int) * (((x + 1 : Nat) : Int) * 2) =
-      ((2 * (x + 1) * (x + 1) : Nat) : Int) := by push_cast; grind
-  rw [hB] at k14
-  -- the search
-  obtain ⟨t2, b2, r2, h2, s2⟩ := tryA_spec t1 (x + 1) (2 * (x + 1) * (x + 1)) (by omega) r1
-    (by rw [f1 0 (by decide)]; simp [hr]) (by rw [f1 1 (by decide)]; simp [hr])
-    (by rw [f1 2 (by decide)]; simp [hr]) k14 (by rw [f1 12 (by decide)]; simp [hr])
-  obtain ⟨b3, r3, k3, -, s3⟩ := copy_run 0 12 t2 r2
-  have hb : Big reference.main (init x) (exec (Op.copy 0 12).instr t2) := by
-    rw [reference_main]
-    exact Big.seq (Big.block_append (defs_run x) (Big.block_cons b1 (Big.block_cons b2
-      (Big.skip _)))) b3
-  obtain ⟨f, hf, hfs, hfr, -, -⟩ := Program.run hb rfl rfl
-  refine ⟨f, hf, ?_, ?_⟩
-  · rw [hfs, s3, ← total_eq]
-    simp only [afterDefs_steps] at s1
-    omega
-  · unfold Correct answers
-    rw [hfr, k3]
-    have hq := (representable_iff (n := x + 1) (by omega))
-    rcases h2 with ⟨h, hv⟩ | ⟨h, hv⟩
-    · left
-      refine ⟨hq.2 ?_, hv⟩
-      obtain ⟨a', b', h1, h2, h3, h4⟩ := h
-      exact ⟨a', b', by omega, h3.2, h1, h2, h4⟩
-    · right
-      refine ⟨fun hrep => h ?_, hv⟩
-      obtain ⟨a', b', h1, h2, h3, h4, h5⟩ := hq.1 hrep
-      exact ⟨a', b', h3, h4, ⟨by omega, h2⟩, h5⟩
 
 end BetterBound.Problems.ErdosStraus
