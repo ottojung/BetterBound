@@ -1,0 +1,12 @@
+import BetterBound.Problems.Reach
+
+/-! The reference program with its own bound: accepted, but it earns nothing,
+because it does not beat the record it set. -/
+
+open BetterBound BetterBound.Problems.Reach
+
+namespace BetterBoundSubmission
+
+theorem certificate : Certified problem reference 199913 1 := reference_certified
+
+end BetterBoundSubmission

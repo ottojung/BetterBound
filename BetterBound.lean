@@ -39,3 +39,11 @@ import BetterBound.Problems.Goldbach
 import BetterBound.Problems.SortFour
 import BetterBound.Problems.SortBits
 import BetterBound.Problems.DivisibleByThree
+import BetterBound.Problems.Multiply
+import BetterBound.Problems.Prime
+import BetterBound.Problems.FindWord
+import BetterBound.Problems.Reach
+import BetterBound.Problems.ErdosStraus
+import BetterBound.Problems.GridProduct
+import BetterBound.Problems.EditDistance
+import BetterBound.Problems.ThreeSat
