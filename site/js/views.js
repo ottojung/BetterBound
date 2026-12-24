@@ -98,7 +98,7 @@ export function problem(site, gh, id) {
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div>${w.rules.map((r) => `<p class="limit"><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}</div>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false })}
   </div></section>
@@ -106,6 +106,7 @@ export function problem(site, gh, id) {
     <div class="main">
       <section><h2>Leaderboard</h2>${board(l)}</section>
       <section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>
+      <section class="hint"><h2>Where the starting record comes from</h2><p>${esc(w.start)}</p></section>
       ${programs(e)}
     </div>
     <aside class="facts">
@@ -117,15 +118,15 @@ export function problem(site, gh, id) {
     ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
       <div class="cols task"><div><h3>Task</h3><p>${esc(p.summary)}</p><p>Proposed by ${person(w.by)}.</p></div>
-      <div><h3>Which inputs count most</h3><p>${esc(w.likely)}</p><h3>Where the starting record comes from</h3><p>${esc(w.start)}</p></div>
-      <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
+      <div><h3>Which inputs count most</h3><p>${esc(w.likely)}</p></div>
+      <div><h3>Limits</h3>${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}<p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The Lean definition decides: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. If this page says something else, <a href="${esc(newIssue(site, "trouble"))}">report it</a>.</p>
     </section>
   </div>` };
 }
 
-// The program to beat: the record holder's. Before anyone has beaten the start,
-// the page says where the starting record comes from instead.
+// The program to beat: the record holder's. Before anyone has beaten the
+// start there is none to show.
 function programs({ p, king }) {
   if (!king) return "";
   return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
