@@ -31,9 +31,7 @@ Its parts, in the order R5RS wants them:
   as the last step of a path through its body, in any branch of its `if`s. A
   path that does not call itself ends the procedure, so a loop can stop early.
   Every call of itself is a tail call and needs no stack: it stores the
-  arguments and jumps back to the top (`Lang.Stmt.fix` and `again`). A procedure
-  whose top `if` calls itself at the end of one branch, and nowhere else, is
-  translated as a `while` loop instead, which costs the same.
+  arguments and jumps back to the top (`Lang.Stmt.fix` and `again`).
 * The body's forms, then the variable that holds the answer. At the end the
   answer is copied into register 0, which the problem reads, unless the answer is
   the input variable itself.
@@ -155,10 +153,6 @@ def Test.cond : Test → Cond
   | .eq a b => .eq a b
   | .ne a b => .ne a b
 
-def Test.negate : Test → Test
-  | .eq a b => .ne a b
-  | .ne a b => .eq a b
-
 /-- A compiled procedure: its parameters and its statement. -/
 abbrev Compiled := List (List Var × Stmt)
 
@@ -183,22 +177,6 @@ def Form.calls (f : Nat) : Form → Bool
   | .ifThen _ t => t.calls f
   | .call g _ => g == f
 
-/-- If a form ends with a call of `f`, the forms before that call and the
-call's arguments. -/
-def Form.endCall (f : Nat) : Form → Option (Option Form × List Expr)
-  | .call g args => if g = f then some (none, args) else none
-  | .seq a b =>
-    match b.endCall f with
-    | some (none, args) => some (some a, args)
-    | some (some b', args) => some (some (.seq a b'), args)
-    | none => none
-  | _ => none
-
-/-- A loop's round: the forms before the call to itself, then storing the
-call's arguments in the parameters. -/
-def round (env : Compiled) (ps : List Var) (pre : Option Form) (args : List Expr) : Stmt :=
-  Stmt.block ((match pre with | some f => [f.toStmt env] | none => []) ++ stores ps args)
-
 /-- A form of a procedure that calls itself, with every call of itself (all in
 tail position) turned into storing the arguments and `again`. -/
 def Form.toTail (env : Compiled) (self : Nat) (ps : List Var) : Form → Stmt
@@ -209,30 +187,11 @@ def Form.toTail (env : Compiled) (self : Nat) (ps : List Var) : Form → Stmt
   | .ifThen c t => .ite c.cond (t.toTail env self ps) .skip
   | f => f.toStmt env
 
-/-- The statement of the procedure at position `self`. A procedure whose top `if`
-calls itself at the end of one branch, and nowhere else, becomes a `while` loop.
-Any other procedure that calls itself becomes `fix`, with `again` for each call
-of itself. A procedure that does not call itself becomes its body's statement. -/
+/-- The statement of the procedure at position `self`. A procedure that calls
+itself becomes `fix`, with `again` for each call of itself; any other procedure
+becomes its body's statement. -/
 def Fn.compile (env : Compiled) (self : Nat) (f : Fn) : Stmt :=
-  let general := if f.body.calls self then .fix (f.body.toTail env self f.params)
-    else f.body.toStmt env
-  match f.body with
-  | .ifThen c t =>
-    match t.endCall self with
-    | some (pre, args) =>
-      if (pre.map (·.calls self)).getD false then general
-      else .loop c.cond (round env f.params pre args)
-    | none => general
-  | .ite c t e =>
-    match t.endCall self, e.endCall self with
-    | some (pre, args), _ =>
-      if (pre.map (·.calls self)).getD false || e.calls self then general
-      else .seq (.loop c.cond (round env f.params pre args)) (e.toStmt env)
-    | none, some (pre, args) =>
-      if (pre.map (·.calls self)).getD false || t.calls self then general
-      else .seq (.loop c.negate.cond (round env f.params pre args)) (t.toStmt env)
-    | none, none => general
-  | _ => general
+  if f.body.calls self then .fix (f.body.toTail env self f.params) else f.body.toStmt env
 
 /-- Compile the procedures in order; each sees only the ones before it. -/
 def compileFns : List Fn → Compiled → Compiled

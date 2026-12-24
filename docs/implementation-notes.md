@@ -66,12 +66,14 @@ The intent record says no verified compiler is required; this one is only a
 convenience for proofs, and nothing trusts it, because the checker checks
 statements about the machine code itself.
 
-Choices made here: statements are operations, sequences, `if` and `while` on
-equality or inequality of two registers. An operation is any instruction except
-a jump or `halt` (`Lang.Op`), so a program's control flow is always the
-language's own; nothing can embed a raw jump. `(if (= a b) t e)` costs 1 step
-beyond its branch when equal and 2 when not; a loop on `(not (= a b))` costs 2
-per round and 1 to leave.
+Choices made here: statements are operations, sequences, `if` on equality or
+inequality of two registers, `fix`, which marks the top of a procedure that
+calls itself, and `again`, a jump back to that top. An operation is any
+instruction except a jump or `halt` (`Lang.Op`), so a program's control flow is
+always the language's own; nothing can embed a raw jump. `(if (= a b) t e)`
+costs 1 step beyond its branch when equal and 2 when not, and a call of itself
+costs 1. So a procedure of the form `(if (not (= a b)) (begin ... (f)))` costs
+2 steps per round and 1 to leave.
 
 Submissions are programs in a subset of R5RS Scheme only (`$id-4920615387310264`,
 `$id-6620417203856112`). `Certified` takes a `Scheme.Program`: a procedure name,
@@ -81,9 +83,7 @@ it: definitions and body run in order, a procedure call stores its arguments in
 its parameters and puts the procedure's statement in place, a procedure that
 calls itself becomes `fix`, where each call of itself stores its arguments and
 runs `again`, a jump back to the top, then the answer is copied into register 0
-and `halt` follows. A procedure whose top `if` calls itself at the end of one
-branch and nowhere else becomes a `while` statement instead, which costs the same.
-A declaration costs what storing its value costs, 1 step for a
+and `halt` follows. A declaration costs what storing its value costs, 1 step for a
 literal or a variable; defining a procedure costs nothing. There is no stack,
 because the only recursion allowed is a procedure calling itself in tail
 position.
@@ -137,13 +137,13 @@ for earlier ones (`$id-3920471865526147`).
 
 ## The sorting problem
 
-`sort-bytes-v3` takes a list of bytes, each 8 bits stored least significant first,
+`sort-bytes` takes a list of bytes, each 8 bits stored least significant first,
 one after another in the input vector, and asks for the same bytes in order of
 value. A list of n bytes has probability 1/(2^(n+1) 256^n). The reference
 program is an insertion sort that compares two bytes from the top bit down and
-swaps them bit by bit. Its proof gives at most 174 n² + 121 n + 16 steps, and the
-mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 16 = 659. A sharper count of the same program gives 575;
-that proof is the test submission `test-submissions/sort-bytes-v3/tighter`.
+swaps them bit by bit, stopping at the first bit where they differ. Its proof
+gives at most 155 n² + 100 n + 14 steps, and the mean of n² under the
+distribution is 3, so B₀ = 3·155 + 100 + 14 = 579.
 
 ## The proof-checking budget
 
@@ -151,9 +151,8 @@ The budget is counted in kernel heartbeats, Lean's deterministic count of the
 kernel's memory allocations, in units of one thousand, as Lean's own
 `maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
 the heartbeats left in the budget, so checking stops once the budget is spent.
-`contains-one-v3` sets 100,000 (thousand); the faster test submission needs about 170.
-`sort-bytes-v3` sets 2,000,000, because a sorting proof is much longer; the sharper
-test proof for it needs about 3,100. Heartbeat counts can change between
+`contains-one` sets 100,000 (thousand); the faster test submission needs about 170.
+`sort-bytes` sets 2,000,000, because a sorting proof is much longer. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
 

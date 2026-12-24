@@ -4,7 +4,7 @@
 
 A first implementation exists, covering the whole implementation plan: the Lean
 library in `BetterBound/` with the Scheme language and the problems
-`contains-one-v3` and `sort-bytes-v3`, tests in
+`contains-one` and `sort-bytes`, tests in
 `BetterBoundTests/`, the checker and recording tools in `Tools/`, the workflows
 in `.github/workflows/` and the website in `site/`. `lake build` builds and
 checks all of it; `scripts/test-checker.sh` and `scripts/test-ledger.sh` run the

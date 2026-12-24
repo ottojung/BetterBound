@@ -1,7 +1,7 @@
 /-!
 # The list of problems
 
-Facts about each problem version that the checking and recording tools need,
+Facts about each problem that the checking and recording tools need,
 kept in a file without Mathlib so that those tools stay small. The test library
 checks that each entry agrees with the problem's Lean definition, so the two
 cannot drift apart.
@@ -9,7 +9,7 @@ cannot drift apart.
 
 namespace BetterBound
 
-/-- What the tools need to know about one problem version. -/
+/-- What the tools need to know about one problem. -/
 structure ProblemInfo where
   /-- The identifier used in submission paths, such as `contains-one`. -/
   id : String
@@ -30,12 +30,12 @@ structure ProblemInfo where
   budget : Nat
   /-- An input written in R5RS, and what a program prints for it with `write`,
   for the comment at the top of a program's Scheme file. -/
-  sampleInput : String := "(vector 0 1 0)"
-  sampleAnswer : String := "1"
+  sampleInput : String
+  sampleAnswer : String
 
 /-- Every problem. -/
 def problems : List ProblemInfo := [
-  { id := "contains-one-v3"
+  { id := "contains-one"
     title := "Does a bit string contain a 1?"
     summary := "The input is a bit string held in vector register 0. Halt with \
       register 0 holding 1 if some bit is 1, and 0 otherwise. A string of \
@@ -44,11 +44,13 @@ def problems : List ProblemInfo := [
       problem exists to test the whole pipeline."
     problemConst := "BetterBound.Problems.ContainsOne.problem"
     module := "BetterBound.Problems.ContainsOne"
-    b0num := 14
+    b0num := 13
     b0den := 1
     sizeCap := 10240
-    budget := 100000 },
-  { id := "sort-bytes-v3"
+    budget := 100000
+    sampleInput := "(vector 0 1 0)"
+    sampleAnswer := "1" },
+  { id := "sort-bytes"
     title := "Sort a short list of bytes"
     summary := "The input is a list of bytes, each 8 bits with the least \
       significant bit first, stored one after another in the vector that \
@@ -58,7 +60,7 @@ def problems : List ProblemInfo := [
       probability 1/2^(n+1), and every list of that length is equally likely."
     problemConst := "BetterBound.Problems.SortBytes.problem"
     module := "BetterBound.Problems.SortBytes"
-    b0num := 659
+    b0num := 579
     b0den := 1
     sizeCap := 10240
     budget := 2000000
@@ -66,7 +68,7 @@ def problems : List ProblemInfo := [
     sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" }
 ]
 
-/-- Look up a problem version by its identifier. -/
+/-- Look up a problem by its identifier. -/
 def findProblem? (id : String) : Option ProblemInfo :=
   problems.find? (·.id = id)
 

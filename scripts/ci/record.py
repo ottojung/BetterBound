@@ -112,10 +112,11 @@ def main():
     program = verdict.pop("r5rs", None)
     if not program:
         sys.exit("the verdict carries no program")
-    verdict["lean"] = E.get("LEAN_VERSION", "")
-    verdict["mathlib"] = E.get("MATHLIB_REV", "")
-    verdict["exportSha256"] = E.get("EXPORT_SHA256", "")
-    verdict["exportRun"] = E.get("EXPORT_RUN", "")
+    for key, name in [("lean", "LEAN_VERSION"), ("mathlib", "MATHLIB_REV"),
+                      ("exportSha256", "EXPORT_SHA256"), ("exportRun", "EXPORT_RUN")]:
+        if not E.get(name):
+            sys.exit(f"{name} is not set")
+        verdict[key] = E[name]
     verdict_path = os.path.abspath("verdict.json")
     with open(verdict_path, "w") as f:
         json.dump(verdict, f)

@@ -1,12 +1,12 @@
 import BetterBound.Problems.ContainsOne
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 14 does not beat the record of 14. -/
+because 13 does not beat the record of 13. -/
 
 open BetterBound BetterBound.Problems.ContainsOne
 
 namespace BetterBoundSubmission
 
-theorem certificate : Certified problem reference 14 1 := reference_certified
+theorem certificate : Certified problem reference 13 1 := reference_certified
 
 end BetterBoundSubmission

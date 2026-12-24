@@ -45,9 +45,9 @@ jobs:
           diff -r site/programs /tmp/programs || { echo "::error file=site/programs::out of date; run lake env .lake/build/bin/bb-r5rs --references site/programs"; exit 1; }
       - name: Checker on broken and hostile text forms
         run: |
-          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one-v3 \
-            test-submissions/contains-one-v3/tonum/Submission.lean > /dev/null
-          python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v3 9/1
+          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one \
+            test-submissions/contains-one/tonum/Submission.lean > /dev/null
+          python3 scripts/test-hostile.py /tmp/tonum.json contains-one 9/1
       - name: Write the programs to run in an R5RS Scheme
         run: lake env .lake/build/bin/bb-r5rs r5rs-cases
       - uses: actions/upload-artifact@v4

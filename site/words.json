@@ -1,5 +1,5 @@
 {
-  "contains-one-v3": {
+  "contains-one": {
     "plain": "Look at a row of 0s and 1s and say whether there is at least one 1 in it.",
     "examples": [
       [
@@ -14,7 +14,7 @@
     "likely": "Half of all inputs are empty, a quarter have one digit, an eighth have two, and so on. Rows of the same length are equally likely. So one step saved on the empty row is worth half a point.",
     "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting."
   },
-  "sort-bytes-v3": {
+  "sort-bytes": {
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
     "examples": [
       [

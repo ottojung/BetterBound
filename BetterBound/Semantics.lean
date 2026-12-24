@@ -56,7 +56,7 @@ theorem time_eq {p : Program} {s : State} {n : Nat}
 
 /-! ## Problems -/
 
-/-- A problem version. `Input` is the type of valid inputs. -/
+/-- A problem. `Input` is the type of valid inputs. -/
 structure Problem where
   /-- The valid inputs. -/
   Input : Type

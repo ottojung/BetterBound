@@ -38,8 +38,8 @@ export function how(site, gh) {
 }
 
 const TEMPLATE = {
-  "contains-one-v3": ["contains-one-v3/tonum", "a faster program for this problem, proved at 9 steps"],
-  "sort-bytes-v3": ["sort-bytes-v3/tighter", "a closer proof about the sorting program, at 575 steps"],
+  "contains-one": ["contains-one/tonum", "a faster program for this problem, proved at 9 steps"],
+  "sort-bytes": ["sort-bytes/reference", "the reference program's own certificate, at 579 steps"],
 };
 
 export function submit(site, gh, id) {

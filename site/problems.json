@@ -4,8 +4,8 @@
   "sizeCap": 10240,
   "problemConst": "BetterBound.Problems.ContainsOne.problem",
   "module": "BetterBound.Problems.ContainsOne",
-  "initialRecord": "14",
-  "id": "contains-one-v3",
+  "initialRecord": "13",
+  "id": "contains-one",
   "budget": 100000},
  {"title": "Sort a short list of bytes",
   "summary":
@@ -13,6 +13,6 @@
   "sizeCap": 10240,
   "problemConst": "BetterBound.Problems.SortBytes.problem",
   "module": "BetterBound.Problems.SortBytes",
-  "initialRecord": "659",
-  "id": "sort-bytes-v3",
+  "initialRecord": "579",
+  "id": "sort-bytes",
   "budget": 2000000}]

@@ -1,17 +1,17 @@
 /-!
 # The ledger
 
-Each problem version keeps one number, the record `B`, the best accepted
+Each problem keeps one number, the record `B`, the best accepted
 certified bound. A submission with certified bound `S < B` lowers the record to
 `S` and earns `B - S` points; any other submission earns nothing and changes
-nothing. Points are kept per problem version and are never combined across
+nothing. Points are kept per problem and are never combined across
 problems. This file uses only Lean's core library, so the recording tool needs no
 Mathlib. The conformance cases are checked in `BetterBoundTests/Ledger.lean`.
 -/
 
 namespace BetterBound
 
-/-- One problem version's ledger: its record and every account's points. -/
+/-- One problem's ledger: its record and every account's points. -/
 structure Ledger where
   record : Rat
   balances : List (String × Rat)
