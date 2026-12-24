@@ -20,8 +20,9 @@ import BetterBound.Problems.ErdosStraus.Reference
   steps. A cost of at most n^d has mean at most d! · 1001^d, so its score is at
   most 203,061,801,215,100,695,243,736,460, which is the starting record B₀.
 
-The Erdős–Straus conjecture says that the answer is 1 for every n of at least
-2. Known identities settle most n without a search.
+The Erdős–Straus conjecture says that there are such numbers for every n of at
+least 2. Known identities give them at once for most n, and proving that an
+identity works is the way to a fast program.
 -/
 
 open scoped ENNReal
