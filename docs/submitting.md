@@ -92,10 +92,13 @@ The rules, each one there to keep the program valid R5RS:
   word of the language, and all different.
 * A variable's definition uses only the input, never another variable, because
   R5RS evaluates inner definitions like `letrec`.
-* An inner procedure calls only procedures defined before it, so nothing is
-  recursive, except a loop: its body is `(if test (begin form ... (f arg ...)))`,
-  or `(if test then other)` with the call to itself last in one branch. That call
-  is a tail call, so it needs no stack, and the loop runs like a `while` loop.
+* An inner procedure calls only procedures defined before it, except that it may
+  call itself in tail position: as the last step of a path through its body, in
+  any branch of its `if`s, inside `begin` only as the last form. A path that does
+  not call itself ends the procedure, so a loop can stop as soon as it knows the
+  answer. Such a call needs no stack: it stores the arguments and jumps back to
+  the top. A call of itself anywhere else, such as `(begin (f) (set! x 1))`, is
+  refused, because it would need a stack.
 * A call gives one argument per parameter, and no argument uses a parameter that
   the same call stores before it.
 * There is no `while`, `when`, `let`, `cond` or anything else not listed here.
@@ -117,8 +120,30 @@ What each form costs, beyond the forms inside it:
 | `(if (not (= a b)) then else)` | 2 if not equal, 1 if equal |
 | `(define (f p ...) ...)` | 0 |
 | `(f arg ...)` | storing each argument in its parameter, then the procedure's forms |
+| a call of itself `(f arg ...)` | storing each argument, then 1 for the jump back to the top |
 | a loop `(if (not (= a b)) (begin ... (f ...)))` | 2 per round, 1 to leave |
 | a loop `(if (= a b) (begin ... (f ...)))` | 2 per round, 2 to leave |
+
+A branch that ends by calling itself does not pay for the jump past the other
+branch, because it jumps back to the top instead. So the `if` costs only its
+test there, and a simple loop costs 2 per round either way. For example, this
+loop stops at the first 1 and costs 5 steps for each 0 it passes (test, read,
+test, add, jump back):
+
+```scheme
+(define (scan)
+  (if (not (= pos n))
+      (begin
+        (set! bit (vector-ref bits pos))
+        (if (= bit one)
+            (set! result 1)
+            (begin (set! pos (+ pos 1)) (scan))))))
+```
+
+The whole program, with its proof, is
+[test-submissions/contains-one-v3/early-exit](../test-submissions/contains-one-v3/early-exit/Submission.lean).
+In a proof, `BigK c s t true` is a run of `c` that ends at a call of itself, and
+`Big.fix_again` and `Big.fix_done` put the rounds together.
 
 Things that stop the run with an error, on the machine and in R5RS alike: reading
 or writing outside a vector, `(make-vector n 0)` or `(number->vector n)` with `n`
