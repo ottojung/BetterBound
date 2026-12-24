@@ -1,4 +1,5 @@
 import BetterBound.Expectations
+import Mathlib.Probability.Distributions.Uniform
 
 /-!
 # From a bound on the steps to a certificate
@@ -33,6 +34,25 @@ answer, and `d` times its steps are at most `bound` of the input's size. -/
 def Meets (P : Problem) (size : P.Input → ℕ) (p : Scheme.Program) (d : ℕ) (bound : ℕ → ℕ) : Prop :=
   ∀ x, ∃ f, (run p.code f (P.init x)).status = .halted ∧
     d * (run p.code f (P.init x)).steps ≤ bound (size x) ∧ P.Correct x (run p.code f (P.init x))
+
+/-- From what a proof about the program shows, `d` times the steps being at most
+`g x` on input `x`, and a comparison of `g` with the bound. -/
+theorem Meets.of {P : Problem} {size : P.Input → ℕ} {p : Scheme.Program} {d : ℕ} {bound : ℕ → ℕ}
+    {g : P.Input → ℕ}
+    (h : ∀ x, ∃ f, (run p.code f (P.init x)).status = .halted ∧
+      d * (run p.code f (P.init x)).steps ≤ g x ∧ P.Correct x (run p.code f (P.init x)))
+    (hg : ∀ x, g x ≤ bound (size x)) : Meets P size p d bound := fun x => by
+  obtain ⟨f, h1, h2, h3⟩ := h x
+  exact ⟨f, h1, le_trans h2 (hg x), h3⟩
+
+/-- The same for a bound on the steps themselves. -/
+theorem Meets.one {P : Problem} {size : P.Input → ℕ} {p : Scheme.Program} {bound : ℕ → ℕ}
+    {g : P.Input → ℕ}
+    (h : ∀ x, ∃ f, (run p.code f (P.init x)).status = .halted ∧
+      (run p.code f (P.init x)).steps ≤ g x ∧ P.Correct x (run p.code f (P.init x)))
+    (hg : ∀ x, g x ≤ bound (size x)) : Meets P size p 1 bound := fun x => by
+  obtain ⟨f, h1, h2, h3⟩ := h x
+  exact ⟨f, h1, le_trans (le_of_eq (one_mul _)) (le_trans h2 (hg x)), h3⟩
 
 section
 

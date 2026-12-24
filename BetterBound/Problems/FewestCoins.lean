@@ -38,9 +38,9 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
 
 /-- The reference program's certificate: its score is at most 5,800 = B₀. -/
 theorem reference_certified : Certified problem reference 5800 1 :=
-  (sizedBy.certify_quadratic 0 133 12000 (d := 25) (by norm_num) reference_valid reference_size trivial
-    fun x => by
-      obtain ⟨f, h1, h2, h3⟩ := reference_spec x
-      exact ⟨f, h1, by change _ ≤ _; dsimp only [size]; linarith, h3⟩).rewrite _ _ (by norm_num) (by norm_num) (by norm_num)
+  (sizedBy.certify_quadratic 0 133 12000 (d := 25) (by norm_num) reference_valid reference_size
+    trivial (Meets.of (fun x : ℕ => reference_spec x)
+      fun x : ℕ => le_of_eq (by simp only [size, id]; ring))).rewrite _ _
+    (by norm_num) (by norm_num) (by norm_num)
 
 end BetterBound.Problems.FewestCoins

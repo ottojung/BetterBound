@@ -48,13 +48,12 @@ theorem sizedBy : SizedBy problem size 16 := sizedBy_sized Group 16
 
 /-- The reference program's certificate: its score is at most 329,144 = B₀. -/
 theorem reference_certified : Certified problem reference 329144 1 :=
-  sizedBy.certify_poly [24, 14, 8, 11] reference_valid reference_size trivial fun x => by
-    obtain ⟨f, h1, h2, h3⟩ := reference_spec x.1 (bits x.2)
-    refine ⟨f, h1, ?_, h3⟩
-    simp only [Lists.polyAt, List.length_cons, List.length_nil, List.range_succ, List.range_zero,
-      List.nil_append, List.cons_append, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-    simp only [List.getD_cons_zero, List.getD_cons_succ, size]
-    change 1 * (run reference.code f (init x.1 (bits x.2))).steps ≤ _
-    nlinarith [h2]
+  sizedBy.certify_poly [24, 14, 8, 11] reference_valid reference_size trivial
+    (Meets.one (fun x : (Σ v, Group v) => reference_spec x.1 (bits x.2))
+      fun x : (Σ v, Group v) => le_of_eq (by
+        simp only [size, Lists.polyAt, List.length_cons, List.length_nil, List.range_succ,
+          List.range_zero, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
+          List.sum_cons, List.sum_nil, List.getD_cons_zero, List.getD_cons_succ]
+        ring))
 
 end BetterBound.Problems.ThreeFriends

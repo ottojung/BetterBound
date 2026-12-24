@@ -53,10 +53,10 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_sized Search 1000
 
 /-- The reference program's certificate: its score is at most 87,125 = B₀. -/
 theorem reference_certified : Certified problem reference 87125 1 :=
-  sizedBy.certify_quadratic 0 87 125 one_pos reference_valid reference_size trivial fun x => by
-    obtain ⟨f, h1, h2, h3⟩ := reference_spec x.2.1.val (values x.2) x.2.1.isLt (values_lt x.2)
-    have hl : (values x.2).length = x.1 := by simp [values]
-    rw [hl] at h2
-    exact ⟨f, h1, by change _ ≤ _; dsimp only [size]; linarith, h3⟩
+  sizedBy.certify_quadratic 0 87 125 one_pos reference_valid reference_size trivial
+    (Meets.one (fun x : (Σ n, Search n) =>
+        reference_spec x.2.1.val (values x.2) x.2.1.isLt (values_lt x.2))
+      fun x : (Σ n, Search n) => le_of_eq (by
+        simp only [size, values, List.length_map, List.Vector.toList_length]; ring))
 
 end BetterBound.Problems.LookUp

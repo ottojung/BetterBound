@@ -8,13 +8,14 @@ import BetterBound.Problems.Palindrome.Reference
   holds 0.
 * **Correct answer:** register 0 holds 1 if the row equals the same row read
   backwards, and 0 if not.
-* **Distribution:** rows have 1,000 bits on average: the length is n with
-  probability (1/1,001) · (1,000/1,001)^n, and all of one length are equally
-  likely.
+* **Distribution:** rows have 1,000 bits on average, always an even number: 2
+  n bits have probability (1/501) · (500/501)^n. Half of them are any row of
+  that length, all equally likely. The other half read the same from both
+  ends: the first n bits are any bits, and the last n repeat them backwards.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** compares every bit with its partner from the other
-  end, all the way (`Palindrome/Reference.lean`). It takes at most `9 n + 10`
-  steps, so its score is at most 9,010, which is the starting record B₀.
+  end, all the way (`Palindrome/Reference.lean`). It takes at most `9 · 2 n +
+  10` steps, so its score is at most 9,010, which is the starting record B₀.
 -/
 
 open scoped ENNReal
@@ -23,24 +24,38 @@ namespace BetterBound.Problems.Palindrome
 
 open BetterBound
 
+/-- An input: 2 n bits, and whether the last n are replaced by the first n
+backwards. -/
+abbrev Draw (n : ℕ) := Bool × List.Vector Bool (2 * n)
+
+/-- The row of an input. -/
+def row {n : ℕ} (x : Draw n) : List Bool :=
+  if x.1 then x.2.toList.take n ++ (x.2.toList.take n).reverse else x.2.toList
+
+theorem row_length {n : ℕ} (x : Draw n) : (row x).length = 2 * n := by
+  unfold row
+  split
+  · simp only [List.length_append, List.length_reverse, List.length_take, List.Vector.toList_length]
+    omega
+  · simp
+
 /-- The problem: submissions are programs in a subset of R5RS. -/
 noncomputable def problem : Problem where
-  Input := List Bool
-  init := init
-  Correct := Correct
-  dist := Lists.geomUniform Bool 1000
+  Input := Σ n, Draw n
+  init x := init (row x.2)
+  Correct x s := Correct (row x.2) s
+  dist := Sized.geomUniform Draw 500
   sizeCap := 10240
 
-/-- The size of an input, which decides how likely it is. -/
-def size : problem.Input → ℕ := List.length
+/-- The size of an input, which decides how likely it is: half the row's length. -/
+def size (x : problem.Input) : ℕ := x.1
 
-theorem sizedBy : SizedBy problem size 1000 := sizedBy_length 1000
+theorem sizedBy : SizedBy problem size 500 := sizedBy_sized Draw 500
 
 /-- The reference program's certificate: its score is at most 9,010 = B₀. -/
 theorem reference_certified : Certified problem reference 9010 1 :=
-  sizedBy.certify_quadratic 0 9 10 one_pos reference_valid reference_size trivial
-    fun x => by
-      obtain ⟨f, h1, h2, h3⟩ := reference_spec x
-      exact ⟨f, h1, by change _ ≤ _; dsimp only [size]; linarith, h3⟩
+  sizedBy.certify_quadratic 0 18 10 one_pos reference_valid reference_size trivial
+    (Meets.one (fun x : (Σ n, Draw n) => reference_spec (row x.2))
+      fun x : (Σ n, Draw n) => le_of_eq (by simp only [size, row_length]; ring))
 
 end BetterBound.Problems.Palindrome

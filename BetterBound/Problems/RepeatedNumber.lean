@@ -44,10 +44,9 @@ theorem sizedBy : SizedBy problem size 100 := sizedBy_length 100
 
 /-- The reference program's certificate: its score is at most 1,517,563 = B₀. -/
 theorem reference_certified : Certified problem reference 1517563 1 :=
-  (sizedBy.certify_quadratic 151 0 26 (d := 2) (by norm_num) reference_valid reference_size trivial
-    fun x => by
-      obtain ⟨f, h1, h2, h3⟩ := reference_spec (x.map Fin.val) (values_lt x)
-      rw [List.length_map] at h2
-      exact ⟨f, h1, by change _ ≤ _; dsimp only [size]; linarith, h3⟩).rewrite _ _ (by norm_num) (by norm_num) (by norm_num)
+  (sizedBy.certify_quadratic 151 0 26 (d := 2) (by norm_num) reference_valid reference_size
+    trivial (Meets.of (fun x : List (Fin 65536) => reference_spec (x.map Fin.val) (values_lt x))
+      fun x : List (Fin 65536) => le_of_eq (by simp only [size, List.length_map]; ring))).rewrite _ _
+    (by norm_num) (by norm_num) (by norm_num)
 
 end BetterBound.Problems.RepeatedNumber
