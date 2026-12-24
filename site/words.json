@@ -1,5 +1,6 @@
 {
   "contains-one": {
+    "first": true,
     "topic": "Searching",
     "win": "program",
     "plain": "Look at a row of 0s and 1s and say whether there is at least one 1 in it.",

@@ -1,6 +1,6 @@
 """Build the static website from main's site source and the data branch.
 
-    build.py --data DATA_DIR --out OUT_DIR [--data-commit SHA]
+    build.py --data DATA_DIR --out OUT_DIR [--queue FILE] [--data-commit SHA]
 
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
@@ -48,6 +48,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--queue", default="", help="the queue as JSON; the site shows none without it")
     ap.add_argument("--data-commit", default="")
     args = ap.parse_args()
 
@@ -83,6 +84,7 @@ def main():
         "problems": problems,
         "words": words,
         "ledgers": ledgers,
+        "queue": json.load(open(args.queue)) if args.queue and os.path.exists(args.queue) else None,
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,

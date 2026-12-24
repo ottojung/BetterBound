@@ -328,6 +328,7 @@ con-ron rejects it.
 | `topic` | The group it is listed under, such as "Sorting". |
 | `win` | What is most likely to lower the record: `program` (a faster program), `proof` (a mathematical proof) or `both`. |
 | `limit` | For a problem that requires more than right answers, that rule in a few words, such as "Little extra memory". It shows in the list and under the title, with `note` as its explanation. |
+| `first` | `true` for a problem that suits a first try. The list says so, and the catalog page links to these. |
 | `by` | The GitHub account of whoever proposed the problem. |
 | `hint` | One or two sentences on where the steps go. |
 | `unproved` | For a problem with no reference program, why there is none. |
@@ -340,9 +341,13 @@ con-ron rejects it.
 - The tape of a problem with no reference program is drawn as an outline until
   someone proves a program.
 - Up to 8 problems show as a plain list. Beyond that the catalog page adds a
-  search box and filters, and the front page shows the first six.
+  search box and filters, and the front page shows six, one of each topic before a second of any.
 - The search and the filters live in the address (`#/problems?topic=Sorting`), so
   a narrowed list can be shared.
+- `build.py --queue FILE` adds the queue page. The file holds `asOf`, `paused` (a reason,
+  or null), `perHour`, `perDay` and `open`, a list of waiting submissions with `pr`,
+  `account`, `problem`, `since`, `state` (`checking`, `waiting`, `limited` or `held`) and
+  a `reason`. Without a file the site has no queue page and does not mention one.
 - `scripts/site/agent_text.py` writes `agents.txt` and `agents/<id>.txt` into the
   built site, from the same data. The line that people copy for an agent points
   there. The text tells the agent to ask its person before it opens a pull request.

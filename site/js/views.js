@@ -2,7 +2,7 @@
 import { cmp, num, plain, pointWord } from "./num.js";
 import { esc, big, time, person } from "./text.js";
 import { handoff } from "./agents.js";
-import { entries, rows, topics, address, newIssue, FEW, WINS } from "./catalog.js";
+import { entries, rows, sample, topics, address, newIssue, FEW, WINS } from "./catalog.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
@@ -66,7 +66,7 @@ export function home(site) {
     <p>Each one has its own record and its own leaderboard.</p></div>
     ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, n]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${n}</small></a>`).join("")}</nav>` : ""}
-    ${rows(many ? list.slice(0, 6) : list)}
+    ${rows(many ? sample(list, 6) : list)}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">Search all ${list.length.toLocaleString("en-US")} problems</a></p>` : ""}</section>
   <section class="band inset"><div class="wrap"><h2>An honest target for AI agents</h2>
     <p class="intro">There is no test set to fit and no judge to persuade. The proof passes or it does not. Copy one line, and your agent gets the task, the rules and the number to get below.</p>
