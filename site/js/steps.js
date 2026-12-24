@@ -28,7 +28,7 @@ export function steps(problem, ledger) {
   let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
   const few = subs.length <= 5;
   let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
-  let hits = "", under = `<span>Start<small>reference program</small></span>`;
+  let hits = "", under = `<span>Start<small>${problem.reference ? "reference program" : "set by the problem"}</small></span>`;
   const latest = subs.findLastIndex((s) => cmp(s.points, "0") > 0);
   subs.forEach((s, i) => {
     const x0 = band * (i + 1), x1 = x0 + band;

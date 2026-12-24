@@ -41,10 +41,11 @@ records and the README.
   most 8. Under a distribution concentrated there, the problem becomes
   instruction-level tuning of the kind that produced faster small sorting
   routines in LLVM's standard library (DeepMind's AlphaDev, 2023).
-- **Bounded conjecture checks** in the style of Goldbach. These need a
-  reference program whose termination is already proved. That rules out
-  Collatz-style checks, where knowing that the reference halts is the
-  open problem itself.
+- **Bounded conjecture checks** in the style of Goldbach, where a reference
+  program checks each case and is proved to finish. A conjecture with no
+  such program can still be a problem with a declared starting record and
+  no reference program, as `collatz` is: any certified program settles the
+  conjecture.
 
 ## Mechanism ideas
 

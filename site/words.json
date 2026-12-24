@@ -23,5 +23,17 @@
       ]
     ],
     "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point."
+  },
+  "collatz": {
+    "plain": "Take a number. Halve it if it is even, otherwise triple it and add 1. Say whether this ever reaches 1.",
+    "examples": [
+      [
+        "6",
+        "yes: 6, 3, 10, 5, 16, 8, 4, 2, 1"
+      ]
+    ],
+    "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
+    "note": "Every number anyone has tried reaches 1, but nobody has proved that all of them do. This is the Collatz conjecture.",
+    "unproved": "A program counts only if it is proved to answer correctly for every number, and that proof would settle the Collatz conjecture. The starting record is about what the plain step-by-step program takes on average. If someone proves the conjecture, a program that always answers yes is correct and takes 3 steps."
   }
 }

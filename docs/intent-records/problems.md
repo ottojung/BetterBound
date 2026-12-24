@@ -21,13 +21,17 @@ and "galactic" choices, are suggestions for problem designers and never
 rules.
 
 $id-5198616055601012
-title: The reference program has a finite score
-date: 2026/12/10
+title: The starting record
+date: 2026/12/24
 source: @ottojung
 kind: requirement
 
-Each problem version starts from a verified reference program with a
-finite certified score bound. That bound is the starting record.
+Each problem version has a finite starting record B₀. Usually B₀ is the
+certified score bound of a verified reference program. A problem for which
+no program is known to be provably correct instead declares B₀ and has no
+reference program, as the Collatz problem does for every number: "no step
+limit, please", choosing a starting score with no starting program.
+Correctness on every valid input stays required of every submission.
 
 $id-9827676890149375
 title: Program description cap

@@ -24,6 +24,9 @@ structure ProblemInfo where
   /-- The starting record B₀, as numerator and denominator. -/
   b0num : Nat
   b0den : Nat
+  /-- Whether B₀ is the certified score of a reference program. If not, the
+  problem declares B₀ because no program is known to be provably correct. -/
+  reference : Bool
   /-- The size cap P in bytes. -/
   sizeCap : Nat
   /-- The proof-checking budget, in thousands of kernel heartbeats. -/
@@ -46,6 +49,7 @@ def problems : List ProblemInfo := [
     module := "BetterBound.Problems.ContainsOne"
     b0num := 13
     b0den := 1
+    reference := true
     sizeCap := 10240
     budget := 100000
     sampleInput := "(vector 0 1 0)"
@@ -62,10 +66,29 @@ def problems : List ProblemInfo := [
     module := "BetterBound.Problems.SortBytes"
     b0num := 579
     b0den := 1
+    reference := true
     sizeCap := 10240
     budget := 2000000
     sampleInput := "(vector 0 1 0 0 0 0 0 0  1 0 0 0 0 0 0 0)"
-    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" }
+    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" },
+  { id := "collatz"
+    title := "Does a number reach 1 in the Collatz sequence?"
+    summary := "The input is a whole number n of at least 1, held in register 0. \
+      Repeat: halve n if it is even, otherwise replace it with 3n + 1. Halt with \
+      register 0 holding 1 if this reaches 1, and 0 if it never does. The number \
+      n has probability 1/2^n. No program has been proved correct, because that \
+      would settle the Collatz conjecture, so the problem sets its starting \
+      record at 68 steps, about what the plain step-by-step program takes on \
+      average."
+    problemConst := "BetterBound.Problems.Collatz.problem"
+    module := "BetterBound.Problems.Collatz"
+    b0num := 68
+    b0den := 1
+    reference := false
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "6"
+    sampleAnswer := "1" }
 ]
 
 /-- Look up a problem by its identifier. -/

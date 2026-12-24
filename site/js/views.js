@@ -72,7 +72,8 @@ export function problem(site, gh, id) {
   const l = site.ledgers[id], w = words(site, p), king = holder(l);
   const by = king
     ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
-    : `Set by the reference program. Nobody has beaten it yet.`;
+    : p.reference ? `Set by the reference program. Nobody has beaten it yet.`
+      : `Set by the problem. No program has been proved correct yet.`;
   const act = `<a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a>`;
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
@@ -96,8 +97,11 @@ export function problem(site, gh, id) {
       <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>.</p>
     </section>
-    ${scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
-      `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`)}
+    ${p.reference
+      ? scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
+        `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`)
+      : `<section class="full scheme"><h2>No program yet</h2>
+        <p>No program has been proved correct for this problem, so there is no reference program, and the problem itself sets the starting record of ${num(l.initialRecord)}. ${esc(w.unproved)}</p></section>`}
   </div>` };
 }
 

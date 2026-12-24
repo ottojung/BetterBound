@@ -6,7 +6,8 @@ The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
 data/programs/<problem>/<id>.scm for download and put into the JSON for viewing.
-The reference programs' files are in site/programs/<problem>.scm.
+The reference programs' files are in site/programs/<problem>.scm, for each problem
+that has one.
 """
 
 import argparse
@@ -74,9 +75,10 @@ def main():
                 s["scheme"] = f.read()
     references = {}
     for p in problems:
-        path = os.path.join(ROOT, "site", "programs", p["id"] + ".scm")
-        with open(path, encoding="utf-8") as f:
-            references[p["id"]] = f.read()
+        if p["reference"]:
+            path = os.path.join(ROOT, "site", "programs", p["id"] + ".scm")
+            with open(path, encoding="utf-8") as f:
+                references[p["id"]] = f.read()
     site = {
         "problems": problems,
         "references": references,

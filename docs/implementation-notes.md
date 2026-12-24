@@ -20,7 +20,7 @@ new problem versions.
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate where it has one. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` the reference programs' files in `site/programs/`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
@@ -144,6 +144,23 @@ program is an insertion sort that compares two bytes from the top bit down and
 swaps them bit by bit, stopping at the first bit where they differ. Its proof
 gives at most 155 n² + 100 n + 14 steps, and the mean of n² under the
 distribution is 3, so B₀ = 3·155 + 100 + 14 = 579.
+
+## The Collatz problem
+
+`collatz` gives a whole number n of at least 1 in register 0 and asks whether
+repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
+proved correct on every number settles which numbers reach 1, which is the
+open Collatz conjecture, so the problem has no reference program and declares
+B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
+the same shape as the other problems' lengths. 68 is the average cost of the
+plain program that follows the sequence step by step with `+ 1` and `- 1`,
+measured on every n below 80 (all but 2⁻⁷⁹ of the probability; the exact sum is
+about 67.99). Nobody can certify that program, since proving that it stops is
+the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
+`alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
+every input exactly when the conjecture holds and is then certified at 3. The
+registry marks such a problem with `reference := false`: `bb-r5rs --references`
+writes no file for it, and the website says that no program has been proved.
 
 ## The proof-checking budget
 

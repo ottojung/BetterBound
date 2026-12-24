@@ -12,7 +12,7 @@ A first version runs. The Lean library defines the machine, the [Scheme language
 - [Implementation notes](docs/implementation-notes.md): what the code does where the design leaves details open, and its known limits
 - [Implementation plan](docs/implementation-plan.md)
 
-Programs are written in a subset of R5RS Scheme, with `define`, `set!`, `if`, `begin` and loops written as tail recursion. With two helper definitions put in front, every accepted program runs in an ordinary R5RS Scheme and gives the same answer, and CI checks that in chibi-scheme. The language's rules state the exact cost of every construct in machine steps. Both reference programs, a scan for `contains-one` and an insertion sort for `sort-bytes`, are written and proved in it.
+Programs are written in a subset of R5RS Scheme, with `define`, `set!`, `if`, `begin` and loops written as tail recursion. With two helper definitions put in front, every accepted program runs in an ordinary R5RS Scheme and gives the same answer, and CI checks that in chibi-scheme. The language's rules state the exact cost of every construct in machine steps. Both reference programs, a scan for `contains-one` and an insertion sort for `sort-bytes`, are written and proved in it. The third problem, `collatz`, asks whether a number reaches 1 in the Collatz sequence; it has no reference program, because any program proved correct would settle the Collatz conjecture, so it declares its starting record.
 
 ## Design specification (2026-12-10; distribution-based scoring)
 
@@ -55,7 +55,7 @@ Each problem fixes, for its current version:
 - **D**: a probability distribution over **all** valid inputs, any distribution definable in Lean; see [input distributions](#input-distributions). The probabilities D(x) sum to 1 over the whole, typically infinite, set of valid inputs. There is no size cutoff.
 - A **proof-checking budget**: how much computation the verifier may spend checking one submission's proofs.
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
-- An initial verified reference program and its certified score bound B₀, which must be finite.
+- A finite starting record B₀: the certified score bound of a verified reference program, or, where no program is known to be provably correct, a value the problem declares, with no reference program (`$id-5198616055601012`).
 
 The shared machine and its cost semantics come from the platform. Changing D, P, the input encoding, or the cost semantics requires explicit problem versioning; it must not silently reset or reprice an existing score history.
 
@@ -63,7 +63,7 @@ The P limit is measured on a **canonical binary encoding of the entire closed su
 
 ### Input distributions
 
-Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** The only requirement is that the initial reference program has a finite certified score under D, since that score is the starting record B₀.
+Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** Where a problem has a reference program, its certified score under D must be finite, since that score is the starting record B₀.
 
 #### Suggestions for choosing a distribution (non-normative)
 

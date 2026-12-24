@@ -12,7 +12,7 @@ For every case of `BetterBoundTests.R5RS` and every input, writes
 `NAME-K.expected`, what an R5RS interpreter must print: the machine's answer, or
 `error` where the machine stops with an error. `scripts/test-r5rs.sh` runs them.
 
-With `--references`, writes the reference program of each problem as
+With `--references`, writes the reference program of each problem that has one as
 `PROBLEM.scm`, the file the website offers for download. CI checks that
 `site/programs/` holds exactly these files.
 -/
@@ -41,13 +41,16 @@ def answer (p : Scheme.Program) (x : Input) : String :=
   | .faulted => "error"
   | .running => "no answer"
 
-/-- The reference program of each open problem. -/
+/-- The reference program of each problem that has one. -/
 def references : List (String × Scheme.Program) :=
   [("contains-one", Problems.ContainsOne.reference),
    ("sort-bytes", Problems.SortBytes.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then
+    if references.map (·.1) != (problems.filter (·.reference)).map (·.id) then
+      IO.eprintln "the reference programs here do not match the registry's problems with a reference"
+      return 1
     IO.FS.createDirAll dir
     for (id, p) in references do
       let some info := findProblem? id | IO.eprintln s!"unknown problem {id}"; return 1
