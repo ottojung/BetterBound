@@ -294,9 +294,11 @@ that each is rejected for the expected reason.
   floods; there is no other rate limit yet.
 - **One file per submission.** A submission is one Lean file. Larger proofs need
   to fit in it.
-- **Mathlib version.** The pinned Mathlib is v4.34.0 with Lean v4.34.0, because
-  its prebuilt files were already on marceline-dev. Moving to a newer version is a
-  semantics version change.
+- **Lean and Mathlib versions.** Lean v4.37.0, the newest stable release on
+  Dec 24, 2026, with Mathlib's matching tag v4.37.0. Lean v4.34.0, used before,
+  missed kernel and memory fixes from 4.34.1 and 4.35.0, among them two ways a
+  very large input could cause a use-after-free in the kernel. Moving to a newer
+  version restarts the boards (`$id-3920471865526147`).
 
 ## The website's catalog
 
