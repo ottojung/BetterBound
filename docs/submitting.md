@@ -237,7 +237,7 @@ too, with the same score, by `Certified.toSortBytes`.
 
 ## Checking it yourself first
 
-With [Lean installed through elan](https://lean-lang.org/install/) and about 11 GB of free
+With [Lean installed through elan](https://lean-lang.org/install/) and about 13 GB of free
 disk space, mostly for Mathlib:
 
     lake exe cache get

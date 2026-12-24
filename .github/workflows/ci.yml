@@ -33,6 +33,8 @@ jobs:
         run: |
           set -o pipefail
           lake build 2>&1 | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
+      - name: The guides name the setup's real size
+        run: scripts/setup-size.sh
       - name: The registry's website copy is current
         run: |
           lake exe bb-ledger problems > /tmp/problems.json

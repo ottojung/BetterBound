@@ -9,7 +9,7 @@ WINS = {"program": "a faster program", "proof": "a mathematical proof",
 
 # Free disk space for Lean, Mathlib and this library, measured on a fresh clone.
 # CONTRIBUTING.md and docs/submitting.md say it too.
-SETUP_GB = 11
+SETUP_GB = 13
 
 
 def fill(text):
