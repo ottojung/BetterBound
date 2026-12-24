@@ -1,11 +1,11 @@
-; Better Bound, three-squares: the problem's reference program.
-; The problem's starting record is 88000158000080 steps on average.
+; Better Bound, sum-of-three-squares: the problem's reference program.
+; The problem's starting record is 88000000158000000080 steps on average.
 ;
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
 ; number's bits go least significant first. To run the program, call it on
 ; its input. For example, this prints 1:
-;   (write (three-squares 14))
+;   (write (sum-of-three-squares 14))
 
 (define (vector->number v)
   (let loop ((i (- (vector-length v) 1)) (n 0))
@@ -26,7 +26,7 @@
                 (vector-set! v i (remainder m 2))
                 (fill (quotient m 2) (+ i 1))))))))
 
-(define (three-squares n)
+(define (sum-of-three-squares n)
   (define zero 0)
   (define odd-a 1)
   (define rest 0)

@@ -1,8 +1,8 @@
 import BetterBound.ExecTactic
-import BetterBound.Problems.ThreeSquares.Task
+import BetterBound.Problems.SumOfThreeSquares.Task
 
 /-!
-# The reference program for `three-squares`
+# The reference program for `sum-of-three-squares`
 
 It tries every first square that fits into n, for each one every second square
 that fits into the rest, and then looks whether what is left is a square. The
@@ -11,13 +11,13 @@ another, one unit at a time. It never stops early. This file uses only Lean's
 core library.
 -/
 
-namespace BetterBound.Problems.ThreeSquares
+namespace BetterBound.Problems.SumOfThreeSquares
 
 open BetterBound BetterBound.Scheme BetterBound.Exec
 
 /-- The reference program. -/
 def reference : Scheme.Program := scheme! "
-(define (three-squares n)
+(define (sum-of-three-squares n)
   (define zero 0)
   (define odd-a 1)
   (define rest 0)
@@ -272,4 +272,4 @@ theorem reference_spec (n : Nat) :
   rw [h6]
   simp [Sum]
 
-end BetterBound.Problems.ThreeSquares
+end BetterBound.Problems.SumOfThreeSquares

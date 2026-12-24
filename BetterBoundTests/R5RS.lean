@@ -12,7 +12,8 @@ import BetterBound.Problems.SquareRoot.Reference
 import BetterBound.Problems.FewestCoins.Reference
 import BetterBound.Problems.Rule30.Reference
 import BetterBound.Problems.AbundantNumber.Reference
-import BetterBound.Problems.ThreeSquares.Reference
+import BetterBound.Problems.SumOfThreeSquares.Reference
+import BetterBound.Problems.TwinPrimes.Reference
 import BetterBound.Problems.ThreeInARow.Reference
 import BetterBound.Problems.RepairBit.Reference
 import BetterBound.Problems.ThreeFriends.Reference
@@ -229,8 +230,10 @@ def cases : List Case := [
     inputs := [.num 0, .num 1, .num 2, .num 3, .num 6, .num 11] },
   { name := "abundant-number", program := Problems.AbundantNumber.reference,
     inputs := [.num 0, .num 1, .num 6, .num 10, .num 12, .num 18, .num 20] },
-  { name := "three-squares", program := Problems.ThreeSquares.reference,
+  { name := "sum-of-three-squares", program := Problems.SumOfThreeSquares.reference,
     inputs := [.num 0, .num 3, .num 5, .num 7, .num 14, .num 15] },
+  { name := "twin-primes", program := Problems.TwinPrimes.reference,
+    inputs := [.num 0, .num 1, .num 2, .num 3, .num 4] },
   { name := "three-in-a-row", program := Problems.ThreeInARow.reference,
     inputs := [b [1, 0, 0, 0, 1, 0, 0, 0, 1], b [0, 0, 0, 0, 0, 0, 0, 0, 0], b [1, 1, 0, 0, 0, 1,
       0, 0, 0], b [0, 0, 1, 0, 1, 0, 1, 0, 0], b [0, 1, 0, 0, 1, 0, 0, 1, 0]] },

@@ -1,14 +1,14 @@
 import BetterBound.Problems.Inputs
 
 /-!
-# The task of `three-squares`
+# The task of `sum-of-three-squares`
 
 The program takes a whole number n and returns 1 if n is the sum of three square
 numbers, and 0 if it is not. Zero counts as a square, so 5 = 4 + 1 + 0 is such a
 sum, and 7 is not. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Problems.ThreeSquares
+namespace BetterBound.Problems.SumOfThreeSquares
 
 open BetterBound
 
@@ -24,4 +24,4 @@ def Correct (n : Nat) (s : State) : Prop := answers (Sum n) s
 
 example : Sum 14 := ⟨1, 2, 3, rfl⟩
 
-end BetterBound.Problems.ThreeSquares
+end BetterBound.Problems.SumOfThreeSquares
