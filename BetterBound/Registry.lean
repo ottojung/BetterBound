@@ -249,19 +249,33 @@ def problems : List ProblemInfo := [
     budget := 2000000
     sampleInput := "12"
     sampleAnswer := "1" },
-  { id := "three-squares"
+  { id := "sum-of-three-squares"
     title := "Is this number a sum of three squares?"
     summary := "The program takes a whole number n, 0 or more, and returns 1 if n = a * \
       a + b * b + c * c for some whole numbers a, b and c, and 0 otherwise. Zero is \
-      allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 1,000,000: n has probability \
-      (1/1000001) * (1000000/1000001)^n."
-    problemConst := "BetterBound.Problems.ThreeSquares.problem"
-    module := "BetterBound.Problems.ThreeSquares"
-    b0num := 88000158000080
+      allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 1,000,000,000: n has \
+      probability (1/1000000001) * (1000000000/1000000001)^n."
+    problemConst := "BetterBound.Problems.SumOfThreeSquares.problem"
+    module := "BetterBound.Problems.SumOfThreeSquares"
+    b0num := 88000000158000000080
     b0den := 1
     sizeCap := 10240
     budget := 2000000
     sampleInput := "14"
+    sampleAnswer := "1" },
+  { id := "twin-primes"
+    title := "Are there twin primes between these squares?"
+    summary := "Two prime numbers are twins if one is 2 more than the other, such as 11 \
+      and 13. The program takes a whole number n, 0 or more, and returns 1 if there are \
+      primes p and p + 2 with n * n < p and p + 2 < (n + 1) * (n + 1), and 0 otherwise. \
+      The mean of n is 100,000: n has probability (1/100001) * (100000/100001)^n."
+    problemConst := "BetterBound.Problems.TwinPrimes.problem"
+    module := "BetterBound.Problems.TwinPrimes"
+    b0num := 33601428022680160900453
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "3"
     sampleAnswer := "1" },
   { id := "three-in-a-row"
     title := "Are there three in a row?"

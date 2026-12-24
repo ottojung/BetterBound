@@ -14,7 +14,8 @@ import BetterBound.Problems.SquareRoot
 import BetterBound.Problems.FewestCoins
 import BetterBound.Problems.Rule30
 import BetterBound.Problems.AbundantNumber
-import BetterBound.Problems.ThreeSquares
+import BetterBound.Problems.SumOfThreeSquares
+import BetterBound.Problems.TwinPrimes
 import BetterBound.Problems.ThreeInARow
 import BetterBound.Problems.RepairBit
 import BetterBound.Problems.ThreeFriends
@@ -181,15 +182,26 @@ example : Certified Problems.AbundantNumber.problem Problems.AbundantNumber.refe
     abundantNumber.b0num abundantNumber.b0den :=
   Problems.AbundantNumber.reference_certified
 
-/-- The registry entry for `three-squares`. -/
-def threeSquares : ProblemInfo := (findProblem? "three-squares").get (by decide +kernel)
+/-- The registry entry for `sum-of-three-squares`. -/
+def sumOfThreeSquares : ProblemInfo := (findProblem? "sum-of-three-squares").get (by decide +kernel)
 
-example : threeSquares.problemConst = "BetterBound.Problems.ThreeSquares.problem" := by decide
-example : threeSquares.module = "BetterBound.Problems.ThreeSquares" := by decide
-example : threeSquares.sizeCap = Problems.ThreeSquares.problem.sizeCap := rfl
-example : Certified Problems.ThreeSquares.problem Problems.ThreeSquares.reference
-    threeSquares.b0num threeSquares.b0den :=
-  Problems.ThreeSquares.reference_certified
+example : sumOfThreeSquares.problemConst = "BetterBound.Problems.SumOfThreeSquares.problem" := by
+  decide
+example : sumOfThreeSquares.module = "BetterBound.Problems.SumOfThreeSquares" := by decide
+example : sumOfThreeSquares.sizeCap = Problems.SumOfThreeSquares.problem.sizeCap := rfl
+example : Certified Problems.SumOfThreeSquares.problem Problems.SumOfThreeSquares.reference
+    sumOfThreeSquares.b0num sumOfThreeSquares.b0den :=
+  Problems.SumOfThreeSquares.reference_certified
+
+/-- The registry entry for `twin-primes`. -/
+def twinPrimes : ProblemInfo := (findProblem? "twin-primes").get (by decide +kernel)
+
+example : twinPrimes.problemConst = "BetterBound.Problems.TwinPrimes.problem" := by decide
+example : twinPrimes.module = "BetterBound.Problems.TwinPrimes" := by decide
+example : twinPrimes.sizeCap = Problems.TwinPrimes.problem.sizeCap := rfl
+example : Certified Problems.TwinPrimes.problem Problems.TwinPrimes.reference
+    twinPrimes.b0num twinPrimes.b0den :=
+  Problems.TwinPrimes.reference_certified
 
 /-- The registry entry for `three-in-a-row`. -/
 def threeInARow : ProblemInfo := (findProblem? "three-in-a-row").get (by decide +kernel)
@@ -298,8 +310,9 @@ example : Certified Problems.Goldbach.problem Problems.Goldbach.reference
 -- These are all the problems.
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
-  "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number", "three-squares",
-  "three-in-a-row", "repair-bit", "three-friends", "greatest-common-divisor", "largest-number",
-  "look-up", "repeated-number", "repeated-number-in-place", "count-inversions", "goldbach"] := by decide +kernel
+  "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
+  "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
+  "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
+  "repeated-number-in-place", "count-inversions", "goldbach"] := by decide +kernel
 
 end BetterBoundTests.Registry

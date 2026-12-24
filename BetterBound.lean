@@ -25,7 +25,8 @@ import BetterBound.Problems.SquareRoot
 import BetterBound.Problems.FewestCoins
 import BetterBound.Problems.Rule30
 import BetterBound.Problems.AbundantNumber
-import BetterBound.Problems.ThreeSquares
+import BetterBound.Problems.SumOfThreeSquares
+import BetterBound.Problems.TwinPrimes
 import BetterBound.Problems.ThreeInARow
 import BetterBound.Problems.RepairBit
 import BetterBound.Problems.ThreeFriends
