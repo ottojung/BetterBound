@@ -22,9 +22,14 @@ open BetterBound BetterBound.Lang BetterBound.Scheme BetterBound.Problems Better
 namespace BetterBoundSubmission
 
 attribute [-simp] Int.natCast_add Int.natCast_mul
-attribute [local simp] Int.natCast_nonneg pull_add pull_add_one pull_add_eight pull_mul
-  pull_eight_mul pull_sub_one pull_ite natCast_eq_one ite_eq_one ite_eq_zero
-  pull_add_succ_sub_one
+attribute [-simp] Nat.cast_ite
+attribute [local simp] Int.natCast_nonneg
+  BetterBound.Problems.SortBytes.pull_add BetterBound.Problems.SortBytes.pull_add_one
+  BetterBound.Problems.SortBytes.pull_add_eight BetterBound.Problems.SortBytes.pull_mul
+  BetterBound.Problems.SortBytes.pull_eight_mul BetterBound.Problems.SortBytes.pull_sub_one
+  BetterBound.Problems.SortBytes.pull_ite BetterBound.Problems.SortBytes.natCast_eq_one
+  BetterBound.Problems.SortBytes.ite_eq_one BetterBound.Problems.SortBytes.ite_eq_zero
+  BetterBound.Problems.SortBytes.pull_add_succ_sub_one
 
 /-- Insertion sort, in place. -/
 def program : Scheme.Program := scheme! "
