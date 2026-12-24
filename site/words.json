@@ -40,7 +40,7 @@
     }
   },
   "sort-bytes-low-memory": {
-    "featured": true,
+    "featured": false,
     "topic": "Sorting",
     "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first, using only a little memory beyond the list itself.",
