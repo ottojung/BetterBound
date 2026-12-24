@@ -30,7 +30,7 @@ export function how(site, gh) {
     <div><h3>Right every time</h3><p>A program must give the correct answer on every possible input, even the very unlikely ones. One wrong answer and the submission is rejected.</p></div>
     <div><h3>Proved, not measured</h3><p>There is no benchmark run. The number of steps is worked out in a proof, and a computer checks every line of it.</p></div>
     <div><h3>Averages follow the odds</h3><p>Each problem says how likely each input is. If half of all inputs are empty lists, one step saved on the empty list lowers the average by half a step.</p></div>
-    <div><h3>Every step has a price</h3><p>Programs are written in a small Scheme. Adding 1, comparing two numbers or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code> or a <code>while</code> costs the jumps it makes, 1 or 2 steps.</p></div>
+    <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board. Old results stay as they are.</p></div></div>
     <p>The full design is in the <a href="${gh("blob/main/README.md")}">README</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
@@ -38,8 +38,8 @@ export function how(site, gh) {
 }
 
 const TEMPLATE = {
-  "contains-one-v2": ["contains-one-v2/tonum", "a faster program for this problem, proved at 8 steps"],
-  "sort-bytes-v2": ["sort-bytes-v2/tighter", "a closer proof about the sorting program, at 564 steps"],
+  "contains-one-v3": ["contains-one-v3/tonum", "a faster program for this problem, proved at 9 steps"],
+  "sort-bytes-v3": ["sort-bytes-v3/tighter", "a closer proof about the sorting program, at 575 steps"],
 };
 
 export function submit(site, gh, id) {
@@ -63,22 +63,21 @@ export function submit(site, gh, id) {
       <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The record is ${num(l.record)}, so the two numbers at the end, a fraction written as top and bottom, have to come to less than that.</p>
       ${code(`import ${p.module}
 
-open BetterBound BetterBound.Lang ${ns}
+open BetterBound BetterBound.Scheme ${ns}
 
 namespace BetterBoundSubmission
 
-scheme_variables input answer ...
-
-def program : Scheme := [scheme|
-  (define (solve input)
-    ...
-    answer) ]
+def program : Scheme.Program := scheme! "
+(define (solve input)
+  (define answer 0)
+  ...
+  answer)"
 
 theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
-      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> has <code>set!</code>, <code>if</code>, <code>when</code>, <code>while</code> and the vector operations, each with a known price. A list of raw machine instructions is not accepted.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme. A list of raw machine instructions is not accepted.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a>, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build

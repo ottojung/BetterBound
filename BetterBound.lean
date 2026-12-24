@@ -2,6 +2,7 @@ import BetterBound.Machine
 import BetterBound.Runs
 import BetterBound.Lang
 import BetterBound.Scheme
+import BetterBound.SchemeSyntax
 import BetterBound.Encoding
 import BetterBound.Semantics
 import BetterBound.Ledger

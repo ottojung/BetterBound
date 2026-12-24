@@ -1,70 +1,87 @@
-import BetterBound.Scheme
+import BetterBound.SchemeSyntax
 
 /-!
 # Examples of the language
 
-The Scheme syntax translates to the machine code written out here, and the code
-costs what the table in `BetterBound.Lang` says.
+Scheme programs translate to the machine code written out here, and the code
+costs what `BetterBound.Scheme` and the table in `BetterBound.Lang` say.
 -/
 
 namespace BetterBoundTests.Lang
 
-open BetterBound BetterBound.Lang
+open BetterBound BetterBound.Lang BetterBound.Scheme
 
-scheme_variables x counter total zero
+/-- Count down from 3, adding one to `total` each round. -/
+def countdown : Scheme.Program := scheme! "
+(define (countdown x)
+  (define counter 3)
+  (define total 0)
+  (define zero 0)
+  (define (loop)
+    (if (not (= counter zero))
+        (begin
+          (set! counter (- counter 1))
+          (set! total (+ total 1))
+          (loop))))
+  (loop)
+  total)"
 
-/-- Count `counter` down from 3, adding one to `total` each time. -/
-def countdown : Scheme := [scheme|
-  (define (countdown x)
-    (set! counter 3)
-    (while (not (= counter zero))
-      (set! counter (- counter 1))
-      (set! total (+ total 1)))
-    total) ]
+-- Variables are registers in the order the program names them.
+example : countdown.result = 2 := rfl
 
--- The names stand for registers in the order they were declared.
-example : countdown.input = 0 ∧ countdown.output = 2 := ⟨rfl, rfl⟩
-
--- The program copies `total` into register 0 at the end, where the answer is
--- read; it needs no copy at the start, because `x` is register 0.
+-- The loop becomes a jump back to its test; the answer is copied into
+-- register 0 at the end.
 example : countdown.code =
-    [.const 1 3, .jeq 1 3 5, .dec 1, .inc 2, .jmp 1, .copy 0 2, .halt] := by decide
+    [.const 1 3, .const 2 0, .const 3 0, .jeq 1 3 7, .dec 1, .inc 2, .jmp 3, .copy 0 2, .halt] := by
+  decide +kernel
 
--- 1 for setting `counter`, 3 rounds of 2 + 2, 1 to leave the loop, 1 for the
--- copy and 1 for `halt`.
-example : (run countdown.code 100 (State.init (fun _ => .num 0) [])).steps = 16 := by
+-- 3 definitions, 3 rounds of 2 + 2, 1 to leave the loop, 1 for the copy and 1
+-- for `halt`.
+example : (run countdown.code 100 (State.init (fun _ => .num 0) [])).steps = 18 := by
   decide +kernel
 
 example : (run countdown.code 100 (State.init (fun _ => .num 0) [])).regs 0 = .num 3 := by
   decide +kernel
 
-/-- `if` with each kind of condition, and adding a constant. -/
-def branches : Stmt := [scheme| (begin
-  (if (= x counter) (set! total 7) (set! total 8))
-  (if (not (= x counter)) (set! zero 7) (set! zero 8))
-  (set! counter (+ counter 3))) ]
+/-- The same count as a loop with a parameter: each call stores its argument. -/
+def countParam : Scheme.Program := scheme! "
+(define (count x)
+  (define total 0)
+  (define zero 0)
+  (define (loop n)
+    (if (not (= n zero))
+        (begin (set! total (+ total 1)) (loop (- n 1)))))
+  (loop 3)
+  total)"
 
-example : program branches =
-    [.jeq 0 1 3, .const 2 8, .jmp 4, .const 2 7,
-     .jeq 0 1 7, .const 3 7, .jmp 8, .const 3 8,
-     .inc 1, .inc 1, .inc 1, .halt] := by decide
-
--- Both registers hold 0, so each `if` pays 1 beyond its one-step branch, then 3
--- for adding 3 and 1 for `halt`.
-example : (run (program branches) 100 (State.init (fun _ => .num 0) [])).steps = 8 := by
+-- 2 definitions, 1 to store the first argument, 3 rounds of 2 + 2, where `(- n 1)`
+-- stores the next argument, 1 to leave, 1 for the copy and 1 for `halt`.
+example : (run countParam.code 100 (State.init (fun _ => .num 0) [])).steps = 18 := by
   decide +kernel
 
-/-- A piece used inside another, and storing a sum in a new variable. -/
-def addTwo : Stmt := [scheme| (set! total (+ counter 2)) ]
+/-- Numbers go below 0. -/
+def below : Scheme.Program := scheme! "
+(define (below x)
+  (define y 0)
+  (set! y (- y 2))
+  y)"
 
-def usesPiece : Stmt := [scheme| (begin (set! counter 5) (addTwo)) ]
+example : (run below.code 100 (State.init (fun _ => .num 0) [])).regs 0 = .num (-2) := by
+  decide +kernel
 
-example : program usesPiece = [.const 1 5, .copy 2 1, .inc 2, .inc 2, .halt] := by decide
+/-- A procedure without a loop is put in place, so calling it costs only its
+own forms. -/
+def helper : Scheme.Program := scheme! "
+(define (helper x)
+  (define a 0)
+  (define (bump) (set! a (+ a 1)))
+  (bump)
+  (bump)
+  a)"
 
--- A program whose input variable is not register 0 starts by copying register 0
--- into it.
-def moved : Scheme := ⟨1, .skip, 1⟩
+example : helper.code = [.const 1 0, .inc 1, .inc 1, .copy 0 1, .halt] := by decide +kernel
 
-example : moved.code = [.copy 1 0, .copy 0 1, .halt] := by decide
+-- The rules hold for these programs.
+example : [countdown, countParam, below, helper].all (·.valid) = true := by decide +kernel
 
 end BetterBoundTests.Lang

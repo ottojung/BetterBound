@@ -1,11 +1,12 @@
 import BetterBound.Runs
 
 /-!
-# The Scheme language
+# The structured language
 
-Programs are written in a small Scheme and translated into machine
-instructions. Every submission is a program in this language
-(`$id-4920615387310264`); a list of raw machine instructions is not one. The
+This is the structured core that Scheme programs (`BetterBound.Scheme`) are
+translated into, and that proofs reason about. Every submission is a Scheme
+program (`$id-4920615387310264`); a list of raw machine instructions is not
+one. The
 language has no prices of its own (`$id-2781158505418289`): its meaning is the
 machine code it translates to, and every construct costs exactly the
 instructions that code executes. There is no separate compiler to trust
@@ -29,17 +30,16 @@ The cost of each construct, beyond the statements inside it:
 
 | Construct | Extra steps |
 |---|---|
-| `(if (= a b) t e)` | 1 if equal, 2 if not |
-| `(if (not (= a b)) t e)` | 2 if not equal, 1 if equal |
-| `(while (not (= a b)) body)` | 2 per round, 1 to leave |
-| `(while (= a b) body)` | 2 per round, 2 to leave |
+| `ite (eq a b) t e` | 1 if equal, 2 if not |
+| `ite (ne a b) t e` | 2 if not equal, 1 if equal |
+| `loop (ne a b) body` | 2 per round, 1 to leave |
+| `loop (eq a b) body` | 2 per round, 2 to leave |
 
 `Big c s t` says that running `c` from the data in state `s` ends with the data
 in state `t`, its rules state the costs exactly, and `Big.sound` proves that the
 machine code does exactly that. Proofs about programs reason with `Big`'s rules
 and never need to look at jump targets.
 
-The syntax, with named variables, is in `BetterBound.Scheme`.
 -/
 
 namespace BetterBound.Lang
@@ -86,7 +86,7 @@ inductive Stmt where
   | seq (a b : Stmt)
   | ite (c : Cond) (t e : Stmt)
   | loop (c : Cond) (body : Stmt)
-  deriving Repr
+  deriving DecidableEq, Repr
 
 /-- Statements one after another. -/
 def Stmt.block : List Stmt → Stmt
@@ -154,29 +154,29 @@ inductive Big : Stmt → State → State → Prop
   | op (o : Op) (s : State) : (exec o.instr s).status = .running →
       Big (.op o) s (exec o.instr s)
   | seq {a b : Stmt} {s u t : State} : Big a s u → Big b u t → Big (.seq a b) s t
-  | ite_eq_true {x y : Reg} {t e : Stmt} {s r : State} {m n : Nat} :
+  | ite_eq_true {x y : Reg} {t e : Stmt} {s r : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m = n →
       Big t (tick s 1) r → Big (.ite (.eq x y) t e) s r
-  | ite_eq_false {x y : Reg} {t e : Stmt} {s r : State} {m n : Nat} :
+  | ite_eq_false {x y : Reg} {t e : Stmt} {s r : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m ≠ n →
       Big e (tick s 1) r → Big (.ite (.eq x y) t e) s (tick r 1)
-  | ite_ne_true {x y : Reg} {t e : Stmt} {s r : State} {m n : Nat} :
+  | ite_ne_true {x y : Reg} {t e : Stmt} {s r : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m ≠ n →
       Big t (tick s 1) r → Big (.ite (.ne x y) t e) s (tick r 1)
-  | ite_ne_false {x y : Reg} {t e : Stmt} {s r : State} {m n : Nat} :
+  | ite_ne_false {x y : Reg} {t e : Stmt} {s r : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m = n →
       Big e (tick s 1) r → Big (.ite (.ne x y) t e) s r
-  | loop_eq_done {x y : Reg} {b : Stmt} {s : State} {m n : Nat} :
+  | loop_eq_done {x y : Reg} {b : Stmt} {s : State} {m n : Int} :
       s.status = .running → s.regs x = .num m → s.regs y = .num n → m ≠ n →
       Big (.loop (.eq x y) b) s (tick s 2)
-  | loop_eq_step {x y : Reg} {b : Stmt} {s u t : State} {m n : Nat} :
+  | loop_eq_step {x y : Reg} {b : Stmt} {s u t : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m = n →
       Big b (tick s 1) u → Big (.loop (.eq x y) b) (tick u 1) t →
       Big (.loop (.eq x y) b) s t
-  | loop_ne_done {x y : Reg} {b : Stmt} {s : State} {m n : Nat} :
+  | loop_ne_done {x y : Reg} {b : Stmt} {s : State} {m n : Int} :
       s.status = .running → s.regs x = .num m → s.regs y = .num n → m = n →
       Big (.loop (.ne x y) b) s (tick s 1)
-  | loop_ne_step {x y : Reg} {b : Stmt} {s u t : State} {m n : Nat} :
+  | loop_ne_step {x y : Reg} {b : Stmt} {s u t : State} {m n : Int} :
       s.regs x = .num m → s.regs y = .num n → m ≠ n →
       Big b (tick s 1) u → Big (.loop (.ne x y) b) (tick u 1) t →
       Big (.loop (.ne x y) b) s t
@@ -254,13 +254,13 @@ theorem Big.running {c : Stmt} {s t : State} (h : Big c s t) (hs : s.status = .r
   | loop_ne_done h => exact h
   | loop_ne_step _ _ _ _ _ ih₁ ih₂ => exact ih₂ (ih₁ hs)
 
-private theorem step_jeq_eq {p : Program} {s : State} {o x y tgt m n : Nat}
+private theorem step_jeq_eq {p : Program} {s : State} {o x y tgt : Nat} {m n : Int}
     (hc : p[o]? = some (.jeq x y tgt)) (hs : s.status = .running)
     (hx : s.regs x = .num m) (hy : s.regs y = .num n) (h : m = n) :
     step p (s.at o) = (tick s 1).at tgt := by
   simp [step, hs, hc, exec, hx, hy, h, State.at, tick]
 
-private theorem step_jeq_ne {p : Program} {s : State} {o x y tgt m n : Nat}
+private theorem step_jeq_ne {p : Program} {s : State} {o x y tgt : Nat} {m n : Int}
     (hc : p[o]? = some (.jeq x y tgt)) (hs : s.status = .running)
     (hx : s.regs x = .num m) (hy : s.regs y = .num n) (h : m ≠ n) :
     step p (s.at o) = (tick s 1).at (o + 1) := by
@@ -429,36 +429,5 @@ theorem Big.block_append {l₁ l₂ : List Stmt} {s u t : State}
 theorem Big.rep_succ {k : Nat} {c : Stmt} {s u t : State}
     (h₁ : Big c s u) (h₂ : Big (Stmt.rep k c) u t) : Big (Stmt.rep (k + 1) c) s t :=
   Big.seq h₁ h₂
-
-/-! ## Programs -/
-
-/-- A whole program: `(define (f input) body ... output)`. The machine puts the
-problem's input in register 0 and reads the answer from register 0, so the
-program first copies register 0 into its `input` variable and at the end copies
-its `output` variable into register 0. Each copy is one step, and a copy that
-would be from a register to itself is left out. -/
-structure Scheme where
-  input : Reg
-  body : Stmt
-  output : Reg
-  deriving Repr
-
-/-- The statement a program runs: the body with the two copies around it. -/
-def Scheme.main (p : Scheme) : Stmt :=
-  let s := if p.output = 0 then p.body else .seq p.body (.op (.copy 0 p.output))
-  if p.input = 0 then s else .seq (.op (.copy p.input 0)) s
-
-/-- The machine code of a program: its main statement, then `halt`. -/
-def Scheme.code (p : Scheme) : Program := program p.main
-
-/-- Running a whole program: if its main statement goes from `s` to `t`, the
-machine code halts from `s` with the data of `t`, one step later for `halt`. -/
-theorem Scheme.run {p : Scheme} {s t : State} (h : Big p.main s t) (hpc : s.pc = 0)
-    (hs : s.status = .running) :
-    ∃ n, (BetterBound.run p.code n s).status = .halted ∧
-      (BetterBound.run p.code n s).steps = t.steps + 1 ∧
-      (BetterBound.run p.code n s).regs = t.regs ∧
-      (BetterBound.run p.code n s).heap = t.heap :=
-  program_run h hpc hs
 
 end BetterBound.Lang

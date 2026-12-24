@@ -1,0 +1,53 @@
+import BetterBoundTests.R5RS
+
+/-!
+# `bb-r5rs`: the comparison cases, written out for an R5RS interpreter
+
+    bb-r5rs OUT-DIR
+
+For every case of `BetterBoundTests.R5RS` and every input, writes
+`NAME-K.scm`, the prelude, the program and a line that writes its answer, and
+`NAME-K.expected`, what an R5RS interpreter must print: the machine's answer, or
+`error` where the machine stops with an error. `scripts/test-r5rs.sh` runs them.
+-/
+
+open BetterBound BetterBound.Scheme BetterBoundTests.R5RS
+
+def bitText (bs : List Bool) : String :=
+  "#(" ++ " ".intercalate (bs.map fun b => if b then "1" else "0") ++ ")"
+
+def inputText : Input → String
+  | .num n => toString n
+  | .bits bs => "(vector" ++ (bs.map fun b => if b then " 1" else " 0").foldl (· ++ ·) "" ++ ")"
+
+def start : Input → State
+  | .num n => State.init (fun r => if r = 0 then .num n else .num 0) []
+  | .bits bs => State.init (fun r => if r = 0 then .vec 0 else .num 0) [bs]
+
+/-- The machine's answer, as R5RS's `write` prints it. -/
+def answer (p : Scheme.Program) (x : Input) : String :=
+  let s := run p.code 1000000 (start x)
+  match s.status with
+  | .halted =>
+    match s.regs 0 with
+    | .num n => toString n
+    | .vec id => bitText (s.heap.getD id [])
+  | .faulted => "error"
+  | .running => "no answer"
+
+def main (args : List String) : IO UInt32 := do
+  let [dir] := args | IO.eprintln "usage: bb-r5rs OUT-DIR"; return 2
+  IO.FS.createDirAll dir
+  for c in cases do
+    for h : k in [0:c.inputs.length] do
+      let x := c.inputs[k]
+      let file := s!"{dir}/{c.name}-{k}"
+      IO.FS.writeFile (file ++ ".scm") <|
+        prelude ++ "\n" ++ c.program.render ++ "\n(write (" ++ c.program.name ++ " " ++
+          inputText x ++ "))\n(newline)\n"
+      let expected := match c.differs.find? (·.1 == k) with
+        | some (_, r5rs) => r5rs
+        | none => answer c.program x
+      IO.FS.writeFile (file ++ ".expected") (expected ++ "\n")
+      IO.FS.writeFile (file ++ ".machine") (answer c.program x ++ "\n")
+  return 0

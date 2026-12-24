@@ -54,7 +54,7 @@ export function home(site) {
     <p>Every problem keeps its own leaderboard. A step saved in one problem says nothing about a step in another, so points are never added across problems.</p></div>
     <div class="cards">${cards}</div></section>
   <section class="wrap block three">
-    <div><h3>Write a program</h3><p>In a small Scheme, with named variables, <code>if</code> and <code>while</code>. Every operation has a known price in steps.</p></div>
+    <div><h3>Write a program</h3><p>In a small part of R5RS Scheme, with <code>define</code>, <code>if</code> and loops written as tail recursion. Every operation has a known price in steps.</p></div>
     <div><h3>Prove two things</h3><p>That it gives the right answer on every possible input, and that its average number of steps is at most your number.</p></div>
     <div><h3>Let the checker decide</h3><p>Lean, a proof checker, reads the proof on GitHub. No stopwatch, no judges. If your number is below the record, it becomes the record.</p></div>
   </section>

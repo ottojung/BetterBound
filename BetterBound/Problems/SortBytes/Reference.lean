@@ -1,104 +1,185 @@
-import BetterBound.Scheme
+import BetterBound.SchemeSyntax
 import BetterBound.Problems.SortBytes.Lists
 
 set_option linter.unusedSimpArgs false
 
 /-!
-# The reference program for `sort-bytes-v2`
+# The reference program for `sort-bytes-v3`
 
 Insertion sort, written in Scheme. It inserts the bytes into the sorted end of
 the list one at a time, from the last byte to the first. A byte moves right past
 each smaller neighbour, by comparing the two bytes from the top bit down and
 swapping their bits.
 
-The proofs below name registers by number, in the order of
-`scheme_variables`: 0 `xs`, the vector; 1 `len`, its length in bits; 2 `next`,
+The proofs below name registers by number, in the order the program names its
+variables: 0 `xs`, the vector; 1 `len`, its length in bits; 2 `next`,
 the start of the next byte to insert; 3 `mover`, the start of the byte being
 moved; 4 `after`, the start of the byte after it; 5 `going`, whether to keep
-moving; 6 `one`; 7 `bigger`; 8 `i` and 9 `j`, positions; 10 `bitA` and 11
-`bitB`, bits read; 12 `stop`; 13 `zero`, which is never set.
+moving; 6 `one`; 7 `bigger`; 8 `i` and 9 `j`, positions; 10 `bit-a` and 11
+`bit-b`, bits read; 12 `stop`; 13 `zero`, which is never set.
 -/
 
 namespace BetterBound.Problems.SortBytes
 
-open BetterBound BetterBound.Lang
+open BetterBound BetterBound.Lang BetterBound.Scheme
+
+/-! ## Whole numbers in the proofs
+
+The machine's numbers are integers, and every number in this program is the
+cast of a natural number. These rules keep casts outside, as `↑(a + b)`, so
+that `Int.toNat` of a register comes out as the natural number again. They are
+used only in this file, and in proofs that copy its style: such a proof repeats
+the two `attribute` lines below. -/
+
+
+theorem pull_add (a b : Nat) : (a : Int) + (b : Int) = ((a + b : Nat) : Int) := by omega
+theorem pull_add_one (a : Nat) : (a : Int) + 1 = ((a + 1 : Nat) : Int) := by omega
+theorem pull_add_eight (a : Nat) : (a : Int) + 8 = ((a + 8 : Nat) : Int) := by omega
+theorem pull_mul (a b : Nat) : (a : Int) * (b : Int) = ((a * b : Nat) : Int) := by
+  rw [Int.natCast_mul]
+theorem pull_eight_mul (a : Nat) : (8 : Int) * (a : Int) = ((8 * a : Nat) : Int) := by
+  omega
+theorem pull_sub_one (a : Nat) : ((a + 1 : Nat) : Int) - 1 = (a : Int) := by omega
+theorem pull_ite (c : Prop) [Decidable c] :
+    (if c then (1 : Int) else 0) = ((if c then 1 else 0 : Nat) : Int) := by
+  split <;> rfl
+theorem natCast_eq_one (n : Nat) : (n : Int) = 1 ↔ n = 1 := by omega
+theorem ite_eq_one (c : Prop) [Decidable c] : (if c then 1 else 0 : Nat) = 1 ↔ c := by
+  split <;> simp_all
+theorem ite_eq_zero (c : Prop) [Decidable c] : (if c then 1 else 0 : Nat) = 0 ↔ ¬c := by
+  split <;> simp_all
+theorem pull_add_succ_sub_one (a b : Nat) :
+    ((a + (b + 1) : Nat) : Int) - 1 = ((a + b : Nat) : Int) := by omega
+
+attribute [-simp] Int.natCast_add Int.natCast_mul
+attribute [local simp] Int.natCast_nonneg pull_add pull_add_one pull_add_eight pull_mul pull_eight_mul pull_sub_one pull_ite natCast_eq_one ite_eq_one ite_eq_zero pull_add_succ_sub_one
 
 /-! ## The program -/
 
-scheme_variables xs len next mover after going one bigger i j bitA bitB stop zero
-
-/-- One bit of the comparison: step down one bit in both bytes, and stop at the
-first bit where they differ, noting which byte has the 1 there. -/
-def compareBit : Stmt := [scheme| (begin
-  (set! i (- i 1))
-  (set! j (- j 1))
-  (set! bitA (vector-ref xs i))
-  (set! bitB (vector-ref xs j))
-  (when (not (= bitA bitB))
-    (set! bigger bitA)
-    (set! i mover))) ]
-
-/-- Set `bigger` to 1 if the byte at `mover` is larger than the byte at
-`after`, else to 0, by scanning the bits from the top down. -/
-def compare : Stmt := [scheme| (begin
-  (set! i after)
-  (set! j after)
-  (set! j (+ j 8))
-  (set! bigger 0)
-  (while (not (= i mover))
-    (compareBit))) ]
-
-/-- Exchange one bit of the two bytes. -/
-def swapBit : Stmt := [scheme| (begin
-  (set! bitA (vector-ref xs i))
-  (set! bitB (vector-ref xs j))
-  (vector-set! xs i bitB)
-  (vector-set! xs j bitA)
-  (set! i (+ i 1))
-  (set! j (+ j 1))) ]
-
-/-- Exchange the bytes at `mover` and `after`, then move both one byte on. -/
-def swap : Stmt := [scheme| (begin
-  (set! i mover)
-  (set! j after)
-  (set! stop after)
-  (while (not (= i stop))
-    (swapBit))
-  (set! mover after)
-  (set! after (+ after 8))) ]
-
-/-- One round of moving a byte right: stop at the end of the list or at a
-larger neighbour, and otherwise swap. -/
-def moveStep : Stmt := [scheme|
-  (if (= after len)
-      (set! going 0)
-      (begin
-        (compare)
-        (if (= bigger one)
-            (swap)
-            (set! going 0)))) ]
-
-/-- Move the byte at `mover` right while it is larger than the next one. -/
-def moveRight : Stmt := [scheme| (while (= going one) (moveStep)) ]
-
-/-- Insert the next byte, going from the end of the list towards its start. -/
-def insertNext : Stmt := [scheme| (begin
-  (set! next (- next 8))
-  (set! mover next)
-  (set! after mover)
-  (set! after (+ after 8))
-  (set! going 1)
-  (moveRight)) ]
-
 /-- The reference program: insertion sort, in place. -/
-def reference : Scheme := [scheme|
-  (define (sortBytes xs)
-    (set! len (vector-length xs))
-    (set! one 1)
-    (set! next len)
-    (while (not (= next zero))
-      (insertNext))
-    xs) ]
+def reference : Scheme.Program := scheme! "
+(define (sort-bytes xs)
+  (define len (vector-length xs))
+  (define next 0)
+  (define mover 0)
+  (define after 0)
+  (define going 0)
+  (define one 1)
+  (define bigger 0)
+  (define i 0)
+  (define j 0)
+  (define bit-a 0)
+  (define bit-b 0)
+  (define stop 0)
+  (define zero 0)
+  ; one bit of comparing the bytes at mover and after, from the top bit down:
+  ; at the first bit where they differ, note which one has the 1 there
+  (define (compare-bit)
+    (set! i (- i 1))
+    (set! j (- j 1))
+    (set! bit-a (vector-ref xs i))
+    (set! bit-b (vector-ref xs j))
+    (if (not (= bit-a bit-b))
+        (begin (set! bigger bit-a) (set! i mover))))
+  (define (compare-loop)
+    (if (not (= i mover))
+        (begin (compare-bit) (compare-loop))))
+  ; bigger := 1 if the byte at mover is larger than the byte at after, else 0
+  (define (compare)
+    (set! i after)
+    (set! j after)
+    (set! j (+ j 8))
+    (set! bigger 0)
+    (compare-loop))
+  ; exchange one bit of the two bytes
+  (define (swap-bit)
+    (set! bit-a (vector-ref xs i))
+    (set! bit-b (vector-ref xs j))
+    (vector-set! xs i bit-b)
+    (vector-set! xs j bit-a)
+    (set! i (+ i 1))
+    (set! j (+ j 1)))
+  (define (swap-loop)
+    (if (not (= i stop))
+        (begin (swap-bit) (swap-loop))))
+  ; exchange the bytes at mover and after, then move both one byte on
+  (define (swap)
+    (set! i mover)
+    (set! j after)
+    (set! stop after)
+    (swap-loop)
+    (set! mover after)
+    (set! after (+ after 8)))
+  ; stop at the end of the list or at a larger neighbour, and otherwise swap
+  (define (move-step)
+    (if (= after len)
+        (set! going 0)
+        (begin
+          (compare)
+          (if (= bigger one)
+              (swap)
+              (set! going 0)))))
+  (define (move-right)
+    (if (= going one)
+        (begin (move-step) (move-right))))
+  ; insert the next byte, going from the end of the list towards its start
+  (define (insert-next)
+    (set! next (- next 8))
+    (set! mover next)
+    (set! after mover)
+    (set! after (+ after 8))
+    (set! going 1)
+    (move-right))
+  (define (insert-all)
+    (if (not (= next zero))
+        (begin (insert-next) (insert-all))))
+  (set! next len)
+  (insert-all)
+  xs)"
+
+/-! ## What it translates to
+
+The proofs reason about the statements that the program's procedures translate
+to. `reference_main` checks that these are exactly what the program above
+translates to. -/
+
+/-- `compare-bit`. -/
+def compareBit : Stmt := Stmt.block [.op (.dec 8), .op (.dec 9), .op (.read 10 0 8),
+  .op (.read 11 0 9), .ite (.ne 10 11) (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)]) .skip]
+
+/-- `compare`, with `compare-loop` in place. -/
+def compare : Stmt := Stmt.block [.op (.copy 8 4), .op (.copy 9 4), Stmt.rep 8 (.op (.inc 9)),
+  .op (.const 7 0), .loop (.ne 8 3) compareBit]
+
+/-- `swap-bit`. -/
+def swapBit : Stmt := Stmt.block [.op (.read 10 0 8), .op (.read 11 0 9), .op (.write 0 8 11),
+  .op (.write 0 9 10), .op (.inc 8), .op (.inc 9)]
+
+/-- `swap`, with `swap-loop` in place. -/
+def swap : Stmt := Stmt.block [.op (.copy 8 3), .op (.copy 9 4), .op (.copy 12 4),
+  .loop (.ne 8 12) swapBit, .op (.copy 3 4), Stmt.rep 8 (.op (.inc 4))]
+
+/-- `move-step`. -/
+def moveStep : Stmt :=
+  .ite (.eq 4 1) (.op (.const 5 0)) (Stmt.block [compare, .ite (.eq 7 6) swap (.op (.const 5 0))])
+
+/-- `move-right`. -/
+def moveRight : Stmt := .loop (.eq 5 6) moveStep
+
+/-- `insert-next`. -/
+def insertNext : Stmt := Stmt.block [Stmt.rep 8 (.op (.dec 2)), .op (.copy 3 2), .op (.copy 4 3),
+  Stmt.rep 8 (.op (.inc 4)), .op (.const 5 1), moveRight]
+
+/-- `insert-all`. -/
+def outer : Stmt := .loop (.ne 2 13) insertNext
+
+/-- The program's thirteen definitions. -/
+def defs : List Stmt := [.op (.len 1 0), .op (.const 2 0), .op (.const 3 0), .op (.const 4 0),
+  .op (.const 5 0), .op (.const 6 1), .op (.const 7 0), .op (.const 8 0), .op (.const 9 0),
+  .op (.const 10 0), .op (.const 11 0), .op (.const 12 0), .op (.const 13 0)]
+
+theorem reference_main : reference.main = Stmt.block (defs ++ [.op (.copy 2 1), outer]) := by
+  decide +kernel
 
 /-- Register 0 refers to vector 0, the input; every other register holds 0. -/
 def initRegs : Reg → Val := fun r => if r = 0 then .vec 0 else .num 0
@@ -150,9 +231,9 @@ macro "big_auto'" : tactic => `(tactic| (repeat' first
   | apply Big.seq))
 
 theorem start_outer {L I J K GO GT : Nat} {cells : List Bool} {s : State}
-    (h : Is L I J K GO GT cells s) :
-    ∃ t, Big [scheme| (begin (set! next (- next 8)) (set! mover next) (set! after mover)
-      (set! after (+ after 8)) (set! going 1))] s t ∧ Is L (I - 8) (I - 8) (I - 8 + 8) 1 GT cells t ∧
+    (h : Is L I J K GO GT cells s) (hI : 8 ≤ I) :
+    ∃ t, Big (Stmt.block [Stmt.rep 8 (.op (.dec 2)), .op (.copy 3 2), .op (.copy 4 3),
+      Stmt.rep 8 (.op (.inc 4)), .op (.const 5 1)]) s t ∧ Is L (I - 8) (I - 8) (I - 8 + 8) 1 GT cells t ∧
       t.steps = s.steps + 19 := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, ⟨v8, h11⟩, ⟨v9, h12⟩, ⟨v10, h13⟩,
     ⟨v11, h14⟩, ⟨v12, h15⟩, h16⟩ := h
@@ -234,7 +315,7 @@ theorem cmp_loop {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
         case big2 => big_auto
         case is2 => constructor <;> simp_all [exec, State.next, State.cells?, setReg, Lang.tick]
         all_goals simp_all [exec, State.next, State.cells?, setReg, Lang.tick] <;> omega
-      have hne : (if X[b] then 1 else 0) ≠ (if Y[b] then 1 else 0) := by
+      have hne : (if X[b] then (1 : Int) else 0) ≠ (if Y[b] then 1 else 0) := by
         cases hx : X[b] <;> cases hy : Y[b] <;> simp_all
       have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)])
           .skip) u (Lang.tick r 1) := Big.ite_ne_true hu10 hu11 hne hr
@@ -477,9 +558,6 @@ theorem inner_loop {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
         rwa [List.append_assoc] at this
       · simp at hrs hcs ⊢; omega
 
-/-- The loop over the bytes to insert. -/
-def outer : Stmt := Stmt.loop (.ne 2 13) insertNext
-
 theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     ∀ i (S : List (List Bool)) (s : State) (J K GO GT : Nat), i ≤ x.length →
       S.Perm (x.drop i) → Sorted S →
@@ -500,7 +578,7 @@ theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     have hSb : Bytes S := Bytes.of_perm hp (fun b hb => hx b (List.mem_of_mem_drop hb))
     have hTb : Bytes (x.take i) := fun b hb => hx b (List.mem_of_mem_take hb)
     have hv : x[i].length = 8 := hx _ (List.getElem_mem hix)
-    obtain ⟨u, hu, hu1, hus⟩ := start_outer (hs.tick 1)
+    obtain ⟨u, hu, hu1, hus⟩ := start_outer (hs.tick 1) (by omega)
     have hcells : (x.take (i + 1) ++ S).flatten = (x.take i ++ [] ++ x[i] :: S).flatten := by
       have htk : x.take (i + 1) = x.take i ++ [x[i]] := by
         rw [List.take_add_one, List.getElem?_eq_getElem hix]; rfl
@@ -525,14 +603,13 @@ theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     omega
 
 theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
-    ∃ t S, Big reference.body (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
-      t.heap = [S.flatten] ∧ t.steps ≤ x.length * (174 * x.length + 121) + 4 := by
+    ∃ t S, Big reference.main (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
+      t.heap = [S.flatten] ∧ t.steps ≤ x.length * (174 * x.length + 121) + 15 := by
   have hlen := length_flatten_bytes hx
-  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block [.op (.len 1 0), .op (.const 6 1),
-      .op (.copy 2 1)]) (init x) u ∧
+  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block (defs ++ [.op (.copy 2 1)])) (init x) u ∧
       Is (8 * x.length) (8 * x.length) 0 0 0 0 (x.take x.length ++ []).flatten u ∧
-      u.steps = 3 := by
-    simp only [List.take_length, List.append_nil]
+      u.steps = 14 := by
+    simp only [List.take_length, List.append_nil, defs, List.cons_append, List.nil_append]
     refine ⟨?t, ?big, ?is, ?st⟩
     case big =>
       repeat' first
@@ -546,17 +623,18 @@ theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
   obtain ⟨t, S, J, K, GO, GT, ht, hSp, hSs, ht1, hts⟩ :=
     outer_loop x hx x.length [] u 0 0 0 0 (Nat.le_refl _) (by simp) (by simp [Sorted]) hu1
   refine ⟨t, S, ?_, hSp, hSs, ht1.r0, ht1.heap, by omega⟩
-  exact Big.block_append (l₁ := [_, _, _]) hu (Big.block_cons ht (Big.skip _))
+  rw [reference_main, show defs ++ [.op (.copy 2 1), outer] = (defs ++ [.op (.copy 2 1)]) ++ [outer]
+    by simp]
+  exact Big.block_append hu (Big.block_cons ht (Big.skip _))
 
 /-- The reference program sorts every list of bytes in at most
-`174 n² + 121 n + 5` steps. -/
+`174 n² + 121 n + 16` steps. -/
 theorem reference_spec (x : List (List Bool)) (hx : Bytes x) :
     ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ 174 * x.length * x.length + 121 * x.length + 5 ∧
+      (run reference.code f (init x)).steps ≤ 174 * x.length * x.length + 121 * x.length + 16 ∧
       Correct x (run reference.code f (init x)) := by
-  rw [show reference.code = program reference.body from rfl]
   obtain ⟨t, S, ht, hSp, hSs, h0, hheap, hts⟩ := body_spec x hx
-  obtain ⟨f, hf, hfs, hfr, hfh⟩ := program_run ht rfl rfl
+  obtain ⟨f, hf, hfs, hfr, hfh⟩ := Program.run ht rfl rfl
   refine ⟨f, hf, ?_, 0, S, by rw [hfr, h0], by rw [hfh, hheap]; rfl, hSp, hSs⟩
   rw [hfs]
   have : x.length * (174 * x.length + 121) = 174 * x.length * x.length + 121 * x.length := by
