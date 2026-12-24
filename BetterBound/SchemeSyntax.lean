@@ -128,11 +128,6 @@ partial def form (scope : List Var) (self : Option Nat) : SExp → M Form
   | .list [.atom "if", c, t, e] =>
     return .ite (← test scope c) (← form scope self t) (← form scope self e)
   | .list [.atom "if", c, t] => return .ifThen (← test scope c) (← form scope self t)
-  | .list (.atom "while" :: _) =>
-    throw "'while' is not part of the language, because it is not R5RS: write a loop as a \
-      procedure that calls itself as its last step"
-  | .list (.atom "when" :: _) =>
-    throw "'when' is not part of the language, because it is not R5RS: write (if test form)"
   | .list (.atom f :: args) => do
     let n ← get
     match n.fns.toList.idxOf? f with

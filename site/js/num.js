@@ -59,6 +59,9 @@ export function short(s) {
 
 export const plain = (s) => { const r = short(s); return (r.exact ? "" : "about ") + r.text; };
 
+// "point" for exactly 1, "points" for every other amount.
+export const pointWord = (s) => (plain(s) === "1" ? "point" : "points");
+
 // HTML: rounded values carry the exact one as a title.
 export function num(s) {
   const r = short(s);

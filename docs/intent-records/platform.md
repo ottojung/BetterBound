@@ -34,3 +34,14 @@ kind: requirement
 
 Better Bound is licensed under the GNU Affero General Public License,
 version 3 only, not any later version.
+
+$id-3920471865526147
+title: No legacy support
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+"There must be no legacy support whatsoever. Not even any implementation
+decisions may be influenced by old code." Earlier versions of problems, of
+the language and of formats are removed, not kept beside the current ones,
+and every current choice is made as if it were the first.

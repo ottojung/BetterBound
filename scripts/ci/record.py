@@ -3,9 +3,8 @@
 Runs with write access to the repository, so it never runs or compiles anything
 from the submission. It copies the submitted file byte for byte, applies the
 trusted ledger tool to job B's verdict, and pushes one commit to the data
-branch. When job B could read the certified program back from the kernel, its
-verdict carries the program as R5RS text, which is stored as program.scm next to
-the file. If the push is refused because another submission was recorded first, it
+branch. Job B's verdict carries the certified program as R5RS text, which is
+stored as program.scm next to the file. If the push is refused because another submission was recorded first, it
 starts again from the newer data branch, so no record is lost or applied twice.
 """
 
@@ -88,9 +87,8 @@ def record_once(source, program, verdict_path, author, now):
     os.makedirs(subdir)
     with open(os.path.join(subdir, "Submission.lean"), "wb") as f:
         f.write(source)
-    if program:
-        with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
-            f.write(program)
+    with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
+        f.write(program)
     ledger_path = os.path.join(DATA_DIR, "problems", PROBLEM, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
     new = ledger_tool("apply", ledger_path, verdict_path, author, ID, PR, E["CHECKED_BY"], now)
@@ -112,6 +110,8 @@ def main():
     if not verdict.get("accepted") or verdict.get("problem") != PROBLEM:
         sys.exit("the verdict does not accept this submission")
     program = verdict.pop("r5rs", None)
+    if not program:
+        sys.exit("the verdict carries no program")
     verdict["lean"] = E.get("LEAN_VERSION", "")
     verdict["mathlib"] = E.get("MATHLIB_REV", "")
     verdict["exportSha256"] = E.get("EXPORT_SHA256", "")
@@ -139,7 +139,7 @@ def main():
     if entry["points"] != "0":
         body = (f"Accepted. The certified bound is **{entry['bound']}**. The record was "
                 f"{entry['recordBefore']} and is now {entry['recordAfter']}, so @{author} earns "
-                f"**{entry['points']}** points on `{PROBLEM}`.")
+                f"**{entry['points']}** {'point' if entry['points'] == '1' else 'points'} on `{PROBLEM}`.")
     else:
         body = (f"Accepted, but the certified bound {entry['bound']} does not beat the "
                 f"record of {entry['recordBefore']}, so it earns no points and the record stays.")

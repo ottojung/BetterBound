@@ -17,8 +17,7 @@ import Mathlib.Probability.ProbabilityMassFunction.Constructions
   program `p`, which is written in a subset of R5RS Scheme
   (`Scheme.Program`): it keeps the rules of that subset, its machine code fits
   the cap, halts correctly on every valid input, and its score is at most
-  `num / den`. A list of raw machine instructions is not a `Scheme.Program`, so
-  it cannot be submitted.
+  `num / den`.
 -/
 
 open scoped ENNReal

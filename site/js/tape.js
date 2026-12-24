@@ -1,7 +1,7 @@
 // The tape: a problem's score drawn as a measuring tape. It started at the
 // reference program's score, and every accepted improvement cut a piece off
 // the end. A piece's length is the points it earned.
-import { cmp, sub, ratio, rat, num, plain, niceStep, axisLabel } from "./num.js";
+import { cmp, sub, ratio, rat, num, plain, pointWord, niceStep, axisLabel } from "./num.js";
 import { esc, day, mark } from "./text.js";
 
 const SMALLEST = 0.7; // percent of the tape; shorter neighbours are drawn as one
@@ -46,12 +46,12 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true 
     const s = p.list[0], many = p.list.length > 1;
     const pts = many ? sub(p.list[p.list.length - 1].recordBefore, s.recordAfter) : s.points;
     const tip = many
-      ? `<b>${p.list.length} small cuts</b><br>${plain(pts)} points in all`
-      : `<b>${esc(s.account)}</b> cut ${plain(s.points)} points<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${day(s.recordedAt)}`;
+      ? `<b>${p.list.length} small cuts</b><br>${plain(pts)} ${pointWord(pts)} in all`
+      : `<b>${esc(s.account)}</b> cut ${plain(s.points)} ${pointWord(s.points)}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${day(s.recordedAt)}`;
     const cls = `piece${focus && p.list.some((x) => x.id === focus) ? " focus" : focus ? " dim" : ""}`;
     const body = `<rect class="${cls}" style="--gap:${(gap * (i + 1)).toFixed(2)}px" x="${p.from}%" width="${Math.max(p.to - p.from, 0.15)}%" y="0" height="100%" data-tip="${esc(tip)}"/>`;
     return link && !many
-      ? `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.account)} cut ${plain(s.points)} points: ${esc(s.id)}">${body}</a>`
+      ? `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.account)} cut ${plain(s.points)} ${pointWord(s.points)}: ${esc(s.id)}">${body}</a>`
       : body;
   }).join("");
   // Above the longer pieces: whose cut it was, and how much.

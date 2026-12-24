@@ -4,10 +4,7 @@ import BetterBound.Problems.SortBytes.Reference
 /-!
 # Problem `sort-bytes-v3`: sort a short list of bytes
 
-The first real problem. Version 3 takes programs in a subset of R5RS Scheme
-and counts with whole numbers, negative ones included. Version 1 (`sort-bytes`)
-also took raw machine instructions, and version 2 (`sort-bytes-v2`) took an
-earlier Scheme-like language; both are closed.
+The first real problem.
 
 * **Input:** a list of bytes. A byte is 8 bits, least significant first, and its
   value is the number they spell. The bytes sit one after another in a vector

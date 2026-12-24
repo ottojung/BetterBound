@@ -1,1 +1,1 @@
-'while' is not part of the language
+'while' is not a procedure defined before this point

@@ -35,12 +35,7 @@ example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
     sortBytes.b0num sortBytes.b0den :=
   Problems.SortBytes.reference_certified
 
--- The third versions are open and the earlier ones are closed.
-example : ((findProblem? "contains-one-v3").map (·.closed.isEmpty)) = some true := by decide +kernel
-example : ((findProblem? "sort-bytes-v3").map (·.closed.isEmpty)) = some true := by decide +kernel
-example : ((findProblem? "contains-one-v2").map (·.closed.isEmpty)) = some false := by decide +kernel
-example : ((findProblem? "sort-bytes-v2").map (·.closed.isEmpty)) = some false := by decide +kernel
-example : ((findProblem? "contains-one").map (·.closed.isEmpty)) = some false := by decide +kernel
-example : ((findProblem? "sort-bytes").map (·.closed.isEmpty)) = some false := by decide +kernel
+-- These are all the problems.
+example : problems.map (·.id) = ["contains-one-v3", "sort-bytes-v3"] := by decide +kernel
 
 end BetterBoundTests.Registry

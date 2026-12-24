@@ -43,7 +43,7 @@ const TEMPLATE = {
 };
 
 export function submit(site, gh, id) {
-  const open = site.problems.filter((x) => !x.closed);
+  const open = site.problems;
   const p = open.find((x) => x.id === id) || open[open.length - 1];
   const l = site.ledgers[p.id], ns = p.problemConst.replace(/\.problem$/, "");
   const { n, d } = rat(l.record);
@@ -77,7 +77,7 @@ theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
-      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme. A list of raw machine instructions is not accepted.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a>, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build
