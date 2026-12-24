@@ -58,6 +58,7 @@ const FIELDS = ["budget", "id", "initialRecord", "module", "problemConst", "size
 const WORDS = ["by", "example", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
 for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
 assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
+for (const p of problems) assert.ok(existsSync(new URL(`site/programs/${p.id}.scm`, root)), `${p.id}: its reference program's file`);
 for (const [id, w] of Object.entries(words)) {
   assert.deepEqual(Object.keys(w).sort(), WORDS, `${id}: the words' fields`);
   for (const k of ["by", "topic", "plain", "likely", "start", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
@@ -99,6 +100,9 @@ for (const full of [false, true]) {
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
+    // Every problem gets the same page: the same parts in the same order.
+    const parts = (html) => html.match(/<h[23]>[^<]*/g).join();
+    assert.equal(parts(page.html), parts(problem(st, gh, all[0].id).html), `${p.id} has the parts of every other problem`);
     assert.ok(page.html.includes(esc(p.title)) && page.html.replaceAll("<wbr>", "").includes(`https://example.org/agents/${p.id}.txt`), p.id);
     clean(submit(st, gh, p.id), p.id);
     clean(agents(st, gh, p.id), p.id);
@@ -108,7 +112,10 @@ for (const full of [false, true]) {
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
     }
   }
-  for (const p of all) assert.ok(problem(st, gh, p.id).html.includes(esc(allWords[p.id].start)), p.id);
+  for (const p of all) {
+    const html = problem(st, gh, p.id).html;
+    assert.ok(html.includes(esc(allWords[p.id].start)) && html.includes(`programs/${p.id}.scm`), p.id);
+  }
 }
 
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.

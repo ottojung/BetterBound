@@ -63,8 +63,8 @@ turns a bound of `a n² + b n + c` steps on n bytes into a score of
 `2,001,000 a + 1,000 b + c`, because lists have 1,000 bytes on average; the
 reference program, bubble sort, uses it with 155, 0 and 14.
 
-`collatz` has no reference program: certifying any program for it settles the
-Collatz conjecture. `certified_of_conjecture` turns a proof of the conjecture
+`collatz`'s reference program follows the sequence step by step, but it is not
+certified: certifying any program for it settles the Collatz conjecture. `certified_of_conjecture` turns a proof of the conjecture
 (`Conjecture`) into a certificate for `alwaysOne` at 3 steps.
 
 ## The language
