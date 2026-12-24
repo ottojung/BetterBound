@@ -65,7 +65,7 @@ const site = (withSubmission) => ({
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
         submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1", checkedBy: "abc",
-          verdict: { lean: "Lean (version 4.34.0)", mathlib: "abc", heartbeats: 1, budget: 2,
+          verdict: { lean: "Lean (version 4.37.0)", mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
