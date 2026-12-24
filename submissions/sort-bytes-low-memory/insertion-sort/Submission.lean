@@ -274,7 +274,7 @@ theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
           -BetterBound.Problems.SortBytes.pull_ite])
         | apply Big.block_cons
     case is =>
-      constructor <;> simp [*, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
+      constructor <;> simp [hlen, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
           -BetterBound.Problems.SortBytes.pull_ite]
         <;> try wide_auto
     case st => simp [init, State.init, initRegs, exec, State.next, State.cells?, setReg,
