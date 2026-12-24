@@ -137,7 +137,9 @@ source: @ottojung
 kind: decision
 
 The language has no `while` and no `when`. A loop is a procedure that
-calls itself in tail position, and a choice is written with `if`.
+calls itself in tail position: as the last step of any path through its
+body. A path that does not call itself ends the loop. A choice is written
+with `if`.
 
 $id-7898163575432824
 title: A declaration costs one step

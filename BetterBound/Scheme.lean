@@ -27,11 +27,13 @@ Its parts, in the order R5RS wants them:
   step for a literal or a variable. R5RS evaluates them like `letrec`, so `e` may
   only use the input, never another variable defined here.
 * Inner procedures `(define (f p ...) form ...)`. A procedure calls only
-  procedures defined before it, so nothing is recursive, except a loop: a
-  procedure whose body is `(if test (begin form ... (f arg ...)) [other])`, or
-  with the call in the other branch. It calls itself only there, at the end, so
-  every call is a tail call and needs no stack. Such a loop runs exactly like a
-  `while` loop.
+  procedures defined before it, except that it may call itself in tail position:
+  as the last step of a path through its body, in any branch of its `if`s. A
+  path that does not call itself ends the procedure, so a loop can stop early.
+  Every call of itself is a tail call and needs no stack: it stores the
+  arguments and jumps back to the top (`Lang.Stmt.fix` and `again`). A procedure
+  whose top `if` calls itself at the end of one branch, and nowhere else, is
+  translated as a `while` loop instead, which costs the same.
 * The body's forms, then the variable that holds the answer. At the end the
   answer is copied into register 0, which the problem reads, unless the answer is
   the input variable itself.
@@ -197,21 +199,40 @@ call's arguments in the parameters. -/
 def round (env : Compiled) (ps : List Var) (pre : Option Form) (args : List Expr) : Stmt :=
   Stmt.block ((match pre with | some f => [f.toStmt env] | none => []) ++ stores ps args)
 
-/-- The statement of the procedure at position `self`. A loop becomes a `while`
-loop; any other procedure becomes its body's statement. -/
+/-- A form of a procedure that calls itself, with every call of itself (all in
+tail position) turned into storing the arguments and `again`. -/
+def Form.toTail (env : Compiled) (self : Nat) (ps : List Var) : Form → Stmt
+  | .call f args =>
+    if f = self then Stmt.block (stores ps args ++ [.again]) else (Form.call f args).toStmt env
+  | .seq a b => .seq (a.toStmt env) (b.toTail env self ps)
+  | .ite c t e => .ite c.cond (t.toTail env self ps) (e.toTail env self ps)
+  | .ifThen c t => .ite c.cond (t.toTail env self ps) .skip
+  | f => f.toStmt env
+
+/-- The statement of the procedure at position `self`. A procedure whose top `if`
+calls itself at the end of one branch, and nowhere else, becomes a `while` loop.
+Any other procedure that calls itself becomes `fix`, with `again` for each call
+of itself. A procedure that does not call itself becomes its body's statement. -/
 def Fn.compile (env : Compiled) (self : Nat) (f : Fn) : Stmt :=
+  let general := if f.body.calls self then .fix (f.body.toTail env self f.params)
+    else f.body.toStmt env
   match f.body with
   | .ifThen c t =>
     match t.endCall self with
-    | some (pre, args) => .loop c.cond (round env f.params pre args)
-    | none => f.body.toStmt env
+    | some (pre, args) =>
+      if (pre.map (·.calls self)).getD false then general
+      else .loop c.cond (round env f.params pre args)
+    | none => general
   | .ite c t e =>
     match t.endCall self, e.endCall self with
-    | some (pre, args), _ => .seq (.loop c.cond (round env f.params pre args)) (e.toStmt env)
+    | some (pre, args), _ =>
+      if (pre.map (·.calls self)).getD false || e.calls self then general
+      else .seq (.loop c.cond (round env f.params pre args)) (e.toStmt env)
     | none, some (pre, args) =>
-      .seq (.loop c.negate.cond (round env f.params pre args)) (t.toStmt env)
-    | none, none => f.body.toStmt env
-  | _ => f.body.toStmt env
+      if (pre.map (·.calls self)).getD false || t.calls self then general
+      else .seq (.loop c.negate.cond (round env f.params pre args)) (t.toStmt env)
+    | none, none => general
+  | _ => general
 
 /-- Compile the procedures in order; each sees only the ones before it. -/
 def compileFns : List Fn → Compiled → Compiled
@@ -308,23 +329,21 @@ def Form.ok (fns : List Fn) (scope : List Var) (ok : Nat → Bool) : Form → Bo
       | some fn => argsOk scope fn.params args
       | none => false
 
-/-- A procedure's body is valid: it calls only procedures before it, and calls
-itself only as a loop, at the end of one branch of its top `if`. -/
-def Fn.ok (fns : List Fn) (scope : List Var) (self : Nat) (f : Fn) : Bool :=
-  let earlier := fun g => decide (g < self)
-  let sc := scope ++ f.params
-  let selfOk := fun g => decide (g ≤ self)
-  let branchOk := fun (b : Form) =>
-    match b.endCall self with
-    | some (pre, _) => (match pre with | some p => !p.calls self | none => true)
-    | none => !b.calls self
-  match f.body with
-  | .ifThen c t =>
-    c.reads.all sc.contains && t.ok fns sc selfOk && branchOk t
+/-- A form in tail position of the procedure at position `self`: it may call that
+procedure, but only as its last step, and calls only procedures before it
+anywhere else. -/
+def Form.tailOk (fns : List Fn) (scope : List Var) (self : Nat) : Form → Bool
+  | .seq a b => a.ok fns scope (fun g => decide (g < self)) && b.tailOk fns scope self
   | .ite c t e =>
-    c.reads.all sc.contains && t.ok fns sc selfOk && e.ok fns sc selfOk &&
-      branchOk t && branchOk e && !((t.endCall self).isSome && (e.endCall self).isSome)
-  | b => b.ok fns sc earlier
+    c.reads.all scope.contains && t.tailOk fns scope self && e.tailOk fns scope self
+  | .ifThen c t => c.reads.all scope.contains && t.tailOk fns scope self
+  | f => f.ok fns scope (fun g => decide (g ≤ self))
+
+/-- A procedure's body is valid: it calls only procedures before it, and calls
+itself only in tail position, as the last step of a path through its body. So a
+call of itself never needs a stack. -/
+def Fn.ok (fns : List Fn) (scope : List Var) (self : Nat) (f : Fn) : Bool :=
+  f.body.tailOk fns (scope ++ f.params) self
 
 /-- Every rule that keeps the program valid R5RS that runs as the machine code
 does. -/

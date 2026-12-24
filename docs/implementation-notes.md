@@ -77,17 +77,27 @@ Submissions are programs in a subset of R5RS Scheme only (`$id-4920615387310264`
 the names of its variables (the input first), variable definitions, inner
 procedures, the body's forms and the answer variable. `Program.code` translates
 it: definitions and body run in order, a procedure call stores its arguments in
-its parameters and puts the procedure's statement in place, a loop (a procedure
-that calls itself last in one branch of its `if`) becomes a `while` statement,
-then the answer is copied into register 0 and `halt` follows. A declaration costs
-what storing its value costs, 1 step for a literal or a variable; defining a
-procedure costs nothing. There is no stack, because the only recursion allowed is
-a tail call of a loop to itself.
+its parameters and puts the procedure's statement in place, a procedure that
+calls itself becomes `fix`, where each call of itself stores its arguments and
+runs `again`, a jump back to the top, then the answer is copied into register 0
+and `halt` follows. A procedure whose top `if` calls itself at the end of one
+branch and nowhere else becomes a `while` statement instead, which costs the same
+and is how such procedures were translated before `fix` existed, so their code did
+not change. A declaration costs what storing its value costs, 1 step for a
+literal or a variable; defining a procedure costs nothing. There is no stack,
+because the only recursion allowed is a procedure calling itself in tail
+position.
+
+Procedures calling each other in tail position, which R5RS also allows, are left
+out. The machine could do them with jumps, but the proof rules would need a run
+that can end at any of several procedures' tops, and a proof about one procedure
+could no longer look at it alone. A procedure can still call earlier procedures
+anywhere; the call is put in place.
 
 `Program.valid` is a rule check that runs as `decide +kernel` in each
 certificate: names are distinct lowercase identifiers that are not words of the
 language, a definition uses only the input (R5RS's `letrec` rule), procedures
-call only earlier ones or themselves in the loop shape, and a call's arguments
+call only earlier ones, or themselves in tail position, and a call's arguments
 can be evaluated in any order with the same result, because none uses a
 parameter that the call stores before it.
 
@@ -121,8 +131,13 @@ The known differences:
 ## Problem versions
 
 A problem id names one version: changing a distribution, a size cap, an
-encoding, the machine or what a submission may be means a new id, with its own
-ledger. When submissions became Scheme programs only (Dec 23, 2026),
+encoding, the machine, or the meaning or cost of any program that a submission
+could already contain, means a new id, with its own ledger. Letting submissions
+use more of the language keeps the id when every program that was accepted
+before still translates to the same machine code: then every record stays what it
+was and stays reachable. Allowing calls of itself in any tail position (Dec 24,
+2026) was such a change, so `contains-one-v3` and `sort-bytes-v3` kept their ids
+and records. When submissions became Scheme programs only (Dec 23, 2026),
 `contains-one` and `sort-bytes` closed and `contains-one-v2` and `sort-bytes-v2`
 opened. When programs became a subset of R5RS and numbers whole numbers that can
 be negative (Dec 24, 2026), those closed and `contains-one-v3` and
