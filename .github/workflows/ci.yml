@@ -41,9 +41,13 @@ jobs:
         run: scripts/test-checker.sh
       - name: Checker on broken and hostile text forms
         run: |
-          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one-v2 \
-            test-submissions/contains-one-v2/tonum/Submission.lean > /dev/null
-          python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v2 8/1
+          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one-v3 \
+            test-submissions/contains-one-v3/tonum/Submission.lean > /dev/null
+          python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v3 9/1
+      - name: An ordinary R5RS Scheme gives the same answers
+        run: |
+          sudo apt-get install -y -q chibi-scheme
+          scripts/test-r5rs.sh
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Website arithmetic and ranking
