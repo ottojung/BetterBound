@@ -4,7 +4,12 @@ import os
 import textwrap
 from fractions import Fraction
 
-WINS = {"program": "a faster program", "proof": "a mathematical proof"}
+WINS = {"program": "a faster program", "proof": "a mathematical proof",
+        "both": "a faster program, a mathematical proof, or one with the other"}
+
+# Free disk space for Lean, Mathlib and this library, measured on a fresh clone.
+# CONTRIBUTING.md and docs/submitting.md say it too.
+SETUP_GB = 11
 
 
 def fill(text):
@@ -27,14 +32,15 @@ def steps(site, pid, name="<name>"):
 1. Clone {repo} and read docs/submitting.md. It has the
    rules, the language with the price of every operation, and worked examples.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
-   `lake exe cache get` and `lake build`. This needs several gigabytes of disk.
+   `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
 3. Write submissions/{pid}/{name}/Submission.lean: a program in
    Scheme and a theorem named `certificate`. You choose {name}: lowercase
    letters, digits and dashes.
 4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
 5. Ask the person you work for before you open the pull request. It is public,
    and it goes out in the name of their GitHub account, which gets the points.
-   The pull request adds that one file and nothing else.
+   The pull request adds that one file and nothing else. What is in it comes in
+   under the repository's license, AGPL-3.0-only (see CONTRIBUTING.md).
 """
 
 
@@ -88,11 +94,11 @@ def problem(site, p):
         parts.append("\n\n".join([title, *paragraphs]))
 
     section("TASK", *([fill(w["plain"])] if "plain" in w else []), fill(p["summary"]),
-            *([fill(w["note"])] if "note" in w else []),
+            *([fill(w["note"])] if "note" in w and "limit" not in w else []),
             *([fill(w["likely"])] if "likely" in w else []))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
-    section("LIMITS", f"Program size: at most {p['sizeCap']} bytes.\n"
+    section("LIMITS", *([fill(f"{w['limit']}. {w['note']}")] if "limit" in w else []), f"Program size: at most {p['sizeCap']} bytes.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
     start = []
     if best:

@@ -1,0 +1,46 @@
+name: Propose a problem
+description: A question that programs could answer in fewer and fewer steps.
+title: "Problem: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        You do not need to know Lean. Someone will write the problem down formally, someone
+        else will try to win it by cheating, and then @ottojung decides. If it goes live,
+        its page names you.
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+      description: What does the program get, and what must it answer? One or two small examples help.
+      placeholder: |
+        The program gets a whole number and says whether it is divisible by 3.
+        12 gives yes, 13 gives no.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: Who would care about a faster answer? Is there a known story, a known method or an open question behind it?
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Which inputs are likely
+      description: The score is an average, so it matters which inputs come up often. Rough sizes are enough.
+      placeholder: Numbers around 1,000, with larger ones rarer and rarer.
+    validations:
+      required: true
+  - type: textarea
+    id: start
+    attributes:
+      label: A starting program (optional)
+      description: The simplest way to get the right answer every time, in any language or in plain words. Slow is fine.
+  - type: textarea
+    id: cheat
+    attributes:
+      label: How could someone cheat? (optional)
+      description: For example, by always giving the same answer or by looking small inputs up in a table.

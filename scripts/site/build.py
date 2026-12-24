@@ -79,6 +79,7 @@ def main():
     owner, name = repository.split("/")
     site = {
         "url": f"https://{owner.lower()}.github.io/{name}/",
+        "setupGB": agent_text.SETUP_GB,
         "problems": problems,
         "words": words,
         "ledgers": ledgers,

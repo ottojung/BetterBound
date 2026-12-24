@@ -2,7 +2,7 @@
 
 Everything on this page is a proposal or an observation by Claude, not
 part of the design. Ideas that @ottojung adopts move into the intent
-records and the README.
+records and the specification.
 
 ## What Better Bound could become
 
@@ -57,7 +57,7 @@ records and the README.
   points are left. Showing it on the problem page makes it useful.
 - **Distribution library.** Publish ready-made distributions with their
   normalizing proofs and standard sums, so problem setters and bound
-  provers start from checked building blocks. The README already lists
+  provers start from checked building blocks. The specification already lists
   this as an open question.
 - **Executable conformance cases.** Keep the conformance cases as the
   contract between the design and the implementation: every rule change

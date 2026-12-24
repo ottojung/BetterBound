@@ -5,8 +5,8 @@
 Better Bound has a first implementation: a Lean library, a submission checker,
 a recording tool, GitHub workflows and a static website; see
 [docs/implementation-notes.md](docs/implementation-notes.md). Before any work, read the
-[intent records](docs/intent-records/), the design specification in the
-[README](README.md) and the
+[intent records](docs/intent-records/), the
+[design specification](docs/specification.md) and the
 [scoring conformance cases](docs/SCORING_CONFORMANCE.md).
 [docs/overview.md](docs/overview.md) explains the design in plain words,
 and [docs/development.md](docs/development.md) describes how the project
@@ -14,8 +14,8 @@ is developed.
 
 ## Authority
 
-- Intent records state the current desired properties. Where the README
-  or another page disagrees with an intent record, the intent record
+- Intent records state the current desired properties. Where the
+  specification or another page disagrees with an intent record, the intent record
   wins. Surface the conflict instead of silently choosing.
 - Distinguish @ottojung's requirements from proposals. Proposals live in
   [docs/open-questions.md](docs/open-questions.md) and
@@ -25,7 +25,7 @@ is developed.
 
 ## Design changes
 
-- Keep the intent records, the README specification, the conformance
+- Keep the intent records, the specification, the conformance
   cases and the explanatory pages consistent in the same change.
 - When an idea is removed, record it and its reason in
   [docs/rejected-alternatives.md](docs/rejected-alternatives.md).

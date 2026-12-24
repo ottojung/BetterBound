@@ -7,7 +7,7 @@ are proposals by Claude, not decisions.
 The first three change what the design is, and all three are now
 decided. The rest are policies that
 can be settled as the prototype reaches them. Questions already listed
-in the README say so.
+in the [specification](specification.md) say so.
 
 ## Questions that change the design
 
@@ -35,17 +35,14 @@ Mathlib are pinned per semantics version. See the
 
 ## Policies to settle along the way
 
-### 4. Memory limits (listed in the README)
+### 4. Memory limits (decided)
 
-Under the vector design, making n cells costs 1 + 2n steps, so a
-program's vectors never total more than half its instruction count.
-Memory cannot outgrow time, so a separate limit adds nothing for abuse
-prevention.
+Decided by @ottojung on Dec 24: a problem can require how a program behaves, such
+as how fast its extra memory may grow. Problems that ask for nothing have no
+limit. See the [problem intent records](intent-records/problems.md) and
+[implementation notes](implementation-notes.md#memory-limits).
 
-**Suggested pick:** no memory limit, and no space metric in the
-specification until a problem needs one.
-
-### 5. Who admits problems and sets B₀ (listed in the README)
+### 5. Who admits problems and sets B₀ (listed in the specification)
 
 Per-problem currencies already stop a problem with an inflated B₀ from
 devaluing other problems. Inside one problem, a loose B₀ is a pool of
@@ -60,7 +57,7 @@ setter can reasonably prove.
 tightness rule. A loose B₀ is an honest analysis bounty, which the
 design already rewards.
 
-### 6. Minimum improvement size (listed in the README)
+### 6. Minimum improvement size (listed in the specification)
 
 Δ can be any positive rational, so improvements can be arbitrarily small.
 Splitting never pays, so tiny submissions earn tiny amounts and cost the
@@ -71,14 +68,14 @@ millionth of B; a minimum in absolute instructions.
 
 **Suggested pick:** no minimum, plus rate limits on the verifier queue.
 
-### 7. Simultaneous submissions (listed in the README)
+### 7. Simultaneous submissions (listed in the specification)
 
 **Suggested pick:** submissions are accepted in one strict order, and
 each is judged against the record at its own turn. Two submissions with
 bounds 7 and 6 against a record of 8 earn 1 and 1 if 7 lands first, or
 2 and 0 if 6 lands first.
 
-### 8. The platform library (listed in the README)
+### 8. The platform library (listed in the specification)
 
 Shared platform operations are free in P but charged at run time. A rich
 library makes problems easier, and a library operation that solves a
@@ -87,7 +84,7 @@ problem outright would empty it.
 **Suggested pick:** a small library, versioned with the semantics,
 containing only general building blocks.
 
-### 9. Semantics versions and ledgers (listed in the README)
+### 9. Semantics versions and ledgers (listed in the specification)
 
 Every change to the machine creates new versions of every problem. Early
 on, the machine will change often.
@@ -106,30 +103,25 @@ input distribution.
 distribution already covers most uses of randomness, such as quicksort on
 random inputs.
 
-### 11. Exchange rates (listed in the README)
+### 11. Exchange rates (listed in the specification)
 
 **Suggested pick:** leave them out of the prototype. Decide later whether
 the platform publishes rates or something like a market sets them.
 
-### 12. Lookup tables for small inputs (listed in the README)
+### 12. Lookup tables for small inputs (listed in the specification)
 
 **Suggested pick:** rely on P and revisit with real problems. Tables only
 matter when D puts much of its weight on small inputs, and that is a
 choice each problem makes.
 
-### 13. Repository conventions (new)
+### 13. Repository conventions (done)
 
-This change proposes an [AGENTS.md](../AGENTS.md) and intent records in
-the style of Janise and Ivanka.
+The README is a short introduction, the long design is the
+[specification](specification.md), and the intent records win where the two
+disagree. [AGENTS.md](../AGENTS.md) has the rules. This was Claude's choice, made
+while getting the repository ready for visitors.
 
-**Options:** keep the README as the long-form specification beside the
-intent records; or shorten the README to an introduction and move the
-specification to `docs/design.md`, as Janise does.
-
-**Suggested pick:** keep the README specification for now, and treat the
-intent records as authoritative where the two disagree.
-
-### 14. The first problems (listed in the README)
+### 14. The first problems (listed in the specification)
 
 **Suggested pick:** one toy decision problem under D₁ to prove the
 pipeline, then sorting lists. Leave graph problems until question
