@@ -700,32 +700,32 @@ theorem replicate_bytes (n : Nat) :
       List.replicate_append_replicate]
 
 /-- The definitions and the second vector, from any state shaped like the start of
-a run. It is stated for such a state, rather than for `init x` itself, so that
-`simp` works with the facts about it and does not unfold the start state. -/
-theorem setup_spec (x : List (List Bool)) (hx : Bytes x) (s : State)
-    (h0 : s.regs 0 = .vec 0) (hr : ∀ r, r ≠ 0 → s.regs r = .num 0)
-    (hh : s.heap = [x.flatten]) (hst : s.status = .running) (hsteps : s.steps = 0) :
+a run. They read only register 0, so it is stated for any state with the input
+there, which keeps `simp` from unfolding the start state. -/
+theorem setup_spec (cells : List Bool) (s : State) (h0 : s.regs 0 = .vec 0)
+    (hh : s.heap = [cells]) (hst : s.status = .running) (hsteps : s.steps = 0) :
     ∃ u, Big (Stmt.block (vars ++ [.op (.mkvec 3 1)])) s u ∧
-      St (8 * x.length) 0 x.flatten (List.replicate x.length (List.replicate 8 false)).flatten
-        0 0 0 u ∧ u.steps = 13 + 16 * x.length := by
-  have hlen := length_flatten_bytes hx
-  rw [replicate_bytes]
+      St cells.length 0 cells (List.replicate cells.length false) 0 0 0 u ∧
+      u.steps = 13 + 2 * cells.length := by
   simp only [vars, List.cons_append, List.nil_append]
   refine ⟨?t, ?big, ?st, ?steps⟩
-  case big => big_auto'
+  case big =>
+    repeat' first
+      | exact Big.skip _
+      | (apply Big.op; simp [h0, hh, hst, Op.instr, exec, State.next, State.cells?, setReg])
+      | apply Big.block_cons
   case st =>
-    constructor <;> simp [h0, hr, hh, hst, hsteps, hlen, hp, exec, State.next, State.cells?, setReg]
+    constructor <;> simp [h0, hh, hst, hsteps, hp, exec, State.next, State.cells?, setReg]
   case steps =>
-    simp [h0, hr, hh, hst, hsteps, hlen, exec, State.next, State.cells?, setReg]; omega
-
-theorem init_regs (x : List (List Bool)) : ∀ r, r ≠ 0 → (init x).regs r = .num 0 := by
-  intro r h
-  simp only [init, State.init, initRegs, if_neg h]
+    simp [h0, hh, hst, hsteps, exec, State.next, State.cells?, setReg]; omega
 
 theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
     ∃ t W, Big program.main (init x) t ∧ t.regs 0 = .vec 0 ∧
       t.heap = [(radix 8 x).flatten, W] ∧ t.steps = 400 * x.length + 102 := by
-  obtain ⟨u, hu, hus, hun⟩ := setup_spec x hx (init x) rfl (init_regs x) rfl rfl rfl
+  obtain ⟨u, hu, hus, hun⟩ := setup_spec x.flatten (init x) rfl rfl rfl rfl
+  have hlen := length_flatten_bytes hx
+  rw [hlen, ← replicate_bytes] at hus
+  rw [hlen] at hun
   obtain ⟨t, W, I', J', ht, hts, htn⟩ := passes_spec (n := x.length) rfl 8 0 x (List.replicate x.length (List.replicate 8 false)) u 0 0 rfl hx
     (fun b hb => by rw [List.eq_of_mem_replicate hb]; rfl) rfl (by simp) (by simpa using hus)
   refine ⟨t, W, ?_, hts.r0, ?_, ?_⟩
