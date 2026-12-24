@@ -69,6 +69,13 @@ To read about the design:
 - [Open questions](docs/open-questions.md), [ideas](docs/ideas.md) and [rejected alternatives](docs/rejected-alternatives.md)
 - [Developing Better Bound](docs/development.md), for changes to the project itself
 
+## Support
+
+Better Bound runs on GitHub's free machines today. If you would like to
+[support this project](https://github.com/sponsors/ottojung), it would help with a web
+address of its own, faster checks and, later, prizes. Support buys no advantage on the
+boards: only proofs count there.
+
 ## License
 
 SPDX-License-Identifier: AGPL-3.0-only
