@@ -3,7 +3,10 @@
     build.py --data DATA_DIR --out OUT_DIR [--data-commit SHA]
 
 The site only displays the repository: it copies site/ and puts every problem's
-ledger next to it as JSON, so the browser never calls GitHub.
+ledger next to it as JSON, so the browser never calls GitHub. A submission's
+program.scm, which the checker wrote from the program it certified, is copied to
+data/programs/<problem>/<id>.scm for download and put into the JSON for viewing.
+The reference programs' files are in site/programs/<problem>.scm.
 """
 
 import argparse
@@ -61,8 +64,24 @@ def main():
                 "problem": p["id"], "initialRecord": p["initialRecord"],
                 "record": p["initialRecord"], "issued": "0",
                 "balances": [], "submissions": []}
+    for pid, led in ledgers.items():
+        for s in led["submissions"]:
+            src = os.path.join(args.data, "submissions", pid, s["id"], "program.scm")
+            if os.path.exists(src):
+                dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+                with open(src, encoding="utf-8") as f:
+                    s["scheme"] = f.read()
+    references = {}
+    for p in problems:
+        path = os.path.join(ROOT, "site", "programs", p["id"] + ".scm")
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                references[p["id"]] = f.read()
     site = {
         "problems": problems,
+        "references": references,
         "words": words,
         "ledgers": ledgers,
         "dataCommit": args.data_commit,

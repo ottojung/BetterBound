@@ -1,6 +1,6 @@
 // The record pages: the front page, one page per problem, one per submission.
 import { cmp, num, plain } from "./num.js";
-import { esc, big, time, person } from "./text.js";
+import { esc, big, time, person, code } from "./text.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, podium, holder, SHOWN } from "./board.js";
@@ -110,7 +110,17 @@ export function problem(site, gh, id) {
       <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>.</p>
     </section>
+    ${(site.references || {})[p.id] ? scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
+      `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`) : ""}
   </div>` };
+}
+
+// A program as R5RS Scheme: shown on request, with a link to download the file.
+function scheme(text, href, name, intro) {
+  return `<section class="full scheme"><h2>The program in Scheme</h2>
+    <p>${intro} It runs as it is in any R5RS Scheme: the file defines <code>vector-&gt;number</code> and <code>number-&gt;vector</code> first, because R5RS does not have them.</p>
+    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
+    <details><summary>View the code</summary>${code(text)}</details></section>`;
 }
 
 export function submission(site, gh, pid, sid) {
@@ -132,7 +142,13 @@ export function submission(site, gh, pid, sid) {
     ${tape(p, then, { focus: won ? s.id : null, link: false })}
     <p class="story">The tape as it stood right after this submission.</p>
   </div></section>
-  <div class="wrap block"><div class="cols two">
+  <div class="wrap block">${s.scheme
+    ? scheme(s.scheme, `data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
+      "This is the program that the checker certified, printed from the checked proof.")
+    : `<section class="full scheme"><h2>The program in Scheme</h2><p>${isOpen(p)
+      ? "This submission has no Scheme file yet."
+      : "This version took programs in an earlier language that is not R5RS Scheme, so there is no Scheme file. The program is in the Lean file below."}</p></section>`}
+    <div class="cols two">
     <div><h2>Read it</h2><dl class="rows">
       ${row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">Submission.lean</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
