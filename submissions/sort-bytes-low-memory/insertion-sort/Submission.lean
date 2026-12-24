@@ -256,29 +256,35 @@ theorem outer_loop (x : List (List Bool)) (hx : Bytes x) :
     have e3 : 155 * S.length + 155 * (i + 1) = 155 * x.length := by omega
     omega
 
+/-- The definitions and `(set! next len)`, from any state shaped like the start of a
+run. It is stated for such a state, rather than for `init x` itself, so that
+`simp` works with the facts about it and does not unfold the start state. -/
+theorem setup_spec (x : List (List Bool)) (hx : Bytes x) (s : State)
+    (h0 : s.regs 0 = .vec 0) (hr : ∀ r, r ≠ 0 → s.regs r = .num 0)
+    (hh : s.heap = [x.flatten]) (hst : s.status = .running) (hsteps : s.steps = 0)
+    (hm : s.made = 0) (hw : s.widest = 0) :
+    ∃ u, Big (Stmt.block (vars ++ [.op (.copy 2 1)])) s u ∧
+      Is (8 * x.length) (8 * x.length) 0 0 0 x.flatten u ∧ u.steps = 12 := by
+  have hlen := length_flatten_bytes hx
+  simp only [vars, List.cons_append, List.nil_append]
+  refine ⟨?t, ?big, ?is, ?st⟩
+  case big => big_auto'
+  case is =>
+    constructor <;> simp [h0, hr, hh, hst, hsteps, hm, hw, hlen, exec, State.next, State.cells?,
+      setReg] <;> try wide_auto
+  case st => simp [h0, hr, hh, hst, hsteps, hm, hw, hlen, exec, State.next, State.cells?, setReg]
+
+theorem init_regs (x : List (List Bool)) : ∀ r, r ≠ 0 → (init x).regs r = .num 0 := by
+  intro r h
+  simp only [init, State.init, initRegs, if_neg h]
+
 theorem body_spec (x : List (List Bool)) (hx : Bytes x) :
     ∃ t S J K GT, Big program.main (init x) t ∧ S.Perm x ∧ Sorted S ∧
       Is (8 * x.length) 0 J K GT S.flatten t ∧
       2 * t.steps + 155 * (x.length * (x.length + 1)) ≤ x.length * (310 * x.length + 200) + 26 := by
   have hlen := length_flatten_bytes hx
-  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block (vars ++ [.op (.copy 2 1)])) (init x) u ∧
-      Is (8 * x.length) (8 * x.length) 0 0 0 (x.take x.length ++ []).flatten u ∧
-      u.steps = 12 := by
-    simp only [List.take_length, List.append_nil, vars, List.cons_append, List.nil_append]
-    refine ⟨?t, ?big, ?is, ?st⟩
-    case big =>
-      repeat' first
-        | exact Big.skip _
-        | (apply Big.op
-           simp [Op.instr, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
-          -BetterBound.Problems.SortBytes.pull_ite])
-        | apply Big.block_cons
-    case is =>
-      constructor <;> simp [hlen, init, State.init, initRegs, exec, State.next, State.cells?, setReg,
-          -BetterBound.Problems.SortBytes.pull_ite]
-        <;> try wide_auto
-    case st => simp [init, State.init, initRegs, exec, State.next, State.cells?, setReg,
-          -BetterBound.Problems.SortBytes.pull_ite]
+  obtain ⟨u, hu, hu1, hus⟩ := setup_spec x hx (init x) rfl (init_regs x) rfl rfl rfl rfl rfl
+  rw [show x.flatten = (x.take x.length ++ []).flatten by simp] at hu1
   obtain ⟨t, S, J, K, GT, ht, hSp, hSs, ht1, hts⟩ :=
     outer_loop x hx x.length [] u 0 0 0 (Nat.le_refl _) (by simp) (by simp [Sorted]) hu1
   refine ⟨t, S, J, K, GT, ?_, hSp, hSs, ht1, by omega⟩
