@@ -60,12 +60,12 @@ for (const [id, w] of Object.entries(words)) {
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
+// Every page ends with the license, also when the records do not load.
+assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
+
 // Every place that names the disk space for the setup names the same number.
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
 for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
-
-// Every page ends with the license, also when the records do not load.
-assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
 
 // Every page renders: with empty boards, with a submission on each problem, and
 // with a problem that has no starting program and no words of its own.
