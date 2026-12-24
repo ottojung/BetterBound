@@ -290,4 +290,166 @@ theorem reference_valid : reference.valid = true := by decide +kernel
 
 theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
 
+/-! ## Its proof -/
+
+/-- A statement holds for the choice `a`, as a `Bool`. -/
+def Literal.ok (a : List Bool) (l : Literal) : Bool := a.getD l.v false == l.b
+
+/-- A condition holds for the choice `a`, as a `Bool`. -/
+def Clause.ok (a : List Bool) (c : Clause) : Bool := c.1.ok a || c.2.1.ok a || c.2.2.ok a
+
+theorem Clause.ok_iff (a : List Bool) (c : Clause) : c.ok a = true ↔ c.holds a := by
+  simp [Clause.ok, Clause.holds, Literal.ok, Literal.holds, Bool.or_assoc]
+
+theorem all_ok_iff (a : List Bool) (cs : List Clause) :
+    cs.all (Clause.ok a) = true ↔ ∀ c ∈ cs, c.holds a := by
+  simp [Clause.ok_iff]
+
+/-- What the program keeps in its registers: the row `x`, the choice `A`, the
+row's cell `P`, the flag `S` and the counter's cell `K`. Registers 8, 9 and 10
+are scratch. -/
+structure Is (x A : List Bool) (P S K : Nat) (s : State) : Prop where
+  status : s.status = .running
+  heap : s.heap = [x, A]
+  len : A.length = 12
+  r0 : s.regs 0 = .vec 0
+  r1 : s.regs 1 = .num (x.length : Int)
+  r2 : s.regs 2 = .num 12
+  r3 : s.regs 3 = .num 1
+  r4 : s.regs 4 = .num 0
+  r5 : s.regs 5 = .vec 1
+  r6 : s.regs 6 = .num (P : Int)
+  r7 : s.regs 7 = .num (S : Int)
+  r11 : s.regs 11 = .num (K : Int)
+  r12 : s.regs 12 = .num 0
+
+theorem Is.tick {x A : List Bool} {P S K : Nat} {s : State} (h : Is x A P S K s) (k : Nat) :
+    Is x A P S K (Lang.tick s k) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩
+
+/-- Solve `Big c s ?t` for straight-line `c` (as `big_auto` in `SortBytes`). -/
+macro "sat_big" : tactic => `(tactic| (repeat' first
+  | exact Big.skip _
+  | (apply Big.op; simp_all [Op.instr, exec, State.next, State.cells?, setReg])
+  | apply Big.block_cons
+  | apply Big.seq))
+
+/-- One bit of an unknown's number, worth `k`: `idx` grows by `k` if the bit
+is 1. -/
+theorem bit_step {x A : List Bool} {P S K I k : Nat} {b : Bool} {s : State}
+    (h : Is x A P S K s) (h8 : s.regs 8 = .num (I : Int)) (hk : 1 ≤ k) (hb : x[P]? = some b) :
+    ∃ t, Big (Stmt.block (bitStmts k)) s t ∧ Is x A (P + 1) S K t ∧
+      t.regs 8 = .num ((I + if b then k else 0 : Nat) : Int) ∧ t.steps ≤ s.steps + 3 + k := by
+  obtain ⟨u, hu, hu1, hu8, hu9, hus⟩ : ∃ u,
+      Big (Stmt.block [.op (.read 9 0 6), .op (.inc 6)]) s u ∧ Is x A (P + 1) S K u ∧
+      u.regs 8 = .num (I : Int) ∧ u.regs 9 = .num (if b then 1 else 0) ∧
+      u.steps = s.steps + 2 := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+    refine ⟨?t, ?big, ?is, ?r8, ?r9, ?st⟩
+    case big => sat_big
+    case is => constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+    all_goals simp_all [exec, State.next, State.cells?, setReg]
+  cases b with
+  | true =>
+    obtain ⟨v, hv, hv1, hv2, hv3, hv4, hv5⟩ :=
+      bump_spec 8 k I (Lang.tick u 1) hk (by simp [hu1.status]) (by simpa using hu8)
+    have hite : Big (.ite (.eq 9 3) (Scheme.bump 8 k true) .skip) u v :=
+      Big.ite_eq_true hu9 hu1.r3 (by simp) hv
+    refine ⟨v, Big.block_append (l₁ := [_, _]) hu (Big.block_cons hite (Big.skip _)), ?_, ?_, ?_⟩
+    · obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := hu1
+      constructor <;> simp_all
+    · simpa using hv4
+    · simp at hv3; omega
+  | false =>
+    have hite : Big (.ite (.eq 9 3) (Scheme.bump 8 k true) .skip) u (Lang.tick (Lang.tick u 1) 1) :=
+      Big.ite_eq_false hu9 hu1.r3 (by simp) (Big.skip _)
+    refine ⟨_, Big.block_append (l₁ := [_, _]) hu (Big.block_cons hite (Big.skip _)),
+      (hu1.tick 1).tick 1, by simpa using hu8, ?_⟩
+    simp; omega
+
+theorem decode : ∀ v, v < 16 →
+    0 + (if v % 2 = 1 then 1 else 0) + (if v / 2 % 2 = 1 then 2 else 0) +
+      (if v / 2 / 2 % 2 = 1 then 4 else 0) + (if v / 2 / 2 / 2 % 2 = 1 then 8 else 0) = v := by
+  decide
+
+theorem length_bits (l : Literal) : l.bits.length = 5 := by
+  simp [Literal.bits, length_digits]
+
+/-- The three reads at the end of `literal`: the choice's bit for unknown `v`
+and the wanted value `b`. -/
+theorem last_reads {x A : List Bool} {P S K v : Nat} {a b : Bool} {s : State}
+    (h : Is x A P S K s) (h8 : s.regs 8 = .num (v : Int)) (hA : A[v]? = some a)
+    (hb : x[P]? = some b) :
+    ∃ w, Big (Stmt.block [.op (.read 10 5 8), .op (.read 9 0 6), .op (.inc 6)]) s w ∧
+      Is x A (P + 1) S K w ∧ w.regs 9 = .num (if b then 1 else 0) ∧
+      w.regs 10 = .num (if a then 1 else 0) ∧ w.steps = s.steps + 3 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+  refine ⟨?t, ?big, ?is, ?r9, ?r10, ?st⟩
+  case big => sat_big
+  case is => constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+  all_goals simp_all [exec, State.next, State.cells?, setReg]
+
+/-- `literal` reads the statement `l` at cell `P` and sets `sat` to 1 if it holds
+for the choice `A`. -/
+theorem literal_spec {x A M : List Bool} {P S K : Nat} {l : Literal} {s : State}
+    (h : Is x A P S K s) (hd : x.drop P = l.bits ++ M) (hv : l.v < 12) :
+    ∃ t, Big literal s t ∧ Is x A (P + 5) (if l.ok A then 1 else S) K t ∧
+      t.steps ≤ s.steps + 33 := by
+  have hx : ∀ j, j < 5 → x[P + j]? = l.bits[j]? := fun j hj =>
+    getElem?_of_drop hd (by rw [length_bits]; exact hj)
+  have hbits : l.bits = [decide (l.v % 2 = 1), decide (l.v / 2 % 2 = 1),
+      decide (l.v / 2 / 2 % 2 = 1), decide (l.v / 2 / 2 / 2 % 2 = 1), l.b] := by
+    simp [Literal.bits, digits]
+  rw [hbits] at hx
+  have hx0 := hx 0 (by omega)
+  have hx1 := hx 1 (by omega)
+  have hx2 := hx 2 (by omega)
+  have hx3 := hx 3 (by omega)
+  have hx4 := hx 4 (by omega)
+  simp only [Nat.add_zero, List.getElem?_cons_zero, List.getElem?_cons_succ] at hx0 hx1 hx2 hx3 hx4
+  obtain ⟨u, hu, hu1, hu8, hus⟩ : ∃ u, Big (.op (.const 8 0)) s u ∧ Is x A P S K u ∧
+      u.regs 8 = .num ((0 : Nat) : Int) ∧ u.steps = s.steps + 1 := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+    refine ⟨_, Big.op _ _ (by simp [exec, State.next, h1]), ?_, ?_, ?_⟩
+    · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+    all_goals simp_all [exec, State.next, State.cells?, setReg]
+  obtain ⟨t1, ht1, ht1i, ht18, ht1s⟩ := bit_step (k := 1) hu1 hu8 (by omega) hx0
+  obtain ⟨t2, ht2, ht2i, ht28, ht2s⟩ := bit_step (k := 2) ht1i ht18 (by omega) hx1
+  obtain ⟨t3, ht3, ht3i, ht38, ht3s⟩ := bit_step (k := 4) ht2i ht28 (by omega) hx2
+  obtain ⟨t4, ht4, ht4i, ht48, ht4s⟩ := bit_step (k := 8) ht3i ht38 (by omega) hx3
+  have hidx : t4.regs 8 = .num (l.v : Int) := by
+    rw [ht48]; simp only [decide_eq_true_eq]; rw [decode l.v (by omega)]
+  have hA : A[l.v]? = some (A.getD l.v false) := by
+    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by rw [ht4i.len]; exact hv)]
+    rfl
+  have hx4' : x[P + 1 + 1 + 1 + 1]? = some l.b := by rw [← hx4]
+  obtain ⟨w, hw, hw1, hw9, hw10, hws⟩ := last_reads ht4i hidx hA hx4'
+  have hpre : Big (Stmt.block ([.op (.const 8 0)] ++ bitStmts 1 ++ bitStmts 2 ++ bitStmts 4 ++
+      bitStmts 8 ++ [.op (.read 10 5 8), .op (.read 9 0 6), .op (.inc 6)])) s w := by
+    simp only [List.append_assoc, List.singleton_append]
+    exact Big.block_cons hu (Big.block_append ht1 (Big.block_append ht2 (Big.block_append ht3
+      (Big.block_append ht4 hw))))
+  have hlast : ∀ {c : Stmt} {r : State}, Big (Stmt.block [.ite (.eq 10 9) (.op (.const 7 1)) .skip]) w r →
+      Big literal s r := by
+    intro c r hr
+    have := Big.block_append hpre hr
+    simpa [literal, lastStmts, List.append_assoc] using this
+  by_cases hok : A.getD l.v false = l.b
+  · have hc : Big (.op (.const 7 1)) (Lang.tick w 1) (exec (Op.const 7 1).instr (Lang.tick w 1)) :=
+      Big.op _ _ (by simp [exec, State.next, hw1.status])
+    have hite := Big.ite_eq_true (e := .skip) hw10 hw9 (by rw [hok]) hc
+    refine ⟨_, hlast (c := .skip) (Big.block_cons hite (Big.skip _)), ?_, ?_⟩
+    · have hok' : l.ok A = true := by simp only [Literal.ok]; exact beq_iff_eq.mpr hok
+      obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := hw1
+      constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+    · simp [exec, State.next]; omega
+  · have hne : (if A.getD l.v false then (1 : Int) else 0) ≠ (if l.b then 1 else 0) := by
+      revert hok; cases A.getD l.v false <;> cases l.b <;> simp
+    have hite := Big.ite_eq_false (t := .op (.const 7 1)) hw10 hw9 hne (Big.skip _)
+    refine ⟨_, hlast (c := .skip) (Big.block_cons hite (Big.skip _)), ?_, ?_⟩
+    · have hok' : l.ok A = false := by simp only [Literal.ok]; exact beq_eq_false_iff_ne.mpr hok
+      simpa [hok'] using (hw1.tick 1).tick 1
+    · simp; omega
+
 end BetterBound.Problems.ThreeSat
