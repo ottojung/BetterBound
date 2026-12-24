@@ -85,8 +85,7 @@ structure Verdict where
   axioms : List String := []
   heartbeats : Nat := 0
   budget : Nat := 0
-  /-- The certified program as a file for an ordinary R5RS Scheme, when it can
-  be read back from the kernel. -/
+  /-- The certified program as a file for an ordinary R5RS Scheme. -/
   r5rs : Option String := none
 
 def Verdict.toJson (v : Verdict) : Json :=
@@ -102,8 +101,6 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
     { accepted := false, reason, problem := problemId }
   let some info := findProblem? problemId
     | return reject s!"unknown problem {problemId}"
-  unless info.closed.isEmpty do
-    return reject s!"{problemId} takes no more submissions. {info.closed}"
   let info := { info with budget := budgetOverride.getD info.budget }
   let sub ← match ← Export.readFile exportFile with
     | .ok s => pure s
@@ -153,13 +150,14 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
     return { reject s!"the certificate uses forbidden axioms: {bad}" with
       axioms := axStrs, heartbeats := used, budget := info.budget }
   let bound := if stmt.den == 1 then toString stmt.num else s!"{stmt.num}/{stmt.den}"
-  let r5rs := match Decode.decodeProgram kenv stmt.program with
-    | .ok p => some (p.file [s!"Better Bound, {problemId}: a program accepted by the checker,",
-        s!"proved to take at most {bound} steps on average."] info.sampleInput info.sampleAnswer)
-    | .error _ => none
+  let p ← match Decode.decodeProgram kenv stmt.program with
+    | .ok p => pure p
+    | .error e => return reject s!"the certified program could not be read back as R5RS: {e}"
+  let r5rs := p.file [s!"Better Bound, {problemId}: a program accepted by the checker,",
+    s!"proved to take at most {bound} steps on average."] info.sampleInput info.sampleAnswer
   return { accepted := true, reason := "accepted", problem := problemId,
            num := stmt.num, den := stmt.den, axioms := axStrs,
-           heartbeats := used, budget := info.budget, r5rs }
+           heartbeats := used, budget := info.budget, r5rs := some r5rs }
 
 end BetterBound.Check
 

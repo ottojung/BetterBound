@@ -10,7 +10,7 @@ kernel, one constructor at a time, and reads it as a `Scheme.Program`, so that
 the checker can print the very program it certified as R5RS text. It runs
 nothing from the submission: the kernel only unfolds definitions that it has
 already checked. A term that does not reduce to constructors and literals gives
-an error, and the verdict then carries no R5RS text.
+an error, and the checker then rejects the submission.
 -/
 
 open Lean

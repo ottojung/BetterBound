@@ -4,10 +4,8 @@ A submission is a pull request against `main` that adds exactly one file:
 
     submissions/<problem>/<id>/Submission.lean
 
-`<problem>` is the id of an open problem from `BetterBound/Registry.lean`:
-`contains-one-v3` or `sort-bytes-v3`. The earlier versions (`contains-one`,
-`contains-one-v2`, `sort-bytes`, `sort-bytes-v2`) are closed and turn every
-submission away. `<id>` is your choice: lowercase letters, digits and dashes, at
+`<problem>` is the id of a problem from `BetterBound/Registry.lean`:
+`contains-one-v3` or `sort-bytes-v3`. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves

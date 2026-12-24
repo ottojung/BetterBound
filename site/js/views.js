@@ -1,5 +1,5 @@
 // The record pages: the front page, one page per problem, one per submission.
-import { cmp, num, plain } from "./num.js";
+import { cmp, num, plain, pointWord } from "./num.js";
 import { esc, big, time, person, code } from "./text.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
@@ -10,29 +10,17 @@ const examples = (w) => (w.examples || []).map(([a, b]) =>
 
 const words = (site, p) => site.words[p.id] || { plain: p.summary };
 
-const isOpen = (p) => !p.closed;
-
 function featured(site) {
   const last = (p) => { const s = holder(site.ledgers[p.id]); return s ? s.recordedAt : ""; };
-  return site.problems.filter(isOpen).sort((a, b) => (last(a) < last(b) ? 1 : -1))[0];
-}
-
-function closedList(site) {
-  const old = site.problems.filter((p) => !isOpen(p));
-  if (!old.length) return "";
-  const items = old.map((p) => `<li><a href="#/problem/${esc(p.id)}">${esc(p.title)}</a>
-    <span>record ${num(site.ledgers[p.id].record)} steps</span></li>`).join("");
-  return `<section class="wrap block"><div class="headline"><h2>Closed versions</h2>
-    <p>These first versions also took programs written as raw machine instructions. They take no more submissions, and their records stay as they were.</p></div>
-    <ul class="closed">${items}</ul></section>`;
+  return [...site.problems].sort((a, b) => (last(a) < last(b) ? 1 : -1))[0];
 }
 
 export function home(site) {
   const f = featured(site), fl = site.ledgers[f.id], king = holder(fl);
   const story = king
-    ? `Newest record: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. ${esc(king.account)} cut it from ${num(king.recordBefore)} to ${num(king.recordAfter)} steps and earned ${num(king.points)} points.`
+    ? `Newest record: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. ${esc(king.account)} cut it from ${num(king.recordBefore)} to ${num(king.recordAfter)} steps and earned ${num(king.points)} ${pointWord(king.points)}.`
     : `First up: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. The tape is still at full length.`;
-  const cards = site.problems.filter(isOpen).map((p) => {
+  const cards = site.problems.map((p) => {
     const l = site.ledgers[p.id], w = words(site, p);
     return `<article class="card">
       <div class="what"><h3><a href="#/problem/${esc(p.id)}">${esc(p.title)}</a></h3>
@@ -58,7 +46,7 @@ export function home(site) {
     <div><h3>Prove two things</h3><p>That it gives the right answer on every possible input, and that its average number of steps is at most your number.</p></div>
     <div><h3>Let the checker decide</h3><p>Lean, a proof checker, reads the proof on GitHub. No stopwatch, no judges. If your number is below the record, it becomes the record.</p></div>
   </section>
-  ${closedList(site)}` };
+` };
 }
 
 function missing(what) {
@@ -91,7 +79,7 @@ export function problem(site, gh, id) {
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/">Problems</a> / ${esc(p.id)}</p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p>${isOpen(p) ? "" : `<p class="intro shut">${esc(p.closed)}</p>`}<div class="exs">${examples(w)}</div></div>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${plain(l.record).length > 6 ? ' class="long"' : ""}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l)}
   </div></section>
@@ -110,8 +98,8 @@ export function problem(site, gh, id) {
       <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>.</p>
     </section>
-    ${(site.references || {})[p.id] ? scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
-      `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`) : ""}
+    ${scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
+      `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`)}
   </div>` };
 }
 
@@ -138,16 +126,12 @@ export function submission(site, gh, pid, sid) {
         ? `This submission proved that a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> takes at most ${num(s.bound)} steps on average.`
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
-      <div class="record"><strong${plain(s.points).length > 6 ? ' class="long"' : ""}>${num(s.points)}</strong><span>${s.points === "1" ? "point" : "points"} earned</span></div></div>
+      <div class="record"><strong${plain(s.points).length > 6 ? ' class="long"' : ""}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
     ${tape(p, then, { focus: won ? s.id : null, link: false })}
     <p class="story">The tape as it stood right after this submission.</p>
   </div></section>
-  <div class="wrap block">${s.scheme
-    ? scheme(s.scheme, `data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
-      "This is the program that the checker certified, printed from the checked proof.")
-    : `<section class="full scheme"><h2>The program in Scheme</h2><p>${isOpen(p)
-      ? "This submission has no Scheme file yet."
-      : "This version took programs in an earlier language that is not R5RS Scheme, so there is no Scheme file. The program is in the Lean file below."}</p></section>`}
+  <div class="wrap block">${scheme(s.scheme, `data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
+      "This is the program that the checker certified, printed from the checked proof.")}
     <div class="cols two">
     <div><h2>Read it</h2><dl class="rows">
       ${row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">Submission.lean</a>`)}

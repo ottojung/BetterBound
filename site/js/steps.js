@@ -1,5 +1,5 @@
 // How the record fell: one step per recorded submission, in order.
-import { cmp, rat, plain, short, niceStep, axisLabel } from "./num.js";
+import { cmp, rat, plain, pointWord, short, niceStep, axisLabel } from "./num.js";
 import { esc, day } from "./text.js";
 
 const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.text; };
@@ -39,7 +39,7 @@ export function steps(problem, ledger) {
     if (few && won) runs += `<text class="lvl${now ? " now" : ""}" x="${x0 + band / 2}%" y="${after}%" dy="-9">${level(s.recordAfter)}</text>`;
     if (!won) line += `<circle class="miss" cx="${x0 + band / 2}%" cy="${Math.max(y(value(s.bound)), 1.5)}%" r="4"/>`;
     const tip = won
-      ? `<b>${esc(s.account)}</b> lowered the record<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${plain(s.points)} points<br>${day(s.recordedAt)}`
+      ? `<b>${esc(s.account)}</b> lowered the record<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${plain(s.points)} ${pointWord(s.points)}<br>${day(s.recordedAt)}`
       : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
     hits += `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
     under += `<span>${esc(s.account)}<small>${day(s.recordedAt)}</small></span>`;

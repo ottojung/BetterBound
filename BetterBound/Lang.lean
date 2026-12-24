@@ -5,9 +5,7 @@ import BetterBound.Runs
 
 This is the structured core that Scheme programs (`BetterBound.Scheme`) are
 translated into, and that proofs reason about. Every submission is a Scheme
-program (`$id-4920615387310264`); a list of raw machine instructions is not
-one. The
-language has no prices of its own (`$id-2781158505418289`): its meaning is the
+program (`$id-4920615387310264`). The language has no prices of its own (`$id-2781158505418289`): its meaning is the
 machine code it translates to, and every construct costs exactly the
 instructions that code executes. There is no separate compiler to trust
 (`$id-0488754872838970`): `Stmt.compile` is a short definition, and the lemmas

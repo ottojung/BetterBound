@@ -82,9 +82,8 @@ its parameters and puts the procedure's statement in place, a procedure that
 calls itself becomes `fix`, where each call of itself stores its arguments and
 runs `again`, a jump back to the top, then the answer is copied into register 0
 and `halt` follows. A procedure whose top `if` calls itself at the end of one
-branch and nowhere else becomes a `while` statement instead, which costs the same
-and is how such procedures were translated before `fix` existed, so their code did
-not change. A declaration costs what storing its value costs, 1 step for a
+branch and nowhere else becomes a `while` statement instead, which costs the same.
+A declaration costs what storing its value costs, 1 step for a
 literal or a variable; defining a procedure costs nothing. There is no stack,
 because the only recursion allowed is a procedure calling itself in tail
 position.
@@ -131,26 +130,10 @@ The known differences:
 
 ## Problem versions
 
-A problem id names one version: changing a distribution, a size cap, an
-encoding, the machine, or the meaning or cost of any program that a submission
-could already contain, means a new id, with its own ledger. Letting submissions
-use more of the language keeps the id when every program that was accepted
-before still translates to the same machine code: then every record stays what it
-was and stays reachable. Allowing calls of itself in any tail position (Dec 24,
-2026) was such a change, so `contains-one-v3` and `sort-bytes-v3` kept their ids
-and records. When submissions became Scheme programs only (Dec 23, 2026),
-`contains-one` and `sort-bytes` closed and `contains-one-v2` and `sort-bytes-v2`
-opened. When programs became a subset of R5RS and numbers whole numbers that can
-be negative (Dec 24, 2026), those closed and `contains-one-v3` and
-`sort-bytes-v3` opened, with the same tasks, distributions and caps. Their
-starting records moved, because declaring a variable now costs a step: 14 for
-`contains-one-v3` (was 11) and 659 for `sort-bytes-v3` (was 648). A closed version
-stays in the registry with a `closed` note: the checker turns its submissions
-away, and the website shows its records under "Closed versions". Its ledger on
-the data branch is left exactly as it was. The Lean definitions of earlier
-versions are no longer on main; each verdict on the data branch names the main
-commit that checked it, where they are. The data branch therefore keeps
-`problems/<id>/ledger.json` rather than the plan's `problems/<problem>/<version>/`.
+A problem id names one problem: its task, distribution, size cap, encoding and
+machine. Changing any of these makes a new problem with a new id
+(`$id-6026127333167647`). Only current problems are kept; there is no support
+for earlier ones (`$id-3920471865526147`).
 
 ## The sorting problem
 
@@ -159,10 +142,8 @@ one after another in the input vector, and asks for the same bytes in order of
 value. A list of n bytes has probability 1/(2^(n+1) 256^n). The reference
 program is an insertion sort that compares two bytes from the top bit down and
 swaps them bit by bit. Its proof gives at most 174 n² + 121 n + 16 steps, and the
-mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 16 = 659. The 13
-variable declarations cost 13 steps where the earlier version's setup cost 2
-copies, which is the 11 steps it moved by. A sharper count of the same program
-gives 575; that proof is the test submission `test-submissions/sort-bytes-v3/tighter`.
+mean of n² under the distribution is 3, so B₀ = 3·174 + 121 + 16 = 659. A sharper count of the same program gives 575;
+that proof is the test submission `test-submissions/sort-bytes-v3/tighter`.
 
 ## The proof-checking budget
 
@@ -188,12 +169,9 @@ For a submission, `bb-check` writes the file. After it accepts a certificate
 constructor at a time, and reads it as a `Scheme.Program`; nothing from the
 submission runs. So the file shows the program that was certified, not text
 copied from the submitted Lean file, which could differ. The recording job
-stores it as `program.scm` beside `Submission.lean` on the data branch. The
-"Add program files" workflow, started by hand, does the same for submissions
-recorded before this existed: it checks each recorded text form again and adds
-the file. Closed versions get none, because their programs were written in
-earlier languages that are not R5RS, some as raw machine instructions; their
-pages say so and point to the Lean file.
+stores it as `program.scm` beside `Submission.lean` on the data branch. A
+certified program that cannot be read back this way is rejected, so every record
+has its file.
 
 For the reference programs, `bb-r5rs --references site/programs` writes the
 files, and CI fails if the committed ones are out of date. CI runs every such

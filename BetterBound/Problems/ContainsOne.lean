@@ -4,10 +4,7 @@ import BetterBound.Problems.ContainsOne.Reference
 /-!
 # Problem `contains-one-v3`: does a bit string contain a 1?
 
-A toy problem that exercises the whole pipeline. Version 3 takes programs in a
-subset of R5RS Scheme and counts with whole numbers, negative ones included.
-Version 1 (`contains-one`) also took raw machine instructions, and version 2
-(`contains-one-v2`) took an earlier Scheme-like language; both are closed.
+A toy problem that exercises the whole pipeline.
 
 * **Input:** a bit string, placed in a vector referred to by register 0. Every
   other register holds 0.
