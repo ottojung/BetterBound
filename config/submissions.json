@@ -1,5 +1,5 @@
 {
-  "paused": true,
+  "paused": false,
   "perAccountPerDay": 10,
   "checksPerSweep": 10
 }
