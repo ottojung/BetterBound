@@ -51,7 +51,7 @@ const problems = JSON.parse(readFileSync(new URL("site/problems.json", root)));
 const site = (withSubmission) => ({
   problems,
   words: JSON.parse(readFileSync(new URL("site/words.json", root))),
-  references: Object.fromEntries(problems.map((p) =>
+  references: Object.fromEntries(problems.filter((p) => p.reference).map((p) =>
     [p.id, readFileSync(new URL(`site/programs/${p.id}.scm`, root), "utf8")])),
   ledgers: Object.fromEntries(problems.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),

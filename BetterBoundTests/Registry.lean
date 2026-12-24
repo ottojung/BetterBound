@@ -1,12 +1,14 @@
 import BetterBound.Registry
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
+import BetterBound.Problems.Collatz
 
 /-!
 # The registry agrees with the problems
 
 For each problem, the facts the tools read from `BetterBound.Registry` match the
-problem's Lean definition, and the reference program is certified at B₀.
+problem's Lean definition, and where a problem has a reference program, it is
+certified at B₀.
 -/
 
 namespace BetterBoundTests.Registry
@@ -35,7 +37,17 @@ example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
     sortBytes.b0num sortBytes.b0den :=
   Problems.SortBytes.reference_certified
 
--- These are all the problems.
-example : problems.map (·.id) = ["contains-one", "sort-bytes"] := by decide +kernel
+/-- The registry entry for `collatz`, which declares B₀ and has no reference
+program. -/
+def collatz : ProblemInfo := (findProblem? "collatz").get (by decide +kernel)
+
+example : collatz.problemConst = "BetterBound.Problems.Collatz.problem" := by decide
+example : collatz.module = "BetterBound.Problems.Collatz" := by decide
+example : collatz.sizeCap = Problems.Collatz.problem.sizeCap := rfl
+
+-- These are all the problems, and the ones whose B₀ comes from a reference program.
+example : problems.map (·.id) = ["contains-one", "sort-bytes", "collatz"] := by decide +kernel
+example : (problems.filter (·.reference)).map (·.id) = ["contains-one", "sort-bytes"] := by
+  decide +kernel
 
 end BetterBoundTests.Registry

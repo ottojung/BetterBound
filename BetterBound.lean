@@ -10,3 +10,4 @@ import BetterBound.Registry
 import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
+import BetterBound.Problems.Collatz
