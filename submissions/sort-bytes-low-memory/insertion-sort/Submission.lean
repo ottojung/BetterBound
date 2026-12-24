@@ -16,6 +16,7 @@ number at most `8 n + 8`, so it also meets the memory limit of
 `sort-bytes-low-memory`. -/
 
 set_option linter.unusedSimpArgs false
+set_option maxRecDepth 20000
 
 open BetterBound BetterBound.Lang BetterBound.Scheme BetterBound.Problems BetterBound.Problems.SortBytes
 
