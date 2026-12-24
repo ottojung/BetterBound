@@ -319,7 +319,7 @@ theorem Is.tick {H : List (List Bool)} {A : Val} {v : Vars} {s : State} (h : Is 
   exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩
 
 /-- Solve `Big c s ?t` for straight-line `c`. -/
-macro "big_auto" : tactic => `(tactic| (repeat' first
+macro "grid_big_auto" : tactic => `(tactic| (repeat' first
   | exact Big.skip _
   | (apply Big.op; simp_all [Op.instr, exec, State.next, State.cells?, setReg])
   | apply Big.block_cons
@@ -425,7 +425,7 @@ theorem square_round {H : List (List Bool)} {A : Val} (v : Vars) (s : State) (hs
       Is H A { v with pb := v.kk, t := 0 } u ∧ u.steps = s.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
     refine ⟨?t0, ?big0, ?_⟩
-    case big0 => big_auto
+    case big0 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -435,7 +435,7 @@ theorem square_round {H : List (List Bool)} {A : Val} (v : Vars) (s : State) (hs
       Is H A { v with pb := v.sb, t := 0, kk := v.kk + v.k } u ∧ u.steps = u2.steps + 3 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi2
     refine ⟨?t1, ?big1, ?_⟩
-    case big1 => big_auto
+    case big1 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -445,7 +445,7 @@ theorem square_round {H : List (List Bool)} {A : Val} (v : Vars) (s : State) (hs
         u ∧ u.steps = u4.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi4
     refine ⟨?t2, ?big2, ?_⟩
-    case big2 => big_auto
+    case big2 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -587,7 +587,7 @@ theorem dot_round {ans : List Bool} {i j : Nat} (hi : i < k) (hj : j < k) (v : V
       u.regs 4 = .num (bitN (cell k b v.l j) : Int) ∧ u.steps = s.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
     refine ⟨?t0, ?big0, ?_⟩
-    case big0 => big_auto
+    case big0 => grid_big_auto
     refine ⟨?_, ?_, ?_, ?_⟩
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     all_goals simp_all [Op.instr, exec, State.next, State.cells?, setReg, bitN]
@@ -599,7 +599,7 @@ theorem dot_round {ans : List Bool} {i j : Nat} (hi : i < k) (hj : j < k) (v : V
       u.steps = u2.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi2
     refine ⟨?t1, ?big1, ?_⟩
-    case big1 => big_auto
+    case big1 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -611,7 +611,7 @@ theorem dot_round {ans : List Bool} {i j : Nat} (hi : i < k) (hj : j < k) (v : V
       u.steps = u4.steps + 1 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi4
     refine ⟨?t2, ?big2, ?_⟩
-    case big2 => big_auto
+    case big2 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -672,7 +672,7 @@ theorem cols_round {i : Nat} (hi : i < k) (v : Vars) (s : State)
         { v with acc := 0, l := 0, pa := v.rowa, pb := v.colb } u ∧ u.steps = s.steps + 4 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
     refine ⟨?t0, ?big0, ?_⟩
-    case big0 => big_auto
+    case big0 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -697,7 +697,7 @@ theorem cols_round {i : Nat} (hi : i < k) (v : Vars) (s : State)
       u.steps = u2.steps + 4 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi2
     refine ⟨?t1, ?big1, ?_⟩
-    case big1 => big_auto
+    case big1 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -754,7 +754,7 @@ theorem rows_round (v : Vars) (s : State)
         { v with j := 0, colb := v.sb } u ∧ u.steps = s.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hs
     refine ⟨?t0, ?big0, ?_⟩
-    case big0 => big_auto
+    case big0 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -767,7 +767,7 @@ theorem rows_round (v : Vars) (s : State)
         { w2 with pb := w2.rowa, t := 0 } u ∧ u.steps = u2.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi2
     refine ⟨?t1, ?big1, ?_⟩
-    case big1 => big_auto
+    case big1 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -778,7 +778,7 @@ theorem rows_round (v : Vars) (s : State)
       u.steps = u4.steps + 2 := by
     obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18⟩ := hi4
     refine ⟨?t2, ?big2, ?_⟩
-    case big2 => big_auto
+    case big2 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -866,7 +866,7 @@ theorem reference_spec (k : Nat) (a b : List Bool) (ha : a.length = k * k)
       u.steps = s1.steps + 3 := by
     obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18⟩ := hi1
     refine ⟨?t1, ?big1, ?_⟩
-    case big1 => big_auto
+    case big1 => grid_big_auto
     constructor
     · constructor <;> simp_all [Op.instr, exec, State.next, State.cells?, setReg, zeros, input]
     · simp_all [Op.instr, exec, State.next, State.cells?, setReg]
@@ -880,7 +880,7 @@ theorem reference_spec (k : Nat) (a b : List Bool) (ha : a.length = k * k)
       u.steps = s3.steps + 2 + 2 * (k * k) := by
     obtain ⟨g1, g2, g3, g4, g5, g6, g7, g8, g9, g10, g11, g12, g13, g14, g15, g16, g17, g18⟩ := hi3
     refine ⟨?t2, ?big2, ?_⟩
-    case big2 => big_auto
+    case big2 => grid_big_auto
     constructor
     · constructor <;>
         simp_all [Op.instr, exec, State.next, State.cells?, setReg, pfx_zero, length_product]
