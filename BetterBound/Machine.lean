@@ -5,9 +5,10 @@ This file defines the one authoritative execution semantics of Better Bound
 (intent `$id-3486962175440387`). It uses only Lean's core library, so tools
 built from it need no Mathlib.
 
-* Registers are numbered by natural numbers. Each holds a natural number or a
-  reference to a bit vector (`$id-9190100957724402`). Every register starts as
-  the number 0 unless the problem's input encoding sets it.
+* Registers are numbered by natural numbers. Each holds a whole number, which
+  may be negative (`$id-6620417203856112`), or a reference to a bit vector
+  (`$id-9190100957724402`). Every register starts as the number 0 unless the
+  problem's input encoding sets it.
 * There is no raw memory. Programs store data in bit vectors that they make
   (`$id-2713595934333331`).
 * Every instruction costs one step, except making a vector of `n` cells and the
@@ -20,18 +21,19 @@ Choices made by this implementation, not yet by the design (see
 `docs/implementation-notes.md`):
 
 * Cell 0 of a converted vector holds the least significant binary digit.
-* `dec` on 0 leaves 0.
 * Any instruction applied to a value of the wrong kind, an out-of-range cell, or
-  a jump past the end of the program stops the machine with a fault. A faulted
-  run never counts as correct.
+  a jump past the end of the program stops the machine with a fault. So do
+  making a vector of negative length, writing a number other than 0 or 1 into a
+  cell, and converting a negative number into a vector
+  (`$id-6620417203856112`). A faulted run never counts as correct.
 -/
 
 namespace BetterBound
 
-/-- The value held by a register: a natural number, or a reference to one of the
+/-- The value held by a register: a whole number, or a reference to one of the
 vectors the run has made, by its position in the heap. -/
 inductive Val where
-  | num (n : Nat)
+  | num (n : Int)
   | vec (id : Nat)
   deriving DecidableEq, Repr, Inhabited
 
@@ -44,7 +46,7 @@ inductive Instr where
   | const (dst : Reg) (n : Nat)
   /-- Add one to a number. -/
   | inc (r : Reg)
-  /-- Subtract one from a number; 0 stays 0. -/
+  /-- Subtract one from a number. -/
   | dec (r : Reg)
   /-- `dst := src`. A vector is shared, not copied. -/
   | copy (dst src : Reg)
@@ -53,11 +55,11 @@ inductive Instr where
   /-- Jump to `target` if the numbers in `a` and `b` are equal. -/
   | jeq (a b : Reg) (target : Nat)
   /-- Make a new vector of `n` cells, all 0, where `n` is the number in `len`.
-  Costs `1 + 2n` steps. -/
+  Costs `1 + 2n` steps. A negative `n` is a fault. -/
   | mkvec (dst len : Reg)
   /-- `dst := ` the bit in cell `i` of vector `v`, as the number 0 or 1. -/
   | read (dst v i : Reg)
-  /-- Set cell `i` of vector `v` to 1 if the number in `b` is not 0, else to 0. -/
+  /-- Set cell `i` of vector `v` to the number in `b`, which must be 0 or 1. -/
   | write (v i b : Reg)
   /-- `dst := ` the number of cells of vector `v`. -/
   | len (dst v : Reg)
@@ -66,7 +68,7 @@ inductive Instr where
   | toNum (dst v : Reg)
   /-- `dst := ` a new vector holding the binary digits of the number in `src`,
   least significant first, with no leading zeros. Costs `1 + 2n` steps for `n`
-  digits. -/
+  digits. A negative number is a fault. -/
   | toBits (dst src : Reg)
   /-- Stop the run. -/
   | halt
@@ -128,7 +130,7 @@ def State.cells? (s : State) (r : Reg) : Option (Nat × List Bool) :=
 /-- Execute one instruction in a running state. -/
 def exec (ins : Instr) (s : State) : State :=
   match ins with
-  | .const dst n => { s.next 1 with regs := setReg s.regs dst (.num n) }
+  | .const dst n => { s.next 1 with regs := setReg s.regs dst (.num (n : Int)) }
   | .inc r =>
     match s.regs r with
     | .num n => { s.next 1 with regs := setReg s.regs r (.num (n + 1)) }
@@ -147,22 +149,26 @@ def exec (ins : Instr) (s : State) : State :=
   | .mkvec dst l =>
     match s.regs l with
     | .num n =>
-      { s.next (1 + 2 * n) with
-        regs := setReg s.regs dst (.vec s.heap.length)
-        heap := s.heap ++ [List.replicate n false] }
+      if 0 ≤ n then
+        { s.next (1 + 2 * n.toNat) with
+          regs := setReg s.regs dst (.vec s.heap.length)
+          heap := s.heap ++ [List.replicate n.toNat false] }
+      else s.fault
     | .vec _ => s.fault
   | .read dst v i =>
     match s.cells? v, s.regs i with
     | some (_, cs), .num k =>
-      match cs[k]? with
-      | some b => { s.next 1 with regs := setReg s.regs dst (.num (if b then 1 else 0)) }
-      | none => s.fault
+      if 0 ≤ k then
+        match cs[k.toNat]? with
+        | some b => { s.next 1 with regs := setReg s.regs dst (.num (if b then 1 else 0)) }
+        | none => s.fault
+      else s.fault
     | _, _ => s.fault
   | .write v i b =>
     match s.cells? v, s.regs i, s.regs b with
     | some (id, cs), .num k, .num x =>
-      if k < cs.length then
-        { s.next 1 with heap := s.heap.set id (cs.set k (x ≠ 0)) }
+      if 0 ≤ k ∧ k.toNat < cs.length ∧ (x = 0 ∨ x = 1) then
+        { s.next 1 with heap := s.heap.set id (cs.set k.toNat (x = 1)) }
       else s.fault
     | _, _, _ => s.fault
   | .len dst v =>
@@ -172,15 +178,17 @@ def exec (ins : Instr) (s : State) : State :=
   | .toNum dst v =>
     match s.cells? v with
     | some (_, cs) =>
-      { s.next (1 + 2 * cs.length) with regs := setReg s.regs dst (.num (ofBits cs)) }
+      { s.next (1 + 2 * cs.length) with regs := setReg s.regs dst (.num (ofBits cs : Int)) }
     | none => s.fault
   | .toBits dst src =>
     match s.regs src with
     | .num n =>
-      let bs := toBits n
-      { s.next (1 + 2 * bs.length) with
-        regs := setReg s.regs dst (.vec s.heap.length)
-        heap := s.heap ++ [bs] }
+      if 0 ≤ n then
+        let bs := toBits n.toNat
+        { s.next (1 + 2 * bs.length) with
+          regs := setReg s.regs dst (.vec s.heap.length)
+          heap := s.heap ++ [bs] }
+      else s.fault
     | .vec _ => s.fault
   | .halt => { s with status := .halted, steps := s.steps + 1 }
 

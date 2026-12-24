@@ -40,6 +40,25 @@ example : (run shareProg 7 start).regs 5 = .num 1 := by decide +kernel
 example : (run [.const 1 1, .mkvec 2 1, .read 3 2 1, .halt] 4 start).status = .faulted := by
   decide +kernel
 
+/-- Numbers are whole numbers: subtracting one from 0 gives -1. -/
+example : (run [.const 1 0, .dec 1, .halt] 3 start).regs 1 = .num (-1) := by decide +kernel
+
+/-- Storing a number other than 0 or 1 in a cell is a fault. -/
+example : (run [.const 1 2, .mkvec 2 1, .const 3 0, .const 4 5, .write 2 3 4, .halt] 6
+    start).status = .faulted := by decide +kernel
+
+/-- Converting a negative number into a vector is a fault. -/
+example : (run [.const 1 0, .dec 1, .toBits 2 1, .halt] 4 start).status = .faulted := by
+  decide +kernel
+
+/-- Making a vector of negative length is a fault. -/
+example : (run [.const 1 0, .dec 1, .mkvec 2 1, .halt] 4 start).status = .faulted := by
+  decide +kernel
+
+/-- Reading at a negative position is a fault. -/
+example : (run [.const 1 1, .mkvec 2 1, .const 3 0, .dec 3, .read 4 2 3, .halt] 6
+    start).status = .faulted := by decide +kernel
+
 /-- Running off the end of the program is a fault, not a halt. -/
 example : (run [.const 1 1] 2 start).status = .faulted := by decide +kernel
 
