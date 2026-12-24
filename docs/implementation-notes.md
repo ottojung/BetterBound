@@ -20,9 +20,9 @@ new problem versions.
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate where it has one. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program, and its certificate where it is certified. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
-| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers. |
+| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
@@ -187,13 +187,15 @@ the most binary digits of any number put in a register. These choices:
 `collatz` gives a whole number n of at least 1 in register 0 and asks whether
 repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
 proved correct on every number settles which numbers reach 1, which is the
-open Collatz conjecture, so the problem has no reference program and declares
-B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
-the same shape as the other problems' lengths. 68 is the average cost of the
-plain program that follows the sequence step by step with `+ 1` and `- 1`,
-measured on every n below 80 (all but 2⁻⁷⁹ of the probability; the exact sum is
-about 67.99). Nobody can certify that program, since proving that it stops is
-the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
+open Collatz conjecture, so the problem's reference program is not certified and
+the problem declares B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
+the same shape as the other problems' lengths. The reference program
+(`Collatz/Reference.lean`) follows the sequence step by step, halving by counting
+down by 2 and building 3n + 1 by adding 6 for each half. On Lean's machine it
+takes about 63.2 steps on average over every number below 27, which covers all
+but 2⁻²⁶ of the probability; 68 was measured on an earlier sketch of the same
+method and stays the declared start. Nobody can certify the program, since
+proving that it stops is the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
 `alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
 every input exactly when the conjecture holds and is then certified at 3. Its
 registry entry and words have the same fields as every other problem's
@@ -226,7 +228,8 @@ stores it as `program.scm` beside `Submission.lean` on the data branch. A
 certified program that cannot be read back this way is rejected, so every record
 has its file.
 
-CI runs every such
+For every problem's reference program, `bb-r5rs --references site/programs`
+writes the file, and CI fails if the committed ones are out of date. CI runs every such
 file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
 wrote for the accepted test submissions, and checks each answer against the
 problem's definition (`scripts/test-program-files.py`).

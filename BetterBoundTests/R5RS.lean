@@ -1,6 +1,7 @@
 import BetterBound.SchemeSyntax
 import BetterBound.Problems.ContainsOne.Reference
 import BetterBound.Problems.SortBytes.Reference
+import BetterBound.Problems.Collatz.Reference
 
 /-!
 # Programs to run in an ordinary R5RS Scheme
@@ -182,6 +183,8 @@ def cases : List Case := [
   { name := "sort-bytes", program := Problems.SortBytes.reference,
     inputs := [bytes [], bytes [7], bytes [200, 3, 77], bytes [5, 5, 1], bytes [255, 0, 128, 64],
       bytes [1, 2, 3], bytes [9, 8, 7, 6, 5]] },
+  { name := "collatz", program := Problems.Collatz.reference,
+    inputs := [.num 1, .num 2, .num 3, .num 6, .num 7, .num 9] },
   { name := "negative", program := negative, inputs := [.num 3, .num 0, .num (-2), .num 100] },
   { name := "twice", program := twice, inputs := [.num 0, .num 1, .num 5] },
   { name := "count-down", program := countDown, inputs := [.num 0, .num 3, .num 10] },

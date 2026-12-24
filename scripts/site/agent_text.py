@@ -105,7 +105,7 @@ def problem(site, p):
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
     section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
-    start = [fill(w["start"])]
+    start = [fill(w["start"]), f"The reference program:\n{site['url']}programs/{pid}.scm"]
     if best:
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
