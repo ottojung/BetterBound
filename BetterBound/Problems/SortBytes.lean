@@ -2,21 +2,22 @@ import BetterBound.Distributions
 import BetterBound.Problems.SortBytes.Reference
 
 /-!
-# Problem `sort-bytes`: sort a short list of bytes
+# Problem `sort-bytes`: sort a list of bytes
 
 * **Input:** a list of bytes. A byte is 8 bits, least significant first, and its
   value is the number they spell. The bytes sit one after another in a vector
   referred to by register 0. Every other register holds 0.
 * **Correct answer:** the machine halts with register 0 referring to a vector
   that holds the same bytes, in order of their values from smallest to largest.
-* **Distribution:** a list of n bytes has probability 1/(2^(n+1) · 256^n): its
-  length is n with probability 1/2^(n+1), and all lists of one length are
-  equally likely.
+* **Distribution:** lists have 1,000 bytes on average. The length is n with
+  probability (1/1001) · (1000/1001)^n, so each length is a little less likely
+  than the one before it, and all lists of one length are equally likely.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** insertion sort, written in Scheme
-  (`Reference.lean`). It takes at most `155 n² + 100 n + 14` steps on n bytes,
-  so its score is at most 3·155 + 100 + 14 = 579, which is the starting record
-  B₀.
+  (`Reference.lean`). It takes at most `155 n² + 100 n + 14` steps on n bytes.
+  The mean of n is 1,000 and the mean of n² is 2,001,000, so its score is at
+  most 155 · 2,001,000 + 100 · 1,000 + 14 = 310,255,014, which is the starting
+  record B₀.
 -/
 
 open scoped ENNReal
@@ -35,7 +36,7 @@ noncomputable def problem : Problem where
   Input := List Byte
   init x := init (x.map List.Vector.toList)
   Correct x s := Correct (x.map List.Vector.toList) s
-  dist := Lists.geomUniform Byte
+  dist := Lists.geomUniform Byte 1000
   sizeCap := 10240
 
 theorem bytes_map (x : List Byte) : Bytes (x.map List.Vector.toList) := by
@@ -44,14 +45,15 @@ theorem bytes_map (x : List Byte) : Bytes (x.map List.Vector.toList) := by
   exact v.toList_length
 
 /-- If every run on n bytes halts correctly within `a n² + b n + c` steps, the
-program is correct and its score is at most `3a + b + c`. This is the usual way
-to certify a program for this problem. -/
+program is correct and its score is at most `2,001,000 a + 1,000 b + c`, because
+n has mean 1,000 and n² has mean 2,001,000. This is the usual way to certify a
+program for this problem; a linear bound is the case `a = 0`. -/
 theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 10240)
     (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
       Correct x (run p.code f (init x))) :
-    Certified problem p (3 * a + b + c) 1 where
+    Certified problem p (2001000 * a + 1000 * b + c) 1 where
   valid := hvalid
   size := hsize
   correct := by
@@ -72,10 +74,12 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
       rw [hl] at hs
       rw [ht]
       exact_mod_cast hs
-    · exact Lists.expect_quadratic_le Byte _ a b c (fun _ => le_rfl)
+    · refine le_trans (Lists.expect_quadratic_le Byte 1000 _ a b c (fun _ => le_rfl)) (le_of_eq ?_)
+      push_cast
+      ring
 
-/-- The reference program's certificate: its score is at most 579 = B₀. -/
-theorem reference_certified : Certified problem reference 579 1 :=
+/-- The reference program's certificate: its score is at most 310,255,014 = B₀. -/
+theorem reference_certified : Certified problem reference 310255014 1 :=
   certify_of_quadratic reference 155 100 14 (by decide +kernel) (by decide +kernel) reference_spec
 
 end BetterBound.Problems.SortBytes

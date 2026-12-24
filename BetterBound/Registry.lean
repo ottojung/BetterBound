@@ -55,16 +55,16 @@ def problems : List ProblemInfo := [
     sampleInput := "(vector 0 1 0)"
     sampleAnswer := "1" },
   { id := "sort-bytes"
-    title := "Sort a short list of bytes"
+    title := "Sort a list of bytes"
     summary := "The input is a list of bytes, each 8 bits with the least \
       significant bit first, stored one after another in the vector that \
       register 0 refers to. Halt with register 0 referring to a vector that \
-      holds the same bytes, from the smallest value to the largest. A list of \
-      n bytes has probability 1/(2^(n+1) * 256^n): its length is n with \
-      probability 1/2^(n+1), and every list of that length is equally likely."
+      holds the same bytes, from the smallest value to the largest. Lists have \
+      1,000 bytes on average: the length is n with probability \
+      (1/1001) * (1000/1001)^n, and every list of that length is equally likely."
     problemConst := "BetterBound.Problems.SortBytes.problem"
     module := "BetterBound.Problems.SortBytes"
-    b0num := 579
+    b0num := 310255014
     b0den := 1
     reference := true
     sizeCap := 10240

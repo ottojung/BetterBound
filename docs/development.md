@@ -108,7 +108,7 @@ Each slice ends with something that runs and answers a design question.
    reference program, an improved program, a worst-case-per-size bound
    and a true average-case bound. This measures how much proof work a
    bound takes.
-4. **Sorting short lists.** The first real problem. Insertion sort as the
+4. **Sorting.** The first real problem. Insertion sort as the
    reference, then something better, with bounds of both kinds. This
    tells whether the main risk above is survivable.
 5. **Verifier command.** Wrap the checks, the trust policy and the
