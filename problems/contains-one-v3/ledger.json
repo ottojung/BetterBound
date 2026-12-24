@@ -23,9 +23,34 @@
    "id": "r5rs-reference-test",
    "checkedBy": "30f7ebd5c03a4979b4d786f673ded51489543186",
    "bound": "14",
+   "account": "ottojung"},
+  {"verdict":
+   {"reason": "accepted",
+    "problem": "contains-one-v3",
+    "num": 13,
+    "mathlib": "5ed2965256430c3649e86755f9576b54eca72435",
+    "lean":
+    "Lean (version 4.34.0, x86_64-unknown-linux-gnu, commit 293d5d0c0c3f3dded4688b3ccd6a33939ac5102b, Release)",
+    "heartbeats": 2866,
+    "exportSha256":
+    "6009790454a1ef34355b65e71503137e4174b399e51f0f8ed30a3afd1a78d28f",
+    "exportRun":
+    "https://github.com/ottojung/BetterBound/actions/runs/51527183565",
+    "den": 1,
+    "budget": 100000,
+    "axioms": ["propext", "Quot.sound", "Classical.choice"],
+    "accepted": true},
+   "recordedAt": "2026-12-24T06:36:36Z",
+   "recordBefore": "14",
+   "recordAfter": "13",
+   "pr": "23",
+   "points": "1",
+   "id": "early-exit",
+   "checkedBy": "7954e0f8de188d52ff66289f4829fffebdf4937f",
+   "bound": "13",
    "account": "ottojung"}],
- "record": "14",
+ "record": "13",
  "problem": "contains-one-v3",
- "issued": "0",
+ "issued": "1",
  "initialRecord": "14",
- "balances": []}
+ "balances": [{"points": "1", "account": "ottojung"}]}
