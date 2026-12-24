@@ -25,6 +25,7 @@ new problem versions.
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` the reference programs' files in `site/programs/`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
+| `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
 | `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `pages.yml` (website). |
@@ -266,13 +267,30 @@ loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
    reuses a name the trusted library already has, rejects the submission;
 5. collects every axiom the certificate depends on and accepts only `propext`,
    `Classical.choice` and `Quot.sound`. `sorry` and `native_decide` show up as
-   the axioms `sorryAx` and `Lean.ofReduceBool` and are rejected.
+   the axioms `sorryAx` and `Lean.ofReduceBool` and are rejected;
+6. hands the certificate and everything it mentions to a second kernel,
+   con-ron (`Tools/Second.lean`, `$id-3569953765213771`). con-ron is a Rust port
+   of con-leche, the verified Lean kernel, and is written separately from Lean's
+   own C++ kernel. It ships in the bin folder of the pinned Lean toolchain, so
+   its version moves with `lean-toolchain`. To feed it, `bb-check` writes the
+   environment that Lean's kernel accepted as a module of its own in a temporary
+   folder, and the toolchain's `leanexport` writes the certificate's closure in
+   lean4export's format. con-ron also checks again every library declaration
+   the certificate uses. The submission is accepted only if con-ron accepts too,
+   and the verdict's `checkers` field names both kernels.
 
 Job B also records the SHA-256 of the text form it checked in the verdict, and
 job A keeps the file itself as a workflow artifact for 90 days.
-`scripts/test-hostile.py` runs in CI and feeds the checker 18 broken or hostile
+`scripts/test-hostile.py` runs in CI and feeds the checker 22 broken or hostile
 text forms, from cut-off JSON to a proof swapped for its own statement, and checks
-that each is rejected for the expected reason.
+that each is rejected for the expected reason. Four of them are the known ways to
+slip an entry past a replay: a constructor added to a library type, a recursor
+with made-up rules, and a proof that leans on an unsafe or a partial definition,
+which are never sent to the kernel. The bug hunt of August 2026 (fixed in Lean
+4.33.1) published no reproductions, so it is covered by the second kernel rather
+than by test cases: `scripts/test-second-checker.lean` puts a false theorem into
+the environment without Lean's kernel, as a kernel bug would, and checks that
+con-ron rejects it.
 
 ## Known limits
 

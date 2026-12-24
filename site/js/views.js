@@ -175,6 +175,7 @@ export function submission(site, gh, pid, sid) {
       ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}</dl></div>
     <div><h2>How it was checked</h2><dl class="rows">
       ${row("Checker version", `<a href="${gh(`commit/${encodeURIComponent(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 10))}</code></a>`)}
+      ${row("Checked by", (v.checkers || []).map(esc).join(", and again by ") || "Lean's kernel")}
       ${row("Lean", `${esc((/version ([\d.]+)/.exec(v.lean) || [])[1] || v.lean)}, with Mathlib <code>${esc(String(v.mathlib).slice(0, 10))}</code>`)}
       ${row("Work to check", `${big(v.heartbeats * 1000)} of ${big(v.budget * 1000)} heartbeats allowed`)}
       ${row("Basic assumptions", v.axioms.map((a) => `<code>${esc(a)}</code>`).join(", ") || "none")}

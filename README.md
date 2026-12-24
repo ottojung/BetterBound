@@ -38,7 +38,8 @@ Three things can lower a record:
 A submission is a pull request that adds one Lean file. It holds a program and a
 theorem: the program is right on every possible input, and its average number of steps
 is at most some number. GitHub's machines compile the file, and a separate machine
-sends every line of the proof through Lean's kernel. If it passes, the file, its
+sends every line of the proof through Lean's kernel and then through a second,
+separately written kernel, con-ron. If both accept it, the file, its
 verdict and the points go to the [`data` branch](https://github.com/ottojung/BetterBound/tree/data),
 and the site rebuilds itself from there.
 
