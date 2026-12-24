@@ -3,7 +3,9 @@
 Runs with write access to the repository, so it never runs or compiles anything
 from the submission. It copies the submitted file byte for byte, applies the
 trusted ledger tool to job B's verdict, and pushes one commit to the data
-branch. If the push is refused because another submission was recorded first, it
+branch. When job B could read the certified program back from the kernel, its
+verdict carries the program as R5RS text, which is stored as program.scm next to
+the file. If the push is refused because another submission was recorded first, it
 starts again from the newer data branch, so no record is lost or applied twice.
 """
 
@@ -76,7 +78,7 @@ def build_index():
         f.write("\n")
 
 
-def record_once(source, verdict_path, author, now):
+def record_once(source, program, verdict_path, author, now):
     """Apply the submission on top of the current data branch. Returns the
     ledger entry, or None if the id is already taken."""
     fetch_data_branch()
@@ -86,6 +88,9 @@ def record_once(source, verdict_path, author, now):
     os.makedirs(subdir)
     with open(os.path.join(subdir, "Submission.lean"), "wb") as f:
         f.write(source)
+    if program:
+        with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
+            f.write(program)
     ledger_path = os.path.join(DATA_DIR, "problems", PROBLEM, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
     new = ledger_tool("apply", ledger_path, verdict_path, author, ID, PR, E["CHECKED_BY"], now)
@@ -106,6 +111,7 @@ def main():
     verdict = json.loads(base64.b64decode(E["VERDICT_B64"]))
     if not verdict.get("accepted") or verdict.get("problem") != PROBLEM:
         sys.exit("the verdict does not accept this submission")
+    program = verdict.pop("r5rs", None)
     verdict["lean"] = E.get("LEAN_VERSION", "")
     verdict["mathlib"] = E.get("MATHLIB_REV", "")
     verdict["exportSha256"] = E.get("EXPORT_SHA256", "")
@@ -117,7 +123,7 @@ def main():
     author = E["AUTHOR"]
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for attempt in range(20):
-        entry = record_once(source, verdict_path, author, now)
+        entry = record_once(source, program, verdict_path, author, now)
         if entry is None:
             github.call("POST", f"/repos/{REPO}/issues/{PR}/comments", {"body":
                 f"The submission id `{ID}` is already used for `{PROBLEM}`. "
