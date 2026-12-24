@@ -166,7 +166,7 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 .none-left:not(:has(:checked)) { opacity: .5; }
 .found { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; max-width: none; color: var(--ink-2); margin-bottom: 1.2rem; }
 .rowhead, .row { display: grid; grid-template-columns: minmax(0, 1fr) clamp(10rem, 19vw, 17rem) 8.5rem; gap: 1rem clamp(1.2rem, 3vw, 2.6rem); }
-.many .rowhead, .many .row { grid-template-columns: minmax(0, 1fr) 12rem 8.2rem; column-gap: 1.8rem; }
+.many .rowhead, .many .row { grid-template-columns: minmax(0, 1fr) 11rem 9.6rem; column-gap: 1.6rem; }
 .row h3 { text-wrap: pretty; }
 .rowhead { font-size: .92rem; color: var(--ink-2); border-bottom: 2px solid var(--ink); padding-bottom: .5rem; }
 .rowhead :last-child, .now { text-align: right; }
@@ -221,6 +221,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .board .first td { padding-block: 1.15rem; }
 .board .first td.rank { color: var(--ink); font-size: 1.9rem; }
 .board .first .pts { font-size: 2.1rem; }
+.board .first .pts.long { font-size: 1.6rem; }
 .board .first .mark-id { width: 2.5rem; height: 2.5rem; }
 .board .first .person { font-size: 1.15rem; }
 .who small, .log small { display: block; color: var(--ink-2); }
@@ -228,7 +229,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .first .who small { margin-left: 3.05rem; margin-top: -.15rem; }
 .who div { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; }
 .tag { display: inline-block; font-size: .82rem; font-weight: 620; background: var(--tape); color: var(--print); border-radius: 4px; padding: .12rem .5rem; white-space: nowrap; }
-.share { width: 34%; }
+.share { width: 26%; }
 .bar { display: block; height: 14px; background: var(--line); border-radius: 0 3px 3px 0; max-width: 15rem; }
 .bar i { display: block; height: 100%; min-width: 3px; background: var(--tape); border-radius: inherit; }
 .aside { margin-top: 1rem; }
@@ -332,6 +333,7 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
   .rank { width: 2.2rem; }
   .board .first td.rank { font-size: 1.5rem; }
   .board .first .pts { font-size: 1.6rem; }
+  .board .pts.long, .board .first .pts.long { font-size: 1.05rem; }
   .who div { flex-direction: column; align-items: flex-start; }
   .who .tag { margin-left: 2.3rem; }
   .first .who .tag { margin-left: 3.05rem; margin-top: -.3rem; }

@@ -1,5 +1,5 @@
 // One problem's leaderboard. There is none across problems, by design.
-import { cmp, ratio, num } from "./num.js";
+import { cmp, ratio, num, plain } from "./num.js";
 import { esc, person, count, time } from "./text.js";
 
 export function standings(ledger) {
@@ -30,7 +30,7 @@ export function board(ledger) {
       <td class="rank">${cmp(r.points, "0") > 0 ? r.rank : "–"}</td>
       <td class="who"><div>${person(r.account)}${tag}</div><small>${r.cuts ? `${count(r.cuts, "cut")}, last` : "No points yet, last try"} ${r.last ? time(r.last.recordedAt) : ""}</small></td>
       <td class="share wide"><span class="bar" title="${share.toFixed(1)}% of the points won so far">${share ? `<i style="width:${share}%"></i>` : ""}</span></td>
-      <td class="n pts">${num(r.points)}</td></tr>`;
+      <td class="n pts${plain(r.points).length > 7 ? " long" : ""}">${num(r.points)}</td></tr>`;
   }).join("");
   const find = rows.length > 12
     ? `<label class="find"><span class="sr">Find an account</span><input type="search" placeholder="Find an account" data-find autocomplete="off" spellcheck="false"></label>` : "";
