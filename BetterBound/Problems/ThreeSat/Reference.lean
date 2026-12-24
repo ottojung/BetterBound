@@ -533,4 +533,127 @@ theorem check_loop (x A : List Bool) (K : Nat) : ∀ (rest : List Clause) (P : N
         rw [hall]; exact ((hu1.tick 1).tick 1).tick 1
       · simp at hus ⊢; omega
 
+theorem replicate_append_cons {α : Type} (K : Nat) (b : α) (R : List α) :
+    List.replicate K b ++ b :: R = List.replicate (K + 1) b ++ R := by
+  rw [List.replicate_succ', List.append_assoc]; rfl
+
+/-- Read cell `K` of the counter into `bit`. -/
+theorem read_cell {x B : List Bool} {P S K : Nat} {r : Bool} {s : State}
+    (h : Is x B P S K s) (hb : B[K]? = some r) :
+    ∃ u, Big (.op (.read 9 5 11)) s u ∧ Is x B P S K u ∧ u.regs 9 = .num (if r then 1 else 0) ∧
+      u.steps = s.steps + 1 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+  refine ⟨_, Big.op _ _ ?_, ?_, ?_, ?_⟩
+  · simp_all [exec, State.next, State.cells?, setReg]
+  · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+  all_goals simp_all [exec, State.next, State.cells?, setReg]
+
+/-- Write 0 into cell `K` of the counter. -/
+theorem write_zero {x B : List Bool} {P S K : Nat} {s : State} (h : Is x B P S K s)
+    (hK : K < 12) :
+    ∃ u, Big (.op (.write 5 11 4)) s u ∧ Is x (B.set K false) P S K u ∧
+      u.steps = s.steps + 1 := by
+  have hl : K < B.length := by rw [h.len]; exact hK
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+  refine ⟨_, Big.op _ _ ?_, ?_, ?_⟩
+  · simp_all [exec, State.next, State.cells?, setReg]
+  · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+  all_goals simp_all [exec, State.next, State.cells?, setReg]
+
+/-- Write 1 into cell `K` of the counter. -/
+theorem write_one {x B : List Bool} {P S K : Nat} {s : State} (h : Is x B P S K s)
+    (hK : K < 12) :
+    ∃ u, Big (.op (.write 5 11 3)) s u ∧ Is x (B.set K true) P S K u ∧
+      u.steps = s.steps + 1 := by
+  have hl : K < B.length := by rw [h.len]; exact hK
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+  refine ⟨_, Big.op _ _ ?_, ?_, ?_⟩
+  · simp_all [exec, State.next, State.cells?, setReg]
+  · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+  all_goals simp_all [exec, State.next, State.cells?, setReg]
+
+/-- Move `k` on to the next cell. -/
+theorem next_cell {x B : List Bool} {P S K : Nat} {s : State} (h : Is x B P S K s) :
+    ∃ u, Big (.op (.inc 11)) s u ∧ Is x B P S (K + 1) u ∧ u.steps = s.steps + 1 := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+  refine ⟨_, Big.op _ _ ?_, ?_, ?_⟩
+  · simp_all [exec, State.next, State.cells?, setReg]
+  · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+  all_goals simp_all [exec, State.next, State.cells?, setReg]
+
+/-- The carry: cell `K` of the counter holds 1, so it turns 0 and `bump` moves on
+to cell `K + 1`. -/
+theorem carry_step {x R : List Bool} {P S K : Nat} {s : State}
+    (h : Is x (List.replicate K false ++ true :: R) P S K s) (hK : K < 12) :
+    ∃ t, BigK bumpBody s t true ∧ Is x (List.replicate (K + 1) false ++ R) P S (K + 1) t ∧
+      t.steps = s.steps + 6 := by
+  have hcell : (List.replicate K false ++ true :: R)[K]? = some true := by
+    rw [List.getElem?_append_right (by simp)]; simp
+  have hne : (K : Int) ≠ 12 := by omega
+  have hset := set_replicate_append K true false R
+  rw [replicate_append_cons] at hset
+  obtain ⟨u, hu, hu1, hu9, hus⟩ := read_cell (h.tick 1) hcell
+  obtain ⟨v, hv, hv1, hvs⟩ := write_zero (hu1.tick 1) hK
+  rw [hset] at hv1
+  obtain ⟨w, hw, hw1, hws⟩ := next_cell hv1
+  have hin : BigK (.ite (.eq 9 3) (Stmt.block [.op (.write 5 11 4), .op (.inc 11), .again])
+      (.op (.write 5 11 3))) u (Lang.tick w 1) true :=
+    BigK.ite_eq_true hu9 hu1.r3 rfl (BigK.block_snoc (l := [_, _])
+      (Big.block_cons hv (Big.block_cons hw (Big.skip _))) (BigK.again _ hw1.status))
+  refine ⟨Lang.tick w 1, BigK.ite_ne_true (e := .skip) h.r11 h.r2 hne
+    (BigK.block_snoc (l := [_]) (Big.block_cons hu (Big.skip _)) hin), hw1.tick 1, ?_⟩
+  simp at hus hvs hws ⊢; omega
+
+/-- No carry: cell `K` of the counter holds 0, so it turns 1 and `bump` stops. -/
+theorem last_step {x R : List Bool} {P S K : Nat} {s : State}
+    (h : Is x (List.replicate K false ++ false :: R) P S K s) (hK : K < 12) :
+    ∃ t, Big bumpBody s t ∧ Is x (List.replicate K false ++ true :: R) P S K t ∧
+      t.steps = s.steps + 6 := by
+  have hcell : (List.replicate K false ++ false :: R)[K]? = some false := by
+    rw [List.getElem?_append_right (by simp)]; simp
+  have hne : (K : Int) ≠ 12 := by omega
+  have hset := set_replicate_append K false true R
+  obtain ⟨u, hu, hu1, hu9, hus⟩ := read_cell (h.tick 1) hcell
+  obtain ⟨v, hv, hv1, hvs⟩ := write_one (hu1.tick 1) hK
+  rw [hset] at hv1
+  have hin : Big (.ite (.eq 9 3) (Stmt.block [.op (.write 5 11 4), .op (.inc 11), .again])
+      (.op (.write 5 11 3))) u (Lang.tick v 1) :=
+    Big.ite_eq_false hu9 hu1.r3 (by decide) hv
+  refine ⟨_, Big.ite_ne_true (e := .skip) h.r11 h.r2 hne
+    (BigK.block_snoc (l := [_]) (Big.block_cons hu (Big.skip _)) hin), (hv1.tick 1).tick 1, ?_⟩
+  simp at hus hvs ⊢; omega
+
+/-- `bump` adds one to the counter, from cell `K` on, where the cells below `K`
+were 1 and are now 0. Either the counter wraps round (`K'` = 12, after the
+choice whose cells were all 1), or it holds the number after the old one. -/
+theorem bump_loop (x : List Bool) (P S : Nat) : ∀ (j K : Nat) (R : List Bool) (s : State),
+    K + j = 12 → R.length = j → Is x (List.replicate K false ++ R) P S K s →
+    ∃ t B K', Big (.fix bumpBody) s t ∧ Is x B P S K' t ∧ t.steps ≤ s.steps + 6 * j + 6 ∧
+      ((K' = 12 ∧ ofBits (List.replicate K true ++ R) + 1 = 2 ^ 12) ∨
+       (K' ≠ 12 ∧ ofBits B = ofBits (List.replicate K true ++ R) + 1))
+  | 0, K, R, s, hK, hR, hs => by
+    have hK' : K = 12 := by omega
+    subst hK'
+    have hR' : R = [] := List.eq_nil_of_length_eq_zero hR
+    subst hR'
+    refine ⟨Lang.tick s 1, _, 12, Big.fix_done (Big.ite_ne_false hs.r11 hs.r2 rfl (Big.skip _)),
+      hs.tick 1, by simp, Or.inl ⟨rfl, ?_⟩⟩
+    rw [ofBits_replicate_append]; simp [ofBits]
+  | j + 1, K, r :: R, s, hK, hR, hs => by
+    simp only [List.length_cons, Nat.add_right_cancel_iff] at hR
+    cases r with
+    | true =>
+      obtain ⟨u, hu, hu1, hus⟩ := carry_step hs (by omega)
+      obtain ⟨t, B, K', ht, ht1, hts, hr⟩ := bump_loop x P S j (K + 1) R u (by omega) hR hu1
+      refine ⟨t, B, K', Big.fix_again hu ht, ht1, by omega, ?_⟩
+      rw [replicate_append_cons]; exact hr
+    | false =>
+      obtain ⟨u, hu, hu1, hus⟩ := last_step hs (by omega)
+      refine ⟨u, _, K, Big.fix_done hu, hu1, by omega, Or.inr ⟨by omega, ?_⟩⟩
+      have hp : 1 ≤ 2 ^ K := Nat.one_le_two_pow
+      rw [ofBits_replicate_append, ofBits_replicate_append]
+      simp only [ofBits, Bool.false_eq_true, ite_true, ite_false]
+      rw [Nat.mul_add, Nat.mul_add]
+      omega
+
 end BetterBound.Problems.ThreeSat
