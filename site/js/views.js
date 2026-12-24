@@ -109,7 +109,7 @@ export function problem(site, gh, id) {
       ${none ? `<section class="open"><h2>Why there is no program yet</h2><p>${esc(w.unproved || "Nobody has proved a program for this problem yet.")}</p>
         <p>The first proved program below ${num(l.initialRecord)} steps takes the record.</p></section>` : ""}
       ${site.held.filter((h) => h.problem === p.id).map((h) => `<section class="open"><h2>A result waits for a person</h2>
-        <p>The checkers accepted a submission by ${person(h.account)} on ${time(h.heldAt)}. It changes nothing here until someone has looked at it.</p></section>`).join("")}
+        <p>Both checkers accepted a submission by ${person(h.account)} on ${time(h.heldAt)}. It changes nothing here until someone has looked at it.</p></section>`).join("")}
       <section><h2>Leaderboard</h2>${board(l)}</section>
       ${w.hint ? `<section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>` : ""}
     </div>

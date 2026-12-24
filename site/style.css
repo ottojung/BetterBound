@@ -368,9 +368,10 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
   .first .who .tag { margin-left: 3.05rem; margin-top: -.3rem; }
   .first .who small { margin-top: .1rem; }
   .flag.mid .now, .tape .flag.mid .now { right: auto; left: var(--end); padding: 0 0 0 .55rem; }
-  .flag.mid .cutter:not(.idea) { display: none; }
+  .flag:is(.mid, .left) .cutter:not(.idea) { display: none; }
   .cols, .cols.two, .scenes li, .guide section { grid-template-columns: minmax(0, 1fr); }
   .n4, .n5 { display: none; }
+  .steps .lvl { font-size: .8rem; }
   .under { font-size: .85rem; }
   .rows div { grid-template-columns: 8.5rem 1fr; }
   .code pre { font-size: .92rem; padding-right: 1rem; padding-top: 3rem; }

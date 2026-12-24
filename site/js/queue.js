@@ -37,7 +37,7 @@ export function queue(site, gh) {
       : `<div class="empty"><p><b>Nobody is waiting.</b> ${q.paused ? "" : "A submission sent now is checked as soon as GitHub has a free machine."}</p></div>`}
     <p class="aside after">This list is brought up to date every 15 minutes. <a href="${gh("pulls")}">See it live on GitHub</a></p></div>
   ${site.held.length ? `<div class="wrap block"><h2>Waiting for a person</h2>
-    <p class="lede">The checkers accepted these. They change no record and earn no points until someone has looked at them.</p>
+    <p class="lede">Both checkers accepted these. They change no record and earn no points until someone has looked at them.</p>
     ${table("Since", site.held.map((h) => [pull(gh, h.pr), person(h.account), task(site, h.problem), time(h.heldAt)]))}</div>` : ""}
   <div class="wrap block"><h2>How it works</h2><div class="cols">
     <div><h3>${count(q.perAccountPerDay, "submission")} a day</h3><p>Each GitHub account can have ${q.perAccountPerDay} submissions checked in 24 hours. Further ones are not refused. They wait, and are checked without you doing anything.</p></div>

@@ -1,7 +1,7 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { cmp, sub, ratio, short } from "../../site/js/num.js";
+import { cmp, sub, ratio, short, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
@@ -25,6 +25,8 @@ for (const [s, text, exact] of [
   ["1/3", "0.3333", false], ["2000/3", "666.67", false], ["1/1000000", "1 × 10⁻⁶", true],
   ["1" + "0".repeat(80), "1 × 10⁸⁰", true],
 ]) assert.deepEqual(short(s), { text, exact });
+
+assert.deepEqual([0, 2.5, 20000, 1500000, 3e8, 2e9].map(axisLabel), ["0", "2.5", "20,000", "1.5M", "300M", "2B"]);
 
 // Conformance cases 8 to 11: Alice 2, Carol 1/2, Bob nothing, Dave 3/2.
 const s = (id, account, recordBefore, recordAfter, points, bound = recordAfter) =>
