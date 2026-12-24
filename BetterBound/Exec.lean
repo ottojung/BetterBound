@@ -51,6 +51,17 @@ theorem bit_of_getElem? {cs : List Bool} {i : Nat} {b : Bool} (h : cs[i]? = some
     bit cs i = if b = true then 1 else 0 := by
   unfold bit; rw [List.getD_eq_getElem?_getD, h]; rfl
 
+theorem bit_set {cs : List Bool} {k : Nat} (hk : k < cs.length) (b : Bool) (i : Nat) :
+    bit (cs.set k b) i = if k = i then (if b = true then 1 else 0) else bit cs i := by
+  simp only [bit, List.getD_eq_getElem?_getD, List.getElem?_set]
+  split
+  · subst k; simp
+  · rfl
+
+theorem bit_replicate (n i : Nat) : bit (List.replicate n false) i = 0 := by
+  simp only [bit, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+  split <;> simp
+
 /-- What the next cell of a row is, when the rest of the row starts with `b`. -/
 theorem drop_cons {x y : List Bool} {i : Nat} {b : Bool} (h : x.drop i = b :: y) :
     bit x i = (if b = true then 1 else 0) ∧ x.drop (i + 1) = y ∧ i < x.length := by

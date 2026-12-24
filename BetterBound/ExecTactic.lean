@@ -224,7 +224,7 @@ structure Left where
 that is itself a `WP`, moving `Tick`s into the steps. -/
 partial def normGoal (g : MVarId) : MetaM MVarId := g.withContext do
   let ty ← instantiateMVars (← g.getType)
-  let ty := ty.headBeta
+  let ty := ty.consumeMData.headBeta
   match ty.getAppFnArgs with
   | (``Tick, #[Q, e]) =>
     match e.getAppFnArgs with
