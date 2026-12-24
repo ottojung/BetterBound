@@ -33,9 +33,28 @@
       ]
     ],
     "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
-    "hint": "The starting program compares numbers one pair at a time, so its work grows with the square of the list's length. A method whose work grows in step with the length wins by a wide margin on lists this long.",
+    "hint": "The starting program, bubble sort, goes along the whole list once for each number and swaps neighbours that are out of order, so its work grows with the square of the list's length. Stopping early helps a little; a method whose work grows in step with the length wins by a wide margin on lists this long.",
     "example": {
       "path": "sort-bytes/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "sort-bytes-low-memory": {
+    "featured": true,
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first, using only a little memory beyond the list itself.",
+    "examples": [
+      [
+        "200, 3, 77",
+        "3, 77, 200"
+      ]
+    ],
+    "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
+    "note": "Extra memory may grow only as fast as the number of digits in the list's length. A list ten times longer may use only a fixed amount more. The program may rearrange the list where it is, so sorting in place costs nothing extra, but a copy of the list, or the whole list packed into one number, does not fit.",
+    "hint": "The same bubble sort starts both sorting problems, so the two boards show what the memory limit costs. Any method that sorts in place with a few counters qualifies.",
+    "example": {
+      "path": "sort-bytes-low-memory/reference",
       "text": "the starting program with its own proof"
     }
   },

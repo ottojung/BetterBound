@@ -50,6 +50,7 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
     intro x
     obtain ⟨f, hh, -, hc⟩ := h x
     exact ⟨_, final_eq hh, hc⟩
+  behaves := trivial
   score := by
     rw [Nat.cast_one, div_one, Nat.cast_add]
     refine le_trans (Problem.score_le_of_time_le problem p.code

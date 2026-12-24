@@ -84,13 +84,27 @@ inductive Status where
   | faulted
   deriving DecidableEq, Repr
 
-/-- The whole state of the machine. `steps` counts the cost paid so far. -/
+/-- The whole state of the machine. `steps` counts the cost paid so far.
+
+`made` and `widest` record how much memory the run has used beyond its input,
+for problems that limit memory (`BetterBound.Space`). Like `steps`, they change
+nothing about what the program does:
+
+* `made` counts the cells of every vector the run has made, plus one for each
+  such vector. Vectors are never freed, so a vector the program no longer uses
+  still counts. The input's own vectors are not counted, and writing to them
+  costs no memory.
+* `widest` is the largest number of binary digits of any number the run has put
+  into a register, ignoring its sign. The numbers a problem places in registers
+  before the run are not counted. -/
 structure State where
   pc : Nat
   regs : Reg → Val
   heap : List (List Bool)
   steps : Nat
   status : Status
+  made : Nat := 0
+  widest : Nat := 0
 
 /-! ## Binary digits -/
 
@@ -108,11 +122,27 @@ def toBitsAux : Nat → Nat → List Bool
 /-- The binary digits of `n`, least significant first, with no leading zeros. -/
 def toBits (n : Nat) : List Bool := toBitsAux n n
 
+/-- The binary digits a value takes up in a register, for `State.widest`: those
+of a number, ignoring its sign, and none for a reference to a vector, whose
+cells `State.made` counts. -/
+@[irreducible] def Val.width : Val → Nat
+  | .num n => (toBits n.natAbs).length
+  | .vec _ => 0
+
 /-! ## One step -/
 
 /-- The register file after setting `r` to `v`. -/
 def setReg (regs : Reg → Val) (r : Reg) (v : Val) : Reg → Val :=
   fun r' => if r' = r then v else regs r'
+
+/-- `widest` after putting `v` into a register. -/
+def widen (w : Nat) (v : Val) : Nat := max w v.width
+
+attribute [irreducible] widen
+
+/-- Put `v` into register `r`, keeping `widest` up to date. -/
+abbrev State.put (s : State) (r : Reg) (v : Val) : State :=
+  { s with regs := setReg s.regs r v, widest := widen s.widest v }
 
 /-- Stop with a fault. The cost of the faulting instruction is not charged. -/
 def State.fault (s : State) : State := { s with status := .faulted }
@@ -130,16 +160,16 @@ def State.cells? (s : State) (r : Reg) : Option (Nat × List Bool) :=
 /-- Execute one instruction in a running state. -/
 def exec (ins : Instr) (s : State) : State :=
   match ins with
-  | .const dst n => { s.next 1 with regs := setReg s.regs dst (.num (n : Int)) }
+  | .const dst n => (s.next 1).put dst (.num (n : Int))
   | .inc r =>
     match s.regs r with
-    | .num n => { s.next 1 with regs := setReg s.regs r (.num (n + 1)) }
+    | .num n => (s.next 1).put r (.num (n + 1))
     | .vec _ => s.fault
   | .dec r =>
     match s.regs r with
-    | .num n => { s.next 1 with regs := setReg s.regs r (.num (n - 1)) }
+    | .num n => (s.next 1).put r (.num (n - 1))
     | .vec _ => s.fault
-  | .copy dst src => { s.next 1 with regs := setReg s.regs dst (s.regs src) }
+  | .copy dst src => (s.next 1).put dst (s.regs src)
   | .jmp t => { s with pc := t, steps := s.steps + 1 }
   | .jeq a b t =>
     match s.regs a, s.regs b with
@@ -150,9 +180,9 @@ def exec (ins : Instr) (s : State) : State :=
     match s.regs l with
     | .num n =>
       if 0 ≤ n then
-        { s.next (1 + 2 * n.toNat) with
-          regs := setReg s.regs dst (.vec s.heap.length)
-          heap := s.heap ++ [List.replicate n.toNat false] }
+        { (s.next (1 + 2 * n.toNat)).put dst (.vec s.heap.length) with
+          heap := s.heap ++ [List.replicate n.toNat false]
+          made := s.made + 1 + n.toNat }
       else s.fault
     | .vec _ => s.fault
   | .read dst v i =>
@@ -160,7 +190,7 @@ def exec (ins : Instr) (s : State) : State :=
     | some (_, cs), .num k =>
       if 0 ≤ k then
         match cs[k.toNat]? with
-        | some b => { s.next 1 with regs := setReg s.regs dst (.num (if b then 1 else 0)) }
+        | some b => (s.next 1).put dst (.num (if b then 1 else 0))
         | none => s.fault
       else s.fault
     | _, _ => s.fault
@@ -173,21 +203,21 @@ def exec (ins : Instr) (s : State) : State :=
     | _, _, _ => s.fault
   | .len dst v =>
     match s.cells? v with
-    | some (_, cs) => { s.next 1 with regs := setReg s.regs dst (.num cs.length) }
+    | some (_, cs) => (s.next 1).put dst (.num cs.length)
     | none => s.fault
   | .toNum dst v =>
     match s.cells? v with
     | some (_, cs) =>
-      { s.next (1 + 2 * cs.length) with regs := setReg s.regs dst (.num (ofBits cs : Int)) }
+      (s.next (1 + 2 * cs.length)).put dst (.num (ofBits cs : Int))
     | none => s.fault
   | .toBits dst src =>
     match s.regs src with
     | .num n =>
       if 0 ≤ n then
         let bs := toBits n.toNat
-        { s.next (1 + 2 * bs.length) with
-          regs := setReg s.regs dst (.vec s.heap.length)
-          heap := s.heap ++ [bs] }
+        { (s.next (1 + 2 * bs.length)).put dst (.vec s.heap.length) with
+          heap := s.heap ++ [bs]
+          made := s.made + 1 + bs.length }
       else s.fault
     | .vec _ => s.fault
   | .halt => { s with status := .halted, steps := s.steps + 1 }

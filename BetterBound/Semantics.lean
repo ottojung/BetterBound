@@ -1,5 +1,6 @@
 import BetterBound.Machine
 import BetterBound.Runs
+import BetterBound.Space
 import BetterBound.Scheme
 import BetterBound.Encoding
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
@@ -13,11 +14,13 @@ import Mathlib.Probability.ProbabilityMassFunction.Constructions
   correct final state is, a distribution `dist` over all valid inputs
   (`$id-3181722737821941`) and the size cap P.
 * `score` is the expected time under `dist`, a sum in `ℝ≥0∞`.
+* A problem may also require more than right answers, through `Behaves`, such
+  as a limit on memory (`BetterBound.Space`). Most problems leave it at `True`.
 * `Certified P p num den` is everything a submission must prove about its
   program `p`, which is written in a subset of R5RS Scheme
   (`Scheme.Program`): it keeps the rules of that subset, its machine code fits
-  the cap, halts correctly on every valid input, and its score is at most
-  `num / den`.
+  the cap, halts correctly on every valid input, meets `Behaves`, and its score
+  is at most `num / den`.
 -/
 
 open scoped ENNReal
@@ -68,6 +71,9 @@ structure Problem where
   dist : PMF Input
   /-- The size cap P, in bytes of the canonical encoding. -/
   sizeCap : Nat
+  /-- What else the problem requires of a program beyond right answers, such as
+  a limit on memory (`BetterBound.Space`). Most problems require nothing more. -/
+  Behaves : Program → Prop := fun _ => True
 
 namespace Problem
 
@@ -86,11 +92,13 @@ end Problem
 
 /-- Everything a submission proves about its Scheme program: it keeps the
 rules that make it valid R5RS, its machine code fits the size cap, it is correct
-on every valid input, and its score is at most `num / den`. -/
+on every valid input, it does whatever else the problem requires, and its score
+is at most `num / den`. -/
 structure Certified (P : Problem) (p : Scheme.Program) (num den : Nat) : Prop where
   valid : p.valid = true
   size : p.code.byteSize ≤ P.sizeCap
   correct : P.AllCorrect p.code
+  behaves : P.Behaves p.code
   score : P.score p.code ≤ (num : ℝ≥0∞) / den
 
 end BetterBound

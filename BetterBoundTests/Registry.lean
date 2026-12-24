@@ -1,6 +1,7 @@
 import BetterBound.Registry
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
+import BetterBound.Problems.SortBytesLowMemory
 import BetterBound.Problems.Collatz
 
 /-!
@@ -37,6 +38,17 @@ example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
     sortBytes.b0num sortBytes.b0den :=
   Problems.SortBytes.reference_certified
 
+/-- The registry entry for `sort-bytes-low-memory`. -/
+def sortBytesLowMemory : ProblemInfo := (findProblem? "sort-bytes-low-memory").get (by decide +kernel)
+
+example : sortBytesLowMemory.problemConst = "BetterBound.Problems.SortBytesLowMemory.problem" := by
+  decide
+example : sortBytesLowMemory.module = "BetterBound.Problems.SortBytesLowMemory" := by decide
+example : sortBytesLowMemory.sizeCap = Problems.SortBytesLowMemory.problem.sizeCap := rfl
+example : Certified Problems.SortBytesLowMemory.problem Problems.SortBytes.reference
+    sortBytesLowMemory.b0num sortBytesLowMemory.b0den :=
+  Problems.SortBytesLowMemory.reference_certified
+
 /-- The registry entry for `collatz`, which declares B₀ and has no reference
 program. -/
 def collatz : ProblemInfo := (findProblem? "collatz").get (by decide +kernel)
@@ -46,8 +58,10 @@ example : collatz.module = "BetterBound.Problems.Collatz" := by decide
 example : collatz.sizeCap = Problems.Collatz.problem.sizeCap := rfl
 
 -- These are all the problems, and the ones whose B₀ comes from a reference program.
-example : problems.map (·.id) = ["contains-one", "sort-bytes", "collatz"] := by decide +kernel
-example : (problems.filter (·.reference)).map (·.id) = ["contains-one", "sort-bytes"] := by
+example : problems.map (·.id) = ["contains-one", "sort-bytes",
+  "sort-bytes-low-memory", "collatz"] := by decide +kernel
+example : (problems.filter (·.reference)).map (·.id) =
+    ["contains-one", "sort-bytes", "sort-bytes-low-memory"] := by
   decide +kernel
 
 end BetterBoundTests.Registry

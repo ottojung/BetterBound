@@ -13,11 +13,10 @@ import BetterBound.Problems.SortBytes.Reference
   probability (1/1001) · (1000/1001)^n, so each length is a little less likely
   than the one before it, and all lists of one length are equally likely.
 * **Size cap:** 10,240 bytes.
-* **Reference program:** insertion sort, written in Scheme
-  (`Reference.lean`). It takes at most `155 n² + 100 n + 14` steps on n bytes.
-  The mean of n is 1,000 and the mean of n² is 2,001,000, so its score is at
-  most 155 · 2,001,000 + 100 · 1,000 + 14 = 310,255,014, which is the starting
-  record B₀.
+* **Reference program:** bubble sort, written in Scheme (`Reference.lean`). It
+  takes at most `155 n² + 14` steps on n bytes. The mean of n is 1,000 and the
+  mean of n² is 2,001,000, so its score is at most 155 · 2,001,000 + 14 =
+  310,155,014, which is the starting record B₀.
 -/
 
 open scoped ENNReal
@@ -60,6 +59,7 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
     intro x
     obtain ⟨f, hh, -, hc⟩ := h _ (bytes_map x)
     exact ⟨_, final_eq hh, hc⟩
+  behaves := trivial
   score := by
     rw [Nat.cast_one, div_one]
     push_cast
@@ -78,8 +78,9 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
       push_cast
       ring
 
-/-- The reference program's certificate: its score is at most 310,255,014 = B₀. -/
-theorem reference_certified : Certified problem reference 310255014 1 :=
-  certify_of_quadratic reference 155 100 14 (by decide +kernel) (by decide +kernel) reference_spec
+/-- The reference program's certificate: its score is at most 310,155,014 = B₀. -/
+theorem reference_certified : Certified problem reference 310155014 1 :=
+  certify_of_quadratic reference 155 0 14 (by decide +kernel) (by decide +kernel)
+    fun x hx => (reference_spec x hx).imp fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
 
 end BetterBound.Problems.SortBytes
