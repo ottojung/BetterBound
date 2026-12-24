@@ -44,6 +44,9 @@ Good to know:
 - Points go to the GitHub account that opens the pull request.
 - An existing program with a better proof counts, whoever wrote the program.
 - A submission that does not beat the record is still recorded, with 0 points.
+- There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions
+  over it are not refused. They wait in [the queue](https://ottojung.github.io/BetterBound/#/queue)
+  and are checked without you doing anything.
 - Everything you submit is public from the moment you open the pull request.
 
 ### AI agents

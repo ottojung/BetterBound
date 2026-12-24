@@ -108,6 +108,8 @@ export function problem(site, gh, id) {
     <div class="main">
       ${none ? `<section class="open"><h2>Why there is no program yet</h2><p>${esc(w.unproved || "Nobody has proved a program for this problem yet.")}</p>
         <p>The first proved program below ${num(l.initialRecord)} steps takes the record.</p></section>` : ""}
+      ${site.held.filter((h) => h.problem === p.id).map((h) => `<section class="open"><h2>A result waits for a person</h2>
+        <p>The checkers accepted a submission by ${person(h.account)} on ${time(h.heldAt)}. It changes nothing here until someone has looked at it.</p></section>`).join("")}
       <section><h2>Leaderboard</h2>${board(l)}</section>
       ${w.hint ? `<section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>` : ""}
     </div>
@@ -122,7 +124,7 @@ export function problem(site, gh, id) {
     <section class="full exact"><h2>The exact problem</h2>
       <div class="cols"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note && !w.limit ? `<p>${esc(w.note)}</p>` : ""}${w.by ? `<p>Proposed by ${person(w.by)}.</p>` : ""}</div>
       <div>${w.likely ? `<h3>Which inputs count most</h3><p>${esc(w.likely)}</p>` : ""}</div>
-      <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
+      <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p>${p.holdForReview ? `<p>An accepted result here waits for a person to look at it before it counts. <a href="#/queue">Why</a></p>` : ""}</div></div>
       <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Does it say something else than this page? Please <a href="${esc(newIssue(site, "trouble"))}">report it</a>.</p>
     </section>
     ${programs(e)}

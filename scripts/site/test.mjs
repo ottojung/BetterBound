@@ -75,6 +75,7 @@ const site = (withSubmission) => ({
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
+  queue: { paused: false, perAccountPerDay: 10, waiting: [] }, held: [],
   setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
@@ -97,11 +98,13 @@ for (const full of [false, true]) {
   assert.equal(problem(st, gh, "bare").html.includes("Why there is no program yet"), !full);
 }
 
-// The queue page: no data, an empty queue, a pause, and every state. Text from pull requests is never markup.
-const asOf = "2026-12-24T17:00:00Z", waiting = ["checking", "waiting", "limited", "held"].map((state, i) =>
-  ({ pr: 40 + i, account: "<img>", problem: i ? problems[0].id : "<img>", id: "x", since: asOf, state, reason: i ? "" : "<img>" }));
-for (const q of [{ asOf, open: [] }, { asOf, paused: "<img>", open: [] }, { asOf, perHour: 1, perDay: 20, open: waiting }]) {
-  const st = { ...site(false), queue: q };
+// The queue page: empty, paused, and every reason to wait; and a result that waits for a person. Text from pull requests is never markup.
+const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
+  ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
+for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
+  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waiting: open },
+    held: open.length ? [{ problem: problems[0].id, id: "x", account: "<img>", pr: "9", heldAt: openedAt }] : [] };
+  assert.equal(problem(st, gh, problems[0].id).html.includes("A result waits for a person"), open.length > 0);
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }

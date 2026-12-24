@@ -79,7 +79,7 @@ lake build
 scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
     <section><h2>Open a pull request</h2><div><p>From here it runs by itself.</p>
       <ol class="flow"><li><b>Compile.</b> GitHub compiles your file on a fresh machine that cannot change anything here.</li>
-        <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
+        <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel, and then through a second, separately written one, con-ron. Both have to accept it. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
         <li><b>Record.</b> If it passes, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
       <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p>
       ${queueLine(site)}

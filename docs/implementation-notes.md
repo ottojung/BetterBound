@@ -388,10 +388,9 @@ holding, releasing and the queue against a local copy of the data branch.
   search box and filters, and the front page shows six, one of each topic before a second of any.
 - The search and the filters live in the address (`#/problems?topic=Sorting`), so
   a narrowed list can be shared.
-- `build.py --queue FILE` adds the queue page. The file holds `asOf`, `paused` (a reason,
-  or null), `perHour`, `perDay` and `open`, a list of waiting submissions with `pr`,
-  `account`, `problem`, `since`, `state` (`checking`, `waiting`, `limited` or `held`) and
-  a `reason`. Without a file the site has no queue page and does not mention one.
+- The queue page shows `queue.json` and `held/` from the data branch, with the pause and
+  the daily limit as `config/submissions.json` has them. For a held result the site says
+  who sent it and when, not what it proved.
 - `scripts/site/agent_text.py` writes `agents.txt` and `agents/<id>.txt` into the
   built site, from the same data. The line that people copy for an agent points
   there. The text tells the agent to ask its person before it opens a pull request.

@@ -17,7 +17,7 @@ function page([a, b, c], query) {
   if (a === "problem" && b) return ["problems", problem(site, gh, b)];
   if (a === "submission" && c) return ["problems", submission(site, gh, b, c)];
   if (a === "submit") return ["submit", submit(site, gh, b)];
-  if (a === "queue" && site.queue) return ["submit", queue(site, gh)];
+  if (a === "queue") return ["submit", queue(site, gh)];
   if (a === "how" || a === "rules") return ["how", how(site, gh)];
   return ["home", home(site)];
 }
@@ -121,7 +121,7 @@ try {
   site = await r.json();
   document.getElementById("footer").innerHTML = `<div class="wrap">
     <p><b>Better Bound</b> Make algorithms faster. Prove every step.</p>
-    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a>${site.queue ? ` <a href="#/queue">Queue</a>` : ""} <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a></p>
+    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a></p>
     <p class="built">Updated ${esc(site.builtAt)}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}. This site only shows what is in the repository.</p></div>`;
   addEventListener("hashchange", route);
   route();

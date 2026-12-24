@@ -1,6 +1,6 @@
 """Build the static website from main's site source and the data branch.
 
-    build.py --data DATA_DIR --out OUT_DIR [--queue FILE] [--data-commit SHA]
+    build.py --data DATA_DIR --out OUT_DIR [--data-commit SHA]
 
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
@@ -14,6 +14,7 @@ agents/<problem>.txt for each problem.
 
 import argparse
 import datetime
+import glob
 import hashlib
 import json
 import os
@@ -44,11 +45,30 @@ def stamp(out, url):
                 f.write(text.replace("{{url}}", url))
 
 
+def queue(data):
+    """The waiting submissions, from the last sweep, with the limits as main has them now."""
+    limits = json.load(open(os.path.join(ROOT, "config", "submissions.json")))
+    path = os.path.join(data, "queue.json")
+    last = json.load(open(path)) if os.path.exists(path) else {}
+    return {"paused": limits["paused"], "perAccountPerDay": limits["perAccountPerDay"],
+            "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
+
+
+def held(data):
+    """Accepted results that wait for a person to look at them. Only who and when: the
+    result itself is not announced before that."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(data, "held", "*", "*", "held.json"))):
+        problem, sid = path.split(os.sep)[-3:-1]
+        h = json.load(open(path))
+        out.append({"problem": problem, "id": sid, "account": h["account"], "pr": h["pr"], "heldAt": h["heldAt"]})
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--queue", default="", help="the queue as JSON; the site shows none without it")
     ap.add_argument("--data-commit", default="")
     args = ap.parse_args()
 
@@ -84,7 +104,8 @@ def main():
         "problems": problems,
         "words": words,
         "ledgers": ledgers,
-        "queue": json.load(open(args.queue)) if args.queue and os.path.exists(args.queue) else None,
+        "queue": queue(args.data),
+        "held": held(args.data),
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,
