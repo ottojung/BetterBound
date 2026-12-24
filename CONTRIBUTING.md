@@ -58,8 +58,8 @@ before it opens one. The person answers for what it sends.
 ## Propose a problem
 
 [Fill in the form](https://github.com/ottojung/BetterBound/issues/new?template=problem.yml).
-It asks for the question, why it matters, which inputs are likely, and a starting program
-if you have one. You do not need to know Lean. Then:
+It asks for the question, why it matters, which inputs are likely, and a reference
+program: the simplest way to get the right answer, which every problem has. You do not need to know Lean. Then:
 
 1. Someone writes the problem in Lean, with a few worked examples.
 2. Someone else tries to win by cheating: a constant answer, a memorised table, an odd

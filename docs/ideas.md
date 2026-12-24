@@ -44,8 +44,8 @@ records and the specification.
 - **Bounded conjecture checks** in the style of Goldbach, where a reference
   program checks each case and is proved to finish. A conjecture with no
   such program can still be a problem with a declared starting record and
-  no reference program, as `collatz` is: any certified program settles the
-  conjecture.
+  a reference program that is not certified, as `collatz` is: any certified
+  program settles the conjecture.
 
 ## Mechanism ideas
 

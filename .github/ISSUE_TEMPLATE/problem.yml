@@ -37,8 +37,10 @@ body:
   - type: textarea
     id: start
     attributes:
-      label: A starting program (optional)
-      description: The simplest way to get the right answer every time, in any language or in plain words. Slow is fine.
+      label: A reference program
+      description: Every problem has one. The simplest way to get the right answer every time, in any language or in plain words. Slow is fine.
+    validations:
+      required: true
   - type: textarea
     id: cheat
     attributes:
