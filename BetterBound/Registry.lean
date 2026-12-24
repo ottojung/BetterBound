@@ -537,6 +537,78 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "(vector 1 1 1 0 0 1 0 0 0 1 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "erdos-straus"
+    title := "Write 4/n as 1/a + 1/b + 1/c"
+    summary := "The program takes a whole number n of at least 1 and returns whole \
+      numbers a, b and c of at least 1 with 4/n = 1/a + 1/b + 1/c, as a \
+      vector: some number w of 1s, a 0, then a, b and c, each with exactly w \
+      binary digits, least significant first. If there are none, as for n = 1, \
+      it returns an empty vector. Numbers have mean about 1,000: n - 1 has \
+      probability (1/1001) * (1000/1001)^(n - 1)."
+    problemConst := "BetterBound.Problems.ErdosStraus.problem"
+    module := "BetterBound.Problems.ErdosStraus"
+    b0num := 203061801215100695243736460
+    b0den := 1
+    sizeCap := 1024
+    budget := 2000000
+    sampleInput := "5"
+    sampleAnswer := "#(1 1 1 1 1 1 0 0 1 0 0 0 0 0 0 1 0 0 0 0 0 1 0 1 0)" },
+  { id := "grid-product"
+    title := "Multiply two grids of 0s and 1s"
+    summary := "The program takes two square grids of 0s and 1s of size k, as a vector \
+      of k 1s, a 0, then the first grid and the second, each k * k bits row by \
+      row. It returns their product, k * k bits row by row, where 1 + 1 = 0: \
+      the cell in row i, column j is 1 when an odd number of positions l have \
+      a 1 in row i, column l of the first grid and in row l, column j of the \
+      second. Grids have size 16 on average: k has probability (1/17) * \
+      (16/17)^k, and all pairs of grids of that size are equally likely."
+    problemConst := "BetterBound.Problems.GridProduct.problem"
+    module := "BetterBound.Problems.GridProduct"
+    b0num := 8416134
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 1 1 0 1 1 0 1 1)"
+    sampleAnswer := "#(0 1 1 1)" },
+  { id := "edit-distance"
+    title := "How different are two strands of DNA?"
+    summary := "The program takes two strands in the letters A, C, G and T (numbers 0 to \
+      3, two bits each, lower bit first), as a vector of as many 1s as the \
+      first strand has letters, a 0, the first strand, then the second. It \
+      returns the fewest single-letter changes that turn the first into the \
+      second, where a change puts in, takes out or replaces one letter. The \
+      first strand has 100 letters on average: its length is n with \
+      probability (1/101) * (100/101)^n, and its letters are random. The \
+      second is the first with a few random changes: each letter is kept with \
+      probability 13/16, and otherwise, with probability 1/16 each, replaced \
+      by a random letter, taken out, or followed by a random letter put in."
+    problemConst := "BetterBound.Problems.EditDistance.problem"
+    module := "BetterBound.Problems.EditDistance"
+    b0num := 842447298
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 1 0 0 0 1 0 0 1 1 1 0 0 0 1 1 1)"
+    sampleAnswer := "1" },
+  { id := "three-sat"
+    title := "Can these conditions all be true at once? (3-SAT)"
+    summary := "The program takes conditions on 12 unknowns, each true or false. A \
+      condition says that at least one of three statements holds, where a \
+      statement says that an unknown is true or false: 5 bits, the unknown's \
+      number in 4 bits with the lower bit first, then the value. The vector \
+      holds the conditions one after another, 15 bits each. The program \
+      returns 1 if some choice of the 12 unknowns makes every condition hold, \
+      and 0 if none does. There are 51 conditions on average: m has \
+      probability (1/52) * (51/52)^m, and all lists of m conditions are \
+      equally likely."
+    problemConst := "BetterBound.Problems.ThreeSat.problem"
+    module := "BetterBound.Problems.ThreeSat"
+    b0num := 22073383
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 0 0 0 0 1 1 0 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0)"
     sampleAnswer := "1" }]
 
 /-- Look up a problem by its identifier. -/

@@ -834,5 +834,101 @@
       "path": "reach/reference",
       "text": "the starting program with its own proof"
     }
+  },
+  "erdos-straus": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "proof",
+    "plain": "Write 4/n as a sum of three fractions with 1 on top: 4/n = 1/a + 1/b + 1/c.",
+    "examples": [
+      [
+        "5",
+        "4/5 = 1/2 + 1/4 + 1/20"
+      ],
+      [
+        "1",
+        "none"
+      ]
+    ],
+    "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
+    "start": "The reference program tries every a up to n and every b up to 2n², and checks by counting whether a whole number c completes the sum; then it writes the answer. It is proved to take at most a polynomial of degree 7 in n steps, which set the starting record.",
+    "rules": [],
+    "hint": "Erdős and Straus conjectured in 1948 that an answer exists for every n of at least 2. For most n, known formulas give a, b and c at once; proving that a formula is right is the way to a fast program.",
+    "example": {
+      "path": "erdos-straus/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "grid-product": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Multiply two square grids of 0s and 1s, adding with no carry, so that 1 + 1 = 0.",
+    "examples": [
+      [
+        "[[1,1],[0,1]] times [[1,0],[1,1]]",
+        "[[0,1],[1,1]]"
+      ]
+    ],
+    "likely": "Grids have size 16 on average, and their cells are random.",
+    "start": "The reference program works out each cell of the product from a row of the first grid and a column of the second, walking down the column one step at a time. It is proved to take at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps, which set the starting record.",
+    "rules": [],
+    "hint": "Walking down a column costs a step for every cell skipped. Rows are cheap to walk along. Strassen showed in 1969 that grids can be multiplied with fewer than k³ products.",
+    "example": {
+      "path": "grid-product/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "edit-distance": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Count the fewest changes of one letter at a time that turn one strand of DNA into another.",
+    "examples": [
+      [
+        "ACGT and AGT",
+        "1: take out the C"
+      ],
+      [
+        "AC and GT",
+        "2"
+      ]
+    ],
+    "likely": "Strands have 100 letters on average, and the second differs from the first in about one place in five, so the answer is usually small next to the strands' lengths.",
+    "start": "The reference program fills in the whole table of distances between the strands' ends, one row at a time, finding each entry as the least of three neighbours by counting. It is proved to take at most 5N³ + 43N² + 26N + 36 steps, where N is the two strands' letters together, which set the starting record.",
+    "rules": [],
+    "hint": "When the answer is small, the useful part of the table is a narrow band along its diagonal.",
+    "example": {
+      "path": "edit-distance/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "three-sat": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "program",
+    "plain": "Given conditions such as \"x1 or not x5 or x7\" on 12 unknowns, say whether some choice of true and false makes them all hold.",
+    "examples": [
+      [
+        "x0 or x0 or x0, and not x0 or not x0 or not x0",
+        "no"
+      ]
+    ],
+    "likely": "There are 51 conditions on average, about 4.26 for each unknown, where random puzzles are the hardest to settle either way.",
+    "start": "The reference program tries all 4,096 choices of the unknowns in turn and checks each one condition by condition. It is proved to take at most 425,984m + 348,199 steps on m conditions, which set the starting record.",
+    "rules": [],
+    "hint": "A choice that breaks a condition can be dropped together with every choice that agrees with it on that condition's three unknowns. Real solvers go much further.",
+    "example": {
+      "path": "three-sat/reference",
+      "text": "the starting program with its own proof"
+    }
   }
 }
