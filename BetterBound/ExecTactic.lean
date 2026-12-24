@@ -563,8 +563,9 @@ macro_rules
     `(tactic| first | with_reducible rfl | assumption | omega | (congr 1 <;> env_eq))
 
 /-- `wp_exact h` closes a goal that says the same as `h` up to arithmetic in the
-values of the variables, such as `N (i + 1 + k)` for `N (i + (k + 1))`. -/
+values of the variables, such as `N (i + 1 + k)` for `N (i + (k + 1))`. Values left
+as `_` in `h` are found from the goal. -/
 macro "wp_exact " t:term : tactic =>
-  `(tactic| (refine cast ?_ $t; env_eq))
+  `(tactic| (refine' cast ?wp_eq $t; case wp_eq => env_eq))
 
 end BetterBound.Exec
