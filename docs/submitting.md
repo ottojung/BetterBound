@@ -79,10 +79,16 @@ A program is one procedure definition, in this order:
   answer)                         ; the variable that holds the answer
 ```
 
-The input is in register 0 when the run starts. Every variable, and every
-parameter of an inner procedure, is one more register, in the order they first
-appear. At the end the answer is copied into register 0, where the problem reads
-it, for one step, unless the answer is the input itself.
+The procedure takes the input and returns the answer. The input is a variable
+like any other: `set!` can give it a new value, and when it holds a vector,
+`vector-set!` can change that vector's cells. A vector is the same vector in
+every variable that holds it, so a program can change the input's cells and
+return the input, or make a new vector and return that.
+
+On the machine, the input is in register 0 when the run starts. Every variable,
+and every parameter of an inner procedure, is one more register, in the order
+they first appear. At the end the answer is copied into register 0, where the
+problem reads it, for one step, unless the answer is the input itself.
 
 Numbers are whole numbers and can go below 0. A literal is a number 0 or more.
 
