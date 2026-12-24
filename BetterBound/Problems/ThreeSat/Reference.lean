@@ -34,8 +34,8 @@ open BetterBound BetterBound.Lang BetterBound.Scheme
 
 /-! ## General facts
 
-Facts about lists, the numbers that lists of bits spell, and a way to run
-straight-line code as a function. Nothing here is about this program. -/
+Facts about lists, the numbers that lists of bits spell, and repeated additions
+of one. Nothing here is about this program. -/
 
 /-- Keep casts outside, as `SortBytes/Swaps.lean` explains. -/
 theorem pull_add_one (a : Nat) : (a : Int) + 1 = ((a + 1 : Nat) : Int) := by omega
@@ -87,57 +87,6 @@ theorem ofBits_inj : ∀ (a b : List Bool), a.length = b.length → ofBits a = o
 theorem set_replicate_append (K : Nat) (r v : Bool) (R : List Bool) :
     (List.replicate K false ++ r :: R).set K v = List.replicate K false ++ v :: R := by
   rw [List.set_append_right _ _ (by simp)]; simp
-
-/-- Running straight-line code (no `fix`, no `again`) as a function, as in
-`Multiply/Reference.lean`: `none` for a fault or for code it does not run. -/
-def ev : Stmt → State → Option State
-  | .skip, s => some s
-  | .op o, s => if (exec o.instr s).status = .running then some (exec o.instr s) else none
-  | .seq a b, s => match ev a s with
-    | some u => ev b u
-    | none => none
-  | .ite (.eq x y) t e, s =>
-    match s.regs x, s.regs y with
-    | .num m, .num n => if m = n then ev t (tick s 1) else (ev e (tick s 1)).map (tick · 1)
-    | _, _ => none
-  | .ite (.ne x y) t e, s =>
-    match s.regs x, s.regs y with
-    | .num m, .num n => if m = n then ev e (tick s 1) else (ev t (tick s 1)).map (tick · 1)
-    | _, _ => none
-  | _, _ => none
-
-theorem ev_sound : ∀ (c : Stmt) (s t : State), ev c s = some t → Big c s t
-  | .skip, s, t, h => by simp [ev] at h; subst h; exact Big.skip _
-  | .op o, s, t, h => by
-    simp only [ev] at h
-    split at h
-    · cases h; exact Big.op _ _ (by assumption)
-    · cases h
-  | .seq a b, s, t, h => by
-    simp only [ev] at h
-    split at h
-    · exact Big.seq (ev_sound a s _ (by assumption)) (ev_sound b _ t h)
-    · cases h
-  | .ite (.eq x y) c e, s, t, h => by
-    simp only [ev] at h
-    split at h
-    · rename_i m n hx hy
-      split at h
-      · exact Big.ite_eq_true hx hy (by assumption) (ev_sound c _ t h)
-      · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
-        exact Big.ite_eq_false hx hy (by assumption) (ev_sound e _ r hr)
-    · cases h
-  | .ite (.ne x y) c e, s, t, h => by
-    simp only [ev] at h
-    split at h
-    · rename_i m n hx hy
-      split at h
-      · exact Big.ite_ne_false hx hy (by assumption) (ev_sound e _ t h)
-      · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
-        exact Big.ite_ne_true hx hy (by assumption) (ev_sound c _ r hr)
-    · cases h
-  | .fix _, _, _, h => by simp [ev] at h
-  | .again, _, _, h => by simp [ev] at h
 
 /-- `k` additions of one to register `r`, as `(set! x (+ x k))` translates to. -/
 theorem rep_inc (r : Reg) : ∀ (k n : Nat) (s : State), s.status = .running →
@@ -655,5 +604,170 @@ theorem bump_loop (x : List Bool) (P S : Nat) : ∀ (j K : Nat) (R : List Bool) 
       simp only [ofBits, Bool.false_eq_true, ite_true, ite_false]
       rw [Nat.mul_add, Nat.mul_add]
       omega
+
+/-- Every choice of 12 unknowns whose number is below the counter's number `A`
+leaves some condition failing. -/
+def Below (cs : List Clause) (A : List Bool) : Prop :=
+  ∀ a : List Bool, a.length = 12 → ofBits a < ofBits A → cs.all (Clause.ok a) = false
+
+/-- What holds at the top of `search`, about to check the choice `A`. -/
+structure AtSearch (x : List Bool) (cs : List Clause) (A : List Bool) (s : State) : Prop where
+  is : ∃ P S K, Is x A P S K s
+  row : x = cs.flatMap Clause.bits
+  below : Below cs A
+
+/-- The answer register at the end: 1 if the conditions can all hold, 0 if not. -/
+def Answered (cs : List Clause) (t : State) : Prop :=
+  (Satisfiable cs ∧ t.regs 12 = .num 1) ∨ (¬ Satisfiable cs ∧ t.regs 12 = .num 0)
+
+/-- If every choice below `A` fails and `A` fails too, every choice up to `A`'s
+number fails. -/
+theorem below_succ {cs : List Clause} {A : List Bool} (hA : A.length = 12) (h : Below cs A)
+    (hall : cs.all (Clause.ok A) = false) :
+    ∀ a : List Bool, a.length = 12 → ofBits a < ofBits A + 1 → cs.all (Clause.ok a) = false := by
+  intro a ha hlt
+  by_cases hl : ofBits a < ofBits A
+  · exact h a ha hl
+  · have heq : a = A := ofBits_inj a A (by rw [ha, hA]) (by omega)
+    rw [heq]; exact hall
+
+/-- One round of `search`: check the choice `A`, then answer 1, or step the
+counter and either answer 0 (it wrapped) or go on with the next choice. -/
+theorem search_round {x : List Bool} {cs : List Clause} {A : List Bool} {s : State}
+    (hv : Valid cs) (h : AtSearch x cs A s) :
+    ∃ u, u.steps ≤ s.steps + (104 * cs.length + 85) ∧
+      ((Big searchBody s u ∧ u.status = .running ∧ Answered cs u) ∨
+       (BigK searchBody s u true ∧ ∃ B, AtSearch x cs B u ∧ ofBits B = ofBits A + 1)) := by
+  obtain ⟨⟨P, S, K, hs⟩, hrow, hbelow⟩ := h
+  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block [.op (.const 6 0), .op (.const 7 1)]) s u ∧
+      Is x A 0 1 K u ∧ u.steps = s.steps + 2 := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := hs
+    refine ⟨?t, ?big, ?is, ?st⟩
+    case big => sat_big
+    case is => constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+    all_goals simp_all [exec, State.next, State.cells?, setReg]
+  obtain ⟨t, P', ht, ht1, hts⟩ := check_loop x A K cs 0 u hu1 (by rw [hrow]; simp)
+    (by omega) hv
+  have hstart : Big (Stmt.block [.op (.const 6 0), .op (.const 7 1), .fix checkBody]) s t :=
+    Big.block_append (l₁ := [_, _]) hu (Big.block_cons ht (Big.skip _))
+  cases hall : cs.all (Clause.ok A) with
+  | true =>
+    simp only [hall, ite_true] at ht1
+    have hc : Big (.op (.const 12 1)) (Lang.tick t 1) (exec (Op.const 12 1).instr (Lang.tick t 1)) :=
+      Big.op _ _ (by simp [exec, State.next, ht1.status])
+    have hdec : Big decideChoice t _ := Big.ite_eq_true ht1.r7 ht1.r3 rfl hc
+    refine ⟨_, ?_, Or.inl ⟨BigK.block_snoc (l := [_, _, _]) hstart hdec, ?_, Or.inl ⟨?_, ?_⟩⟩⟩
+    · simp [exec, State.next]; omega
+    · simp [exec, State.next, ht1.status]
+    · exact ⟨A, ht1.len, (all_ok_iff A cs).mp hall⟩
+    · simp [exec, State.next, setReg]
+  | false =>
+    simp only [hall, Bool.false_eq_true, ite_false] at ht1
+    obtain ⟨v, hv0, hv1, hvs⟩ : ∃ v, Big (.op (.const 11 0)) (Lang.tick t 1) v ∧
+        Is x A P' 0 0 v ∧ v.steps = t.steps + 2 := by
+      obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := ht1
+      refine ⟨_, Big.op _ _ ?_, ?_, ?_⟩
+      · simp_all [exec, State.next, State.cells?, setReg]
+      · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+      all_goals simp_all [exec, State.next, State.cells?, setReg]
+    have hA := hv1.len
+    obtain ⟨w, B, K', hw, hw1, hws, hwr⟩ :=
+      bump_loop x P' 0 12 0 A v rfl hA (by simpa using hv1)
+    simp only [List.replicate_zero, List.nil_append] at hwr
+    rcases hwr with ⟨hK', hwrap⟩ | ⟨hK', hnext⟩
+    · -- the counter wrapped: every choice failed
+      subst hK'
+      have hend : Big (.ite (.ne 11 2) .again .skip) w (Lang.tick w 1) :=
+        Big.ite_ne_false hw1.r11 hw1.r2 rfl (Big.skip _)
+      have he : Big (Stmt.block [.op (.const 11 0), .fix bumpBody, .ite (.ne 11 2) .again .skip])
+          (Lang.tick t 1) (Lang.tick w 1) :=
+        Big.block_cons hv0 (Big.block_cons hw (Big.block_cons hend (Big.skip _)))
+      have hdec : Big decideChoice t (Lang.tick (Lang.tick w 1) 1) :=
+        Big.ite_eq_false ht1.r7 ht1.r3 (by decide) he
+      refine ⟨_, ?_, Or.inl ⟨BigK.block_snoc (l := [_, _, _]) hstart hdec, by simp [hw1.status],
+        Or.inr ⟨?_, by simpa using hw1.r12⟩⟩⟩
+      · simp; omega
+      · rintro ⟨a, ha, hsat⟩
+        have ha : a.length = 12 := ha
+        have hok := (all_ok_iff a cs).mpr hsat
+        have hlt : ofBits a < ofBits A + 1 := by
+          have := ofBits_lt a; rw [ha] at this; simp at hwrap this; omega
+        rw [below_succ hA hbelow hall a ha hlt] at hok
+        exact Bool.false_ne_true hok
+    · -- the next choice
+      have hend : BigK (.ite (.ne 11 2) .again .skip) w (Lang.tick (Lang.tick w 1) 1) true :=
+        BigK.ite_ne_true (e := .skip) hw1.r11 hw1.r2 (by omega) (BigK.again _ (by simp [hw1.status]))
+      have he : BigK (Stmt.block [.op (.const 11 0), .fix bumpBody, .ite (.ne 11 2) .again .skip])
+          (Lang.tick t 1) (Lang.tick (Lang.tick w 1) 1) true :=
+        BigK.block_snoc (l := [_, _]) (Big.block_cons hv0 (Big.block_cons hw (Big.skip _))) hend
+      have hdec : BigK decideChoice t (Lang.tick (Lang.tick w 1) 1) true :=
+        BigK.ite_eq_false ht1.r7 ht1.r3 (by decide) he
+      refine ⟨_, ?_, Or.inr ⟨BigK.block_snoc (l := [_, _, _]) hstart hdec, B,
+        ⟨⟨P', 0, K', (hw1.tick 1).tick 1⟩, hrow, ?_⟩, hnext⟩⟩
+      · simp; omega
+      · intro a ha hlt
+        rw [hnext] at hlt
+        exact below_succ hA hbelow hall a ha hlt
+
+/-- `search` tries the choices from `A` on; `n` counts the choices after `A`. -/
+theorem search_loop (x : List Bool) (cs : List Clause) (hv : Valid cs) :
+    ∀ n A s, AtSearch x cs A s → 4095 - ofBits A = n →
+      ∃ t, Big (.fix searchBody) s t ∧ t.status = .running ∧ Answered cs t ∧
+        t.steps ≤ s.steps + (104 * cs.length + 85) * (n + 1) := by
+  intro n
+  induction n with
+  | zero =>
+    intro A s hs hn
+    obtain ⟨u, hus, hu | ⟨-, B, hB, hBA⟩⟩ := search_round hv hs
+    · exact ⟨u, Big.fix_done hu.1, hu.2.1, hu.2.2, by omega⟩
+    · obtain ⟨P, S, K, hB'⟩ := hB.is
+      have := ofBits_lt B; rw [hB'.len] at this; simp at this; omega
+  | succ n ih =>
+    intro A s hs hn
+    obtain ⟨u, hus, hu | ⟨hu, B, hB, hBA⟩⟩ := search_round hv hs
+    · exact ⟨u, Big.fix_done hu.1, hu.2.1, hu.2.2, by rw [Nat.mul_succ]; omega⟩
+    · obtain ⟨t, ht, ht1, ht2, hts⟩ := ih B u hB (by omega)
+      exact ⟨t, Big.fix_again hu ht, ht1, ht2, by rw [Nat.mul_succ _ (n + 1)]; omega⟩
+
+/-- The state after the program's twelve definitions and making the counter:
+`search` is about to check the choice where every unknown is false. -/
+theorem setup (cs : List Clause) :
+    ∃ s, Big (Stmt.block (defs ++ [.op (.mkvec 5 2)])) (init cs) s ∧
+      AtSearch (cs.flatMap Clause.bits) cs (List.replicate 12 false) s ∧ s.steps = 37 := by
+  refine ⟨?s, ?big, ⟨⟨0, 0, 0, ?is⟩, rfl, ?below⟩, ?st⟩
+  case big =>
+    simp only [defs, List.cons_append, List.nil_append]
+    sat_big <;> simp [init, rowInit, State.init, rowRegs, exec, State.next, State.cells?, setReg]
+  case is =>
+    constructor <;> simp [init, rowInit, State.init, rowRegs, exec, State.next, State.cells?, setReg]
+  case below =>
+    intro a _ h
+    rw [show ofBits (List.replicate 12 false) = 0 by decide] at h
+    omega
+  case st => simp [init, rowInit, State.init, rowRegs, exec, State.next, State.cells?, setReg]
+
+/-- The reference program answers every list of `m` conditions in at most
+`425984 m + 348199` steps: at most `104 m + 85` for each of the 4096 choices. -/
+theorem reference_spec (cs : List Clause) (hv : Valid cs) :
+    ∃ f, (run reference.code f (init cs)).status = .halted ∧
+      (run reference.code f (init cs)).steps ≤ 425984 * cs.length + 348199 ∧
+      Correct cs (run reference.code f (init cs)) := by
+  obtain ⟨s, hs, hs1, hss⟩ := setup cs
+  obtain ⟨t, ht, ht1, ht2, hts⟩ := search_loop _ cs hv 4095 _ s hs1 (by rw [show ofBits (List.replicate 12 false) = 0 by decide])
+  have hb : Big reference.main (init cs) (exec (Op.copy 0 12).instr t) := by
+    rw [reference_main, show defs ++ [Stmt.op (.mkvec 5 2), .fix searchBody] =
+      (defs ++ [.op (.mkvec 5 2)]) ++ [.fix searchBody] by simp]
+    exact Big.seq (Big.block_append hs (Big.block_cons ht (Big.skip _)))
+      (Big.op _ _ (by simp [exec, State.next, ht1]))
+  obtain ⟨f, hf, hfs, hfr, -, -⟩ := Program.run hb rfl rfl
+  refine ⟨f, hf, ?_, ?_⟩
+  · rw [hfs]
+    have h1 : (exec (Op.copy 0 12).instr t).steps = t.steps + 1 := by simp [exec, State.next]
+    omega
+  · have h0 : (run reference.code f (init cs)).regs 0 = t.regs 12 := by
+      simp [hfr, exec, State.next, setReg]
+    rcases ht2 with ⟨hF, h12⟩ | ⟨hF, h12⟩
+    · exact answers_of_true hF (by rw [h0, h12])
+    · exact answers_of_false hF (by rw [h0, h12])
 
 end BetterBound.Problems.ThreeSat
