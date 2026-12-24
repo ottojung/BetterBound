@@ -7,7 +7,19 @@
   },
   {
     "id": "sort-bytes",
-    "record": "579",
+    "record": "310155014",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "sort-bytes-low-memory",
+    "record": "156101014",
+    "issued": "154054000",
+    "submissions": 1
+  },
+  {
+    "id": "collatz",
+    "record": "68",
     "issued": "0",
     "submissions": 0
   }
