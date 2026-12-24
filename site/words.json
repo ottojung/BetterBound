@@ -36,7 +36,7 @@
     "hint": "The starting program compares two numbers one bit at a time, and moves a number one place at a time. Doing either with less work lowers the average.",
     "example": {
       "path": "sort-bytes/reference",
-      "text": "the starting program with its own proof, at 579 steps"
+      "text": "the starting program with its own proof"
     }
   },
   "collatz": {
