@@ -45,6 +45,7 @@ noncomputable def problem : Problem where
 
 /-- `alwaysOne` is correct on every input exactly when the conjecture holds. -/
 theorem alwaysOne_allCorrect_iff : problem.AllCorrect alwaysOne.code ↔ Conjecture := by
+  change (∀ x : ℕ, ∃ s, final alwaysOne.code (init x) = some s ∧ Correct x s) ↔ Conjecture
   constructor
   · intro h n hn
     obtain ⟨s, hs, hc⟩ := h (n - 1)
@@ -67,8 +68,9 @@ theorem certified_of_conjecture (h : Conjecture) : Certified problem alwaysOne 3
     refine le_trans (Problem.score_le_of_time_le problem alwaysOne.code (fun _ => 3) ?_) ?_
     · intro x
       obtain ⟨f, hh, hs, -⟩ := alwaysOne_run x
-      have ht : time alwaysOne.code (problem.init x) = (run alwaysOne.code f (init x)).steps :=
+      have ht : time alwaysOne.code (init x) = (run alwaysOne.code f (init x)).steps :=
         time_eq hh
+      change time alwaysOne.code (init x) ≤ 3
       rw [ht, hs]
       norm_num
     · rw [ENNReal.tsum_mul_right, PMF.tsum_coe, one_mul]
