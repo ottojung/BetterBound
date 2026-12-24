@@ -1,5 +1,5 @@
 import BetterBound.ExecTactic
-import BetterBound.Problems.Inversions.Task
+import BetterBound.Problems.CountInversions.Task
 
 /-!
 # The reference program for `count-inversions`
@@ -8,7 +8,7 @@ It compares every number with every later one. To compare two numbers it counts 
 from 0 until it meets one of them. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Problems.Inversions
+namespace BetterBound.Problems.CountInversions
 
 open BetterBound BetterBound.Scheme BetterBound.Exec
 
@@ -214,4 +214,4 @@ theorem reference_spec (xs : List Nat) (hxs : ∀ n ∈ xs, n < 256) :
   refine ⟨by simp only; omega, fun t ht _ => ?_⟩
   rw [Correct, ht 0 _ rfl, Nat.zero_add]
 
-end BetterBound.Problems.Inversions
+end BetterBound.Problems.CountInversions

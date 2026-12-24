@@ -125,10 +125,12 @@ structure BestOf (m₀ : Nat) (y : List Bool) (m : Nat) : Prop where
   all : ∀ a b c, y = a ++ b ++ c → change b ≤ m
   made : m = m₀ ∨ ∃ a b c, y = a ++ b ++ c ∧ change b = m
 
-/-- `try` with the days `y` still to try. -/
+/-- `try` with the days `y` still to try. The bound on the steps is stated twice
+over, because all the trades together are half of the square. -/
 theorem try_spec {x : List Bool} {Q R} : ∀ (y : List Bool) i d u g (m₀ : Nat) st,
     x.drop i = y → i + y.length = x.length →
-    (∀ i d u g m st', BestOf m₀ y m → st' ≤ st + (10 * x.length + 6) * y.length + 1 →
+    (∀ i d u g m st', BestOf m₀ y m →
+      2 * st' ≤ 2 * st + (10 * y.length + 22) * y.length + 2 →
       Q ⟨[.vec 0, N x.length, i, d, u, N 1, g, N m], [x], st'⟩) →
     WP reference.stmt.try Q R
       ⟨[.vec 0, N x.length, N i, d, u, N 1, g, N m₀], [x], st⟩ := by
@@ -146,7 +148,11 @@ theorem try_spec {x : List Bool} {Q R} : ∀ (y : List Bool) i d u g (m₀ : Nat
   | cons c y ih =>
     intro i d u g m₀ st hy hi hQ
     obtain ⟨-, hy', hi'⟩ := drop_cons hy
-    simp only [List.length_cons, Nat.mul_succ] at hi hQ
+    have hsq : (10 * (y.length + 1) + 22) * (y.length + 1) =
+        (10 * y.length + 22) * y.length + 20 * y.length + 32 := by
+      simp only [Nat.mul_add, Nat.add_mul]; omega
+    simp only [List.length_cons] at hi hQ
+    rw [hsq] at hQ
     wp_loop
     refine follow_spec _ _ _ _ _ _ hy (by simp only [List.length_cons]; omega) (by omega) ?_
     intro j u g m₁ st' h1 h2
@@ -170,13 +176,15 @@ theorem try_spec {x : List Bool} {Q R} : ∀ (y : List Bool) i d u g (m₀ : Nat
       · exact .inr ⟨c :: a, b, c', by rw [hb]; simp, h⟩
 
 /-- The reference program answers every row of n days in at most
-`10 n² + 6 n + 10` steps. -/
+`5 n² + 11 n + 10` steps. -/
 theorem reference_spec (x : List Bool) :
     ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ (10 * x.length + 6) * x.length + 10 ∧
+      (run reference.code f (init x)).steps ≤ 5 * x.length * x.length + 11 * x.length + 10 ∧
       Correct x (run reference.code f (init x)) := by
   wp_program reference
   refine try_spec x 0 _ _ _ _ _ rfl (by omega) fun i d u g m st h1 h2 => ?_
+  have e : (10 * x.length + 22) * x.length = 2 * (5 * x.length * x.length) + 22 * x.length := by
+    rw [Nat.add_mul, ← Nat.mul_assoc, ← Nat.mul_assoc]
   wp
   refine ⟨by simp only; omega, fun t h _ => ⟨m, ?_, h1.all, h 0 _ rfl⟩⟩
   rcases h1.made with h | h

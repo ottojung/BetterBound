@@ -1,5 +1,5 @@
 import BetterBound.ExecTactic
-import BetterBound.Problems.TicTacToe.Task
+import BetterBound.Problems.ThreeInARow.Task
 
 /-!
 # The reference program for `three-in-a-row`
@@ -12,7 +12,7 @@ them: the kernel checks that each run halts with the right answer, and adds up
 the steps.
 -/
 
-namespace BetterBound.Problems.TicTacToe
+namespace BetterBound.Problems.ThreeInARow
 
 open BetterBound BetterBound.Scheme
 
@@ -71,4 +71,4 @@ theorem reference_spec (x : Nat) (hx : x < 512) :
   have h := good_all x hx
   simp only [good, Bool.and_eq_true, beq_iff_eq] at h
   exact ⟨h.1, rfl, answers_iff_of_decide.mpr h.2⟩
-end BetterBound.Problems.TicTacToe
+end BetterBound.Problems.ThreeInARow

@@ -9,7 +9,7 @@ returns 1 if three stones stand in a row, across, down or diagonally, and 0 if
 not. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Problems.TicTacToe
+namespace BetterBound.Problems.ThreeInARow
 
 open BetterBound
 
@@ -40,4 +40,4 @@ def Correct (x : Nat) (s : State) : Prop := answers (Won (board x)) s
 
 example : Won [true, false, false, false, true, false, false, false, true] := by decide
 
-end BetterBound.Problems.TicTacToe
+end BetterBound.Problems.ThreeInARow

@@ -12,7 +12,7 @@ column b is 1 if a and b know each other. The table reads the same with rows and
 columns exchanged, and nobody counts as knowing themselves.
 -/
 
-namespace BetterBound.Problems.Triangle
+namespace BetterBound.Problems.ThreeFriends
 
 open BetterBound
 
@@ -37,4 +37,4 @@ def Three (v : Nat) (r : List Bool) : Prop :=
 other, and 0 when not. -/
 def Correct (v : Nat) (r : List Bool) (s : State) : Prop := answers (Three v r) s
 
-end BetterBound.Problems.Triangle
+end BetterBound.Problems.ThreeFriends

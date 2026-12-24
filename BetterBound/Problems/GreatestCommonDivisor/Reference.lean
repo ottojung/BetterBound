@@ -1,6 +1,6 @@
 import BetterBound.ExecTactic
 import BetterBound.Problems.Rows
-import BetterBound.Problems.Gcd.Task
+import BetterBound.Problems.GreatestCommonDivisor.Task
 
 /-!
 # The reference program for `greatest-common-divisor`
@@ -11,7 +11,7 @@ is the answer. The program takes numbers away one unit at a time. This file uses
 only Lean's core library.
 -/
 
-namespace BetterBound.Problems.Gcd
+namespace BetterBound.Problems.GreatestCommonDivisor
 
 open BetterBound BetterBound.Scheme BetterBound.Exec
 
@@ -176,4 +176,4 @@ theorem reference_spec (a b : Nat) (ha : a < 65536) (hb : b < 65536) :
     obtain ⟨k1, k2, k3⟩ := key a' (by simp)
     exact ⟨a', k1, k2, k3, ht 0 _ rfl⟩
 
-end BetterBound.Problems.Gcd
+end BetterBound.Problems.GreatestCommonDivisor

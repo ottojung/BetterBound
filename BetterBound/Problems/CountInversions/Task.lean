@@ -12,7 +12,7 @@ The row holds the numbers one after another, 8 binary digits each, the lowest
 first.
 -/
 
-namespace BetterBound.Problems.Inversions
+namespace BetterBound.Problems.CountInversions
 
 open BetterBound
 
@@ -34,4 +34,4 @@ def Correct (xs : List Nat) (s : State) : Prop := s.regs 0 = .num (inversions xs
 -- 5 stands before 2, before 4 and before 1, 2 before 1, and 4 before 1
 example : inversions [5, 2, 4, 1] = 5 := rfl
 
-end BetterBound.Problems.Inversions
+end BetterBound.Problems.CountInversions

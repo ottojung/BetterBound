@@ -1,0 +1,69 @@
+import BetterBound.Problems.Certify
+import BetterBound.Problems.GreatestCommonDivisor.Reference
+
+/-!
+# Problem `greatest-common-divisor`: what is the largest number that divides both?
+
+* **Input:** two whole numbers from 0 to 65,535, 16 binary digits each, the
+  lowest first, one after the other in a row that register 0 refers to. Every
+  other register holds 0.
+* **Correct answer:** register 0 holds the largest number that divides both.
+* **Distribution:** all pairs of numbers from 0 to 65,535 are equally likely.
+* **Size cap:** 10,240 bytes.
+* **Reference program:** takes the smaller number away from the larger one
+  again and again, one unit at a time
+  (`GreatestCommonDivisor/Reference.lean`). It takes at most `17 (a + b) +
+  400` steps on the numbers a and b, whose sum has mean 65,535, so its score
+  is at most 1,114,495, which is the starting record B₀.
+-/
+
+open scoped ENNReal
+
+namespace BetterBound.Problems.GreatestCommonDivisor
+
+open BetterBound
+
+/-- The problem: submissions are programs in a subset of R5RS. -/
+noncomputable def problem : Problem where
+  Input := Fin 65536 × Fin 65536
+  init x := init x.1.val x.2.val
+  Correct x s := Correct x.1.val x.2.val s
+  dist := PMF.uniformOfFintype (Fin 65536 × Fin 65536)
+  sizeCap := 10240
+
+/-- The sums of all pairs of numbers below `N`, added up. -/
+theorem sum_pairs (N : ℕ) : ∑ x : Fin N × Fin N, (x.1.val + x.2.val) = N * N * (N - 1) := by
+  have h : ∑ i : Fin N, i.val = ∑ i ∈ Finset.range N, i := Fin.sum_univ_eq_sum_range (fun i => i) N
+  rw [Fintype.sum_prod_type]
+  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    smul_eq_mul, ← Finset.mul_sum, h]
+  have := Finset.sum_range_id_mul_two N
+  nlinarith
+
+/-- If every run on the numbers a and b halts correctly within `k (a + b) + c`
+steps, the program's score is at most `65,535 k + c`. -/
+theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = true)
+    (hsize : p.code.byteSize ≤ 10240)
+    (h : ∀ a b, a < 65536 → b < 65536 → ∃ f, (run p.code f (init a b)).status = .halted ∧
+      (run p.code f (init a b)).steps ≤ k * (a + b) + c ∧ Correct a b (run p.code f (init a b))) :
+    Certified problem p (65535 * k + c) 1 := by
+  refine certify_of_bound problem p (fun x => ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞)) _ 1
+    hvalid hsize trivial (fun x => ?_) ?_
+  · obtain ⟨f, hh, hs, hc⟩ := h x.1.val x.2.val x.1.isLt x.2.isLt
+    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
+  · change ∑' x : Fin 65536 × Fin 65536, (PMF.uniformOfFintype (Fin 65536 × Fin 65536)) x *
+      ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞) ≤ _
+    simp only [PMF.uniformOfFintype_apply, Fintype.card_prod, Fintype.card_fin]
+    rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, Finset.sum_add_distrib,
+      ← Finset.mul_sum, sum_pairs, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
+      Fintype.card_fin, Nat.cast_one, div_one, mul_comm, ← div_eq_mul_inv]
+    refine ENNReal.div_le_of_le_mul (le_of_eq ?_)
+    norm_cast
+    simp only [smul_eq_mul]
+    ring
+
+/-- The reference program's certificate: its score is at most 1,114,495 = B₀. -/
+theorem reference_certified : Certified problem reference 1114495 1 :=
+  certify_of_linear reference 17 400 reference_valid reference_size reference_spec
+
+end BetterBound.Problems.GreatestCommonDivisor

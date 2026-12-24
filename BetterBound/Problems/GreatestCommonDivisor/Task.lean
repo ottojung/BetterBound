@@ -10,7 +10,7 @@ uses only Lean's core library.
 The row holds the two numbers, 16 binary digits each, the lowest first.
 -/
 
-namespace BetterBound.Problems.Gcd
+namespace BetterBound.Problems.GreatestCommonDivisor
 
 open BetterBound
 
@@ -22,4 +22,4 @@ and `b`, and that every other such number divides. -/
 def Correct (a b : Nat) (s : State) : Prop :=
   ∃ g : Nat, g ∣ a ∧ g ∣ b ∧ (∀ d, d ∣ a → d ∣ b → d ∣ g) ∧ s.regs 0 = .num (g : Int)
 
-end BetterBound.Problems.Gcd
+end BetterBound.Problems.GreatestCommonDivisor

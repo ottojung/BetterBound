@@ -1,6 +1,6 @@
 import BetterBound.ExecTactic
 import BetterBound.Problems.Rows
-import BetterBound.Problems.Triangle.Task
+import BetterBound.Problems.ThreeFriends.Task
 
 /-!
 # The reference program for `three-friends`
@@ -9,7 +9,7 @@ It goes through all v · v · v choices of three people, and looks up the three
 bits for each. It never stops early. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Problems.Triangle
+namespace BetterBound.Problems.ThreeFriends
 
 open BetterBound BetterBound.Scheme BetterBound.Exec
 
@@ -270,4 +270,4 @@ theorem reference_spec (v : Nat) (r : List Bool) :
   · rintro ⟨i, d, e, hi, hd, he, h⟩
     exact .inr ⟨i, by omega, hi, d, hd, e, he, h⟩
 
-end BetterBound.Problems.Triangle
+end BetterBound.Problems.ThreeFriends
