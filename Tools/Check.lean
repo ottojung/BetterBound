@@ -3,6 +3,7 @@ import BetterBound.Registry
 import Tools.Replay
 import Tools.Export
 import Tools.Decode
+import Tools.Second
 
 /-!
 # `bb-check`: the trusted submission checker
@@ -19,6 +20,9 @@ of the submission to Lean's kernel under the problem's proof-checking budget
 (`$id-3591573085631838`), checks that the theorem `BetterBoundSubmission.certificate`
 states exactly `BetterBound.Certified <problem> <program> num den`, and checks
 that it uses no axioms beyond the three standard ones (`$id-0541852072237535`).
+Last, it hands the certificate and everything it mentions to a second,
+separately written kernel (`Tools.Second`, `$id-3569953765213771`); a submission is
+accepted only if both kernels accept it.
 
 It prints one JSON verdict on standard output and exits with 0 whether or not the
 submission is accepted. A non-zero exit means the checker itself failed.
@@ -87,12 +91,15 @@ structure Verdict where
   budget : Nat := 0
   /-- The certified program as a file for an ordinary R5RS Scheme. -/
   r5rs : Option String := none
+  /-- The proof checkers that accepted the submission, in the order they ran. -/
+  checkers : List String := []
 
 def Verdict.toJson (v : Verdict) : Json :=
   Json.mkObj [
     ("accepted", v.accepted), ("reason", v.reason), ("problem", v.problem),
     ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
-    ("heartbeats", v.heartbeats), ("budget", v.budget)] |>.mergeObj
+    ("heartbeats", v.heartbeats), ("budget", v.budget),
+    ("checkers", Json.arr (v.checkers.toArray.map Json.str))] |>.mergeObj
     (match v.r5rs with | some t => Json.mkObj [("r5rs", t)] | none => Json.mkObj [])
 
 def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : Option Nat := none) :
@@ -155,7 +162,12 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
     | .error e => return reject s!"the certified program could not be read back as R5RS: {e}"
   let r5rs := p.file [s!"Better Bound, {problemId}: a program accepted by the checker,",
     s!"proved to take at most {bound} steps on average."] info.sampleInput info.sampleAnswer
+  if let .error e ← Second.check kenv certificateName then
+    return { accepted := false, reason := e, problem := problemId,
+             checkers := [Second.leanName], num := stmt.num, den := stmt.den,
+             axioms := axStrs, heartbeats := used, budget := info.budget }
   return { accepted := true, reason := "accepted", problem := problemId,
+           checkers := [Second.leanName, Second.checkerName],
            num := stmt.num, den := stmt.den, axioms := axStrs,
            heartbeats := used, budget := info.budget, r5rs := some r5rs }
 

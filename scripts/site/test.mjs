@@ -70,7 +70,7 @@ const site = (withSubmission) => ({
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
         submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1", checkedBy: "abc",
-          verdict: { lean: "Lean (version 4.37.0)", mathlib: "abc", heartbeats: 1, budget: 2,
+          verdict: { lean: "Lean (version 4.37.0)", checkers: ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"], mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
@@ -89,6 +89,7 @@ for (const full of [false, true]) {
     clean(agents(st, gh, p.id), p.id);
     if (full) {
       clean(submission(st, gh, p.id, "a"), p.id);
+      assert.ok(submission(st, gh, p.id, "a").html.includes("and again by con-ron"), p.id);
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
     }
   }

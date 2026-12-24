@@ -255,7 +255,9 @@ This prints the same verdict that CI would.
    to Lean's kernel under the problem's proof-checking budget.
    It checks the statement and the axioms. Only `propext`, `Classical.choice`
    and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
-   are rejected.
+   are rejected. Then a second, separately written kernel, con-ron, which ships
+   with Lean, checks the certificate and everything it uses again. Both must
+   accept.
 3. **Job C**, the only job that can write, records an accepted submission on the
    `data` branch: your file, its verdict and the problem's updated ledger. It
    credits the points to the GitHub account that opened the pull request,
