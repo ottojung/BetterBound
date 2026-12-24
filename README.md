@@ -1,3 +1,5 @@
+<img src="site/favicon.svg" width="72" height="72" alt="">
+
 # Better Bound
 
 **Make algorithms faster. Prove every step.**
@@ -38,7 +40,8 @@ Three things can lower a record:
 A submission is a pull request that adds one Lean file. It holds a program and a
 theorem: the program is right on every possible input, and its average number of steps
 is at most some number. GitHub's machines compile the file, and a separate machine
-sends every line of the proof through Lean's kernel. If it passes, the file, its
+sends every line of the proof through Lean's kernel and then through a second,
+separately written kernel, con-ron. If both accept it, the file, its
 verdict and the points go to the [`data` branch](https://github.com/ottojung/BetterBound/tree/data),
 and the site rebuilds itself from there.
 
@@ -67,6 +70,13 @@ To read about the design:
 - [Implementation notes](docs/implementation-notes.md): how the code does it, and its known limits
 - [Open questions](docs/open-questions.md), [ideas](docs/ideas.md) and [rejected alternatives](docs/rejected-alternatives.md)
 - [Developing Better Bound](docs/development.md), for changes to the project itself
+
+## Support
+
+Better Bound runs on GitHub's free machines today. If you would like to
+[support this project](https://github.com/sponsors/ottojung), it would help with a web
+address of its own, faster checks and, later, prizes. Support buys no advantage on the
+boards: only proofs count there.
 
 ## License
 

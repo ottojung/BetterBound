@@ -9,7 +9,7 @@ There are four ways to help, and the first needs nobody's permission:
 
 ## Lower a record
 
-You need a GitHub account, a computer with a command line, and about 11 GB of free
+You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
 
 1. Fork this repository and clone your fork.
@@ -18,8 +18,9 @@ disk space for Lean and Mathlib, its library of mathematics.
        lake exe cache get
        lake build
 
-3. Pick a problem on [the site](https://ottojung.github.io/BetterBound/#/problems).
-   Its page says how likely each input is, what the record is and what could lower it.
+3. Pick a problem on [the site](https://ottojung.github.io/BetterBound/#/problems). Those
+   marked "Good first problem" are the gentlest start. Each page says how likely each
+   input is, what the record is and what could lower it.
 4. Copy a complete submission from [`test-submissions/`](test-submissions/) to
    `submissions/<problem>/<your-folder-name>/Submission.lean` and change it. The folder
    name is yours to choose: lowercase letters, digits and dashes.
@@ -43,6 +44,9 @@ Good to know:
 - Points go to the GitHub account that opens the pull request.
 - An existing program with a better proof counts, whoever wrote the program.
 - A submission that does not beat the record is still recorded, with 0 points.
+- There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions
+  over it are not refused. They wait in [the queue](https://ottojung.github.io/BetterBound/#/queue)
+  and are checked without you doing anything.
 - Everything you submit is public from the moment you open the pull request.
 
 ### AI agents

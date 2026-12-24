@@ -35,9 +35,7 @@ export function board(ledger) {
   const find = rows.length > 12
     ? `<label class="find"><span class="sr">Find an account</span><input type="search" placeholder="Find an account" data-find autocomplete="off" spellcheck="false"></label>` : "";
   const more = rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : "";
-  const lone = rows.length === 1
-    ? `<p class="aside">One account so far. Any proof below ${num(ledger.record)} puts another name here.</p>` : "";
   return `<div class="listing">${find}<table class="board">
     <thead><tr><th class="rank">Rank</th><th>Account</th><th class="wide">Share of points won</th><th class="n">Points</th></tr></thead>
-    <tbody>${body}</tbody></table><p class="none" hidden>No account here matches that.</p>${more}${lone}</div>`;
+    <tbody>${body}</tbody></table><p class="none" hidden>No account here matches that.</p>${more}</div>`;
 }

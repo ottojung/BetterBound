@@ -18,6 +18,10 @@ export const newIssue = (site, form) => `https://github.com/${site.repository}/i
 
 export const words = (site, p) => site.words[p.id] || {};
 
+// The short facts under a problem's name; the search finds them too.
+const FIRST = "Good first problem";
+const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...(e.w.limit ? [e.w.limit] : []), ...(e.w.first ? [FIRST] : [])];
+
 // What the list needs to know about each problem. The front page's examples come first.
 export function entries(site) {
   const all = site.problems.map((p) => {
@@ -41,7 +45,7 @@ export function address(f) {
 export function select(list, f) {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const out = list.filter((e) => {
-    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic} ${e.w.limit || ""}`.toLowerCase();
+    const text = `${e.p.id} ${e.p.title} ${e.plain} ${kinds(e).join(" ")}`.toLowerCase();
     return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
       && (!f.win || helps(e, f.win)) && (!f.state || e.state === f.state);
   });
@@ -63,15 +67,21 @@ function gauge(e) {
 function row(e, i) {
   return `<li class="row"${i >= PAGE ? " data-extra hidden" : ""}>
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
-      <p>${esc(e.plain)}</p><p class="kinds"><span>${esc(e.topic)}</span><span>Needs ${WINS[e.win].toLowerCase()}</span>${e.w.limit ? `<span>${esc(e.w.limit)}</span>` : ""}</p></div>
+      <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b${plain(e.l.record).length > 6 ? ' class="long"' : ""}>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
+    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
 }
 
 export function rows(list) {
-  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left of the tape</span><span>Average steps</span></div>
+  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left</span><span>Average steps</span></div>
     <ol class="rows-list">${list.map(row).join("")}</ol>
     ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
+}
+
+// A few problems that show the range: one of each topic before a second of any.
+export function sample(list, n) {
+  const seen = new Map(), turn = list.map((e) => { seen.set(e.topic, (seen.get(e.topic) || 0) + 1); return [seen.get(e.topic), e]; });
+  return turn.sort((a, b) => a[0] - b[0]).slice(0, n).map(([, e]) => e);
 }
 
 export function topics(list) {
@@ -110,8 +120,8 @@ export function catalog(site, query) {
   const list = entries(site), f = parse(query), many = list.length > FEW;
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
-  <section class="band slim"><div class="wrap"><h1>${many ? `${list.length.toLocaleString("en-US")} problems` : "Problems"}</h1>
-    <p class="intro">Each one has its own record and its own leaderboard. Points are never added across problems.</p>
+  <section class="band slim"><div class="wrap"><h1>Problems</h1>
+    <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>
@@ -120,6 +130,6 @@ export function catalog(site, query) {
       <form id="filters">${filters(list, f)}</form></div>` : ""}
     <section id="results" aria-label="Problems">${results(list, f)}</section>
   </div>
-  <div class="wrap block"><h2>Missing a question?</h2>
-    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. A question, a reason to care and an idea of which inputs are likely are enough. You do not need to know Lean.</p></div>` };
+  <div class="wrap block"><h2>Missing a problem?</h2>
+    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. Say what a program should do, why it matters and which inputs are common. You do not need to know Lean, the language of the proofs.</p></div>` };
 }

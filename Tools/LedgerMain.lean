@@ -99,7 +99,8 @@ def problemsJson : Json :=
     ("id", p.id), ("title", p.title), ("summary", p.summary),
     ("problemConst", p.problemConst), ("module", p.module),
     ("initialRecord", ratToString (Rat.divInt p.b0num p.b0den)),
-    ("reference", p.reference), ("sizeCap", p.sizeCap), ("budget", p.budget)]
+    ("reference", p.reference), ("sizeCap", p.sizeCap), ("budget", p.budget),
+    ("holdForReview", p.holdForReview)]
 
 end BetterBound.LedgerTool
 

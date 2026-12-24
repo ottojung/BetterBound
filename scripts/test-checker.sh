@@ -54,11 +54,12 @@ for dir in test-submissions/*/*/; do
   else
     echo "FAIL $dir: expected '$expected', got '$got'"
     if [ -n "${GITHUB_ACTIONS:-}" ]; then
-      msg="expected '$expected', got '$got'. $verdict $(tail -n 30 "$err")"
+      errs="$(grep -A 25 -m 3 'error' "$err" || true)"
+      msg="expected '$expected', got '$got'. $verdict ${errs:-$(tail -n 30 "$err")}"
       msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
       echo "::error file=$dir/Submission.lean::$msg"
     else
-      tail -n 30 "$err"
+      grep -A 25 -m 3 'error' "$err" || tail -n 30 "$err"
     fi
     fail=1
   fi

@@ -97,6 +97,42 @@ def redefine_certified(d):
     d["constants"].append(c)
 
 
+def sort_expr(d):
+    d["levels"].append(["0"])
+    d["exprs"].append(["S", len(d["levels"]) - 1])
+    return len(d["exprs"]) - 1
+
+
+def fake_constructor(d):
+    # A constructor for a library type that the library never declared.
+    t = sort_expr(d)
+    d["constants"].append({"kind": "ctor", "name": add_name(d, "Nat.evil"), "levelParams": [],
+        "type": t, "induct": add_name(d, "Nat"), "cidx": 2, "numParams": 0, "numFields": 0,
+        "unsafe": False})
+
+
+def fake_recursor(d):
+    # A recursor with made-up rules, which the kernel never generated.
+    t = sort_expr(d)
+    d["constants"].append({"kind": "rec", "name": add_name(d, "Evil.rec"), "levelParams": [],
+        "type": t, "all": [add_name(d, "Nat")], "numParams": 0, "numIndices": 0,
+        "numMotives": 1, "numMinors": 0, "rules": [], "k": False, "unsafe": False})
+
+
+def via_definition(safety):
+    # The certificate's proof points at an unsafe or partial definition whose
+    # value is the statement itself. Such definitions are never sent to the
+    # kernel, so nothing checked may depend on them.
+    def f(d):
+        c = cert(d)
+        n = add_name(d, "Evil.shortcut")
+        d["constants"].append({"kind": "def", "name": n, "levelParams": [], "type": c["type"],
+            "value": c["type"], "hints": "opaque", "safety": safety, "all": [n]})
+        d["exprs"].append(["c", n, []])
+        c["value"] = len(d["exprs"]) - 1
+    return f
+
+
 def drop_certificate(d):
     c = cert(d)
     d["constants"] = [x for x in d["constants"] if x is not c]
@@ -121,6 +157,10 @@ cases = [
     ("proof uses an undefined constant", mut(unknown_constant), "the kernel rejected"),
     ("redefines Certified", mut(redefine_certified), "must come from the trusted library"),
     ("no certificate", mut(drop_certificate), "no theorem named"),
+    ("constructor added to a library type", mut(fake_constructor), "No such constructor"),
+    ("recursor with made-up rules", mut(fake_recursor), "No such recursor"),
+    ("proof through an unsafe definition", mut(via_definition("unsafe")), "the kernel rejected"),
+    ("proof through a partial definition", mut(via_definition("partial")), "the kernel rejected"),
 ]
 
 fail = 0

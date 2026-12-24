@@ -14,6 +14,7 @@ agents/<problem>.txt for each problem.
 
 import argparse
 import datetime
+import glob
 import hashlib
 import json
 import os
@@ -42,6 +43,26 @@ def stamp(out, url):
                           rf'\1?v={version}"', text)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text.replace("{{url}}", url))
+
+
+def queue(data):
+    """The waiting submissions, from the last sweep, with the limits as main has them now."""
+    limits = json.load(open(os.path.join(ROOT, "config", "submissions.json")))
+    path = os.path.join(data, "queue.json")
+    last = json.load(open(path)) if os.path.exists(path) else {}
+    return {"paused": limits["paused"], "perAccountPerDay": limits["perAccountPerDay"],
+            "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
+
+
+def held(data):
+    """Accepted results that wait for a person to look at them. Only who and when: the
+    result itself is not announced before that."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(data, "held", "*", "*", "held.json"))):
+        problem, sid = path.split(os.sep)[-3:-1]
+        h = json.load(open(path))
+        out.append({"problem": problem, "id": sid, "account": h["account"], "pr": h["pr"], "heldAt": h["heldAt"]})
+    return out
 
 
 def main():
@@ -83,6 +104,8 @@ def main():
         "problems": problems,
         "words": words,
         "ledgers": ledgers,
+        "queue": queue(args.data),
+        "held": held(args.data),
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,

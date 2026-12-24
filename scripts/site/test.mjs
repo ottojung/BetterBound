@@ -1,13 +1,14 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { cmp, sub, ratio, short } from "../../site/js/num.js";
+import { cmp, sub, ratio, short, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
-import { catalog, entries, select, parse, address, WINS } from "../../site/js/catalog.js";
+import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
 
 const root = new URL("../../", import.meta.url);
@@ -24,6 +25,8 @@ for (const [s, text, exact] of [
   ["1/3", "0.3333", false], ["2000/3", "666.67", false], ["1/1000000", "1 × 10⁻⁶", true],
   ["1" + "0".repeat(80), "1 × 10⁸⁰", true],
 ]) assert.deepEqual(short(s), { text, exact });
+
+assert.deepEqual([0, 2.5, 20000, 1500000, 3e8, 2e9].map(axisLabel), ["0", "2.5", "20,000", "1.5M", "300M", "2B"]);
 
 // Conformance cases 8 to 11: Alice 2, Carol 1/2, Bob nothing, Dave 3/2.
 const s = (id, account, recordBefore, recordAfter, points, bound = recordAfter) =>
@@ -70,10 +73,11 @@ const site = (withSubmission) => ({
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
         submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1", checkedBy: "abc",
-          verdict: { lean: "Lean (version 4.37.0)", mathlib: "abc", heartbeats: 1, budget: 2,
+          verdict: { lean: "Lean (version 4.37.0)", checkers: ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"], mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
+  queue: { paused: false, perAccountPerDay: 10, waiting: [] }, held: [],
   setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
@@ -84,15 +88,27 @@ for (const full of [false, true]) {
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
-    assert.ok(page.html.includes(esc(p.title)) && page.html.includes(`https://example.org/agents/${p.id}.txt`), p.id);
+    assert.ok(page.html.includes(esc(p.title)) && page.html.replaceAll("<wbr>", "").includes(`https://example.org/agents/${p.id}.txt`), p.id);
     clean(submit(st, gh, p.id), p.id);
     clean(agents(st, gh, p.id), p.id);
     if (full) {
       clean(submission(st, gh, p.id, "a"), p.id);
+      assert.ok(submission(st, gh, p.id, "a").html.includes("and again by con-ron"), p.id);
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
     }
   }
   assert.equal(problem(st, gh, "bare").html.includes("Why there is no program yet"), !full);
+}
+
+// The queue page: empty, paused, and every reason to wait; and a result that waits for a person. Text from pull requests is never markup.
+const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
+  ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
+for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
+  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waiting: open },
+    held: open.length ? [{ problem: problems[0].id, id: "x", account: "<img>", pr: "9", heldAt: openedAt }] : [] };
+  assert.equal(problem(st, gh, problems[0].id).html.includes("A result waits for a person"), open.length > 0);
+  clean(queue(st, gh), "queue");
+  assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }
 
 // The catalog finds, narrows and orders problems, and its address keeps the choice.
@@ -101,6 +117,7 @@ const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, 
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
+assert.deepEqual(sample(list, 4).map((e) => e.p.id), ["p7", "p0", "p8", "p10"]);
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);

@@ -5,11 +5,20 @@ A submission pull request adds exactly one file,
 submissions/<problem>/<id>/Submission.lean, and changes nothing else.
 Sets the outputs found, ok, reason, pr, author, head_repo, head_sha, problem,
 id and path.
+
+It also decides whether the submission is checked now or waits in the queue
+(outputs queued and queue_reason): it waits while submissions are paused in
+config/submissions.json on main, and while its author has already opened more
+than perAccountPerDay pull requests in the last 24 hours. The repository's owner
+has no daily limit. The Submission queue workflow checks waiting submissions
+again later, oldest first.
 """
 
+import datetime
 import os
 import re
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(__file__))
 import github  # noqa: E402
@@ -25,6 +34,33 @@ def find_pull_request(repo, head_sha, head_repo):
                 return p
         if len(pulls) < 100:
             return None
+    return None
+
+
+def opened_before(repo, author, created_at, since):
+    """How many pull requests the author opened in the window, before this one."""
+    q = f"repo:{repo} is:pr author:{author} created:>={since}"
+    found = github.call("GET", "/search/issues?per_page=100&q=" + urllib.parse.quote(q))
+    return sum(1 for item in found["items"] if item["created_at"] < created_at)
+
+
+def queue_reason(repo, pr):
+    """Why this submission waits, or None if it is checked now."""
+    cfg = github.config(repo)
+    if cfg.get("paused"):
+        return ("Submissions are paused for a while, so this one waits in the queue. "
+                "It is checked automatically once they resume; there is nothing to do.")
+    author = pr["user"]["login"]
+    if author.lower() == repo.split("/")[0].lower():
+        return None
+    limit = int(cfg["perAccountPerDay"])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    since = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    if opened_before(repo, author, pr["created_at"], since) >= limit:
+        return (f"Each account can have {limit} submissions checked a day, and @{author} "
+                "has opened that many in the last 24 hours, so this one waits in the queue. "
+                "It is checked automatically once a day has passed since the oldest of "
+                "them; there is nothing to do.")
     return None
 
 
@@ -65,6 +101,11 @@ def main():
         print(reason)
         return
     github.set_output("ok", "true")
+    why = queue_reason(repo, pr)
+    github.set_output("queued", "true" if why else "false")
+    github.set_output("queue_reason", why or "")
+    if why:
+        print(why)
     github.set_output("problem", m.group(1))
     github.set_output("id", m.group(2))
     github.set_output("path", files[0]["filename"])

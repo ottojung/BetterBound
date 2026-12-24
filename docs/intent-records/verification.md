@@ -39,3 +39,15 @@ may spend checking one submission's proofs, measured deterministically.
 A submission whose proofs exceed the budget is rejected. The budget
 limits how much of a program's work can be moved into its proofs, where
 it is not scored.
+
+$id-3569953765213771
+title: Two separate kernels must accept every submission
+date: 2026/12/24
+source: @ottojung
+kind: decision
+
+A submission is recorded only if two separately written proof checkers
+both accept it: Lean's own kernel and con-ron, the Rust port of the
+verified kernel con-leche, both from the pinned Lean toolchain. The
+verdict names both. A bug in one kernel then cannot by itself put a
+false result on a board.

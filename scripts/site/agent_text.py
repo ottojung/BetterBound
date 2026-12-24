@@ -9,7 +9,7 @@ WINS = {"program": "a faster program", "proof": "a mathematical proof",
 
 # Free disk space for Lean, Mathlib and this library, measured on a fresh clone.
 # CONTRIBUTING.md and docs/submitting.md say it too.
-SETUP_GB = 11
+SETUP_GB = 13
 
 
 def fill(text):
@@ -41,6 +41,13 @@ def steps(site, pid, name="<name>"):
    and it goes out in the name of their GitHub account, which gets the points.
    The pull request adds that one file and nothing else. What is in it comes in
    under the repository's license, AGPL-3.0-only (see CONTRIBUTING.md).
+"""
+
+
+def rules(site):
+    return RULES + f"""\
+- Each GitHub account can have {site['queue']['perAccountPerDay']} submissions checked a day, and further ones wait.
+  Check at home, where there is no limit, and open a pull request once it passes.
 """
 
 
@@ -78,7 +85,7 @@ WHAT TO DO
 {steps(site, '<problem>')}
 RULES
 
-{RULES}
+{rules(site)}
 PROBLEMS ({len(rows)})
 
 {chr(10).join(r + chr(10) for r in rows)}"""
@@ -98,6 +105,9 @@ def problem(site, p):
             *([fill(w["likely"])] if "likely" in w else []))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
+    if p.get("holdForReview"):
+        section("AFTER IT IS ACCEPTED", fill("An accepted result on this problem waits for a person to "
+                "look at it before it changes the record and earns points."))
     section("LIMITS", *([fill(f"{w['limit']}. {w['note']}")] if "limit" in w else []), f"Program size: at most {p['sizeCap']} bytes.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
     start = []
@@ -117,7 +127,7 @@ def problem(site, p):
     if "hint" in w:
         section("WHAT COULD LOWER IT", fill(f"Most likely {WINS[w.get('win', 'program')]}. {w['hint']}"))
     section("WHAT TO DO", steps(site, pid).rstrip())
-    section("RULES", RULES.rstrip())
+    section("RULES", rules(site).rstrip())
     parts.append(f"All problems: {site['url']}agents.txt")
     return "\n\n".join(parts) + "\n"
 

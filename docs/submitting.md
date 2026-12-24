@@ -237,7 +237,7 @@ too, with the same score, by `Certified.toSortBytes`.
 
 ## Checking it yourself first
 
-With [Lean installed through elan](https://lean-lang.org/install/) and about 11 GB of free
+With [Lean installed through elan](https://lean-lang.org/install/) and about 13 GB of free
 disk space, mostly for Mathlib:
 
     lake exe cache get
@@ -255,7 +255,9 @@ This prints the same verdict that CI would.
    to Lean's kernel under the problem's proof-checking budget.
    It checks the statement and the axioms. Only `propext`, `Classical.choice`
    and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
-   are rejected.
+   are rejected. Then a second, separately written kernel, con-ron, which ships
+   with Lean, checks the certificate and everything it uses again. Both must
+   accept.
 3. **Job C**, the only job that can write, records an accepted submission on the
    `data` branch: your file, its verdict and the problem's updated ledger. It
    credits the points to the GitHub account that opened the pull request,
@@ -266,3 +268,22 @@ request to have it checked again.
 
 A submission whose bound does not beat the current record is still recorded,
 with 0 points.
+
+## Waiting your turn
+
+Each account can have 10 submissions checked a day, counted as pull requests
+opened in the last 24 hours. Further ones are not refused: they get the label
+`queued` and a comment, and they are checked automatically, oldest first, once a
+day has passed since the oldest of those 10. The same happens to everyone's
+submissions while submissions are paused. You do not need to do anything, and
+pushing again does not move a submission up. GitHub also asks for one approval
+before it runs the checks of an account that is new to GitHub.
+
+## Results held for a person to look at
+
+On a few problems, an accepted result waits for a person to look at it before it
+changes the record and earns points. Collatz is one: a certified program for it
+would settle the Collatz conjecture, so it is worth a second pair of eyes before
+the site announces it. The bot comments that your result is accepted and waiting,
+and comments again once it is released or, if something turns out to be wrong
+with the problem or the checker, discarded.

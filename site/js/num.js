@@ -79,6 +79,10 @@ export function axisLabel(v) {
     const e = Math.floor(Math.log10(Math.abs(v)));
     return `${Number((v / 10 ** e).toPrecision(3))} × 10${sup(e)}`;
   }
+  // Marks on a scale are round numbers, so the short form loses nothing.
+  for (const [size, letter] of [[1e9, "B"], [1e6, "M"]]) {
+    if (Math.abs(v) >= size) return `${group(String(Number((v / size).toPrecision(6))))}${letter}`;
+  }
   return group(String(Number(v.toPrecision(10))).split(".")[0]) +
     (Number.isInteger(v) ? "" : "." + (String(Number(v.toPrecision(10))).split(".")[1] || "0"));
 }
