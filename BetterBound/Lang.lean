@@ -267,7 +267,7 @@ theorem exec_at (o' : Op) (s : State) (o : Nat)
     (h : (exec o'.instr s).status = .running) :
     exec o'.instr (s.at o) = (exec o'.instr s).at (o + 1) := by
   cases o' <;>
-    simp only [Op.instr, exec, State.cells?, State.at, State.next, State.fault] at h ⊢ <;>
+    simp only [Op.instr, exec, State.cells?, State.at, State.next, State.fault, State.put] at h ⊢ <;>
     (repeat' split) <;> simp_all
 
 theorem BigK.running {c : Stmt} {s t : State} {k : Bool} (h : BigK c s t k)
@@ -420,7 +420,8 @@ theorem program_run {c : Stmt} {s t : State} (h : Big c s t) (hpc : s.pc = 0)
     (hs : s.status = .running) :
     ∃ n, (run (program c) n s).status = .halted ∧
       (run (program c) n s).steps = t.steps + 1 ∧
-      (run (program c) n s).regs = t.regs ∧ (run (program c) n s).heap = t.heap := by
+      (run (program c) n s).regs = t.regs ∧ (run (program c) n s).heap = t.heap ∧
+      (run (program c) n s).made = t.made ∧ (run (program c) n s).widest = t.widest := by
   have hc : CodeAt (program c) 0 (c.compile 0 0) := by
     intro i hi
     simp only [Nat.zero_add, program]

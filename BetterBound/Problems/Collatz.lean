@@ -63,6 +63,7 @@ theorem certified_of_conjecture (h : Conjecture) : Certified problem alwaysOne 3
   valid := by decide +kernel
   size := by decide +kernel
   correct := alwaysOne_allCorrect_iff.mpr h
+  behaves := trivial
   score := by
     rw [Nat.cast_one, div_one]
     refine le_trans (Problem.score_le_of_time_le problem alwaysOne.code (fun _ => 3) ?_) ?_

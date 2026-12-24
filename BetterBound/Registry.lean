@@ -63,7 +63,26 @@ def problems : List ProblemInfo := [
       every list of that length is equally likely."
     problemConst := "BetterBound.Problems.SortBytes.problem"
     module := "BetterBound.Problems.SortBytes"
-    b0num := 310255014
+    b0num := 310155014
+    b0den := 1
+    reference := true
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 0 1 0 0 0 0 0 0  1 0 0 0 0 0 0 0)"
+    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" },
+  { id := "sort-bytes-low-memory"
+    title := "Sort a list of bytes with little extra memory"
+    summary := "The program takes a vector holding a list of bytes, one after \
+      another, each 8 bits with the least significant bit first. It returns a \
+      vector, which may be the input vector itself, holding the same bytes \
+      from the smallest value to the largest. Its extra memory may grow only as \
+      fast as the number of digits in the list's length: the vectors it makes \
+      and the numbers it holds count, and the input vector's own cells do not. \
+      Lists have 1,000 bytes on average: the length is n with probability \
+      (1/1001) * (1000/1001)^n, and every list of that length is equally likely."
+    problemConst := "BetterBound.Problems.SortBytesLowMemory.problem"
+    module := "BetterBound.Problems.SortBytesLowMemory"
+    b0num := 310155014
     b0den := 1
     reference := true
     sizeCap := 10240

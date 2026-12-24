@@ -4,10 +4,12 @@ import BetterBound.Lang
 import BetterBound.Scheme
 import BetterBound.SchemeSyntax
 import BetterBound.Encoding
+import BetterBound.Space
 import BetterBound.Semantics
 import BetterBound.Ledger
 import BetterBound.Registry
 import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
+import BetterBound.Problems.SortBytesLowMemory
 import BetterBound.Problems.Collatz

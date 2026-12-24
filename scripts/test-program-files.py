@@ -35,7 +35,7 @@ def cases(problem):
         inputs = [[], [0], [1], [0, 0, 0], [0, 0, 1], [1, 0, 0, 0]]
         inputs += [[rng.randint(0, 1) for _ in range(rng.randint(0, 12))] for _ in range(20)]
         return [(vec(x), "1" if 1 in x else "0") for x in inputs]
-    if problem == "sort-bytes":
+    if problem in ("sort-bytes", "sort-bytes-low-memory"):
         inputs = [[], [7], [200, 3, 77], [5, 5, 1], [255, 0, 128, 64]]
         inputs += [[rng.randint(0, 255) for _ in range(rng.randint(0, 6))] for _ in range(10)]
         return [(vec(bits_of_bytes(x)), show(bits_of_bytes(sorted(x)))) for x in inputs]

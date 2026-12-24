@@ -66,7 +66,7 @@ theorem alwaysOne_run (x : Nat) :
     rw [alwaysOne_main]
     exact Big.seq (Big.op _ _ (by simp [exec, State.next, init, State.init]))
       (Big.op _ _ (by simp [exec, State.next, init, State.init]))
-  obtain ⟨f, hf, hfs, hfr, -⟩ := Program.run h rfl rfl
+  obtain ⟨f, hf, hfs, hfr, -, -⟩ := Program.run h rfl rfl
   refine ⟨f, hf, ?_, ?_⟩
   · rw [hfs]; simp [exec, State.next, init, State.init]
   · rw [hfr]; simp [exec, State.next, init, State.init, setReg]

@@ -217,7 +217,8 @@ theorem Program.run {p : Program} {s t : State} (h : Big p.main s t) (hpc : s.pc
     ∃ n, (BetterBound.run p.code n s).status = .halted ∧
       (BetterBound.run p.code n s).steps = t.steps + 1 ∧
       (BetterBound.run p.code n s).regs = t.regs ∧
-      (BetterBound.run p.code n s).heap = t.heap :=
+      (BetterBound.run p.code n s).heap = t.heap ∧
+      (BetterBound.run p.code n s).made = t.made ∧ (BetterBound.run p.code n s).widest = t.widest :=
   program_run h hpc hs
 
 /-! ## The rules that keep a program valid R5RS -/

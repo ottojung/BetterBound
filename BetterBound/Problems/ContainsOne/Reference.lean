@@ -175,7 +175,7 @@ theorem reference_spec (x : List Bool) :
       (Big.block_cons (Big.op _ _ ?_) (Big.block_cons (Big.op _ _ ?_)
         (Big.block_cons (Big.op _ _ ?_) (Big.block_cons ht (Big.skip _))))))) (Big.op _ _ ?_)
     all_goals simp [exec, init, State.init, initRegs, State.cells?, State.next, setReg, ht1]
-  obtain ⟨f, hf, hfs, hfr, -⟩ := Program.run hb rfl rfl
+  obtain ⟨f, hf, hfs, hfr, -, -⟩ := Program.run hb rfl rfl
   refine ⟨f, hf, ?_, ?_⟩
   · rw [hfs]
     have : (exec (Op.copy 0 5).instr t).steps = t.steps + 1 := by simp [exec, State.next]

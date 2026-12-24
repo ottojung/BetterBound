@@ -1,0 +1,75 @@
+import BetterBound.Problems.SortBytes
+
+/-!
+# Problem `sort-bytes-low-memory`: sort a list of bytes with little extra memory
+
+The task of `sort-bytes`, on the same lists, with one more requirement: the
+program's extra memory may grow only as fast as the number of digits in the
+list's length (`LogMemory`, from `BetterBound.Space`). Extra memory counts the
+cells of every vector the program makes, and the digits of the longest number it
+has held. The input vector's own cells are free, so a program may sort in place.
+Copying the list into a new vector, or packing it into one number, uses memory
+that grows with the list itself, so it does not qualify.
+
+* **Input, correct answer, distribution, size cap:** as for `sort-bytes`.
+* **Requirement:** one constant `C` such that on every list of n bytes, the run
+  never uses more than `C` times the number of digits of n, plus one, of extra
+  memory.
+* **Reference program:** the same bubble sort as `sort-bytes`. It works in the
+  input vector, makes no vector, and keeps every number at most `8 n + 8`, so
+  its extra memory is at most `4 · (digits of n + 1)`. Its score is the same
+  310,155,014, which is the starting record B₀.
+
+The two boards can be compared: a program for this problem is also a program for
+`sort-bytes` (`Certified.toSortBytes`), so the difference between their records
+is what the memory limit costs.
+-/
+
+open scoped ENNReal
+
+namespace BetterBound.Problems.SortBytesLowMemory
+
+open BetterBound BetterBound.Problems.SortBytes
+
+/-- The problem: `sort-bytes` with a limit on extra memory. -/
+noncomputable def problem : Problem where
+  Input := List Byte
+  init x := init (x.map List.Vector.toList)
+  Correct x s := Correct (x.map List.Vector.toList) s
+  dist := Lists.geomUniform Byte 1000
+  sizeCap := 10240
+  Behaves p := LogMemory p (fun x : List Byte => init (x.map List.Vector.toList)) List.length
+
+/-- A program certified here is certified for `sort-bytes` too, with the same
+score. -/
+theorem Certified.toSortBytes {p : Scheme.Program} {num den : Nat}
+    (h : Certified problem p num den) : Certified SortBytes.problem p num den where
+  valid := h.valid
+  size := h.size
+  correct := h.correct
+  behaves := trivial
+  score := h.score
+
+/-- As `SortBytes.certify_of_quadratic`, with a memory bound as well: if every
+run on n bytes also keeps its extra memory within `C` times the digits of n,
+plus one, the program is certified here. -/
+theorem certify_of_quadratic (p : Scheme.Program) (a b c C : ℕ) (hvalid : p.valid = true)
+    (hsize : p.code.byteSize ≤ 10240)
+    (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
+      (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
+      Correct x (run p.code f (init x)) ∧
+      (run p.code f (init x)).memory ≤ C * digitsPlusOne x.length) :
+    Certified problem p (2001000 * a + 1000 * b + c) 1 := by
+  have hm := SortBytes.certify_of_quadratic p a b c hvalid hsize
+    fun x hx => (h x hx).imp fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
+  refine ⟨hm.valid, hm.size, hm.correct, ⟨C, fun x => ?_⟩, hm.score⟩
+  obtain ⟨f, hf, -, -, hmem⟩ := h _ (bytes_map x)
+  have hl : (x.map List.Vector.toList).length = x.length := List.length_map _
+  rw [hl] at hmem
+  exact memoryWithin_of_halted hf hmem
+
+/-- The reference program's certificate: its score is at most 310,155,014 = B₀. -/
+theorem reference_certified : Certified problem reference 310155014 1 :=
+  certify_of_quadratic reference 155 0 14 4 (by decide +kernel) (by decide +kernel) reference_spec
+
+end BetterBound.Problems.SortBytesLowMemory

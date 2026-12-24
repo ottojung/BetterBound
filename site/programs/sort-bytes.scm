@@ -1,5 +1,5 @@
 ; Better Bound, sort-bytes: the reference program,
-; which set the starting record of 310255014 steps on average.
+; which set the starting record of 310155014 steps on average.
 ;
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
@@ -70,26 +70,26 @@
     (swap-loop)
     (set! mover after)
     (set! after (+ after 8)))
-  (define (move-right)
+  (define (bubble)
     (if (not (= after len))
         (begin
           (compare)
           (if (= bigger one)
+              (swap)
               (begin
-                (swap)
-                (move-right))))))
-  (define (insert-next)
-    (set! next (- next 8))
-    (set! mover next)
-    (set! after mover)
-    (set! after (+ after 8))
-    (move-right))
-  (define (insert-all)
+                (set! mover after)
+                (set! after (+ after 8))))
+          (bubble))))
+  (define (passes)
     (if (not (= next zero))
         (begin
-          (insert-next)
-          (insert-all))))
+          (set! next (- next 8))
+          (set! mover zero)
+          (set! after mover)
+          (set! after (+ after 8))
+          (bubble)
+          (passes))))
   (set! next len)
-  (insert-all)
+  (passes)
   xs)
 
