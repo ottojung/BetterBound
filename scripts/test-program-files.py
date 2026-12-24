@@ -79,6 +79,12 @@ def rule_30(n):
     return 0 in black
 
 
+def twins_between_squares(n):
+    def prime(p):
+        return p > 1 and all(p % d for d in range(2, p))
+    return any(prime(p) and prime(p + 2) for p in range(n * n + 1, (n + 1) ** 2 - 2))
+
+
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 
 
@@ -109,7 +115,7 @@ NUMBERS = {
     "fewest-coins": lambda n: str(fewest_coins(n)),
     "rule-30": lambda n: yes(rule_30(n)),
     "abundant-number": lambda n: yes(sum(d for d in range(1, n) if n % d == 0) > n),
-    "three-squares": lambda n: yes(any(a * a + b * b + c * c == n for a in range(n + 1)
+    "sum-of-three-squares": lambda n: yes(any(a * a + b * b + c * c == n for a in range(n + 1)
                                        for b in range(a + 1) for c in range(b + 1)
                                        if a * a <= n)),
 }
@@ -130,6 +136,8 @@ def cases(problem):
     if problem in NUMBERS:
         first = 1 if problem == "josephus" else 0
         return [(str(n), NUMBERS[problem](n)) for n in range(first, 40)]
+    if problem == "twin-primes":
+        return [(str(n), yes(twins_between_squares(n))) for n in range(11)]
     if problem in LISTS:
         k, answer = LISTS[problem]
         inputs = [[], [0], [2 ** k - 1], [5, 5], [3, 2], [2, 3], [7, 5, 9, 5]]

@@ -356,7 +356,7 @@
       "text": "the starting program with its own proof"
     }
   },
-  "three-squares": {
+  "sum-of-three-squares": {
     "featured": false,
     "first": false,
     "by": "ottojung",
@@ -373,12 +373,12 @@
         "no"
       ]
     ],
-    "likely": "The number is 1,000,000 on average, and a smaller number is always more likely than a larger one.",
+    "likely": "The number is a billion on average, and a smaller number is always more likely than a larger one.",
     "start": "The reference program tries every two squares that fit and looks whether the rest is a square. It is proved to take at most 44n² + 114n + 80 steps on the number n, which set the starting record.",
     "rules": [],
     "hint": "Legendre proved in 1798 which numbers are left out: those of the form 4ᵃ(8b + 7). A program can check that in a few steps, but the proof has to be written for the computer to check, and it is not an easy one.",
     "example": {
-      "path": "three-squares/reference",
+      "path": "sum-of-three-squares/reference",
       "text": "the starting program with its own proof"
     }
   },
@@ -618,6 +618,32 @@
     "hint": "A program that may make vectors can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
     "example": {
       "path": "repeated-number-in-place/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "twin-primes": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "both",
+    "plain": "Twin primes are two prime numbers that are 2 apart, such as 11 and 13. Take a number n and say whether there are twin primes between n · n and (n + 1) · (n + 1).",
+    "examples": [
+      [
+        "3",
+        "yes, 11 and 13 are between 9 and 16"
+      ],
+      [
+        "9",
+        "no, there are none between 81 and 100"
+      ]
+    ],
+    "likely": "The number is 100,000 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program tests every number between the two squares by trying to divide it by 2, 3 and so on up to n. It is proved to take at most 14n⁴ + 14n³ + 13n + 20 steps, which set the starting record.",
+    "rules": [],
+    "hint": "The answer seems to be yes for every number above 122. Whoever proves that has a program that takes a few steps, and has also proved that there are infinitely many twin primes, which nobody has managed so far. Until then, finding primes faster and stopping at the first pair lower the record a lot.",
+    "example": {
+      "path": "twin-primes/reference",
       "text": "the starting program with its own proof"
     }
   }

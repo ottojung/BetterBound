@@ -168,9 +168,15 @@ choices keep that from ending a board:
 * `rule-30` and `abundant-number` have mean 100,000. A table of answers that fits
   in 10,240 bytes ends well before that, and the inputs beyond it cost the most,
   so the method decides the score.
-* `three-squares` has mean 1,000,000, although Legendre's theorem answers it in a
-  few steps. With a small mean a proof could run through all likely inputs and
-  leave the rest to a slow search, and nobody would need the theorem.
+* `sum-of-three-squares` has mean 1,000,000,000, although Legendre's theorem
+  answers it in a few steps. A proof can also check a range of inputs one by one,
+  or many at once with operations on huge numbers, and leave the rest to a slow
+  search. A range that covers the likely inputs has to be too long for that, or
+  nobody would need the theorem.
+* `twin-primes` asks about the numbers between n · n and (n + 1) · (n + 1), not
+  between n and 2 n, because one known pair answers the second question for every
+  n from half of it up. Between squares each n needs its own pair, and with mean
+  100,000 the pairs for all likely inputs are too many to check in a proof.
 * A problem that asked for perfect numbers was dropped, because comparing the
   input with 6, 28, 496 and 8,128 settles every input that matters.
 * Half the rows of `palindrome` are made to be palindromes. In a random row the
