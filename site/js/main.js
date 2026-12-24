@@ -121,7 +121,7 @@ try {
   site = await r.json();
   document.getElementById("footer").innerHTML = `<div class="wrap">
     <p><b>Better Bound</b> Make algorithms faster. Prove every step.</p>
-    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a></p>
+    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="https://github.com/sponsors/ottojung">Support this project</a></p>
     <p class="built">Updated ${esc(site.builtAt)}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}. This site only shows what is in the repository.</p></div>`;
   addEventListener("hashchange", route);
   route();
