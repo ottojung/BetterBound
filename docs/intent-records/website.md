@@ -124,8 +124,9 @@ kind: requirement
 
 The website presents itself as a place for algorithms in general, never as
 a site about one problem. "The website should be about algorithms in
-general, not about sorting numbers." Sorting, and the Collatz conjecture as
-the case that a mathematical proof would speed up, are examples inside it.
+general, not about sorting numbers." Sorting, and the Goldbach conjecture as
+the case that a mathematical proof would speed up ("Goldbach is good"), are
+examples inside it.
 
 $id-5093318264470182
 title: The website says plainly what it is for

@@ -46,8 +46,7 @@ Each problem fixes, for its current version:
 - Optionally, a requirement on how a program runs, such as how fast its extra memory may grow. It is a yes or no condition and does not change the score.
 - A **proof-checking budget**: how much computation the verifier may spend checking one submission's proofs.
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
-- A **reference program**, which every problem has (`$id-2122960737500393`).
-- A finite starting record B₀: the certified score bound of the reference program, or, where no program is known to be provably correct, a value the problem declares; the reference program is then not certified (`$id-5198616055601012`).
+- A **reference program** with a proved score, which every problem has, and the starting record B₀, which is that proved score (`$id-5198616055601012`, `$id-2122960737500393`).
 
 The shared machine and its cost semantics come from the platform. Changing D, P, the input encoding, or the cost semantics requires explicit problem versioning; it must not silently reset or reprice an existing score history.
 
@@ -55,7 +54,7 @@ The P limit is measured on a **canonical binary encoding of the entire closed su
 
 ## Input distributions
 
-Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** Where a problem's reference program is certified, its certified score under D must be finite, since that score is the starting record B₀.
+Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** The reference program's certified score under D must be finite, since that score is the starting record B₀.
 
 ### Suggestions for choosing a distribution (non-normative)
 
