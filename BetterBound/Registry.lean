@@ -32,6 +32,10 @@ structure ProblemInfo where
   ledger and its records, takes no more submissions, and says here why it closed
   and which version replaced it. -/
   closed : String := ""
+  /-- An input written in R5RS, and what a program prints for it with `write`,
+  for the comment at the top of a program's Scheme file. -/
+  sampleInput : String := "(vector 0 1 0)"
+  sampleAnswer : String := "1"
 
 /-- Every problem version: the open ones first, then the closed ones. -/
 def problems : List ProblemInfo := [
@@ -61,7 +65,9 @@ def problems : List ProblemInfo := [
     b0num := 659
     b0den := 1
     sizeCap := 10240
-    budget := 2000000 },
+    budget := 2000000
+    sampleInput := "(vector 0 1 0 0 0 0 0 0  1 0 0 0 0 0 0 0)"
+    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" },
   { id := "contains-one-v2"
     title := "Does a bit string contain a 1? (second version)"
     summary := "The second version of contains-one-v3. Its programs were written \
