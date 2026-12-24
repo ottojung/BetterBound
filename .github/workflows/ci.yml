@@ -46,6 +46,7 @@ jobs:
           python3 scripts/test-hostile.py /tmp/tonum.json contains-one-v3 9/1
       - name: An ordinary R5RS Scheme gives the same answers
         run: |
+          sudo apt-get update -q
           sudo apt-get install -y -q chibi-scheme
           scripts/test-r5rs.sh
       - name: Ledger tool
