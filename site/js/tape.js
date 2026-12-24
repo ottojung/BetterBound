@@ -56,9 +56,10 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
       : body;
   }).join("");
   // Above the longer pieces: whose cut it was, and how much.
+  // Left out where the record's own label stands.
   const names = size === "big" ? cut.map((p, i) => {
     const w = p.to - p.from, s = p.list[0];
-    if (p.list.length > 1 || w < 4) return "";
+    if (p.list.length > 1 || w < 4 || (!labels && end < 22 && p.from + w / 2 < end + 18)) return "";
     if (labels) return `<span class="cutter idea" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true"><b>${labels[s.id]}</b><i>${cut.length - i}</i></span>`;
     return `<span class="cutter${w < 11 ? " slim" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
   }).join("") : "";
