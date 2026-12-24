@@ -31,11 +31,11 @@ def show(bits):
 
 def cases(problem):
     rng = random.Random(7)
-    if problem.startswith("contains-one"):
+    if problem == "contains-one":
         inputs = [[], [0], [1], [0, 0, 0], [0, 0, 1], [1, 0, 0, 0]]
         inputs += [[rng.randint(0, 1) for _ in range(rng.randint(0, 12))] for _ in range(20)]
         return [(vec(x), "1" if 1 in x else "0") for x in inputs]
-    if problem.startswith("sort-bytes"):
+    if problem == "sort-bytes":
         inputs = [[], [7], [200, 3, 77], [5, 5, 1], [255, 0, 128, 64]]
         inputs += [[rng.randint(0, 255) for _ in range(rng.randint(0, 6))] for _ in range(10)]
         return [(vec(bits_of_bytes(x)), show(bits_of_bytes(sorted(x)))) for x in inputs]

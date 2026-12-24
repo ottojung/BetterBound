@@ -13,8 +13,8 @@ namespace BetterBoundTests.Registry
 
 open BetterBound
 
-/-- The registry entry for `contains-one-v3`. -/
-def containsOne : ProblemInfo := (findProblem? "contains-one-v3").get (by decide +kernel)
+/-- The registry entry for `contains-one`. -/
+def containsOne : ProblemInfo := (findProblem? "contains-one").get (by decide +kernel)
 
 -- The checker test (`scripts/test-checker.sh`) confirms that this name is the
 -- constant submissions must use.
@@ -25,8 +25,8 @@ example : Certified Problems.ContainsOne.problem Problems.ContainsOne.reference
     containsOne.b0num containsOne.b0den :=
   Problems.ContainsOne.reference_certified
 
-/-- The registry entry for `sort-bytes-v3`. -/
-def sortBytes : ProblemInfo := (findProblem? "sort-bytes-v3").get (by decide +kernel)
+/-- The registry entry for `sort-bytes`. -/
+def sortBytes : ProblemInfo := (findProblem? "sort-bytes").get (by decide +kernel)
 
 example : sortBytes.problemConst = "BetterBound.Problems.SortBytes.problem" := by decide
 example : sortBytes.module = "BetterBound.Problems.SortBytes" := by decide
@@ -36,6 +36,6 @@ example : Certified Problems.SortBytes.problem Problems.SortBytes.reference
   Problems.SortBytes.reference_certified
 
 -- These are all the problems.
-example : problems.map (·.id) = ["contains-one-v3", "sort-bytes-v3"] := by decide +kernel
+example : problems.map (·.id) = ["contains-one", "sort-bytes"] := by decide +kernel
 
 end BetterBoundTests.Registry

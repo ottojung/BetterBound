@@ -29,10 +29,12 @@ def countdown : Scheme.Program := scheme! "
 -- Variables are registers in the order the program names them.
 example : countdown.result = 2 := rfl
 
--- The loop becomes a jump back to its test; the answer is copied into
--- register 0 at the end.
+-- The call of itself becomes a jump back to the test. The `jmp 8` after it is the
+-- jump past the empty other branch of the `if`, which is never run. The answer is
+-- copied into register 0 at the end.
 example : countdown.code =
-    [.const 1 3, .const 2 0, .const 3 0, .jeq 1 3 7, .dec 1, .inc 2, .jmp 3, .copy 0 2, .halt] := by
+    [.const 1 3, .const 2 0, .const 3 0, .jeq 1 3 8, .dec 1, .inc 2, .jmp 3, .jmp 8, .copy 0 2,
+     .halt] := by
   decide +kernel
 
 -- 3 definitions, 3 rounds of 2 + 2, 1 to leave the loop, 1 for the copy and 1

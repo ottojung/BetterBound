@@ -1,7 +1,7 @@
 import BetterBound.Problems.ContainsOne
 
 /-!
-A faster program for `contains-one-v3`: turn the whole string into a number in
+A faster program for `contains-one`: turn the whole string into a number in
 one priced conversion, and the answer is 1 unless that number is 0. A string of
 length n costs at most `(1 + 2n) + 1 + 3 + 1 + 1 = 2n + 7` steps, so the score
 is at most `2·1 + 7 = 9`.

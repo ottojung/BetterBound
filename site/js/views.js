@@ -139,9 +139,9 @@ export function submission(site, gh, pid, sid) {
       ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}</dl></div>
     <div><h2>How it was checked</h2><dl class="rows">
       ${row("Checker version", `<a href="${gh(`commit/${encodeURIComponent(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 10))}</code></a>`)}
-      ${row("Lean", `${esc((/version ([\d.]+)/.exec(v.lean || "") || [])[1] || v.lean || "unknown")}, with Mathlib <code>${esc(String(v.mathlib || "").slice(0, 10))}</code>`)}
-      ${row("Work to check", `${big((v.heartbeats || 0) * 1000)} of ${big((v.budget || 0) * 1000)} heartbeats allowed`)}
-      ${row("Basic assumptions", (v.axioms || []).map((a) => `<code>${esc(a)}</code>`).join(", ") || "none")}
-      ${v.exportSha256 ? row("Fingerprint", `<code>${esc(v.exportSha256)}</code><small>Of the text the checker read${String(v.exportRun || "").startsWith("https://github.com/") ? `, from <a href="${esc(v.exportRun)}">this build</a>` : ""}. <a href="${gh("blob/main/scripts/reproduce.sh")}">Check it yourself</a>.</small>`) : ""}</dl></div>
+      ${row("Lean", `${esc((/version ([\d.]+)/.exec(v.lean) || [])[1] || v.lean)}, with Mathlib <code>${esc(String(v.mathlib).slice(0, 10))}</code>`)}
+      ${row("Work to check", `${big(v.heartbeats * 1000)} of ${big(v.budget * 1000)} heartbeats allowed`)}
+      ${row("Basic assumptions", v.axioms.map((a) => `<code>${esc(a)}</code>`).join(", ") || "none")}
+      ${row("Fingerprint", `<code>${esc(v.exportSha256)}</code><small>Of the text the checker read${String(v.exportRun).startsWith("https://github.com/") ? `, from <a href="${esc(v.exportRun)}">this build</a>` : ""}. <a href="${gh("blob/main/scripts/reproduce.sh")}">Check it yourself</a>.</small>`)}</dl></div>
   </div></div>` };
 }

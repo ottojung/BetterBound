@@ -4,23 +4,21 @@
 # checkedBy, after `lake build`, with the data branch checked out in DATA_DIR:
 #
 #   git worktree add data origin/data
-#   scripts/reproduce.sh data sort-bytes sharper-count
+#   scripts/reproduce.sh data contains-one tonum
 #
 # It compiles the recorded Submission.lean, writes its text form with bb-export,
 # compares the SHA-256 with the one in verdict.json, and runs the checker on it.
 set -euo pipefail
 data="$1"; problem="$2"; id="$3"
 dir="$data/submissions/$problem/$id"
-want="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("verdict", {}).get("exportSha256", ""))' "$dir/verdict.json")"
+want="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"]["exportSha256"])' "$dir/verdict.json")"
 out="$(mktemp -d)"
 trap 'rm -r -- "$out"' EXIT
 EXPORT_OUT="$out/submission.json" scripts/check-submission.sh "$problem" "$dir/Submission.lean"
 got="$(sha256sum "$out/submission.json" | cut -d' ' -f1)"
-echo "recorded text form: ${want:-none recorded}"
+echo "recorded text form: $want"
 echo "reproduced:         $got"
-if [ -z "$want" ]; then
-  echo "This submission was recorded before text forms were fingerprinted."
-elif [ "$want" = "$got" ]; then
+if [ "$want" = "$got" ]; then
   echo "The recorded source reproduces what was checked."
 else
   echo "MISMATCH: the recorded source does not reproduce what was checked." >&2

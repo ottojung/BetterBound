@@ -2,9 +2,7 @@ import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne.Reference
 
 /-!
-# Problem `contains-one-v3`: does a bit string contain a 1?
-
-A toy problem that exercises the whole pipeline.
+# Problem `contains-one`: does a bit string contain a 1?
 
 * **Input:** a bit string, placed in a vector referred to by register 0. Every
   other register holds 0.
@@ -13,11 +11,9 @@ A toy problem that exercises the whole pipeline.
 * **Distribution:** D₁ from the conformance cases. A string of length n has
   probability 1/2^(2n+1).
 * **Size cap:** 10,240 bytes.
-* **Reference program:** scans the cells one by one (`ContainsOne/Reference.lean`).
-  It takes at most `6n + 8` steps on a string of length n, so its score is at
-  most 14, which is the starting record B₀. That is 3 more than version 2's 11,
-  because R5RS has every variable defined before use, and each of the three
-  extra definitions is one step.
+* **Reference program:** scans the bits one by one and stops at the first 1
+  (`ContainsOne/Reference.lean`). It takes at most `5n + 8` steps on a string of
+  length n, so its score is at most 13, which is the starting record B₀.
 -/
 
 open scoped ENNReal
@@ -26,7 +22,7 @@ namespace BetterBound.Problems.ContainsOne
 
 open BetterBound
 
-/-- The problem, version 3: submissions are programs in a subset of R5RS. -/
+/-- The problem: submissions are programs in a subset of R5RS. -/
 noncomputable def problem : Problem where
   Input := List Bool
   init := init
@@ -65,8 +61,8 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
       exact_mod_cast hs
     · exact BitStrings.expect_linear_le _ a b (fun _ => le_rfl)
 
-/-- The reference program's certificate: its score is at most 14 = B₀. -/
-theorem reference_certified : Certified problem reference 14 1 :=
-  certify_of_linear reference 6 8 (by decide +kernel) (by decide +kernel) reference_spec
+/-- The reference program's certificate: its score is at most 13 = B₀. -/
+theorem reference_certified : Certified problem reference 13 1 :=
+  certify_of_linear reference 5 8 (by decide +kernel) (by decide +kernel) reference_spec
 
 end BetterBound.Problems.ContainsOne

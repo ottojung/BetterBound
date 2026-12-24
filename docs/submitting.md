@@ -5,7 +5,7 @@ A submission is a pull request against `main` that adds exactly one file:
     submissions/<problem>/<id>/Submission.lean
 
 `<problem>` is the id of a problem from `BetterBound/Registry.lean`:
-`contains-one-v3` or `sort-bytes-v3`. `<id>` is your choice: lowercase letters, digits and dashes, at
+`contains-one` or `sort-bytes`. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves
@@ -17,16 +17,15 @@ The file imports the problem's module and proves one theorem,
 
 with `NUM` and `DEN` written as numbers. `<program>` is a program of type
 `BetterBound.Scheme.Program`, written as R5RS Scheme text inside `scheme! "..."`.
-A list of machine instructions is not one, so a file that certifies such a list
-does not compile, and neither does text that breaks the language's rules, such
-as a `while` loop. `Certified` bundles everything the rules ask for: the program
+Text that breaks the language's rules, such as a `while` loop, does not
+compile. `Certified` bundles everything the rules ask for: the program
 follows the rules below (`valid`), its machine code fits the size cap, it halts
 with a correct answer on every valid input, and its score, the expected number of
 steps under the problem's distribution, is at most NUM/DEN.
 
 The program can be new, or an existing one with a better proof. For example, a
-faster program for `contains-one-v3` (the full proof is in
-[test-submissions/contains-one-v3/tonum](../test-submissions/contains-one-v3/tonum/Submission.lean)):
+faster program for `contains-one` (the full proof is in
+[test-submissions/contains-one/tonum](../test-submissions/contains-one/tonum/Submission.lean)):
 
 ```lean
 import BetterBound.Problems.ContainsOne
@@ -55,10 +54,9 @@ end BetterBoundSubmission
 ```
 
 The two `decide +kernel` proofs check that the program follows the rules and
-that its code fits the size cap. For `sort-bytes-v3`, `certify_of_quadratic`
-turns a bound of `a n² + b n + c` steps on n bytes into a score of `3a + b + c`.
-[test-submissions/sort-bytes-v3/tighter](../test-submissions/sort-bytes-v3/tighter/Submission.lean)
-proves a sharper bound for the reference program, 575 instead of 659.
+that its code fits the size cap. For `sort-bytes`, `certify_of_quadratic`
+turns a bound of `a n² + b n + c` steps on n bytes into a score of `3a + b + c`;
+the reference program's own certificate uses it with 155, 100 and 14.
 
 ## The language
 
@@ -138,10 +136,11 @@ test, add, jump back):
             (begin (set! pos (+ pos 1)) (scan))))))
 ```
 
-The whole program, with its proof, is
-[test-submissions/contains-one-v3/early-exit](../test-submissions/contains-one-v3/early-exit/Submission.lean).
+It is the `contains-one` reference program, whose proof is in
+[`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean).
 In a proof, `BigK c s t true` is a run of `c` that ends at a call of itself, and
-`Big.fix_again` and `Big.fix_done` put the rounds together.
+`Big.fix_again` and `Big.fix_done` put the rounds together; `BigK.block_snoc`
+joins straight-line forms to a last form that calls itself.
 
 Things that stop the run with an error, on the machine and in R5RS alike: reading
 or writing outside a vector, `(make-vector n 0)` or `(number->vector n)` with `n`
@@ -151,8 +150,8 @@ than 0 or 1, which R5RS would allow; that is the one place where the two differ,
 and a program that does it is never correct.
 
 `Program.run` turns a `Big program.main (init x) t` derivation into a halting run
-that pays `t.steps + 1` steps, so a proof reasons with `Big`'s rules for loops
-and branches and never with jump targets. The reference programs in
+that pays `t.steps + 1` steps, so a proof reasons with `Big`'s rules for calls of
+itself and branches and never with jump targets. The reference programs in
 [`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean)
 and [`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
 show the style: the proof works with the translated statements, written out and
@@ -164,7 +163,7 @@ With [Lean installed through elan](https://lean-lang.org/install/):
 
     lake exe cache get
     lake build
-    scripts/check-submission.sh contains-one-v3 path/to/Submission.lean
+    scripts/check-submission.sh contains-one path/to/Submission.lean
 
 This prints the same verdict that CI would.
 

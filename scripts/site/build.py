@@ -67,18 +67,16 @@ def main():
     for pid, led in ledgers.items():
         for s in led["submissions"]:
             src = os.path.join(args.data, "submissions", pid, s["id"], "program.scm")
-            if os.path.exists(src):
-                dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
-                shutil.copyfile(src, dst)
-                with open(src, encoding="utf-8") as f:
-                    s["scheme"] = f.read()
+            dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(src, dst)
+            with open(src, encoding="utf-8") as f:
+                s["scheme"] = f.read()
     references = {}
     for p in problems:
         path = os.path.join(ROOT, "site", "programs", p["id"] + ".scm")
-        if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
-                references[p["id"]] = f.read()
+        with open(path, encoding="utf-8") as f:
+            references[p["id"]] = f.read()
     site = {
         "problems": problems,
         "references": references,

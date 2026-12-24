@@ -2,9 +2,7 @@ import BetterBound.Distributions
 import BetterBound.Problems.SortBytes.Reference
 
 /-!
-# Problem `sort-bytes-v3`: sort a short list of bytes
-
-The first real problem.
+# Problem `sort-bytes`: sort a short list of bytes
 
 * **Input:** a list of bytes. A byte is 8 bits, least significant first, and its
   value is the number they spell. The bytes sit one after another in a vector
@@ -16,10 +14,9 @@ The first real problem.
   equally likely.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** insertion sort, written in Scheme
-  (`Reference.lean`). It takes at most `174 n² + 121 n + 16` steps on n bytes,
-  so its score is at most 3·174 + 121 + 16 = 659, which is the starting record
-  B₀. That is 11 more than version 2's 648, because R5RS has every variable
-  defined before use, and each of the eleven extra definitions is one step.
+  (`Reference.lean`). It takes at most `155 n² + 100 n + 14` steps on n bytes,
+  so its score is at most 3·155 + 100 + 14 = 579, which is the starting record
+  B₀.
 -/
 
 open scoped ENNReal
@@ -33,7 +30,7 @@ abbrev Byte := List.Vector Bool 8
 
 instance : Nonempty Byte := ⟨List.Vector.replicate 8 false⟩
 
-/-- The problem, version 3: submissions are programs in a subset of R5RS. -/
+/-- The problem: submissions are programs in a subset of R5RS. -/
 noncomputable def problem : Problem where
   Input := List Byte
   init x := init (x.map List.Vector.toList)
@@ -77,8 +74,8 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
       exact_mod_cast hs
     · exact Lists.expect_quadratic_le Byte _ a b c (fun _ => le_rfl)
 
-/-- The reference program's certificate: its score is at most 659 = B₀. -/
-theorem reference_certified : Certified problem reference 659 1 :=
-  certify_of_quadratic reference 174 121 16 (by decide +kernel) (by decide +kernel) reference_spec
+/-- The reference program's certificate: its score is at most 579 = B₀. -/
+theorem reference_certified : Certified problem reference 579 1 :=
+  certify_of_quadratic reference 155 100 14 (by decide +kernel) (by decide +kernel) reference_spec
 
 end BetterBound.Problems.SortBytes

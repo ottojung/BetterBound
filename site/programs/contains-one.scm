@@ -1,5 +1,5 @@
-; Better Bound, contains-one-v3: the reference program,
-; which set the starting record of 14 steps on average.
+; Better Bound, contains-one: the reference program,
+; which set the starting record of 13 steps on average.
 ;
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
@@ -37,11 +37,10 @@
         (begin
           (set! bit (vector-ref bits pos))
           (if (= bit one)
+              (set! result 1)
               (begin
-                (set! result 1)
-                (set! pos n))
-              (set! pos (+ pos 1)))
-          (scan))))
+                (set! pos (+ pos 1))
+                (scan))))))
   (scan)
   result)
 
