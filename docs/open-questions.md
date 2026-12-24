@@ -131,3 +131,14 @@ pipeline, then sorting lists. Leave graph problems until question
 
 Decided by @ottojung on Dec 23: copying a register that holds a vector
 shares the vector. See the [machine intent records](intent-records/machine.md).
+
+### 16. A pull request from a real fork (open)
+
+Checks run in the contributor's own fork, on their account (see the
+[implementation notes](implementation-notes.md#where-the-checks-run)). Every part
+was tested on this repository, and signed results were checked live, but no pull
+request from another account's fork has been seen yet, because no second account
+was at hand. The first outside submission is that test. Things to watch then:
+that GitHub's approval for a new account is given, that the fork's Submit run
+finds the reusable `check.yml` and signs, and that `submission.yml` reads the
+fork's attestation and records the result.

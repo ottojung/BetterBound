@@ -20,7 +20,7 @@ ottojung/BetterBound, accepts a result only if all of these hold:
 Only the certificate's fields come from GitHub; the statement was written by the
 check workflow, which is trusted because the certificate names it as the signer.
 
-    verify.py SUBMISSION.lean     (with the pull request's facts in the environment)
+    verify.py      (with the pull request's facts in the environment)
 
 Sets the outputs state (accepted, rejected, missing or invalid), reason, and for
 a verdict: verdict (base64), lean, mathlib, export_sha256, export_run, checked_by.
@@ -119,10 +119,14 @@ def attestations(file, head_repo, head_sha):
 def decide(results, pr, digest, same_checker):
     """The newest result that fits, or the state and reason when none does."""
     if not results:
-        return "missing", None, ("No signed check result was found for this commit yet. "
-                                 "The check runs in your own copy of the repository: turn on Actions "
-                                 "in its Actions tab, and make sure its Submit run for this commit has "
-                                 "finished. This pull request is checked again automatically.")
+        return "missing", None, ("No signed check result was found for this pull request's latest "
+                                 "commit yet. The check runs in your own copy of the repository, on "
+                                 "your account. If GitHub has turned Actions off there, which it does "
+                                 "for new forks, turn them on in its Actions tab and push the commit "
+                                 "again. If your copy has no Submit workflow, sync it with Better "
+                                 "Bound's main first. If its Submit run failed, open it to see why. "
+                                 "Once the run has finished, this pull request is looked at again "
+                                 "automatically within about 15 minutes; there is nothing else to do.")
     reasons = []
     for r in results:
         try:
@@ -135,7 +139,9 @@ def decide(results, pr, digest, same_checker):
 
 def main():
     E = os.environ
-    file = sys.argv[1]
+    file = os.path.abspath("Submission.lean")
+    with open(file, "wb") as f:
+        f.write(github.raw_file(E["HEAD_REPO"], E["PATH_IN_PR"], E["HEAD_SHA"]))
     digest = hashlib.sha256(open(file, "rb").read()).hexdigest()
     pr = {"head_repo": E["HEAD_REPO"], "head_repo_id": E["HEAD_REPO_ID"], "head_sha": E["HEAD_SHA"],
           "author_id": E["AUTHOR_ID"], "problem": E["PROBLEM"], "id": E["ID"], "path": E["PATH_IN_PR"]}

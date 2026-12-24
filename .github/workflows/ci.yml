@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  attestations: read
 
 jobs:
   build:
@@ -67,6 +68,19 @@ jobs:
         run: |
           python3 scripts/test-verify.py
           python3 scripts/test-check-workflow.py
+      - name: A real signed result is read correctly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/test-verify-live.py
+      - name: Signed results in another public repository can be read with this run's token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$(mktemp -d)"
+          gh release download -R cli/cli --pattern '*_linux_amd64.tar.gz' --dir "$d"
+          gh attestation verify "$d"/*_linux_amd64.tar.gz --repo cli/cli > /dev/null
+          echo "ok   read cli/cli's attestation"
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
       - name: Website builds

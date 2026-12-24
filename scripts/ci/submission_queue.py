@@ -1,9 +1,10 @@
 """The submission queue.
 
-    submission_queue.py mark    from the Submission workflow, when submission_pr.py decided that a
-                     submission waits: labels the pull request `queued` and keeps
-                     one comment on it up to date with the reason and the run to
-                     try again
+    submission_queue.py mark    from the Submission workflow, when a submission waits, for the
+                     pause, the daily limit (QUEUE_KIND=turn) or the signed
+                     check in its own copy (QUEUE_KIND=check): labels the pull
+                     request `queued` and keeps one comment on it up to date with
+                     the reason and the run to try again
     submission_queue.py leave   from the Submission workflow, when a submission is checked:
                      takes the label off
     submission_queue.py sweep   from the Submission queue workflow, every 15 minutes: tries
@@ -12,7 +13,10 @@
                      and writes queue.json on the data branch for the website
 
 A waiting submission is tried again by running its Submission workflow run once
-more, which reads config/submissions.json from main as it is then.
+more, which reads config/submissions.json from main as it is then and looks
+for the signed check result again. Looking again is cheap, so submissions that
+wait for their own check are looked at on every sweep and do not count against
+checksPerSweep.
 """
 
 import datetime
@@ -29,7 +33,7 @@ import submission_pr  # noqa: E402
 
 E = os.environ
 LABEL = "queued"
-MARK = re.compile(r"<!-- bb-queue run=(\d+) -->")
+MARK = re.compile(r"<!-- bb-queue run=(\d+)(?: kind=(\w+))? -->")
 
 
 def comments(repo, pr):
@@ -51,7 +55,8 @@ def queue_comment(repo, pr):
 
 def mark():
     repo, pr, run, why = E["REPO"], E["PR"], E["RUN_ID"], E["QUEUE_REASON"]
-    body = f"{why}\n\n<!-- bb-queue run={run} -->"
+    kind = E.get("QUEUE_KIND", "turn")
+    body = f"{why}\n\n<!-- bb-queue run={run} kind={kind} -->"
     old = queue_comment(repo, pr)
     if old is None:
         github.call("POST", f"/repos/{repo}/issues/{pr}/comments", {"body": body})
@@ -95,22 +100,27 @@ def sweep():
                 "problem": m.group(1) if m else None, "id": m.group(2) if m else None,
                 "waitingFor": "pause" if cfg.get("paused") else "daily limit" if why else "its turn"}
         old = queue_comment(repo, pr["number"])
-        run = MARK.search(old["body"]).group(1) if old else None
-        if why is None and run and tried < int(cfg["checksPerSweep"]):
+        found = MARK.search(old["body"]) if old else None
+        run = found.group(1) if found else None
+        if why is None and found and found.group(2) == "check":
+            item["waitingFor"] = "their check"
+        cheap = item["waitingFor"] == "their check"
+        if why is None and run and (cheap or tried < int(cfg["checksPerSweep"])):
             state = github.call("GET", f"/repos/{repo}/actions/runs/{run}")
             if state["status"] == "completed":
                 try:
                     github.call("POST", f"/repos/{repo}/actions/runs/{run}/rerun")
-                    tried += 1
-                    item["waitingFor"] = "the checker"
+                    if not cheap:
+                        tried += 1
+                        item["waitingFor"] = "the checker"
                 except urllib.error.HTTPError as err:
                     print(f"could not run #{pr['number']} again: {err.code}", file=sys.stderr)
                     github.call("POST", f"/repos/{repo}/issues/{pr['number']}/comments", {"body":
-                        "This submission waited too long to be checked from its old build. "
-                        "Push any change to this pull request to build and check it again."})
+                        "This submission waited too long to be recorded from its old run. "
+                        "Push any change to this pull request to have it looked at again."})
                     leave_pr(repo, pr["number"])
                     continue
-            else:
+            elif not cheap:
                 item["waitingFor"] = "the checker"
         queue.append(item)
     status = {"paused": bool(cfg.get("paused")), "perAccountPerDay": int(cfg["perAccountPerDay"]),

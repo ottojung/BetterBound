@@ -6,7 +6,8 @@ import { esc, person, count, time } from "./text.js";
 const WAITS = {
   "its turn": "Its turn",
   "daily limit": "Its account's daily limit",
-  "the checker": "The checker, which has it now",
+  "the checker": "Recording, which has it now",
+  "their check": "The check in its own copy",
   pause: "The end of the pause",
 };
 

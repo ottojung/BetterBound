@@ -9,6 +9,8 @@ import sys
 import yaml
 
 check = yaml.safe_load(open(".github/workflows/check.yml"))
+received = yaml.safe_load(open(".github/workflows/submission-received.yml"))
+record = yaml.safe_load(open(".github/workflows/submission.yml"))
 submit = yaml.safe_load(open(".github/workflows/submit.yml"))
 jobs = check["jobs"]
 fail = 0
@@ -49,4 +51,28 @@ want("job_workflow_sha" in idrun and "ottojung/BetterBound/.github/workflows/che
      "the commit comes from GitHub's signed token")
 want(submit["jobs"]["check"]["uses"] == "ottojung/BetterBound/.github/workflows/check.yml@main",
      "the Submit workflow calls Better Bound's copy, not the fork's own")
+
+# The pull request side runs nothing of the submission's and holds no token.
+ron = received.get(True, received.get("on"))
+want(list(ron) == ["pull_request"], "the pull request workflow starts on pull_request, not pull_request_target")
+want(received.get("permissions") == {}, "the pull request workflow has no permissions")
+rsteps = [s for j in received["jobs"].values() for s in j["steps"]]
+want(all("uses" not in s for s in rsteps) and all(s.get("run", "").startswith("echo ") for s in rsteps),
+     "the pull request workflow checks out nothing and only prints a line")
+# The recording side runs from main and never runs or checks out the pull request's code.
+won = record.get(True, record.get("on"))
+want(list(won) == ["workflow_run"] and won["workflow_run"]["workflows"] == ["Submission received"],
+     "recording starts from the pull request workflow's run, as main's copy")
+want(record.get("permissions") == {}, "recording has no permissions unless a job asks")
+for name, job in record["jobs"].items():
+    for step in job["steps"]:
+        if step.get("uses", "").startswith("actions/checkout"):
+            w = step.get("with", {})
+            want("ref" not in w and "repository" not in w and w.get("persist-credentials") is False,
+                 f"recording ({name}) checks out main only, and keeps no token")
+        want("github.event.workflow_run.head_branch" not in str(step)
+             and "pull_request.title" not in str(step), f"recording ({name}) uses no text the submitter chose")
+want("attestations" in record["jobs"]["record"]["permissions"]
+     and "id-token" not in record["jobs"]["record"]["permissions"],
+     "recording can read signatures but cannot sign")
 sys.exit(fail)

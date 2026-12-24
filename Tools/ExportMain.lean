@@ -6,7 +6,7 @@ import Tools.Export
 
     lake env .lake/build/bin/bb-export SUBMISSION.olean OUT.json
 
-Job A runs this after compiling the submission. Its output is not trusted: the
+The Compile job runs this after compiling the submission. Its output is not trusted: the
 checker reads it as text and sends every declaration to the kernel.
 -/
 

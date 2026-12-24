@@ -1,9 +1,10 @@
-"""Find the submission pull request behind a finished Submission build, and decide
+"""Find the submission pull request behind a finished "Submission received" run, and decide
 what it submits, from GitHub's own records rather than from the build.
 
 A submission pull request adds exactly one file,
 submissions/<problem>/<id>/Submission.lean, and changes nothing else.
-Sets the outputs found, ok, reason, pr, author, head_repo, head_sha, problem,
+Sets the outputs found, ok, reason, pr, author, author_id, head_repo,
+head_repo_id, head_sha, problem,
 id and path.
 
 It also decides whether the submission is checked now or waits in the queue
@@ -78,7 +79,9 @@ def main():
     github.set_output("found", "true")
     github.set_output("pr", str(pr["number"]))
     github.set_output("author", pr["user"]["login"])
+    github.set_output("author_id", str(pr["user"]["id"]))
     github.set_output("head_repo", pr["head"]["repo"]["full_name"])
+    github.set_output("head_repo_id", str(pr["head"]["repo"]["id"]))
     github.set_output("head_sha", pr["head"]["sha"])
     files = github.call("GET", f"/repos/{repo}/pulls/{pr['number']}/files?per_page=100")
     reason = None

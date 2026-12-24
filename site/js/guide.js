@@ -40,10 +40,10 @@ export function how(site, gh) {
   <div class="wrap block"><h2>It all runs on GitHub</h2>
     <p class="lede">Better Bound has no server, no database and no sign-up of its own. Every part of it is something that GitHub gives to any open project.</p>
     <ol class="route">
-      <li><small>Pull request</small><h3>You send a file</h3><p>Your GitHub account is your name on the board.</p></li>
-      <li><small>Actions, machine 1</small><h3>It is compiled</h3><p>A fresh machine turns your Lean file into plain text. It can read the project and change nothing.</p></li>
-      <li><small>Actions, machine 2</small><h3>It is checked</h3><p>Another fresh machine sends every line of the proof through two checkers, Lean's kernel and con-ron. Your code never runs here.</p></li>
-      <li><small>Actions, machine 3</small><h3>It is recorded</h3><p>Your file, the verdict and your points are saved as plain files in a <a href="${gh("tree/data")}">branch named data</a>.</p></li>
+      <li><small>Your fork, machine 1</small><h3>It is compiled</h3><p>You push your file to your own copy of the project. A fresh machine there, on your account, turns it into plain text. It can read and change nothing.</p></li>
+      <li><small>Your fork, machine 2</small><h3>It is checked and signed</h3><p>Another fresh machine sends every line of the proof through two checkers, Lean's kernel and con-ron, and GitHub signs the verdict. Your code never runs here.</p></li>
+      <li><small>Pull request</small><h3>You send the file</h3><p>Your GitHub account is your name on the board.</p></li>
+      <li><small>Actions here</small><h3>It is recorded</h3><p>The signature is checked, then your file, the verdict and your points are saved as plain files in a <a href="${gh("tree/data")}">branch named data</a>.</p></li>
       <li><small>Pages</small><h3>The site is rebuilt</h3><p>The boards are drawn again from those files.</p></li>
     </ol>
     <div class="cols">
@@ -67,7 +67,7 @@ export function submit(site, gh, id) {
     <p class="story">Would you rather have an AI agent do it? <a href="#/agents/${esc(p.id)}">Copy one line for your agent</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Write one file</h2><div>
-      <p>Fork <a href="${gh("")}">${esc(site.repository)}</a> and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
+      <p>Fork <a href="${gh("")}">${esc(site.repository)}</a>, turn on Actions in your fork's Actions tab, and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}
       <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The theorem ends in two numbers, the top and bottom of a fraction: the average number of steps you prove. It has to be below the record, ${num(l.record)}.</p>
       ${code(`import ${p.module}
@@ -91,11 +91,11 @@ end BetterBoundSubmission`)}
       ${code(`lake exe cache get
 lake build
 scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
-    <section><h2>Open a pull request</h2><div><p>From here it runs by itself.</p>
-      <ol class="flow"><li><b>Compile.</b> GitHub compiles your file on a fresh machine that cannot change anything here.</li>
-        <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel, and then through a second, separately written one, con-ron. Both have to accept it. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
-        <li><b>Record.</b> If it passes, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
-      <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p>
+    <section><h2>Push it, then open a pull request</h2><div><p>Push the file to a new branch of your fork. From there it runs by itself.</p>
+      <ol class="flow"><li><b>Compile.</b> In your fork, on your account, GitHub compiles your file on a fresh machine that cannot change anything.</li>
+        <li><b>Check and sign.</b> A second machine sends every line of the proof through Lean's kernel, and then through a second, separately written one, con-ron. Both have to accept it. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away. GitHub signs the verdict.</li>
+        <li><b>Record.</b> Open a pull request from that branch. Better Bound checks the signature, and if the proof passed, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
+      <p>If it is turned away, a comment says why. Push a fix to the same branch and it is checked again.</p>
       ${queueLine(site)}
       <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>
   </div>` };
