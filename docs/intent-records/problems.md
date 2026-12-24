@@ -80,3 +80,15 @@ kind: requirement
 Changing a problem's distribution, description cap, input encoding or
 cost semantics creates a new problem version. No change may silently
 reset or reprice an existing score history.
+
+$id-2122960737500393
+title: Some problems hold results for a person to look at
+date: 2026/12/24
+source: @ottojung
+kind: decision
+
+A problem may declare that an accepted result waits for a person to look
+at it before it changes the record, earns points or is shown as news.
+Collatz declares this, because a certified program for it would settle
+the Collatz conjecture. While a result waits, the site lists it as
+waiting and announces nothing.

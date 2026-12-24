@@ -1,0 +1,41 @@
+name: Submission queue
+
+# Tries waiting submissions again, oldest first, and writes queue.json on the
+# data branch for the website. A submission waits while submissions are paused
+# in config/submissions.json, or while its author is over the daily limit there.
+# See scripts/ci/submission_queue.py.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['config/submissions.json']
+
+permissions: {}
+
+concurrency:
+  group: submission-queue
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+          persist-credentials: false
+      - name: Try waiting submissions again
+        env:
+          REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          MAIN_DIR: main
+        run: python3 main/scripts/ci/submission_queue.py sweep

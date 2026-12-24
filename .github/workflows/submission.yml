@@ -40,12 +40,14 @@ jobs:
       problem: ${{ steps.inspect.outputs.problem }}
       id: ${{ steps.inspect.outputs.id }}
       path: ${{ steps.inspect.outputs.path }}
+      queued: ${{ steps.inspect.outputs.queued }}
+      queue_reason: ${{ steps.inspect.outputs.queue_reason }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - id: inspect
-        run: python3 scripts/ci/inspect.py
+        run: python3 scripts/ci/submission_pr.py
         env:
           GITHUB_TOKEN: ${{ github.token }}
           RUN_EVENT: ${{ github.event.workflow_run.event }}
@@ -57,6 +59,7 @@ jobs:
     needs: inspect
     if: >-
       needs.inspect.outputs.ok == 'true' &&
+      needs.inspect.outputs.queued != 'true' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -112,6 +115,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      issues: write
       actions: write
     env:
       PR: ${{ needs.inspect.outputs.pr }}
@@ -124,6 +128,15 @@ jobs:
         with:
           path: main
           persist-credentials: false
+      - name: Wait in the queue
+        if: needs.inspect.outputs.ok == 'true' && needs.inspect.outputs.queued == 'true' && github.event.workflow_run.conclusion == 'success'
+        env:
+          QUEUE_REASON: ${{ needs.inspect.outputs.queue_reason }}
+          RUN_ID: ${{ github.run_id }}
+        run: python3 main/scripts/ci/submission_queue.py mark
+      - name: Leave the queue
+        if: needs.inspect.outputs.ok == 'true' && needs.inspect.outputs.queued != 'true'
+        run: python3 main/scripts/ci/submission_queue.py leave
       - name: Report a malformed pull request
         if: needs.inspect.outputs.ok != 'true'
         env:
@@ -133,7 +146,7 @@ jobs:
         if: needs.inspect.outputs.ok == 'true' && github.event.workflow_run.conclusion == 'failure'
         run: python3 main/scripts/ci/comment.py "The submission did not compile. The log is at $BUILD_RUN. Push a fix to this pull request to check it again."
       - name: Report a checker failure
-        if: needs.inspect.outputs.ok == 'true' && github.event.workflow_run.conclusion == 'success' && needs.check.result != 'success'
+        if: needs.inspect.outputs.ok == 'true' && needs.inspect.outputs.queued != 'true' && github.event.workflow_run.conclusion == 'success' && needs.check.result != 'success'
         run: python3 main/scripts/ci/comment.py "The checker could not finish. The log is at $RUN."
       - name: Report a rejection
         if: needs.check.result == 'success' && needs.check.outputs.accepted != 'true'

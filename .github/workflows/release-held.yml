@@ -1,0 +1,62 @@
+name: Release a held result
+
+# Some problems hold an accepted result for a person to look at before it counts
+# (holdForReview in BetterBound/Registry.lean). This workflow, which only people
+# with write access can start, puts a held result on the board or discards it.
+
+on:
+  workflow_dispatch:
+    inputs:
+      problem:
+        description: "Problem id, such as collatz"
+        required: true
+      id:
+        description: "Submission id"
+        required: true
+      decision:
+        description: "release or discard"
+        required: true
+        type: choice
+        options: [release, discard]
+      note:
+        description: "A sentence for the submitter (optional)"
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: data-branch-release
+  cancel-in-progress: false
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the ledger tool
+        working-directory: main
+        run: lake build bb-ledger
+      - name: Release or discard
+        env:
+          REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PROBLEM: ${{ inputs.problem }}
+          ID: ${{ inputs.id }}
+          DECISION: ${{ inputs.decision }}
+          NOTE: ${{ inputs.note }}
+          ACTOR: ${{ github.actor }}
+          MAIN_DIR: main
+        run: python3 main/scripts/ci/release.py

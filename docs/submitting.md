@@ -268,3 +268,22 @@ request to have it checked again.
 
 A submission whose bound does not beat the current record is still recorded,
 with 0 points.
+
+## Waiting your turn
+
+Each account can have 10 submissions checked a day, counted as pull requests
+opened in the last 24 hours. Further ones are not refused: they get the label
+`queued` and a comment, and they are checked automatically, oldest first, once a
+day has passed since the oldest of those 10. The same happens to everyone's
+submissions while submissions are paused. You do not need to do anything, and
+pushing again does not move a submission up. GitHub also asks for one approval
+before it runs the checks of an account that is new to GitHub.
+
+## Results held for a person to look at
+
+On a few problems, an accepted result waits for a person to look at it before it
+changes the record and earns points. Collatz is one: a certified program for it
+would settle the Collatz conjecture, so it is worth a second pair of eyes before
+the site announces it. The bot comments that your result is accepted and waiting,
+and comments again once it is released or, if something turns out to be wrong
+with the problem or the checker, discarded.
