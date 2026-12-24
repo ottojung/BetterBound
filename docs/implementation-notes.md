@@ -380,8 +380,13 @@ holding, releasing and the queue against a local copy of the data branch.
 | `featured` | Set on one `program` and one `proof` problem: the front page shows it as the example of that way to lower a record. |
 
 - The front page says what Better Bound is before it shows any problem. The tape at
-  its top is a made-up example, and says so. `site/card.png`, the picture that link
+  its top is an illustration: it carries no numbers, so it cannot pass for a real
+  record. `site/card.png`, the picture that link
   previews show, is the top of that page at 1200 by 630 pixels.
+- The logo, `site/favicon.svg`, is that tape: the part up to the red line is the
+  record, the hatched part has been cut off. The page header, the README and the
+  link picture use the same file, and `site/icon.png` is the square version for
+  phones. Pages do not explain their own drawings or say where their data is from.
 - The tape of a problem with no reference program is drawn as an outline until
   someone proves a program.
 - Up to 8 problems show as a plain list. Beyond that the catalog page adds a

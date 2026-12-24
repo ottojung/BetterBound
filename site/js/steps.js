@@ -48,9 +48,9 @@ export function steps(problem, ledger) {
     ? `<div class="under n${subs.length}">${under}</div>`
     : `<div class="ends"><span>Start</span><span>${subs.length} submissions, oldest to newest</span></div>`;
   return `<figure class="steps${subs.length > 24 ? " dense" : ""}">
+    <figcaption>Average steps${lo > 0 ? `, on a scale that starts at ${axisLabel(lo)}` : ""}</figcaption>
     <div class="plot"><div class="ylab" aria-hidden="true">${labels}</div>
       <svg width="100%" height="100%" role="group" aria-label="The record after each submission: from ${plain(ledger.initialRecord)} down to ${plain(ledger.record)} steps">${grid}${line}${runs}${hits}</svg></div>
     ${axis}
-    ${lo > 0 ? `<figcaption>Average steps. This scale starts at ${axisLabel(lo)}, not at 0, so small cuts stay visible.</figcaption>` : `<figcaption>Average steps.</figcaption>`}
   </figure>`;
 }

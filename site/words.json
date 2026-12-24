@@ -34,7 +34,7 @@
       ]
     ],
     "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
-    "hint": "On lists this long the method decides. Bubble sort, the starting program, works through the whole list once for each number, so its work grows with the square of the list's length. Methods such as radix sort grow only in step with the length. After that, every step saved on each number counts about 1,000 times.",
+    "hint": "Bubble sort, the starting program, goes through the whole list once for each number in it. Radix sort sorts digit by digit and needs only a few passes. A list has about 1,000 numbers, so one step less for each of them takes about 1,000 off the record.",
     "example": {
       "path": "sort-bytes/reference",
       "text": "the starting program with its own proof"
@@ -72,7 +72,6 @@
       ]
     ],
     "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
-    "note": "Every number anyone has tried reaches 1, but nobody has proved that all of them do. This is the Collatz conjecture.",
     "unproved": "A program counts only if it is proved right for every number, and that proof would settle the Collatz conjecture, which nobody has managed. So the problem sets its own starting record: about what the plain step-by-step program takes on average.",
     "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture."
   }

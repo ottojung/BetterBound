@@ -7,7 +7,7 @@ const WAITS = {
   "its turn": "Its turn",
   "daily limit": "Its account's daily limit",
   "the checker": "The checker, which has it now",
-  pause: "Checks to start again",
+  pause: "The end of the pause",
 };
 
 const pull = (gh, pr) => `<a href="${gh(`pull/${encodeURIComponent(pr)}`)}">#${esc(pr)}</a>`;
@@ -35,7 +35,7 @@ export function queue(site, gh) {
   <div class="wrap block">
     ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
       : `<div class="empty"><p><b>Nobody is waiting.</b> ${q.paused ? "" : "A submission sent now is checked as soon as GitHub has a free machine."}</p></div>`}
-    <p class="aside after">This list is brought up to date every 15 minutes. <a href="${gh("pulls")}">See it live on GitHub</a></p></div>
+    <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>
   ${site.held.length ? `<div class="wrap block"><h2>Waiting for a person</h2>
     <p class="lede">Both checkers accepted these. They change no record and earn no points until someone has looked at them.</p>
     ${table("Since", site.held.map((h) => [pull(gh, h.pr), person(h.account), task(site, h.problem), time(h.heldAt)]))}</div>` : ""}
