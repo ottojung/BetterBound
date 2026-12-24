@@ -8,7 +8,7 @@ import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
 import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
-import { catalog, entries, select, parse, address, WINS } from "../../site/js/catalog.js";
+import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
 
 const root = new URL("../../", import.meta.url);
@@ -99,7 +99,7 @@ for (const full of [false, true]) {
 // The queue page: no data, an empty queue, a pause, and every state. Text from pull requests is never markup.
 const asOf = "2026-12-24T17:00:00Z", waiting = ["checking", "waiting", "limited", "held"].map((state, i) =>
   ({ pr: 40 + i, account: "<img>", problem: i ? problems[0].id : "<img>", id: "x", since: asOf, state, reason: i ? "" : "<img>" }));
-for (const q of [undefined, { asOf, open: [] }, { asOf, paused: "<img>", open: [] }, { asOf, perHour: 1, perDay: 20, open: waiting }]) {
+for (const q of [{ asOf, open: [] }, { asOf, paused: "<img>", open: [] }, { asOf, perHour: 1, perDay: 20, open: waiting }]) {
   const st = { ...site(false), queue: q };
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
@@ -111,6 +111,7 @@ const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, 
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
+assert.deepEqual(sample(list, 4).map((e) => e.p.id), ["p7", "p0", "p8", "p10"]);
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);

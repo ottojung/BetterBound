@@ -18,8 +18,9 @@ disk space for Lean and Mathlib, its library of mathematics.
        lake exe cache get
        lake build
 
-3. Pick a problem on [the site](https://ottojung.github.io/BetterBound/#/problems).
-   Its page says how likely each input is, what the record is and what could lower it.
+3. Pick a problem on [the site](https://ottojung.github.io/BetterBound/#/problems). Those
+   marked "Good first problem" are the gentlest start. Each page says how likely each
+   input is, what the record is and what could lower it.
 4. Copy a complete submission from [`test-submissions/`](test-submissions/) to
    `submissions/<problem>/<your-folder-name>/Submission.lean` and change it. The folder
    name is yours to choose: lowercase letters, digits and dashes.
