@@ -1,0 +1,48 @@
+name: Add program files
+
+# Adds program.scm, the program as R5RS Scheme, to accepted submissions that
+# were recorded before the checker wrote it. Started by hand. Like the
+# recording job, it never runs code from a submission: it checks each recorded
+# text form again with bb-check and stores the R5RS text from that verdict.
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: write
+    env:
+      REPO: ${{ github.repository }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      CHECKED_BY: ${{ github.sha }}
+      MAIN_DIR: main
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the trusted library and checker
+        working-directory: main
+        run: |
+          lake exe cache get
+          lake build BetterBound bb-check
+      - name: Add the files
+        run: python3 main/scripts/ci/backfill_programs.py
+      - name: Rebuild the website
+        run: |
+          curl -sSf -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/pages.yml/dispatches" \
+            -d '{"ref":"main"}'

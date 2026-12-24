@@ -22,7 +22,8 @@ new problem versions.
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
 | `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
-| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers. |
+| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` the reference programs' files in `site/programs/`. |
+| `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
@@ -174,6 +175,31 @@ the heartbeats left in the budget, so checking stops once the budget is spent.
 test proof for it needs about 3,100. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
 toolchain.
+
+## Programs as Scheme files on the website
+
+Every program on the website can be viewed and downloaded as one R5RS file: a
+comment saying what it is and how to call it, `prelude` (the R5RS definitions of
+`vector->number` and `number->vector`), then the program. `Program.file` writes
+it, so the file a visitor gets is the one CI tests.
+
+For a submission, `bb-check` writes the file. After it accepts a certificate
+`Certified P p num den`, `Tools/Decode.lean` reduces `p` with the kernel, one
+constructor at a time, and reads it as a `Scheme.Program`; nothing from the
+submission runs. So the file shows the program that was certified, not text
+copied from the submitted Lean file, which could differ. The recording job
+stores it as `program.scm` beside `Submission.lean` on the data branch. The
+"Add program files" workflow, started by hand, does the same for submissions
+recorded before this existed: it checks each recorded text form again and adds
+the file. Closed versions get none, because their programs were written in
+earlier languages that are not R5RS, some as raw machine instructions; their
+pages say so and point to the Lean file.
+
+For the reference programs, `bb-r5rs --references site/programs` writes the
+files, and CI fails if the committed ones are out of date. CI runs every such
+file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
+wrote for the accepted test submissions, and checks each answer against the
+problem's definition (`scripts/test-program-files.py`).
 
 ## Why the checks use two workflows
 

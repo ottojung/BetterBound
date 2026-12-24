@@ -223,6 +223,12 @@ th:last-child, td:last-child { padding-right: 0; }
 .code pre { margin: 0; padding: 1rem 5.5rem 1rem 1.1rem; white-space: pre-wrap; line-height: 1.5; }
 .copy { position: absolute; top: .55rem; right: .55rem; font: inherit; font-size: .88rem; font-weight: 620; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 5px; padding: .25rem .65rem; cursor: pointer; }
 .copy:hover { border-color: var(--ink-2); }
+.scheme { margin-bottom: clamp(2rem, 5vw, 3rem); }
+.scheme .acts { margin-top: 1rem; }
+.scheme details { margin-top: 1.2rem; }
+.scheme summary { cursor: pointer; font-weight: 620; padding: .35rem 0; }
+.scheme details[open] summary { margin-bottom: .8rem; }
+.scheme .code pre { white-space: pre; overflow-x: auto; font-size: .9rem; }
 .flow { counter-reset: f; border-top: 1px solid var(--line); }
 .flow li { counter-increment: f; position: relative; padding: .8rem 0 .8rem 2.4rem; border-bottom: 1px solid var(--line); color: var(--ink-2); }
 .flow li::before { content: counter(f); position: absolute; left: 0; font-stretch: var(--wide); font-weight: 740; color: var(--ink); }

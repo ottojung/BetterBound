@@ -444,4 +444,17 @@ def prelude : String := "(define (vector->number v)
                 (fill (quotient m 2) (+ i 1))))))))
 "
 
+/-- A program as a file that an ordinary R5RS Scheme runs: a comment saying what
+it is, the prelude, then the program. `title` is the comment's first lines,
+without `;`. `input` is an input and `answer` what the program prints for it. -/
+def Program.file (p : Program) (title : List String) (input answer : String) : String :=
+  String.join (title.map (fun l => "; " ++ l ++ "\n")) ++
+  ";\n" ++
+  "; This file runs in any R5RS Scheme. vector->number and number->vector are not\n" ++
+  "; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a\n" ++
+  "; number's bits go least significant first. To run the program, call it on\n" ++
+  "; its input. For example, this prints " ++ answer ++ ":\n" ++
+  ";   (write (" ++ p.name ++ " " ++ input ++ "))\n\n" ++
+  prelude ++ "\n" ++ p.render ++ "\n"
+
 end BetterBound.Scheme

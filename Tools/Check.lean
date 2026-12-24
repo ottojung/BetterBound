@@ -2,6 +2,7 @@ import Lean
 import BetterBound.Registry
 import Tools.Replay
 import Tools.Export
+import Tools.Decode
 
 /-!
 # `bb-check`: the trusted submission checker
@@ -59,6 +60,7 @@ partial def axiomsOf (env : Kernel.Environment) (root : Name) : Except String (L
 /-- The parts of a certificate's statement. -/
 structure Statement where
   problem : Name
+  program : Expr
   num : Nat
   den : Nat
 
@@ -72,7 +74,7 @@ def readStatement (ty : Expr) : Except String Statement := do
   let some num := natLit? args[2]! | throw "the bound's numerator must be a literal"
   let some den := natLit? args[3]! | throw "the bound's denominator must be a literal"
   if den == 0 then throw "the bound's denominator must not be 0"
-  return { problem, num, den }
+  return { problem, program := args[1]!, num, den }
 
 structure Verdict where
   accepted : Bool
@@ -83,12 +85,16 @@ structure Verdict where
   axioms : List String := []
   heartbeats : Nat := 0
   budget : Nat := 0
+  /-- The certified program as a file for an ordinary R5RS Scheme, when it can
+  be read back from the kernel. -/
+  r5rs : Option String := none
 
 def Verdict.toJson (v : Verdict) : Json :=
   Json.mkObj [
     ("accepted", v.accepted), ("reason", v.reason), ("problem", v.problem),
     ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
-    ("heartbeats", v.heartbeats), ("budget", v.budget)]
+    ("heartbeats", v.heartbeats), ("budget", v.budget)] |>.mergeObj
+    (match v.r5rs with | some t => Json.mkObj [("r5rs", t)] | none => Json.mkObj [])
 
 def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : Option Nat := none) :
     IO Verdict := do
@@ -146,9 +152,14 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
   unless bad.isEmpty do
     return { reject s!"the certificate uses forbidden axioms: {bad}" with
       axioms := axStrs, heartbeats := used, budget := info.budget }
+  let bound := if stmt.den == 1 then toString stmt.num else s!"{stmt.num}/{stmt.den}"
+  let r5rs := match Decode.decodeProgram kenv stmt.program with
+    | .ok p => some (p.file [s!"Better Bound, {problemId}: a program accepted by the checker,",
+        s!"proved to take at most {bound} steps on average."] info.sampleInput info.sampleAnswer)
+    | .error _ => none
   return { accepted := true, reason := "accepted", problem := problemId,
            num := stmt.num, den := stmt.den, axioms := axStrs,
-           heartbeats := used, budget := info.budget }
+           heartbeats := used, budget := info.budget, r5rs }
 
 end BetterBound.Check
 
