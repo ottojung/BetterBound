@@ -104,6 +104,51 @@ def goldbach_up_to(m):
                for n in range(4, m + 1, 2))
 
 
+def lev(s, t):
+    row = list(range(len(t) + 1))
+    for i, a in enumerate(s, 1):
+        new = [i]
+        for j, b in enumerate(t, 1):
+            new.append(min(row[j] + 1, new[j - 1] + 1, row[j - 1] + (a != b)))
+        row = new
+    return row[-1]
+
+
+def reachable(v, grid):
+    seen, todo = {0}, [0]
+    while todo:
+        i = todo.pop()
+        for j in range(v):
+            if grid[i * v + j] and j not in seen:
+                seen.add(j)
+                todo.append(j)
+    return v == 0 or v - 1 in seen
+
+
+def xor_product(k, a, b):
+    return [sum(a[i * k + l] & b[l * k + j] for l in range(k)) % 2
+            for i in range(k) for j in range(k)]
+
+
+def satisfiable(conds):
+    return any(all(any(((choice >> u) & 1) == want for u, want in c) for c in conds)
+               for choice in range(4096))
+
+
+def egyptian(n):
+    """A checker for an Erdős–Straus answer: three fractions, or none if there are none."""
+    def check(got):
+        bits = [int(b) for b in got[2:-1].split()]
+        if not bits:
+            return n == 1
+        w = bits.index(0)
+        nums = [sum(b << i for i, b in enumerate(bits[w + 1 + k * w:w + 1 + (k + 1) * w]))
+                for k in range(3)]
+        a, b, c = nums
+        return len(bits) == 1 + 4 * w and min(nums) >= 1 and 4 * a * b * c == n * (b * c + a * c + a * b)
+    return check
+
+
 def yes(answer):
     return "1" if answer else "0"
 
@@ -113,6 +158,7 @@ def yes(answer):
 ROWS = {
     "palindrome": lambda x: yes(x == x[::-1]),
     "balanced-brackets": lambda x: yes(unmatched(x) == ""),
+    "sort-bits": lambda x: show(sorted(x)),
     "best-trade": lambda x: str(max(sum(2 * d - 1 for d in x[i:j])
                                     for i in range(len(x) + 1) for j in range(i, len(x) + 1))),
 }
@@ -125,6 +171,8 @@ NUMBERS = {
     "rule-30": lambda n: yes(rule_30(n)),
     "abundant-number": lambda n: yes(sum(d for d in range(1, n) if n % d == 0) > n),
     "goldbach": lambda n: yes(goldbach_up_to(n)),
+    "divisible-by-three": lambda n: yes(n % 3 == 0),
+    "prime": lambda n: yes(is_prime(n)),
     "sum-of-three-squares": lambda n: yes(any(a * a + b * b + c * c == n for a in range(n + 1)
                                        for b in range(a + 1) for c in range(b + 1)
                                        if a * a <= n)),
@@ -196,6 +244,55 @@ def cases(problem):
         return [(vec(bits_of_bytes(x)), show(bits_of_bytes(sorted(x)))) for x in inputs]
     if problem == "collatz":
         return [(str(n), "1") for n in range(1, 40)]
+    if problem == "sort-four":
+        return [(vec(bits_of(8, [x])), show(bits_of(2, sorted((x >> i) & 3 for i in range(0, 8, 2)))))
+                for x in range(256)]
+    if problem == "multiply":
+        runs = []
+        for w in list(range(6)) * 3:
+            a, b = rng.randrange(2 ** w), rng.randrange(2 ** w)
+            runs.append((vec(bits_of(w, [a]) + bits_of(w, [b])), str(a * b)))
+        return runs
+    if problem == "find-word":
+        runs = []
+        for size in [0, 5, 15, 16, 17, 30, 40] * 3:
+            word = [rng.randint(0, 1) for _ in range(16)]
+            text = [rng.randint(0, 1) for _ in range(size)]
+            if size >= 16 and rng.random() < 0.6:
+                at = rng.randrange(size - 15)
+                text[at:at + 16] = word
+            found = any(text[i:i + 16] == word for i in range(size - 15))
+            runs.append((vec(word + text), yes(found)))
+        return runs
+    if problem == "reach":
+        runs = []
+        for v in [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]:
+            grid = [int(rng.random() < 0.3) for _ in range(v * v)]
+            runs.append((vec([1] * v + [0] + grid), yes(reachable(v, grid))))
+        return runs
+    if problem == "grid-product":
+        runs = []
+        for k in [0, 1, 1, 2, 2, 3, 3, 4]:
+            a = [rng.randint(0, 1) for _ in range(k * k)]
+            b = [rng.randint(0, 1) for _ in range(k * k)]
+            runs.append((vec([1] * k + [0] + a + b), show(xor_product(k, a, b))))
+        return runs
+    if problem == "edit-distance":
+        runs = []
+        for _ in range(16):
+            s = [rng.randrange(4) for _ in range(rng.randint(0, 4))]
+            t = [rng.randrange(4) for _ in range(rng.randint(0, 4))]
+            runs.append((vec([1] * len(s) + [0] + bits_of(2, s + t)), str(lev(s, t))))
+        return runs
+    if problem == "three-sat":
+        runs = []
+        for m in [0, 1, 2, 3, 5, 8, 8, 12, 16, 20]:
+            conds = [[(rng.randrange(12), rng.randint(0, 1)) for _ in range(3)] for _ in range(m)]
+            bits = [b for c in conds for u, want in c for b in bits_of(4, [u]) + [want]]
+            runs.append((vec(bits), yes(satisfiable(conds))))
+        return runs
+    if problem == "erdos-straus":
+        return [(str(n), egyptian(n)) for n in range(1, 13)]
     sys.exit(f"no test inputs for problem {problem}")
 
 
@@ -219,10 +316,13 @@ def main(paths):
                              capture_output=True, text=True, timeout=600)
         got = out.stdout.split("\n")
         want = [example.group(1)] + [a for _, a in runs]
-        if out.returncode != 0 or got[:len(want)] != want:
+        def right(g, w):
+            return w(g) if callable(w) else g == w
+        if (out.returncode != 0 or len(got) < len(want)
+                or not all(right(g, w) for g, w in zip(got, want))):
             print(f"FAIL {path}: {out.stderr.strip()[:300]}")
             for i, (g, w) in enumerate(zip(got, want)):
-                if g != w:
+                if not right(g, w):
                     print(f"     answer {i}: got {g}, want {w}")
             fail = 1
         else:

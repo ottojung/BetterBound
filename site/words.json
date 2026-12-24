@@ -668,5 +668,267 @@
       "path": "goldbach/reference",
       "text": "the starting program with its own proof"
     }
+  },
+  "sort-four": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Put four numbers from 0 to 3 in order, smallest first.",
+    "examples": [
+      [
+        "3, 2, 1, 0",
+        "0, 1, 2, 3"
+      ],
+      [
+        "2, 0, 3, 0",
+        "0, 0, 2, 3"
+      ]
+    ],
+    "likely": "All 256 lists of four such numbers are equally likely, so every input counts the same.",
+    "start": "The reference program compares neighbours six times, like bubble sort, and swaps them bit by bit when they are out of order. The proof runs it on all 256 inputs: 35,420 steps in all, or about 138.4 on average, which set the starting record.",
+    "rules": [],
+    "hint": "With only 256 inputs, a program can know its answer after reading a few bits, and needs to write only the bits that change. The proof can again run the program on every input.",
+    "example": {
+      "path": "sort-four/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "sort-bits": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Put a row of 0s and 1s in order: all the 0s first, then all the 1s.",
+    "examples": [
+      [
+        "1 0 1 0 0",
+        "0 0 0 1 1"
+      ]
+    ],
+    "likely": "Rows have 1,000 digits on average, and all rows of the same length are equally likely, so the work on long rows decides the score.",
+    "start": "The reference program is bubble sort: it goes along the row once for each digit and swaps every 1 that stands before a 0. It is proved to take at most 5n² + n + 9 steps on n digits, which set the starting record.",
+    "rules": [],
+    "hint": "Bubble sort's work grows with the square of the row's length. There is only one kind of thing to move.",
+    "example": {
+      "path": "sort-bits/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "divisible-by-three": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Say whether a whole number can be split into three equal whole parts.",
+    "examples": [
+      [
+        "12",
+        "yes"
+      ],
+      [
+        "1000",
+        "no"
+      ]
+    ],
+    "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
+    "start": "The reference program takes 3 away again and again until the number is 0, 1 or 2, as a child counts. It is proved to take at most (7n + 33)/3 steps, which set the starting record of 7,033/3, about 2,344.",
+    "rules": [],
+    "hint": "Counting down takes a step for every unit of the number. The machine can also turn a number into its binary digits, and there is an old trick for 3 that looks at digits.",
+    "example": {
+      "path": "divisible-by-three/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "multiply": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Multiply two whole numbers, given in binary.",
+    "examples": [
+      [
+        "110 times 101 (6 times 5)",
+        "30"
+      ]
+    ],
+    "likely": "Numbers have 100 binary digits on average, so the method matters: the school method's work grows with the square of the number of digits.",
+    "start": "The reference program multiplies the school way, in binary: for every 1 digit of a, it adds b, shifted along, into the result, digit by digit with a carry. It is proved to take at most 21w² + 24w + 20 steps on w digits, which set the starting record.",
+    "rules": [],
+    "hint": "The school method is not the fastest way to multiply. Karatsuba found in 1960 that three half-size products are enough where the school method needs four.",
+    "example": {
+      "path": "multiply/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "prime": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Say whether a whole number is prime: at least 2, and divisible only by 1 and itself.",
+    "examples": [
+      [
+        "97",
+        "yes"
+      ],
+      [
+        "91",
+        "no, 91 = 7 × 13"
+      ]
+    ],
+    "likely": "Numbers are about a million on average, much bigger than a table of primes that fits in the program's 1,024 bytes could cover.",
+    "start": "The reference program tries every divisor from 2 up to n − 1, testing each one by counting, and stops at the first that divides n. It is proved to take at most 6n² + 14 steps, which set the starting record.",
+    "rules": [],
+    "hint": "A divisor larger than the square root of n always comes with one smaller than it. Faster tests use number theory, and their proofs are where the work is.",
+    "example": {
+      "path": "prime/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "erdos-straus": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "proof",
+    "plain": "Write 4/n as a sum of three fractions with 1 on top: 4/n = 1/a + 1/b + 1/c.",
+    "examples": [
+      [
+        "5",
+        "4/5 = 1/2 + 1/4 + 1/20"
+      ],
+      [
+        "1",
+        "none"
+      ]
+    ],
+    "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
+    "start": "The reference program tries every a up to n and every b up to 2n², and checks by counting whether a whole number c completes the sum; then it writes the answer. It is proved to take at most a polynomial of degree 7 in n steps, which set the starting record.",
+    "rules": [],
+    "hint": "Erdős and Straus conjectured in 1948 that an answer exists for every n of at least 2. For most n, known formulas give a, b and c at once; proving that a formula is right is the way to a fast program.",
+    "example": {
+      "path": "erdos-straus/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "find-word": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Say whether a word of 16 bits appears somewhere in a text of bits.",
+    "examples": [
+      [
+        "word 1 0, text 0 1 0 0",
+        "yes (shortened to 2 bits here)"
+      ]
+    ],
+    "likely": "Texts have 1,000 bits on average and are random, so a random 16-bit word usually does not appear, and the program has to look through the whole text.",
+    "start": "The reference program tries every position in the text and compares all 16 bits of the word there, even after one differs. It is proved to take at most 170n + 182 steps on a text of n bits, which set the starting record.",
+    "rules": [],
+    "hint": "Most positions differ from the word in their first bit or two. Cleverer methods also learn from a mismatch how far they can move on.",
+    "example": {
+      "path": "find-word/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "reach": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Networks",
+    "win": "program",
+    "plain": "Given towns and one-way roads between them, say whether you can drive from the first town to the last.",
+    "examples": [
+      [
+        "roads 0 → 1 and 1 → 2, three towns",
+        "yes"
+      ]
+    ],
+    "likely": "Maps have 16 towns on average, and each road is there with probability 1/8, so a town has about two roads out of it.",
+    "start": "The reference program marks the first town, then goes over every road v times, marking the end of each road that starts at a marked town. It is proved to take at most 8v³ + 6v² + 13v + 25 steps, which set the starting record.",
+    "rules": [],
+    "hint": "Most of the sweeps change nothing. A search that follows the roads out of each newly reached town looks at each road only once.",
+    "example": {
+      "path": "reach/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "grid-product": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Multiply two square grids of 0s and 1s, adding with no carry, so that 1 + 1 = 0.",
+    "examples": [
+      [
+        "[[1,1],[0,1]] times [[1,0],[1,1]]",
+        "[[0,1],[1,1]]"
+      ]
+    ],
+    "likely": "Grids have size 16 on average, and their cells are random.",
+    "start": "The reference program works out each cell of the product from a row of the first grid and a column of the second, walking down the column one step at a time. It is proved to take at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps, which set the starting record.",
+    "rules": [],
+    "hint": "Walking down a column costs a step for every cell skipped. Rows are cheap to walk along. Strassen showed in 1969 that grids can be multiplied with fewer than k³ products.",
+    "example": {
+      "path": "grid-product/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "edit-distance": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Count the fewest changes of one letter at a time that turn one strand of DNA into another.",
+    "examples": [
+      [
+        "ACGT and AGT",
+        "1: take out the C"
+      ],
+      [
+        "AC and GT",
+        "2"
+      ]
+    ],
+    "likely": "Strands have 100 letters on average, and the second differs from the first in about one place in five, so the answer is usually small next to the strands' lengths.",
+    "start": "The reference program fills in the whole table of distances between the strands' ends, one row at a time, finding each entry as the least of three neighbours by counting. It is proved to take at most 5N³ + 43N² + 26N + 36 steps, where N is the two strands' letters together, which set the starting record.",
+    "rules": [],
+    "hint": "When the answer is small, the useful part of the table is a narrow band along its diagonal.",
+    "example": {
+      "path": "edit-distance/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "three-sat": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "program",
+    "plain": "Given conditions such as \"x1 or not x5 or x7\" on 12 unknowns, say whether some choice of true and false makes them all hold.",
+    "examples": [
+      [
+        "x0 or x0 or x0, and not x0 or not x0 or not x0",
+        "no"
+      ]
+    ],
+    "likely": "There are 51 conditions on average, about 4.26 for each unknown, where random puzzles are the hardest to settle either way.",
+    "start": "The reference program tries all 4,096 choices of the unknowns in turn and checks each one condition by condition. It is proved to take at most 425,984m + 348,199 steps on m conditions, which set the starting record.",
+    "rules": [],
+    "hint": "A choice that breaks a condition can be dropped together with every choice that agrees with it on that condition's three unknowns. Real solvers go much further.",
+    "example": {
+      "path": "three-sat/reference",
+      "text": "the starting program with its own proof"
+    }
   }
 }

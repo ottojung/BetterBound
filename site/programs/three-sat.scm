@@ -1,0 +1,98 @@
+; Better Bound, three-sat: the problem's reference program.
+; The problem's starting record is 22073383 steps on average.
+;
+; This file runs in any R5RS Scheme. vector->number and number->vector are not
+; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
+; number's bits go least significant first. To run the program, call it on
+; its input. For example, this prints 1:
+;   (write (three-sat (vector 0 0 0 0 1 1 0 0 0 1 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0)))
+
+(define (vector->number v)
+  (let loop ((i (- (vector-length v) 1)) (n 0))
+    (if (< i 0)
+        n
+        (loop (- i 1) (+ (* 2 n) (vector-ref v i))))))
+
+(define (number->vector n)
+  (if (< n 0)
+      (vector-ref (vector) 0)
+      (let ((v (make-vector (let count ((m n) (k 0))
+                               (if (= m 0) k (count (quotient m 2) (+ k 1))))
+                             0)))
+        (let fill ((m n) (i 0))
+          (if (= m 0)
+              v
+              (begin
+                (vector-set! v i (remainder m 2))
+                (fill (quotient m 2) (+ i 1))))))))
+
+(define (three-sat row)
+  (define len (vector-length row))
+  (define twelve 12)
+  (define one 1)
+  (define zero 0)
+  (define choice 0)
+  (define pos 0)
+  (define sat 0)
+  (define idx 0)
+  (define bit 0)
+  (define val 0)
+  (define k 0)
+  (define answer 0)
+  (define (literal)
+    (set! idx 0)
+    (set! bit (vector-ref row pos))
+    (set! pos (+ pos 1))
+    (if (= bit one)
+        (set! idx (+ idx 1)))
+    (set! bit (vector-ref row pos))
+    (set! pos (+ pos 1))
+    (if (= bit one)
+        (set! idx (+ idx 2)))
+    (set! bit (vector-ref row pos))
+    (set! pos (+ pos 1))
+    (if (= bit one)
+        (set! idx (+ idx 4)))
+    (set! bit (vector-ref row pos))
+    (set! pos (+ pos 1))
+    (if (= bit one)
+        (set! idx (+ idx 8)))
+    (set! val (vector-ref choice idx))
+    (set! bit (vector-ref row pos))
+    (set! pos (+ pos 1))
+    (if (= val bit)
+        (set! sat 1)))
+  (define (check)
+    (if (not (= pos len))
+        (begin
+          (set! sat 0)
+          (literal)
+          (literal)
+          (literal)
+          (if (= sat one)
+              (check)))))
+  (define (bump)
+    (if (not (= k twelve))
+        (begin
+          (set! bit (vector-ref choice k))
+          (if (= bit one)
+              (begin
+                (vector-set! choice k zero)
+                (set! k (+ k 1))
+                (bump))
+              (vector-set! choice k one)))))
+  (define (search)
+    (set! pos 0)
+    (set! sat 1)
+    (check)
+    (if (= sat one)
+        (set! answer 1)
+        (begin
+          (set! k 0)
+          (bump)
+          (if (not (= k twelve))
+              (search)))))
+  (set! choice (make-vector twelve 0))
+  (search)
+  answer)
+

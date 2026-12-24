@@ -1,4 +1,15 @@
 import BetterBound.Registry
+import BetterBound.Problems.ThreeSat
+import BetterBound.Problems.EditDistance
+import BetterBound.Problems.GridProduct
+import BetterBound.Problems.Reach
+import BetterBound.Problems.FindWord
+import BetterBound.Problems.ErdosStraus
+import BetterBound.Problems.Prime
+import BetterBound.Problems.Multiply
+import BetterBound.Problems.DivisibleByThree
+import BetterBound.Problems.SortBits
+import BetterBound.Problems.SortFour
 import BetterBound.Problems.Goldbach
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
@@ -307,12 +318,122 @@ example : Certified Problems.Goldbach.problem Problems.Goldbach.reference
     goldbach.b0num goldbach.b0den :=
   Problems.Goldbach.reference_certified
 
+/-- The registry entry for `sort-four`. -/
+def sortFour : ProblemInfo := (findProblem? "sort-four").get (by decide +kernel)
+
+example : sortFour.problemConst = "BetterBound.Problems.SortFour.problem" := by decide
+example : sortFour.module = "BetterBound.Problems.SortFour" := by decide
+example : sortFour.sizeCap = Problems.SortFour.problem.sizeCap := rfl
+example : Certified Problems.SortFour.problem Problems.SortFour.reference
+    sortFour.b0num sortFour.b0den :=
+  Problems.SortFour.reference_certified
+
+/-- The registry entry for `sort-bits`. -/
+def sortBits : ProblemInfo := (findProblem? "sort-bits").get (by decide +kernel)
+
+example : sortBits.problemConst = "BetterBound.Problems.SortBits.problem" := by decide
+example : sortBits.module = "BetterBound.Problems.SortBits" := by decide
+example : sortBits.sizeCap = Problems.SortBits.problem.sizeCap := rfl
+example : Certified Problems.SortBits.problem Problems.SortBits.reference
+    sortBits.b0num sortBits.b0den :=
+  Problems.SortBits.reference_certified
+
+/-- The registry entry for `divisible-by-three`. -/
+def divisibleByThree : ProblemInfo := (findProblem? "divisible-by-three").get (by decide +kernel)
+
+example : divisibleByThree.problemConst = "BetterBound.Problems.DivisibleByThree.problem" := by decide
+example : divisibleByThree.module = "BetterBound.Problems.DivisibleByThree" := by decide
+example : divisibleByThree.sizeCap = Problems.DivisibleByThree.problem.sizeCap := rfl
+example : Certified Problems.DivisibleByThree.problem Problems.DivisibleByThree.reference
+    divisibleByThree.b0num divisibleByThree.b0den :=
+  Problems.DivisibleByThree.reference_certified
+
+/-- The registry entry for `multiply`. -/
+def multiply : ProblemInfo := (findProblem? "multiply").get (by decide +kernel)
+
+example : multiply.problemConst = "BetterBound.Problems.Multiply.problem" := by decide
+example : multiply.module = "BetterBound.Problems.Multiply" := by decide
+example : multiply.sizeCap = Problems.Multiply.problem.sizeCap := rfl
+example : Certified Problems.Multiply.problem Problems.Multiply.reference
+    multiply.b0num multiply.b0den :=
+  Problems.Multiply.reference_certified
+
+/-- The registry entry for `prime`. -/
+def prime : ProblemInfo := (findProblem? "prime").get (by decide +kernel)
+
+example : prime.problemConst = "BetterBound.Problems.Prime.problem" := by decide
+example : prime.module = "BetterBound.Problems.Prime" := by decide
+example : prime.sizeCap = Problems.Prime.problem.sizeCap := rfl
+example : Certified Problems.Prime.problem Problems.Prime.reference
+    prime.b0num prime.b0den :=
+  Problems.Prime.reference_certified
+
+/-- The registry entry for `erdos-straus`. -/
+def erdosStraus : ProblemInfo := (findProblem? "erdos-straus").get (by decide +kernel)
+
+example : erdosStraus.problemConst = "BetterBound.Problems.ErdosStraus.problem" := by decide
+example : erdosStraus.module = "BetterBound.Problems.ErdosStraus" := by decide
+example : erdosStraus.sizeCap = Problems.ErdosStraus.problem.sizeCap := rfl
+example : Certified Problems.ErdosStraus.problem Problems.ErdosStraus.reference
+    erdosStraus.b0num erdosStraus.b0den :=
+  Problems.ErdosStraus.reference_certified
+
+/-- The registry entry for `find-word`. -/
+def findWord : ProblemInfo := (findProblem? "find-word").get (by decide +kernel)
+
+example : findWord.problemConst = "BetterBound.Problems.FindWord.problem" := by decide
+example : findWord.module = "BetterBound.Problems.FindWord" := by decide
+example : findWord.sizeCap = Problems.FindWord.problem.sizeCap := rfl
+example : Certified Problems.FindWord.problem Problems.FindWord.reference
+    findWord.b0num findWord.b0den :=
+  Problems.FindWord.reference_certified
+
+/-- The registry entry for `reach`. -/
+def reach : ProblemInfo := (findProblem? "reach").get (by decide +kernel)
+
+example : reach.problemConst = "BetterBound.Problems.Reach.problem" := by decide
+example : reach.module = "BetterBound.Problems.Reach" := by decide
+example : reach.sizeCap = Problems.Reach.problem.sizeCap := rfl
+example : Certified Problems.Reach.problem Problems.Reach.reference
+    reach.b0num reach.b0den :=
+  Problems.Reach.reference_certified
+
+/-- The registry entry for `grid-product`. -/
+def gridProduct : ProblemInfo := (findProblem? "grid-product").get (by decide +kernel)
+
+example : gridProduct.problemConst = "BetterBound.Problems.GridProduct.problem" := by decide
+example : gridProduct.module = "BetterBound.Problems.GridProduct" := by decide
+example : gridProduct.sizeCap = Problems.GridProduct.problem.sizeCap := rfl
+example : Certified Problems.GridProduct.problem Problems.GridProduct.reference
+    gridProduct.b0num gridProduct.b0den :=
+  Problems.GridProduct.reference_certified
+
+/-- The registry entry for `edit-distance`. -/
+def editDistance : ProblemInfo := (findProblem? "edit-distance").get (by decide +kernel)
+
+example : editDistance.problemConst = "BetterBound.Problems.EditDistance.problem" := by decide
+example : editDistance.module = "BetterBound.Problems.EditDistance" := by decide
+example : editDistance.sizeCap = Problems.EditDistance.problem.sizeCap := rfl
+example : Certified Problems.EditDistance.problem Problems.EditDistance.reference
+    editDistance.b0num editDistance.b0den :=
+  Problems.EditDistance.reference_certified
+
+/-- The registry entry for `three-sat`. -/
+def threeSat : ProblemInfo := (findProblem? "three-sat").get (by decide +kernel)
+
+example : threeSat.problemConst = "BetterBound.Problems.ThreeSat.problem" := by decide
+example : threeSat.module = "BetterBound.Problems.ThreeSat" := by decide
+example : threeSat.sizeCap = Problems.ThreeSat.problem.sizeCap := rfl
+example : Certified Problems.ThreeSat.problem Problems.ThreeSat.reference
+    threeSat.b0num threeSat.b0den :=
+  Problems.ThreeSat.reference_certified
+
 -- These are all the problems.
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
   "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
   "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
-  "repeated-number-in-place", "count-inversions", "goldbach"] := by decide +kernel
+  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits", "divisible-by-three", "multiply", "prime", "erdos-straus", "find-word", "reach", "grid-product", "edit-distance", "three-sat"] := by decide +kernel
 
 end BetterBoundTests.Registry

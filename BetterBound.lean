@@ -37,3 +37,14 @@ import BetterBound.Problems.RepeatedNumber
 import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions
 import BetterBound.Problems.Goldbach
+import BetterBound.Problems.SortFour
+import BetterBound.Problems.SortBits
+import BetterBound.Problems.DivisibleByThree
+import BetterBound.Problems.Multiply
+import BetterBound.Problems.Prime
+import BetterBound.Problems.ErdosStraus
+import BetterBound.Problems.FindWord
+import BetterBound.Problems.Reach
+import BetterBound.Problems.GridProduct
+import BetterBound.Problems.EditDistance
+import BetterBound.Problems.ThreeSat
