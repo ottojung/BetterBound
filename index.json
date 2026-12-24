@@ -10,29 +10,5 @@
     "record": "659",
     "issued": "0",
     "submissions": 0
-  },
-  {
-    "id": "contains-one-v2",
-    "record": "11",
-    "issued": "0",
-    "submissions": 1
-  },
-  {
-    "id": "sort-bytes-v2",
-    "record": "648",
-    "issued": "0",
-    "submissions": 0
-  },
-  {
-    "id": "contains-one",
-    "record": "7",
-    "issued": "4",
-    "submissions": 1
-  },
-  {
-    "id": "sort-bytes",
-    "record": "564",
-    "issued": "84",
-    "submissions": 1
   }
 ]
