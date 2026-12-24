@@ -5,7 +5,7 @@ A submission is a pull request against `main` that adds exactly one file:
     submissions/<problem>/<id>/Submission.lean
 
 `<problem>` is the id of a problem from `BetterBound/Registry.lean`:
-`contains-one`, `sort-bytes` or `collatz`. `<id>` is your choice: lowercase letters, digits and dashes, at
+`contains-one`, `sort-bytes`, `sort-bytes-low-memory` or `collatz`. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves
@@ -20,8 +20,10 @@ with `NUM` and `DEN` written as numbers. `<program>` is a program of type
 Text that breaks the language's rules, such as a `while` loop, does not
 compile. `Certified` bundles everything the rules ask for: the program
 follows the rules below (`valid`), its machine code fits the size cap, it halts
-with a correct answer on every valid input, and its score, the expected number of
-steps under the problem's distribution, is at most NUM/DEN.
+with a correct answer on every valid input, it meets whatever else the problem
+requires (`behaves`; most problems require nothing more, and a limit on memory is
+described below), and its score, the expected number of steps under the
+problem's distribution, is at most NUM/DEN.
 
 The program can be new, or an existing one with a better proof. For example, a
 faster program for `contains-one` (the full proof is in
@@ -55,8 +57,9 @@ end BetterBoundSubmission
 
 The two `decide +kernel` proofs check that the program follows the rules and
 that its code fits the size cap. For `sort-bytes`, `certify_of_quadratic`
-turns a bound of `a n² + b n + c` steps on n bytes into a score of `3a + b + c`;
-the reference program's own certificate uses it with 155, 100 and 14.
+turns a bound of `a n² + b n + c` steps on n bytes into a score of
+`2,001,000 a + 1,000 b + c`, because lists have 1,000 bytes on average; the
+reference program, bubble sort, uses it with 155, 0 and 14.
 
 `collatz` has no reference program: certifying any program for it settles the
 Collatz conjecture. `certified_of_conjecture` turns a proof of the conjecture
@@ -166,6 +169,69 @@ itself and branches and never with jump targets. The reference programs in
 and [`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
 show the style: the proof works with the translated statements, written out and
 checked against the program by `decide +kernel`.
+
+## Problems that limit memory
+
+Some problems ask for more than right answers. `sort-bytes-low-memory` is
+`sort-bytes` with one more rule: the program's extra memory may grow only as fast
+as the number of digits in the list's length. A list a thousand times longer may
+use only a fixed amount more.
+
+Extra memory counts two things: the cells of every vector the program makes,
+plus one for each such vector, and the most binary digits of any number it has
+held in a variable. The input vector's own cells are free, so sorting in place
+costs nothing extra. Vectors are never freed, so a vector made inside a loop
+counts every time. Copying the list into a new vector does not fit the limit,
+and neither does packing it into one number with `vector->number`, because that
+number has as many digits as the list has bits
+([`BetterBoundTests/Space.lean`](../BetterBoundTests/Space.lean) proves this).
+
+The rule is stated with any rate of growth, in the library module
+[`BetterBound.Space`](../BetterBound/Space.lean), so any problem can use it.
+`MemoryWithin p s b` says that the run of `p` from `s` never has more than `b` of
+extra memory. `MemoryGrowth p init size g` says that one constant `C` serves
+every input `x`, with at most `C * g (size x)`, and `LogMemory` is the case where
+`g` counts digits. The limit is a yes or no requirement; the score is still the
+expected number of steps.
+
+The machine keeps the two counts as it runs, as it keeps the steps, and they only
+grow. So a proof bounds memory where it bounds steps: at the state where the run
+halts. `Program.run` gives that state's counts, and `memoryWithin_of_halted`
+turns a bound there into a bound for the whole run. In practice, add the bound
+to the invariant your proof already carries. The sorting programs carry this
+one, in [`SortBytes/Swaps.lean`](../BetterBound/Problems/SortBytes/Swaps.lean):
+
+```lean
+structure Is (L I J K GT : Nat) (cells : List Bool) (s : State) : Prop where
+  ...
+  made : s.made = 0                              -- no vector made
+  wide : s.widest ≤ (toBits (L + 8)).length      -- no number above L + 8
+```
+
+Each form of the language keeps it the way it keeps the registers' values: the
+counts after `(set! x e)` are those before it, widened by the digits of `e`.
+`Val.width_num_le` bounds those digits by the size of the number, so once a proof
+knows that every position stays at most `L + 8`, the tactic `wide_auto` closes
+these goals. At the end, `SortBytesLowMemory.certify_of_quadratic` takes the
+memory bound along with the step bound:
+
+```lean
+theorem spec (x : List (List Bool)) (hx : Bytes x) :
+    ∃ f, (run program.code f (init x)).status = .halted ∧
+      (run program.code f (init x)).steps ≤ 155 * x.length * x.length + 0 * x.length + 14 ∧
+      Correct x (run program.code f (init x)) ∧
+      (run program.code f (init x)).memory ≤ 4 * digitsPlusOne x.length := by
+  ...
+
+theorem certificate : Certified SortBytesLowMemory.problem program 310155014 1 :=
+  SortBytesLowMemory.certify_of_quadratic program 155 0 14 4
+    (by decide +kernel) (by decide +kernel) spec
+```
+
+This is the reference program's certificate; its proof is
+[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean).
+A program certified for `sort-bytes-low-memory` is certified for `sort-bytes`
+too, with the same score, by `Certified.toSortBytes`.
 
 ## Checking it yourself first
 

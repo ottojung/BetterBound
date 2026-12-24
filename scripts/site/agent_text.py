@@ -88,6 +88,7 @@ def problem(site, p):
         parts.append("\n\n".join([title, *paragraphs]))
 
     section("TASK", *([fill(w["plain"])] if "plain" in w else []), fill(p["summary"]),
+            *([fill(w["note"])] if "note" in w else []),
             *([fill(w["likely"])] if "likely" in w else []))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")

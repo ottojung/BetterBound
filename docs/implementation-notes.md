@@ -135,7 +135,7 @@ machine. Changing any of these makes a new problem with a new id
 (`$id-6026127333167647`). Only current problems are kept; there is no support
 for earlier ones (`$id-3920471865526147`).
 
-## The sorting problem
+## The sorting problems
 
 `sort-bytes` takes a list of bytes, each 8 bits stored least significant first,
 one after another in the input vector, and asks for the same bytes in order of
@@ -143,11 +143,42 @@ value. Lists have 1,000 bytes on average (`Lists.geomUniform Byte 1000`): the
 length is n with probability (1/1001)(1000/1001)^n, and all lists of one length
 are equally likely. Long lists make the sorting method matter: a method that
 takes about n² steps falls far behind one that takes about n. The reference
-program is an insertion sort that compares two bytes from the top bit down and
-swaps them bit by bit, stopping at the first bit where they differ. Its proof
-gives at most 155 n² + 100 n + 14 steps. Under the distribution the mean of n is
-1,000 and the mean of n² is 2,001,000 (`Lists.expect_poly`), so
-B₀ = 155 · 2,001,000 + 100 · 1,000 + 14 = 310,255,014.
+program is bubble sort: one pass for each byte, each comparing every pair of
+neighbours from the top bit down and swapping them bit by bit when they are out
+of order. Its proof gives at most 155 n² + 14 steps. Under the distribution the
+mean of n is 1,000 and the mean of n² is 2,001,000 (`Lists.expect_poly`), so
+B₀ = 155 · 2,001,000 + 14 = 310,155,014. Comparing and swapping two neighbours,
+with their proofs, are in `SortBytes/Swaps.lean`, so other sorting programs can
+use them.
+
+`sort-bytes-low-memory` is the same problem with `Behaves` set to `LogMemory`
+(`$id-2581742747057230`). The same bubble sort is its reference program, with
+the same B₀, so the two boards show what the limit costs.
+
+## Memory limits
+
+`BetterBound.Space` measures a run's extra memory as `State.made`, the cells of
+every vector the run has made plus one for each vector, added to `State.widest`,
+the most binary digits of any number put in a register. These choices:
+
+* **The input is free.** The vectors and numbers a problem puts in the machine
+  before the run do not count, and writing to the input's cells costs nothing.
+* **Vectors are never freed,** as on the machine, so a vector made and dropped
+  still counts. A vector counts one more than its cells, so making many empty
+  vectors is not free either.
+* **The widest number, not the sum.** A program has a fixed number of registers,
+  so the widest number times that count bounds the total, and a rate of growth
+  with its own constant cannot tell the two apart. A number's sign is ignored. A
+  reference to a vector counts nothing in the register; its vector is in `made`.
+* **Both counts only grow,** so bounding them where a run halts bounds the whole
+  run (`memoryWithin_of_halted`). The machine updates them in `exec` through
+  `widen`, which is kept opaque to `simp` so that proofs about steps do not slow
+  down.
+* **Logarithmic means the digits of the size, plus one** (`digitsPlusOne`), so an
+  empty list or a list of one byte may still use a fixed amount of memory.
+* **Packing is refused.** A program that turns its input into one number holds
+  as many digits as the input has bits, and no constant makes that logarithmic
+  (`BetterBoundTests/Space.lean`).
 
 ## The Collatz problem
 

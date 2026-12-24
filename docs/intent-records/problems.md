@@ -33,6 +33,23 @@ reference program, as the Collatz problem does for every number: "no step
 limit, please", choosing a starting score with no starting program.
 Correctness on every valid input stays required of every submission.
 
+$id-2581742747057230
+title: Requirements on how a program runs
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+A problem may require more of a program than a correct answer on every valid
+input: "we should be able to not only require that the program is correct on
+all inputs, but also that the program ... behaves certain ways. And one of
+those ways is that it uses at most this much space." A certificate proves the
+requirement along with correctness. A limit may be stated as a rate of growth,
+with one constant for every input; the first example is a sorting problem that
+requires space usage "to be logarithmic". Limits on space are expected to be
+common, so the reasoning about them is part of the shared library. Such a limit
+is a yes or no requirement of its problem; the score is still the expected
+number of steps.
+
 $id-9827676890149375
 title: Program description cap
 date: 2026/12/09
