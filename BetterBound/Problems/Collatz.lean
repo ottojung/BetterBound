@@ -14,13 +14,12 @@ import BetterBound.Problems.Collatz.Reference
   are 2, and so on.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** `reference` (`Collatz/Reference.lean`) follows the
-  sequence step by step, counting with `+ 1` and `- 1`. It takes about 63.2 steps
-  on average, run on every number below 27 on Lean's machine. It is not
-  certified: a program proved correct on every number settles which numbers
-  reach 1, and that is the open Collatz conjecture (`Collatz/Task.lean`). So the
-  problem declares its starting record B₀ = 68, which an earlier sketch of the
-  same plain method took on average. If the conjecture holds, `alwaysOne` is
-  correct and scores 3 (`certified_of_conjecture`).
+  sequence step by step, counting with `+ 1` and `- 1`. It is not certified: a
+  program proved correct on every number settles which numbers reach 1, and that
+  is the open Collatz conjecture (`Collatz/Task.lean`). So its score is measured
+  instead of proved: B₀ = 64 is its average over every number from 1 to 80 on
+  Lean's machine, rounded up (`startingRecord`). If the conjecture holds,
+  `alwaysOne` is correct and scores 3 (`certified_of_conjecture`).
 -/
 
 open scoped ENNReal

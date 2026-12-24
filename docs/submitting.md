@@ -64,7 +64,9 @@ turns a bound of `a n² + b n + c` steps on n bytes into a score of
 reference program, bubble sort, uses it with 155, 0 and 14.
 
 `collatz`'s reference program follows the sequence step by step, but it is not
-certified: certifying any program for it settles the Collatz conjecture. `certified_of_conjecture` turns a proof of the conjecture
+certified: certifying any program for it settles the Collatz conjecture. Its
+starting record of 64 is its average measured on every number from 1 to 80,
+rounded up. `certified_of_conjecture` turns a proof of the conjecture
 (`Conjecture`) into a certificate for `alwaysOne` at 3 steps.
 
 ## The language

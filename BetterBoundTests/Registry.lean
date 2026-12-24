@@ -50,7 +50,8 @@ example : Certified Problems.SortBytesLowMemory.problem Problems.SortBytes.refer
     sortBytesLowMemory.b0num sortBytesLowMemory.b0den :=
   Problems.SortBytesLowMemory.reference_certified
 
-/-- The registry entry for `collatz`. -/
+/-- The registry entry for `collatz`. Its starting record is measured, not proved;
+`bb-r5rs --starting-record` checks it in CI. -/
 def collatz : ProblemInfo := (findProblem? "collatz").get (by decide +kernel)
 
 example : collatz.problemConst = "BetterBound.Problems.Collatz.problem" := by decide

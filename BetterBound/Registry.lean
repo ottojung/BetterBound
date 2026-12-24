@@ -89,12 +89,13 @@ def problems : List ProblemInfo := [
     summary := "The program takes a whole number n of at least 1. Repeat: halve \
       n if it is even, otherwise replace it with 3n + 1. The program returns 1 \
       if this reaches 1, and 0 if it never does. The number n has probability \
-      1/2^n. No program has been proved correct, because that would settle the \
-      Collatz conjecture, so the problem sets its starting record at 68 steps, \
-      about what the plain step-by-step program takes on average."
+      1/2^n. The starting record is what the reference program, which follows \
+      the sequence step by step, takes on average, measured on every number up \
+      to 80. Nobody can prove it correct, because that would settle the Collatz \
+      conjecture."
     problemConst := "BetterBound.Problems.Collatz.problem"
     module := "BetterBound.Problems.Collatz"
-    b0num := 68
+    b0num := 64
     b0den := 1
     sizeCap := 10240
     budget := 2000000

@@ -187,19 +187,22 @@ the most binary digits of any number put in a register. These choices:
 `collatz` gives a whole number n of at least 1 in register 0 and asks whether
 repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
 proved correct on every number settles which numbers reach 1, which is the
-open Collatz conjecture, so the problem's reference program is not certified and
-the problem declares B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
-the same shape as the other problems' lengths. The reference program
-(`Collatz/Reference.lean`) follows the sequence step by step, halving by counting
-down by 2 and building 3n + 1 by adding 6 for each half. On Lean's machine it
-takes about 63.2 steps on average over every number below 27, which covers all
-but 2⁻²⁶ of the probability; 68 was measured on an earlier sketch of the same
-method and stays the declared start. Nobody can certify the program, since
-proving that it stops is the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
+open Collatz conjecture, so the problem's reference program is not certified.
+Its starting record still comes from that program (`$id-5198616055601012`), measured
+instead of proved. The distribution gives n probability 1/2^n, the same shape as
+the other problems' lengths. The reference program (`Collatz/Reference.lean`)
+follows the sequence step by step, halving by counting down by 2 and building
+3n + 1 by adding 6 for each half. `startingRecord` runs it on Lean's machine on
+every number from 1 to 80, weights the steps on n by 1/2^n, adds them and rounds
+up: the sum is about 63.17, so B₀ = 64. The numbers above 80 have probability
+2⁻⁸⁰ together and are left out; nobody can bound their steps, since proving that
+the program stops is the conjecture. CI runs `bb-r5rs --starting-record`, which
+fails if the registry's B₀ differs, so a changed program changes the record.
+`Collatz/Task.lean` proves, without Mathlib, that the program
 `alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
 every input exactly when the conjecture holds and is then certified at 3. Its
 registry entry and words have the same fields as every other problem's
-(`$id-2122960737500393`); its `start` words say where 68 comes from.
+(`$id-2122960737500393`); its `start` words say how 64 is measured.
 
 ## The proof-checking budget
 
@@ -361,7 +364,7 @@ which `bb-ledger problems` writes from the registry, gives each problem `id`,
 | Field | Meaning |
 |---|---|
 | `plain`, `examples`, `likely` | The task in plain words, small examples, and which inputs count most. |
-| `start` | Where the starting record comes from, such as a program the library proves, or why the problem declares it. |
+| `start` | How the reference program sets the starting record: its proved bound, or how its score is measured where it cannot be proved. |
 | `rules` | What the problem requires beyond right answers, as a list of a short name and an explanation, such as "Little extra memory". Empty for most problems. |
 | `topic` | The group it is listed under, such as "Sorting". |
 | `win` | What is most likely to lower the record: `program` (a faster program), `proof` (a mathematical proof) or `both`. |

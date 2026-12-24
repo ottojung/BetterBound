@@ -1,5 +1,5 @@
 ; Better Bound, collatz: the problem's reference program.
-; The problem's starting record is 68 steps on average.
+; The problem's starting record is 64 steps on average.
 ;
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a

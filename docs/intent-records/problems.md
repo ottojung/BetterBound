@@ -26,12 +26,14 @@ date: 2026/12/24
 source: @ottojung
 kind: requirement
 
-Each problem version has a finite starting record B₀. Usually B₀ is the
-certified score bound of its reference program. A problem for which no
-program is known to be provably correct instead declares B₀, as the Collatz
-problem does for every number: "no step limit, please". Its reference
-program is then not certified and sets no record. Correctness on every
-valid input stays required of every submission.
+Each problem version has a finite starting record B₀, and it comes from
+the problem's reference program: "the reference program must automatically
+define the steps". Where the reference program's score is proved, B₀ is that
+proved score. A problem for which no program is known to be provably
+correct, as Collatz is for every number ("no step limit, please"), measures
+its reference program's score instead, by a stated method that CI repeats,
+and its reference program is not certified. Correctness on every valid
+input stays required of every submission.
 
 $id-2581742747057230
 title: Requirements on how a program runs

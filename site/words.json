@@ -88,7 +88,7 @@
       ]
     ],
     "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
-    "start": "The reference program follows the sequence step by step and takes about 63 steps on average. Nobody can prove that it stops on every number, because that is the Collatz conjecture, so it earns no record. The problem sets its own starting record of 68 instead.",
+    "start": "The starting record is what the reference program takes on average. It follows the sequence step by step. Nobody can prove that it stops on every number, because that is the Collatz conjecture, so its average is measured instead of proved: it is run on every number from 1 to 80, which covers all but a vanishing share of the inputs, and the average is rounded up to 64.",
     "rules": [],
     "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture.",
     "example": {

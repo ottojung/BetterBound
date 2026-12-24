@@ -41,6 +41,8 @@ jobs:
           python3 -c 'import json,sys; a=json.load(open("site/problems.json")); b=json.load(open("/tmp/problems.json")); sys.exit(0) if a==b else sys.exit("::error file=site/problems.json::out of date; run lake exe bb-ledger problems > site/problems.json")'
       - name: Checker on the test submissions
         run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
+      - name: The measured starting record matches the reference program
+        run: lake env .lake/build/bin/bb-r5rs --starting-record
       - name: Every problem's reference program file is current
         run: |
           lake env .lake/build/bin/bb-r5rs --references /tmp/programs

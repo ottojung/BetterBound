@@ -11,11 +11,17 @@ It answers 1 once it reaches 1.
 
 It is the problem's reference program, like every problem's, but it is not
 certified: proving that it stops on every number is the Collatz conjecture. On
-a number that never reached 1 it would run forever. On Lean's machine it takes
-about 63.2 steps on average: 8 steps on 1, 21 on 2, 230 on 3, 255 on 6, and so
-on, weighted by the problem's probabilities, over every number below 27, which
-covers all but 2⁻²⁶ of the probability. The problem's starting record stays the
-declared 68. This file uses only Lean's core library.
+a number that never reached 1 it would run forever.
+
+As for every problem, the starting record is the reference program's score
+(`$id-5198616055601012`). Here it cannot be proved, so it is measured on Lean's
+machine by `startingRecord`: run the program on every number from 1 to 80, weight
+the steps on n by n's probability 1/2^n, add them up, and round up to a whole
+number of steps. The numbers above 80 have probability 2⁻⁸⁰ together and are
+left out. The sum is about 63.17 (8 steps on 1, 21 on 2, 230 on 3, 255 on 6, and
+so on), so the starting record is 64. CI runs `startingRecord` and fails if the
+registry says anything else (`bb-r5rs --starting-record`), so a changed program
+changes the record. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.Collatz
@@ -65,5 +71,25 @@ theorem reference_valid : reference.valid = true := by decide +kernel
 example : (run reference.code 1000 (init 5)).status = .halted ∧
     (run reference.code 1000 (init 5)).steps = 255 ∧
     (run reference.code 1000 (init 5)).regs 0 = .num 1 := by decide +kernel
+
+/-- How many numbers `startingRecord` runs the program on. -/
+def measuredUpTo : Nat := 80
+
+/-- The reference program's steps on the number `n`, if it answers 1 within
+`fuel` steps. -/
+def stepsOn (fuel n : Nat) : Option Nat :=
+  let s := run reference.code fuel (init (n - 1))
+  if s.status = .halted ∧ s.regs 0 = .num 1 then some s.steps else none
+
+/-- The reference program's average steps over 1 to `measuredUpTo`, each number
+`n` weighted by 1/2^n, rounded up; `none` if it does not answer 1 on one of them
+within the fuel, a million steps on each number (the longest, 63, takes about
+410,000). -/
+def startingRecord (fuel : Nat := 1000000) : Option Nat := do
+  let N := measuredUpTo
+  let mut total := 0
+  for n in List.range' 1 N do
+    total := total + (← stepsOn fuel n) * 2 ^ (N - n)
+  return (total + 2 ^ N - 1) / 2 ^ N
 
 end BetterBound.Problems.Collatz

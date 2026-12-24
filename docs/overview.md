@@ -38,9 +38,10 @@ things:
 - a **size cap** on programs, so nobody can store every answer;
 - a **proof-checking budget**, so a proof cannot quietly do the
   program's work;
-- a starting **record**: usually a **reference program**'s proven upper
-  bound on its score. A problem where no program is known to be provably
-  correct, such as `collatz`, declares its starting record instead.
+- a starting **record**, which comes from the problem's **reference
+  program**: its proven upper bound on its score. A problem where no program
+  is known to be provably correct, such as `collatz`, measures its reference
+  program's score on Lean's machine instead, by a stated method.
 
 A program's **score** is the average number of machine instructions it
 takes, where the average is weighted by the distribution. If a program
@@ -123,8 +124,8 @@ These are accepted trade-offs, recorded in
 - **Score:** the sum over all valid inputs x of D(x) · T_A(x).
 - **Certificate, S:** a proven rational upper bound on a program's score.
 - **Record, B:** the best accepted certificate. It starts at **B₀**, the
-  reference program's certified bound, or the declared value of a problem
-  without one.
+  reference program's certified bound, or its measured score where it cannot
+  be certified.
 - **Δ:** B − S, the points a record-lowering submission earns.
 - **P:** the maximum length of a program's canonical encoding, in bytes.
 - **Ledger:** one problem version's record and point balances.

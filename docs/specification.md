@@ -47,7 +47,7 @@ Each problem fixes, for its current version:
 - A **proof-checking budget**: how much computation the verifier may spend checking one submission's proofs.
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
 - A **reference program**, which every problem has (`$id-2122960737500393`).
-- A finite starting record B₀: the certified score bound of the reference program, or, where no program is known to be provably correct, a value the problem declares; the reference program is then not certified (`$id-5198616055601012`).
+- A finite starting record B₀, which comes from the reference program: its certified score bound, or, where no program is known to be provably correct, its score measured on Lean's machine by a stated method that CI repeats; the reference program is then not certified (`$id-5198616055601012`).
 
 The shared machine and its cost semantics come from the platform. Changing D, P, the input encoding, or the cost semantics requires explicit problem versioning; it must not silently reset or reprice an existing score history.
 

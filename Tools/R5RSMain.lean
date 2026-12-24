@@ -6,6 +6,7 @@ import BetterBound.Registry
 
     bb-r5rs OUT-DIR
     bb-r5rs --references OUT-DIR
+    bb-r5rs --starting-record
 
 For every case of `BetterBoundTests.R5RS` and every input, writes
 `NAME-K.scm`, the prelude, the program and a line that writes its answer, and
@@ -16,6 +17,11 @@ With `--references`, writes every problem's reference program as `PROBLEM.scm`,
 the file the website offers for download. Every problem has one; the list here
 must name exactly the registry's problems. CI checks that `site/programs/` holds
 exactly these files.
+
+With `--starting-record`, measures the Collatz reference program's starting
+record (`Problems.Collatz.startingRecord`) and fails unless the registry has
+exactly that value. The other problems' starting records are proved scores,
+which `BetterBoundTests/Registry.lean` checks against the registry.
 -/
 
 open BetterBound BetterBound.Scheme BetterBoundTests.R5RS
@@ -50,6 +56,12 @@ def references : List (String × Scheme.Program) :=
    ("collatz", Problems.Collatz.reference)]
 
 def main (args : List String) : IO UInt32 := do
+  if args == ["--starting-record"] then
+    let some info := findProblem? "collatz" | IO.eprintln "no collatz problem"; return 1
+    let some b0 := Problems.Collatz.startingRecord
+      | IO.eprintln "the Collatz reference program did not answer 1 on every number it was run on"; return 1
+    IO.println s!"collatz: measured starting record {b0}, registry {info.b0num}/{info.b0den}"
+    return if info.b0num == b0 ∧ info.b0den == 1 then 0 else 1
   if let ["--references", dir] := args then
     if references.map (·.1) != problems.map (·.id) then
       IO.eprintln "the reference programs here must name exactly the registry's problems, in order"
@@ -61,7 +73,7 @@ def main (args : List String) : IO UInt32 := do
         s!"The problem's starting record is {info.b0num} steps on average."]
         info.sampleInput info.sampleAnswer
     return 0
-  let [dir] := args | IO.eprintln "usage: bb-r5rs [--references] OUT-DIR"; return 2
+  let [dir] := args | IO.eprintln "usage: bb-r5rs [--references OUT-DIR | --starting-record | OUT-DIR]"; return 2
   IO.FS.createDirAll dir
   for c in cases do
     for h : k in [0:c.inputs.length] do
