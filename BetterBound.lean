@@ -37,3 +37,6 @@ import BetterBound.Problems.RepeatedNumber
 import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions
 import BetterBound.Problems.Goldbach
+import BetterBound.Problems.SortFour
+import BetterBound.Problems.SortBits
+import BetterBound.Problems.DivisibleByThree

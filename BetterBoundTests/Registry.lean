@@ -1,4 +1,7 @@
 import BetterBound.Registry
+import BetterBound.Problems.DivisibleByThree
+import BetterBound.Problems.SortBits
+import BetterBound.Problems.SortFour
 import BetterBound.Problems.Goldbach
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
@@ -307,12 +310,42 @@ example : Certified Problems.Goldbach.problem Problems.Goldbach.reference
     goldbach.b0num goldbach.b0den :=
   Problems.Goldbach.reference_certified
 
+/-- The registry entry for `sort-four`. -/
+def sortFour : ProblemInfo := (findProblem? "sort-four").get (by decide +kernel)
+
+example : sortFour.problemConst = "BetterBound.Problems.SortFour.problem" := by decide
+example : sortFour.module = "BetterBound.Problems.SortFour" := by decide
+example : sortFour.sizeCap = Problems.SortFour.problem.sizeCap := rfl
+example : Certified Problems.SortFour.problem Problems.SortFour.reference
+    sortFour.b0num sortFour.b0den :=
+  Problems.SortFour.reference_certified
+
+/-- The registry entry for `sort-bits`. -/
+def sortBits : ProblemInfo := (findProblem? "sort-bits").get (by decide +kernel)
+
+example : sortBits.problemConst = "BetterBound.Problems.SortBits.problem" := by decide
+example : sortBits.module = "BetterBound.Problems.SortBits" := by decide
+example : sortBits.sizeCap = Problems.SortBits.problem.sizeCap := rfl
+example : Certified Problems.SortBits.problem Problems.SortBits.reference
+    sortBits.b0num sortBits.b0den :=
+  Problems.SortBits.reference_certified
+
+/-- The registry entry for `divisible-by-three`. -/
+def divisibleByThree : ProblemInfo := (findProblem? "divisible-by-three").get (by decide +kernel)
+
+example : divisibleByThree.problemConst = "BetterBound.Problems.DivisibleByThree.problem" := by decide
+example : divisibleByThree.module = "BetterBound.Problems.DivisibleByThree" := by decide
+example : divisibleByThree.sizeCap = Problems.DivisibleByThree.problem.sizeCap := rfl
+example : Certified Problems.DivisibleByThree.problem Problems.DivisibleByThree.reference
+    divisibleByThree.b0num divisibleByThree.b0den :=
+  Problems.DivisibleByThree.reference_certified
+
 -- These are all the problems.
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
   "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
   "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
-  "repeated-number-in-place", "count-inversions", "goldbach"] := by decide +kernel
+  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits", "divisible-by-three"] := by decide +kernel
 
 end BetterBoundTests.Registry

@@ -435,6 +435,48 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "20"
+    sampleAnswer := "1" },
+  { id := "sort-four"
+    title := "Sort four numbers from 0 to 3"
+    summary := "The program takes a vector of 8 bits holding four numbers from 0 to 3, \
+      two bits each with the lower bit first, and returns a vector of 8 bits \
+      holding the same four numbers from the smallest to the largest, in the \
+      same form. All 256 inputs are equally likely."
+    problemConst := "BetterBound.Problems.SortFour.problem"
+    module := "BetterBound.Problems.SortFour"
+    b0num := 8855
+    b0den := 64
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 1 1 0 0 0)"
+    sampleAnswer := "#(0 0 1 0 0 1 1 1)" },
+  { id := "sort-bits"
+    title := "Put a row of 0s and 1s in order"
+    summary := "The program takes a vector of bits and returns a vector holding the same \
+      bits in order: all the 0s, then all the 1s. It may return the input \
+      vector itself. Rows have 1,000 bits on average: the length is n with \
+      probability (1/1001) * (1000/1001)^n, and every row of that length is \
+      equally likely."
+    problemConst := "BetterBound.Problems.SortBits.problem"
+    module := "BetterBound.Problems.SortBits"
+    b0num := 10006009
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 0 1 0 0)"
+    sampleAnswer := "#(0 0 0 1 1)" },
+  { id := "divisible-by-three"
+    title := "Is a number divisible by 3?"
+    summary := "The program takes a whole number n, 0 or more, and returns 1 if 3 \
+      divides n, and 0 if it does not. Numbers have mean 1,000: n has \
+      probability (1/1001) * (1000/1001)^n."
+    problemConst := "BetterBound.Problems.DivisibleByThree.problem"
+    module := "BetterBound.Problems.DivisibleByThree"
+    b0num := 7033
+    b0den := 3
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "12"
     sampleAnswer := "1" }]
 
 /-- Look up a problem by its identifier. -/

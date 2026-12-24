@@ -1,5 +1,8 @@
 import BetterBoundTests.R5RS
 import BetterBound.Registry
+import BetterBound.Problems.DivisibleByThree.Reference
+import BetterBound.Problems.SortBits.Reference
+import BetterBound.Problems.SortFour.Reference
 import BetterBound.Problems.Goldbach.Reference
 
 /-!
@@ -70,7 +73,10 @@ def references : List (String × Scheme.Program) :=
    ("repeated-number", Problems.RepeatedNumber.reference),
    ("repeated-number-in-place", Problems.RepeatedNumber.reference),
    ("count-inversions", Problems.CountInversions.reference),
-   ("goldbach", Problems.Goldbach.reference)]
+   ("goldbach", Problems.Goldbach.reference),
+   ("sort-four", Problems.SortFour.reference),
+   ("sort-bits", Problems.SortBits.reference),
+   ("divisible-by-three", Problems.DivisibleByThree.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then
