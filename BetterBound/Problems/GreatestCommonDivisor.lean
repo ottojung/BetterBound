@@ -28,7 +28,7 @@ noncomputable def problem : Problem where
   Input := Fin 65536 × Fin 65536
   init x := init x.1.val x.2.val
   Correct x s := Correct x.1.val x.2.val s
-  dist := PMF.uniformOfFintype (Fin 65536 × Fin 65536)
+  dist := uniform (Fin 65536 × Fin 65536)
   sizeCap := 10240
 
 /-- The sums of all pairs of numbers below `N`, added up. -/
@@ -51,9 +51,9 @@ theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = t
     hvalid hsize trivial (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h x.1.val x.2.val x.1.isLt x.2.isLt
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · change ∑' x : Fin 65536 × Fin 65536, (PMF.uniformOfFintype (Fin 65536 × Fin 65536)) x *
+  · change ∑' x : Fin 65536 × Fin 65536, (uniform (Fin 65536 × Fin 65536)) x *
       ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞) ≤ _
-    simp only [PMF.uniformOfFintype_apply, Fintype.card_prod, Fintype.card_fin]
+    simp only [uniform_apply, Fintype.card_prod, Fintype.card_fin]
     rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, Finset.sum_add_distrib,
       ← Finset.mul_sum, sum_pairs, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
       Fintype.card_fin, Nat.cast_one, div_one, mul_comm, ← div_eq_mul_inv]

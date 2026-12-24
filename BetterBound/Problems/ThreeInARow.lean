@@ -28,7 +28,7 @@ noncomputable def problem : Problem where
   Input := Fin 512
   init x := init x.val
   Correct x s := Correct x.val s
-  dist := PMF.uniformOfFintype (Fin 512)
+  dist := uniform (Fin 512)
   sizeCap := 10240
 
 /-- If every run on input `x` halts correctly within `cost x` steps, and the costs
@@ -42,8 +42,8 @@ theorem certify_of_runs (p : Scheme.Program) (cost : ℕ → ℕ) (total : ℕ)
     (ht : ((List.range 512).map cost).sum ≤ total) : Certified problem p total 512 :=
   certify_uniform (N := 512) (P := problem) (Equiv.refl _)
     (fun x => by
-      change (PMF.uniformOfFintype (Fin 512)) x = _
-      rw [PMF.uniformOfFintype_apply, Fintype.card_fin])
+      change (uniform (Fin 512)) x = _
+      rw [uniform_apply, Fintype.card_fin])
     cost total hvalid hsize trivial (fun x => h x.val x.isLt) ht
 
 /-- The reference program's certificate: its score is at most 65 = B₀. -/

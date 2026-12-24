@@ -1,5 +1,4 @@
 import BetterBound.Expectations
-import Mathlib.Probability.Distributions.Uniform
 
 /-!
 # From a bound on the steps to a certificate

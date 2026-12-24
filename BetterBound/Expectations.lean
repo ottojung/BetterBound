@@ -220,6 +220,17 @@ theorem expect_poly_succ_le (m : ℕ) (g : ℕ → ℝ≥0∞) (cs : List ℕ)
 
 end Nats
 
+/-! ## Finitely many inputs -/
+
+/-- Every element of a finite type is equally likely. -/
+noncomputable def uniform (α : Type) [Fintype α] [Nonempty α] : PMF α :=
+  PMF.ofFintype (fun _ => (Fintype.card α : ℝ≥0∞)⁻¹) (by
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    exact ENNReal.mul_inv_cancel (by simp [Fintype.card_ne_zero]) (ENNReal.natCast_ne_top _))
+
+theorem uniform_apply (α : Type) [Fintype α] [Nonempty α] (x : α) :
+    uniform α x = (Fintype.card α : ℝ≥0∞)⁻¹ := rfl
+
 /-! ## Inputs of every size -/
 
 namespace Sized

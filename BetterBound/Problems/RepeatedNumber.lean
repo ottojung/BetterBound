@@ -46,7 +46,7 @@ theorem sizedBy : SizedBy problem size 100 := sizedBy_length 100
 theorem reference_certified : Certified problem reference 1517563 1 :=
   (sizedBy.certify_quadratic 151 0 26 (d := 2) (by norm_num) reference_valid reference_size
     trivial (Meets.of (fun x : List (Fin 65536) => reference_spec (x.map Fin.val) (values_lt x))
-      fun x : List (Fin 65536) => le_of_eq (by simp only [size, List.length_map]; ring))).rewrite _ _
+      fun x : List (Fin 65536) => le_of_eq (by simp only [size, List.length_map] <;> ring))).rewrite _ _
     (by norm_num) (by norm_num) (by norm_num)
 
 end BetterBound.Problems.RepeatedNumber

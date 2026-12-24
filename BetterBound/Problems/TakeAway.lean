@@ -40,6 +40,6 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
 theorem reference_certified : Certified problem reference 14009 1 :=
   sizedBy.certify_quadratic 0 14 9 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : ℕ => reference_spec x)
-      fun x : ℕ => le_of_eq (by simp only [size, id]; ring))
+      fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
 
 end BetterBound.Problems.TakeAway

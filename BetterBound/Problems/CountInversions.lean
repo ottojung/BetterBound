@@ -47,6 +47,6 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_length 1000
 theorem reference_certified : Certified problem reference 1098549035 1 :=
   sizedBy.certify_quadratic 549 0 35 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : List (Fin 256) => reference_spec (x.map Fin.val) (values_lt x))
-      fun x : List (Fin 256) => le_of_eq (by simp only [size, List.length_map]; ring))
+      fun x : List (Fin 256) => le_of_eq (by simp only [size, List.length_map] <;> ring))
 
 end BetterBound.Problems.CountInversions
