@@ -308,6 +308,7 @@ con-ron rejects it.
 - **Deeply nested terms.** The kernel checks terms recursively, so a term nested
   millions of levels deep could exhaust the checker's stack and crash it. A crash
   gives no verdict, so the bot reports that the checker could not finish.
+- **Names in comments.** A rejection quotes the checker's reason, which can contain names from the submission, inside a code block, so a name such as `@someone` notifies nobody.
 - **Crowds.** Anyone can open pull requests. GitHub asks the owner to approve
   the first workflow runs of accounts that are new to GitHub (the repository's
   setting since Dec 24, 2026). Beyond that, see "The queue" below.

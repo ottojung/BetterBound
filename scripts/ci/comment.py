@@ -16,8 +16,11 @@ import github  # noqa: E402
 def main():
     if sys.argv[1:] == ["--verdict"]:
         v = json.loads(base64.b64decode(os.environ["VERDICT_B64"]))
-        body = (f"Rejected: {v['reason']}\n\n"
-                f"Axioms used: {', '.join(v.get('axioms') or []) or 'none'}. "
+        # The reason can quote names from the submission, so it goes in a code
+        # block, where a name like @someone does not notify anyone.
+        axioms = ", ".join(v.get("axioms") or []) or "none"
+        text = f"{v['reason']}\n\nAxioms used: {axioms}".replace("~~~", "~ ~ ~")
+        body = (f"Rejected:\n\n~~~\n{text}\n~~~\n\n"
                 f"Proof checking used {v.get('heartbeats', 0)} of the budget of "
                 f"{v.get('budget', 0)} thousand kernel heartbeats.\n\n"
                 "Push a fix to this pull request to check it again.")
