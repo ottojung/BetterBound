@@ -73,9 +73,7 @@ export function problem(site, gh, id) {
   const by = king
     ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
     : `Set by the reference program. Nobody has beaten it yet.`;
-  const act = isOpen(p)
-    ? `<a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a>`
-    : `<a class="btn quiet" href="#/">See the open problems</a>`;
+  const act = `<a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a>`;
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/">Problems</a> / ${esc(p.id)}</p>

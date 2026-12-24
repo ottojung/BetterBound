@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import { cmp, sub, ratio, short } from "../../site/js/num.js";
 import { standings, holder, board, podium } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
+import { home, problem, submission } from "../../site/js/views.js";
+import { how, submit } from "../../site/js/guide.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -44,4 +46,32 @@ assert.ok(!(board(evil) + tape({ id: "p", title: "t" }, evil)).includes("<img>")
 // The site's plain words only name problems that exist.
 const ids = JSON.parse(readFileSync(new URL("site/problems.json", root))).map((p) => p.id);
 for (const id of Object.keys(JSON.parse(readFileSync(new URL("site/words.json", root))))) assert.ok(ids.includes(id), id);
+// Every page renders, with empty boards and with a submission on each problem.
+const problems = JSON.parse(readFileSync(new URL("site/problems.json", root)));
+const site = (withSubmission) => ({
+  problems,
+  words: JSON.parse(readFileSync(new URL("site/words.json", root))),
+  references: Object.fromEntries(problems.map((p) =>
+    [p.id, readFileSync(new URL(`site/programs/${p.id}.scm`, root), "utf8")])),
+  ledgers: Object.fromEntries(problems.map((p) => [p.id, withSubmission
+    ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
+        balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
+        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1",
+          checkedBy: "abc", scheme: "(define (f x) x)",
+          verdict: { lean: "Lean (version 4.34.0)", mathlib: "abc", heartbeats: 1, budget: 2,
+            axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
+    : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
+        balances: [], submissions: [] }])),
+  dataCommit: "abc", repository: "ottojung/BetterBound",
+});
+const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
+for (const full of [false, true]) {
+  const st = site(full);
+  for (const page of [home(st), how(st, gh)]) assert.ok(page.html.length > 0);
+  for (const p of problems) {
+    assert.ok(problem(st, gh, p.id).html.includes(p.title), p.id);
+    assert.ok(submit(st, gh, p.id).html.length > 0, p.id);
+    if (full) assert.ok(submission(st, gh, p.id, "a").html.includes("(define (f x) x)"), p.id);
+  }
+}
 console.log("website checks passed");
