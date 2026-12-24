@@ -69,11 +69,11 @@ function row(e, i) {
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b${plain(e.l.record).length > 6 ? ' class="long"' : ""}>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
+    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
 }
 
 export function rows(list) {
-  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>Cut so far</span><span>Average steps</span></div>
+  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left</span><span>Average steps</span></div>
     <ol class="rows-list">${list.map(row).join("")}</ol>
     ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
 }
@@ -120,7 +120,7 @@ export function catalog(site, query) {
   const list = entries(site), f = parse(query), many = list.length > FEW;
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
-  <section class="band slim"><div class="wrap"><h1>${many ? `${list.length.toLocaleString("en-US")} problems` : "Problems"}</h1>
+  <section class="band slim"><div class="wrap"><h1>Problems</h1>
     <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
@@ -130,6 +130,6 @@ export function catalog(site, query) {
       <form id="filters">${filters(list, f)}</form></div>` : ""}
     <section id="results" aria-label="Problems">${results(list, f)}</section>
   </div>
-  <div class="wrap block"><h2>Missing a question?</h2>
-    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. A question, a reason to care and an idea of which inputs are likely are enough. You do not need to know Lean.</p></div>` };
+  <div class="wrap block"><h2>Missing a problem?</h2>
+    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. Say what a program should do, why it matters and which inputs are common. You do not need to know Lean, the language of the proofs.</p></div>` };
 }

@@ -55,7 +55,7 @@ export function submit(site, gh, id) {
     <section><h2>Write one file</h2><div>
       <p>Fork <a href="${gh("")}">${esc(site.repository)}</a> and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}
-      <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The record is ${num(l.record)}, so the two numbers at the end, a fraction written as top and bottom, have to come to less than that.</p>
+      <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The theorem ends in two numbers, the top and bottom of a fraction: the average number of steps you prove. It has to be below the record, ${num(l.record)}.</p>
       ${code(`import ${p.module}
 
 open BetterBound BetterBound.Scheme ${ns}
@@ -72,7 +72,7 @@ theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
-      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, <code>input</code> is what the program is given, and the last line, <code>answer</code>, is what it returns. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a> and about ${site.setupGB} GB of free disk space, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build

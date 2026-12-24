@@ -60,8 +60,8 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
   const names = size === "big" ? cut.map((p, i) => {
     const w = p.to - p.from, s = p.list[0];
     if (p.list.length > 1 || w < 4 || (!labels && flag && end < 22 && p.from + w / 2 < end + 18)) return "";
-    if (labels) return `<span class="cutter idea" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true"><b>${labels[s.id]}</b><i>${cut.length - i}</i></span>`;
-    return `<span class="cutter${w < 11 ? " slim" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
+    if (labels) return `<span class="cutter idea" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true"><b>${labels[s.id]}</b><i>${i + 1}</i></span>`;
+    return `<span class="cutter${w < 11 ? " slim" : w > 40 ? " roomy" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
   }).join("") : "";
   const label = !numbers ? "A record falls as a cleverer program, a sharper proof and a new theorem each cut a piece off it." : open ? `The tape for ${problem.title}: no program yet, ${plain(ledger.record)} steps to get below.`
     : `The tape for ${problem.title}: it started at ${plain(ledger.initialRecord)} steps and is now ${plain(ledger.record)}.`;
@@ -78,6 +78,6 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
         <line class="cut" x1="${end}%" x2="${end}%" y1="-10" y2="112%"/>
       </svg>
     </div>
-    ${numbers && ends ? `<figcaption><span>0</span><span>${open ? "No program yet" : `Started at ${plain(ledger.initialRecord)} steps`}</span></figcaption>` : ""}
+    ${numbers && ends ? `<figcaption><span>0</span><span>${open ? (flag ? "No program yet" : "") : `Started at ${plain(ledger.initialRecord)} steps`}</span></figcaption>` : ""}
   </figure>`;
 }

@@ -7,7 +7,7 @@ const WAITS = {
   "its turn": "Its turn",
   "daily limit": "Its account's daily limit",
   "the checker": "The checker, which has it now",
-  pause: "Checks to start again",
+  pause: "The end of the pause",
 };
 
 const pull = (gh, pr) => `<a href="${gh(`pull/${encodeURIComponent(pr)}`)}">#${esc(pr)}</a>`;

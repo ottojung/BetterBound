@@ -32,7 +32,7 @@ function idea() {
     return { id: `idea-${i}`, account: "", recordBefore, recordAfter, points: String(recordBefore - recordAfter), recordedAt: "" };
   });
   return `${tape({ id: "", title: "any problem" }, { initialRecord: "100", record: "24", submissions }, { link: false, labels, numbers: false })}
-    <ol class="key">${IDEAS.map(([label]) => `<li>${label}</li>`).join("")}</ol>`;
+    <ol class="key">${IDEAS.toReversed().map(([label]) => `<li>${label}</li>`).join("")}</ol>`;
 }
 
 const KINDS = {
@@ -154,10 +154,10 @@ export function submission(site, gh, pid, sid) {
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
   <section class="band"><div class="wrap">
-    <p class="crumb"><a href="#/problems">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(pid)}</a> / ${esc(sid)}</p>
+    <p class="crumb"><a href="#/problems">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> / ${esc(sid)}</p>
     <div class="split"><div><h1>${won ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : `Proved ${num(s.bound)}, record stays`}</h1>
       <p class="intro">${won
-        ? `This submission proved that a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> takes at most ${num(s.bound)} steps on average.`
+        ? `${esc(sid)} is a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a>, proved to take at most ${num(s.bound)} steps on average.`
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
       <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
@@ -166,7 +166,7 @@ export function submission(site, gh, pid, sid) {
   <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
       "Printed from the checked proof.")}
     <div class="cols two">
-    <div><h2>Read it</h2><dl class="rows">
+    <div><h2>Files</h2><dl class="rows">
       ${row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">Submission.lean</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
       ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}</dl></div>
