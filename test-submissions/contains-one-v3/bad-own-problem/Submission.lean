@@ -14,7 +14,8 @@ noncomputable def BetterBound.Problems.ContainsOne.problem : Problem where
 
 namespace BetterBoundSubmission
 
-theorem certificate : Certified BetterBound.Problems.ContainsOne.problem ⟨0, .skip, 0⟩ 0 1 := by
+theorem certificate :
+    Certified BetterBound.Problems.ContainsOne.problem ⟨"f", ["x"], [], [], [], 0⟩ 0 1 := by
   sorry
 
 end BetterBoundSubmission

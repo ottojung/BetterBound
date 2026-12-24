@@ -35,7 +35,7 @@ structure ProblemInfo where
 
 /-- Every problem version: the open ones first, then the closed ones. -/
 def problems : List ProblemInfo := [
-  { id := "contains-one-v2"
+  { id := "contains-one-v3"
     title := "Does a bit string contain a 1?"
     summary := "The input is a bit string held in vector register 0. Halt with \
       register 0 holding 1 if some bit is 1, and 0 otherwise. A string of \
@@ -44,11 +44,11 @@ def problems : List ProblemInfo := [
       problem exists to test the whole pipeline."
     problemConst := "BetterBound.Problems.ContainsOne.problem"
     module := "BetterBound.Problems.ContainsOne"
-    b0num := 11
+    b0num := 14
     b0den := 1
     sizeCap := 10240
     budget := 100000 },
-  { id := "sort-bytes-v2"
+  { id := "sort-bytes-v3"
     title := "Sort a short list of bytes"
     summary := "The input is a list of bytes, each 8 bits with the least \
       significant bit first, stored one after another in the vector that \
@@ -58,13 +58,41 @@ def problems : List ProblemInfo := [
       probability 1/2^(n+1), and every list of that length is equally likely."
     problemConst := "BetterBound.Problems.SortBytes.problem"
     module := "BetterBound.Problems.SortBytes"
-    b0num := 648
+    b0num := 659
     b0den := 1
     sizeCap := 10240
     budget := 2000000 },
+  { id := "contains-one-v2"
+    title := "Does a bit string contain a 1? (second version)"
+    summary := "The second version of contains-one-v3. Its programs were written \
+      in an earlier Scheme-like language, with while loops and numbers that \
+      stop at 0."
+    problemConst := "BetterBound.Problems.ContainsOne.problem"
+    module := "BetterBound.Problems.ContainsOne"
+    b0num := 11
+    b0den := 1
+    sizeCap := 10240
+    budget := 100000
+    closed := "Closed on Dec 24, 2026, when programs became a subset of R5RS \
+      Scheme and numbers became whole numbers that can be negative. Its records \
+      stay as they were. New submissions go to contains-one-v3." },
+  { id := "sort-bytes-v2"
+    title := "Sort a short list of bytes (second version)"
+    summary := "The second version of sort-bytes-v3. Its programs were written \
+      in an earlier Scheme-like language, with while loops and numbers that \
+      stop at 0."
+    problemConst := "BetterBound.Problems.SortBytes.problem"
+    module := "BetterBound.Problems.SortBytes"
+    b0num := 648
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    closed := "Closed on Dec 24, 2026, when programs became a subset of R5RS \
+      Scheme and numbers became whole numbers that can be negative. Its records \
+      stay as they were. New submissions go to sort-bytes-v3." },
   { id := "contains-one"
     title := "Does a bit string contain a 1? (first version)"
-    summary := "The first version of contains-one-v2. It also took programs \
+    summary := "The first version of contains-one-v3. It also took programs \
       written as raw machine instructions."
     problemConst := "BetterBound.Problems.ContainsOne.problem"
     module := "BetterBound.Problems.ContainsOne"
@@ -73,10 +101,10 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 100000
     closed := "Closed on Dec 23, 2026, when submissions became Scheme programs \
-      only. Its records stay as they were. New submissions go to contains-one-v2." },
+      only. Its records stay as they were. New submissions go to contains-one-v3." },
   { id := "sort-bytes"
     title := "Sort a short list of bytes (first version)"
-    summary := "The first version of sort-bytes-v2. It also took programs \
+    summary := "The first version of sort-bytes-v3. It also took programs \
       written as raw machine instructions."
     problemConst := "BetterBound.Problems.SortBytes.problem"
     module := "BetterBound.Problems.SortBytes"
@@ -85,7 +113,7 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     closed := "Closed on Dec 23, 2026, when submissions became Scheme programs \
-      only. Its records stay as they were. New submissions go to sort-bytes-v2." }
+      only. Its records stay as they were. New submissions go to sort-bytes-v3." }
 ]
 
 /-- Look up a problem version by its identifier. -/

@@ -1,20 +1,24 @@
 import BetterBound.Problems.ContainsOne
 
-/-! Rejected: sent to `contains-one`, the closed first version. It is the
-`tonum` test submission for `contains-one-v2`. -/
+/-! Rejected: sent to `contains-one-v2`, a closed version. It is the `tonum`
+test submission for `contains-one-v3`. -/
 
-open BetterBound BetterBound.Lang BetterBound.Problems.ContainsOne
+open BetterBound BetterBound.Scheme BetterBound.Problems.ContainsOne
 
 namespace BetterBoundSubmission
 
-scheme_variables bits number answer
-
-def program : Scheme := [scheme|
-  (define (containsOne bits)
-    (set! number (vector->number bits))
-    (when (not (= number answer))
+def program : Scheme.Program := scheme! "
+(define (contains-one bits)
+  (define number (vector->number bits))
+  (define answer 0)
+  (if (not (= number answer))
       (set! answer 1))
-    answer) ]
+  answer)"
+
+/-- The machine code the program translates to. -/
+theorem code_eq : program.code =
+    [.toNum 1 0, .const 2 0, .jeq 1 2 5, .const 2 1, .jmp 5, .copy 0 2, .halt] := by
+  decide +kernel
 
 theorem ofBits_eq_zero (x : List Bool) : ofBits x = 0 ↔ true ∉ x := by
   induction x with
@@ -23,21 +27,20 @@ theorem ofBits_eq_zero (x : List Bool) : ofBits x = 0 ↔ true ∉ x := by
 
 theorem spec (x : List Bool) :
     ∃ f, (run program.code f (init x)).status = .halted ∧
-      (run program.code f (init x)).steps ≤ 2 * x.length + 6 ∧
+      (run program.code f (init x)).steps ≤ 2 * x.length + 7 ∧
       Correct x (run program.code f (init x)) := by
-  refine ⟨6, ?_⟩
+  refine ⟨7, ?_⟩
+  rw [code_eq]
   by_cases h : ofBits x = 0
   · have hx : true ∉ x := (ofBits_eq_zero x).mp h
-    simp [Scheme.code, Scheme.main, program, Lang.program, Stmt.compile, Stmt.block,
-      Stmt.size, run, step, exec, init, State.init, initRegs, State.cells?, State.next,
+    simp [run, step, exec, init, State.init, initRegs, State.cells?, State.next,
       setReg, h, Correct, answer, hx] <;> omega
   · have hx : true ∈ x :=
       Classical.byContradiction fun hn => h ((ofBits_eq_zero x).mpr hn)
-    simp [Scheme.code, Scheme.main, program, Lang.program, Stmt.compile, Stmt.block,
-      Stmt.size, run, step, exec, init, State.init, initRegs, State.cells?, State.next,
+    simp [run, step, exec, init, State.init, initRegs, State.cells?, State.next,
       setReg, h, Correct, answer, hx] <;> omega
 
-theorem certificate : Certified problem program 8 1 :=
-  certify_of_linear program 2 6 (by decide) spec
+theorem certificate : Certified problem program 9 1 :=
+  certify_of_linear program 2 7 (by decide +kernel) (by decide +kernel) spec
 
 end BetterBoundSubmission

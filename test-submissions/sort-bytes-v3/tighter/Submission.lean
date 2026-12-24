@@ -2,12 +2,14 @@ import BetterBound.Problems.SortBytes
 
 /-! A sharper proof for the reference program: counting the comparison loop's
 steps more closely gives a bound of 153 n² + 100 n + 5 steps, so a score of at
-most 564, below the starting record of 648. It reuses the reference program's
+most 575, below the starting record of 659. It reuses the reference program's
 lemmas wherever their bounds are tight enough. -/
 
-open BetterBound BetterBound.Lang BetterBound.Problems.SortBytes
+open BetterBound BetterBound.Lang BetterBound.Scheme BetterBound.Problems.SortBytes
 
 set_option linter.unusedSimpArgs false
+attribute [-simp] Int.natCast_add Int.natCast_mul Nat.cast_add Nat.cast_mul Nat.cast_ite
+attribute [local simp] Int.natCast_nonneg pull_add pull_add_one pull_add_eight pull_mul pull_eight_mul pull_sub_one pull_ite natCast_eq_one ite_eq_one ite_eq_zero pull_add_succ_sub_one
 -- Mathlib adds many simp lemmas, so the symbolic runs need more time here than
 -- in the reference proof, which builds without Mathlib.
 set_option maxHeartbeats 4000000
@@ -78,7 +80,7 @@ theorem cmp_loop_t {L I J K GO : Nat} {P R : List (List Bool)} {X Y : List Bool}
         case big2 => big_auto
         case is2 => constructor <;> simp_all [exec, State.next, State.cells?, setReg, Lang.tick]
         all_goals simp_all [exec, State.next, State.cells?, setReg, Lang.tick] <;> omega
-      have hne : (if X[b] then 1 else 0) ≠ (if Y[b] then 1 else 0) := by
+      have hne : (if X[b] then (1 : Int) else 0) ≠ (if Y[b] then 1 else 0) := by
         cases hx : X[b] <;> cases hy : Y[b] <;> simp_all
       have hite : Big (Stmt.ite (.ne 10 11) (Stmt.block [.op (.copy 7 10), .op (.copy 8 3)])
           .skip) u (Lang.tick r 1) := Big.ite_ne_true hu10 hu11 hne hr
@@ -204,7 +206,6 @@ theorem inner_loop_t {L I : Nat} {Pre : List (List Bool)} (hPre : Bytes Pre) :
         rwa [List.append_assoc] at this
       · simp at hrs hcs ⊢; omega
 
-/-- The loop over the bytes to insert. -/
 theorem outer_loop_t (x : List (List Bool)) (hx : Bytes x) :
     ∀ i (S : List (List Bool)) (s : State) (J K GO GT : Nat), i ≤ x.length →
       S.Perm (x.drop i) → Sorted S →
@@ -225,7 +226,7 @@ theorem outer_loop_t (x : List (List Bool)) (hx : Bytes x) :
     have hSb : Bytes S := Bytes.of_perm hp (fun b hb => hx b (List.mem_of_mem_drop hb))
     have hTb : Bytes (x.take i) := fun b hb => hx b (List.mem_of_mem_take hb)
     have hv : x[i].length = 8 := hx _ (List.getElem_mem hix)
-    obtain ⟨u, hu, hu1, hus⟩ := start_outer (hs.tick 1)
+    obtain ⟨u, hu, hu1, hus⟩ := start_outer (hs.tick 1) (by omega)
     have hcells : (x.take (i + 1) ++ S).flatten = (x.take i ++ [] ++ x[i] :: S).flatten := by
       have htk : x.take (i + 1) = x.take i ++ [x[i]] := by
         rw [List.take_add_one, List.getElem?_eq_getElem hix]; rfl
@@ -250,14 +251,13 @@ theorem outer_loop_t (x : List (List Bool)) (hx : Bytes x) :
     omega
 
 theorem body_spec_t (x : List (List Bool)) (hx : Bytes x) :
-    ∃ t S, Big reference.body (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
-      t.heap = [S.flatten] ∧ t.steps ≤ x.length * (153 * x.length + 100) + 4 := by
+    ∃ t S, Big reference.main (init x) t ∧ S.Perm x ∧ Sorted S ∧ t.regs 0 = .vec 0 ∧
+      t.heap = [S.flatten] ∧ t.steps ≤ x.length * (153 * x.length + 100) + 15 := by
   have hlen := length_flatten_bytes hx
-  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block [.op (.len 1 0), .op (.const 6 1),
-      .op (.copy 2 1)]) (init x) u ∧
+  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (Stmt.block (defs ++ [.op (.copy 2 1)])) (init x) u ∧
       Is (8 * x.length) (8 * x.length) 0 0 0 0 (x.take x.length ++ []).flatten u ∧
-      u.steps = 3 := by
-    simp only [List.take_length, List.append_nil]
+      u.steps = 14 := by
+    simp only [List.take_length, List.append_nil, defs, List.cons_append, List.nil_append]
     refine ⟨?t, ?big, ?is, ?st⟩
     case big =>
       repeat' first
@@ -271,17 +271,18 @@ theorem body_spec_t (x : List (List Bool)) (hx : Bytes x) :
   obtain ⟨t, S, J, K, GO, GT, ht, hSp, hSs, ht1, hts⟩ :=
     outer_loop_t x hx x.length [] u 0 0 0 0 (Nat.le_refl _) (by simp) (by simp [Sorted]) hu1
   refine ⟨t, S, ?_, hSp, hSs, ht1.r0, ht1.heap, by omega⟩
-  exact Big.block_append (l₁ := [_, _, _]) hu (Big.block_cons ht (Big.skip _))
+  rw [reference_main, show defs ++ [.op (.copy 2 1), outer] = (defs ++ [.op (.copy 2 1)]) ++ [outer]
+    by simp]
+  exact Big.block_append hu (Big.block_cons ht (Big.skip _))
 
 /-- The reference program sorts every list of bytes in at most
-`153 n² + 100 n + 5` steps. -/
+`153 n² + 100 n + 16` steps. -/
 theorem reference_spec_t (x : List (List Bool)) (hx : Bytes x) :
     ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ 153 * x.length * x.length + 100 * x.length + 5 ∧
+      (run reference.code f (init x)).steps ≤ 153 * x.length * x.length + 100 * x.length + 16 ∧
       Correct x (run reference.code f (init x)) := by
-  rw [show reference.code = program reference.body from rfl]
   obtain ⟨t, S, ht, hSp, hSs, h0, hheap, hts⟩ := body_spec_t x hx
-  obtain ⟨f, hf, hfs, hfr, hfh⟩ := program_run ht rfl rfl
+  obtain ⟨f, hf, hfs, hfr, hfh⟩ := Program.run ht rfl rfl
   refine ⟨f, hf, ?_, 0, S, by rw [hfr, h0], by rw [hfh, hheap]; rfl, hSp, hSs⟩
   rw [hfs]
   have : x.length * (153 * x.length + 100) = 153 * x.length * x.length + 100 * x.length := by
@@ -289,7 +290,7 @@ theorem reference_spec_t (x : List (List Bool)) (hx : Bytes x) :
   omega
 
 
-theorem certificate : Certified problem reference 564 1 :=
-  certify_of_quadratic reference 153 100 5 (by decide) reference_spec_t
+theorem certificate : Certified problem reference 575 1 :=
+  certify_of_quadratic reference 153 100 16 (by decide +kernel) (by decide +kernel) reference_spec_t
 
 end BetterBoundSubmission
