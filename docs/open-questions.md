@@ -132,7 +132,7 @@ intent records as authoritative where the two disagree.
 ### 14. The first problems (listed in the README)
 
 **Suggested pick:** one toy decision problem under D₁ to prove the
-pipeline, then sorting short lists. Leave graph problems until question
+pipeline, then sorting lists. Leave graph problems until question
 1 is settled, because they are the most sensitive to it.
 
 ### 15. Copying a register that holds a vector (decided)

@@ -139,11 +139,15 @@ for earlier ones (`$id-3920471865526147`).
 
 `sort-bytes` takes a list of bytes, each 8 bits stored least significant first,
 one after another in the input vector, and asks for the same bytes in order of
-value. A list of n bytes has probability 1/(2^(n+1) 256^n). The reference
+value. Lists have 1,000 bytes on average (`Lists.geomUniform Byte 1000`): the
+length is n with probability (1/1001)(1000/1001)^n, and all lists of one length
+are equally likely. Long lists make the sorting method matter: a method that
+takes about n² steps falls far behind one that takes about n. The reference
 program is an insertion sort that compares two bytes from the top bit down and
 swaps them bit by bit, stopping at the first bit where they differ. Its proof
-gives at most 155 n² + 100 n + 14 steps, and the mean of n² under the
-distribution is 3, so B₀ = 3·155 + 100 + 14 = 579.
+gives at most 155 n² + 100 n + 14 steps. Under the distribution the mean of n is
+1,000 and the mean of n² is 2,001,000 (`Lists.expect_poly`), so
+B₀ = 155 · 2,001,000 + 100 · 1,000 + 14 = 310,255,014.
 
 ## The Collatz problem
 

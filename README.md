@@ -6,7 +6,7 @@ Better Bound is a proposed open-source, agent-first platform for the continuous 
 
 ## Status
 
-A first version runs. The Lean library defines the machine, the [Scheme language](BetterBound/Lang.lean) with its [syntax](BetterBound/Scheme.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes`](BetterBound/Problems/SortBytes.lean), sorting a short list of bytes. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
+A first version runs. The Lean library defines the machine, the [Scheme language](BetterBound/Lang.lean) with its [syntax](BetterBound/Scheme.lean), scores, certificates and the ledger. Two problems accept submissions: the toy problem [`contains-one`](BetterBound/Problems/ContainsOne.lean) and the first real problem, [`sort-bytes`](BetterBound/Problems/SortBytes.lean), sorting a list of 1,000 bytes on average, and [`collatz`](BetterBound/Problems/Collatz.lean), which asks whether a number reaches 1 in the Collatz sequence and has no proved program yet. Submissions are pull requests checked by GitHub Actions and recorded on the `data` branch, and the website on [GitHub Pages](https://ottojung.github.io/BetterBound/) shows the records.
 
 - [How to submit](docs/submitting.md)
 - [Implementation notes](docs/implementation-notes.md): what the code does where the design leaves details open, and its known limits

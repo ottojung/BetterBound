@@ -32,8 +32,8 @@
         "3, 77, 200"
       ]
     ],
-    "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point.",
-    "hint": "The starting program compares two numbers one bit at a time, and moves a number one place at a time. Doing either with less work lowers the average.",
+    "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
+    "hint": "The starting program compares numbers one pair at a time, so its work grows with the square of the list's length. A method whose work grows in step with the length wins by a wide margin on lists this long.",
     "example": {
       "path": "sort-bytes/reference",
       "text": "the starting program with its own proof"
