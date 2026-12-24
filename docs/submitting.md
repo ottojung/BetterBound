@@ -5,7 +5,7 @@ A submission is a pull request against `main` that adds exactly one file:
     submissions/<problem>/<id>/Submission.lean
 
 `<problem>` is the id of a problem from `BetterBound/Registry.lean`:
-`contains-one` or `sort-bytes`. `<id>` is your choice: lowercase letters, digits and dashes, at
+`contains-one`, `sort-bytes` or `collatz`. `<id>` is your choice: lowercase letters, digits and dashes, at
 most 40 characters, not yet used for that problem.
 
 ## What the file proves
@@ -57,6 +57,10 @@ The two `decide +kernel` proofs check that the program follows the rules and
 that its code fits the size cap. For `sort-bytes`, `certify_of_quadratic`
 turns a bound of `a n² + b n + c` steps on n bytes into a score of `3a + b + c`;
 the reference program's own certificate uses it with 155, 100 and 14.
+
+`collatz` has no reference program: certifying any program for it settles the
+Collatz conjecture. `certified_of_conjecture` turns a proof of the conjecture
+(`Conjecture`) into a certificate for `alwaysOne` at 3 steps.
 
 ## The language
 

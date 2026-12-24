@@ -39,14 +39,14 @@ function ticks(total, end, wanted) {
   return out;
 }
 
-export function tape(problem, ledger, { size = "big", focus = null, link = true, open = false } = {}) {
+export function tape(problem, ledger, { size = "big", focus = null, link = true, open = false, labels = null } = {}) {
   const end = 100 * ratio(ledger.record, ledger.initialRecord);
   const cut = pieces(ledger);
   const gap = cut.length ? Math.min(7, 22 / cut.length) : 0;
   const parts = cut.map((p, i) => {
     const s = p.list[0], many = p.list.length > 1;
     const pts = many ? sub(p.list[p.list.length - 1].recordBefore, s.recordAfter) : s.points;
-    const tip = many
+    const tip = labels ? labels[s.id] : many
       ? `<b>${p.list.length} small cuts</b><br>${plain(pts)} ${pointWord(pts)} in all`
       : `<b>${esc(s.account)}</b> cut ${plain(s.points)} ${pointWord(s.points)}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${day(s.recordedAt)}`;
     const cls = `piece${focus && p.list.some((x) => x.id === focus) ? " focus" : focus ? " dim" : ""}`;
@@ -59,6 +59,7 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
   const names = size === "big" ? cut.map((p, i) => {
     const w = p.to - p.from, s = p.list[0];
     if (p.list.length > 1 || w < 4) return "";
+    if (labels) return `<span class="cutter idea" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true"><b>${labels[s.id]}</b><i>${cut.length - i}</i></span>`;
     return `<span class="cutter${w < 11 ? " slim" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
   }).join("") : "";
   const label = open ? `The tape for ${problem.title}: no program yet, ${plain(ledger.record)} steps to get below.`

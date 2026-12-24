@@ -53,15 +53,14 @@ for (const [id, w] of Object.entries(words)) {
   assert.ok(w.topic && w.win in WINS, `${id} needs a topic and a win`);
   if (w.example) assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)), id);
 }
-assert.equal(Object.values(words).filter((w) => w.featured).length, 1);
+for (const win of Object.keys(WINS)) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
 // Every page renders: with empty boards, with a submission on each problem, and
 // with a problem that has no starting program and no words of its own.
-const bare = { ...problems[0], id: "bare", title: "A problem without a program", initialRecord: "50" };
+const bare = { ...problems[0], id: "bare", title: "A problem without a program", initialRecord: "50", reference: false };
 const all = [...problems, bare];
 const site = (withSubmission) => ({
   problems: all, words, url: "https://example.org/",
-  references: problems.filter((p) => existsSync(new URL(`site/programs/${p.id}.scm`, root))).map((p) => p.id),
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
@@ -92,10 +91,9 @@ for (const full of [false, true]) {
 }
 
 // The catalog finds, narrows and orders problems, and its address keeps the choice.
-const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}` })),
+const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}`, reference: i === 7 })),
   words: { p7: { featured: true, topic: "Sorting", win: "program" }, p8: { topic: "Text", win: "proof" } },
-  ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])),
-  references: ["p7"] });
+  ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));

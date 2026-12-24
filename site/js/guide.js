@@ -23,7 +23,7 @@ export function how(site, gh) {
       ${tape(p, at(i + 1), { size: "mini", focus: points === "0" ? null : who, link: false })}</li>`).join("");
   return { title: "How it works", html: `
   <section class="band"><div class="wrap"><h1>How it works</h1>
-    <p class="intro">A <b>step</b> is one instruction of a simple, imaginary computer. A program's <b>score</b> is how many steps it takes on average. A problem's <b>record</b> is the lowest score anyone has proved. A <b>point</b> is one step taken off the record.</p></div></section>
+    <p class="intro">Better Bound measures algorithms in <b>steps</b>, the instructions of one simple, imaginary computer. A program's <b>score</b> is how many steps it takes on average. A problem's <b>record</b> is the lowest score anyone has proved. A <b>point</b> is one step taken off the record.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <p class="lede">Say a problem starts with a plain program that takes at most 10 steps on average.</p>
     <ol class="scenes"><li><div><h3>Start</h3><p>The tape is 10 steps long. Nobody has points yet.</p></div>${tape(p, at(0), { size: "mini", link: false })}</li>${scenes}</ol>

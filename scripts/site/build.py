@@ -6,8 +6,7 @@ The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
 data/programs/<problem>/<id>.scm for viewing and download. The reference
-programs' files are in site/programs/<problem>.scm; a problem without one has no
-starting program.
+programs' files are in site/programs/<problem>.scm, for each problem that has one.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.
@@ -26,9 +25,9 @@ import agent_text
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def stamp(out):
+def stamp(out, url):
     """Give every script, style and data address in the built site the same
-    ?v=<hash of the whole site>, so a browser never mixes files from two builds."""
+    ?v=<hash of the whole site>, so a browser never mixes files from two builds, and fill in the site's own address."""
     digest = hashlib.sha256()
     paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(out) for f in fs)
     for path in paths:
@@ -42,7 +41,7 @@ def stamp(out):
             text = re.sub(r'(from "\./[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css)|"data/site\.json)"',
                           rf'\1?v={version}"', text)
             with open(path, "w", encoding="utf-8") as f:
-                f.write(text)
+                f.write(text.replace("{{url}}", url))
 
 
 def main():
@@ -76,14 +75,11 @@ def main():
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
-    references = [p["id"] for p in problems
-                  if os.path.exists(os.path.join(ROOT, "site", "programs", p["id"] + ".scm"))]
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     owner, name = repository.split("/")
     site = {
         "url": f"https://{owner.lower()}.github.io/{name}/",
         "problems": problems,
-        "references": references,
         "words": words,
         "ledgers": ledgers,
         "dataCommit": args.data_commit,
@@ -95,7 +91,7 @@ def main():
         json.dump(site, f, indent=1)
     with open(os.path.join(args.out, ".nojekyll"), "w"):
         pass
-    stamp(args.out)
+    stamp(args.out, site["url"])
     print(f"built {args.out} with {len(problems)} problems, "
           f"{sum(len(l['submissions']) for l in ledgers.values())} submissions")
 

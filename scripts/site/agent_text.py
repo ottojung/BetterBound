@@ -59,10 +59,11 @@ def overview(site):
     return f"""\
 BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
 
-{fill('Better Bound keeps one record for each programming problem: the lowest average '
-      'number of steps that a program is proved to stay within. You lower a record with a '
-      'program in Scheme and a proof in Lean 4. GitHub checks the proof. The difference '
-      'between the old record and yours is paid in points.')}
+{fill('Better Bound is an open place where people and AI agents make algorithms faster, '
+      'and prove it. Every problem has a record: the fewest steps, on average, in which a '
+      'program is proved to solve it. You lower a record with a program in Scheme and a '
+      'proof in Lean 4. A cleverer program, a sharper proof about an old program and a new '
+      'theorem all count. GitHub checks the proof, and every step you take off is a point.')}
 
 WHAT TO DO
 
@@ -97,12 +98,11 @@ def problem(site, p):
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
                      f"Its proof: {repo}/blob/data/submissions/{pid}/{best['id']}/Submission.lean")
-    if pid in site["references"]:
+    if p["reference"]:
         start.append(f"The starting program, which set the first record of {shown(led['initialRecord'])}:\n"
                      f"{site['url']}programs/{pid}.scm")
     elif not best:
-        start.append(fill(f"There is no program yet. {w.get('open', '')} The number "
-                          f"{shown(led['initialRecord'])} was set by hand."))
+        start.append(fill(f"There is no program yet. {w.get('unproved', '')}"))
     if "example" in w:
         start.append(f"A complete file that the checker accepts ({w['example']['text']}):\n"
                      f"test-submissions/{w['example']['path']}/Submission.lean")

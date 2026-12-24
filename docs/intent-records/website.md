@@ -117,10 +117,22 @@ The website is agentic, as lefttosolve.com is: it gives AI agents a way to
 start on a problem.
 
 $id-7350052743681507
-title: Sorting is the primary example
+title: The website is about algorithms in general
 date: 2026/12/24
 source: @ottojung
-kind: decision
+kind: requirement
 
-The primary example of a problem is a classic algorithm, sorting: how fast
-can you sort a list of numbers?
+The website presents itself as a place for algorithms in general, never as
+a site about one problem. "The website should be about algorithms in
+general, not about sorting numbers." Sorting, and the Collatz conjecture as
+the case that a mathematical proof would speed up, are examples inside it.
+
+$id-5093318264470182
+title: The website says plainly what it is for
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website has a considered message, "a good like marketing for this
+website": a visitor learns what Better Bound is and why it is worth
+joining before meeting any single problem.

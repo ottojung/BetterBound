@@ -12,12 +12,12 @@ export const FEW = 8; // up to this many problems, a plain list needs no filters
 
 export const words = (site, p) => site.words[p.id] || {};
 
-// What the list needs to know about each problem. The main example comes first.
+// What the list needs to know about each problem. The front page's examples come first.
 export function entries(site) {
   const all = site.problems.map((p) => {
     const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
     return { p, l, w, king, plain: w.plain || p.summary, topic: w.topic || "Other", win: w.win || "program",
-      state: king ? "beaten" : site.references.includes(p.id) ? "start" : "open" };
+      state: king ? "beaten" : p.reference ? "start" : "open" };
   });
   return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
 }
@@ -35,7 +35,7 @@ export function address(f) {
 export function select(list, f) {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const out = list.filter((e) => {
-    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic} ${e.w.question || ""}`.toLowerCase();
+    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic}`.toLowerCase();
     return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
       && (!f.win || e.win === f.win) && (!f.state || e.state === f.state);
   });

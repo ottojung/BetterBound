@@ -20,7 +20,7 @@ new problem versions.
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program and certificate where it has one. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` the reference programs' files in `site/programs/`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
@@ -145,6 +145,23 @@ swaps them bit by bit, stopping at the first bit where they differ. Its proof
 gives at most 155 n² + 100 n + 14 steps, and the mean of n² under the
 distribution is 3, so B₀ = 3·155 + 100 + 14 = 579.
 
+## The Collatz problem
+
+`collatz` gives a whole number n of at least 1 in register 0 and asks whether
+repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
+proved correct on every number settles which numbers reach 1, which is the
+open Collatz conjecture, so the problem has no reference program and declares
+B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
+the same shape as the other problems' lengths. 68 is the average cost of the
+plain program that follows the sequence step by step with `+ 1` and `- 1`,
+measured on every n below 80 (all but 2⁻⁷⁹ of the probability; the exact sum is
+about 67.99). Nobody can certify that program, since proving that it stops is
+the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
+`alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
+every input exactly when the conjecture holds and is then certified at 3. The
+registry marks such a problem with `reference := false`: `bb-r5rs --references`
+writes no file for it, and the website says that no program has been proved.
+
 ## The proof-checking budget
 
 The budget is counted in kernel heartbeats, Lean's deterministic count of the
@@ -256,12 +273,15 @@ that each is rejected for the expected reason.
 | `topic` | The group it is listed under, such as "Sorting". |
 | `win` | What is most likely to lower the record: `program` (a faster program) or `proof` (a mathematical proof). |
 | `hint` | One or two sentences on where the steps go. |
-| `open` | For a problem with no starting program, why there is none. |
+| `unproved` | For a problem with no reference program, why there is none. |
 | `example` | A complete file under `test-submissions/` to start from, and what it is. |
-| `featured`, `question` | Set on one problem only: the one that opens the front page, and the question it opens with. |
+| `featured` | Set on one problem of each `win`: the front page shows it as the example of that way to lower a record. |
 
-- A problem has no starting program when `site/programs/<id>.scm` does not exist.
-  Its tape is drawn as an outline until someone proves a program.
+- The front page says what Better Bound is before it shows any problem. The tape at
+  its top is a made-up example, and says so. `site/card.png`, the picture that link
+  previews show, is the top of that page at 1200 by 630 pixels.
+- The tape of a problem with no reference program is drawn as an outline until
+  someone proves a program.
 - Up to 8 problems show as a plain list. Beyond that the catalog page adds a
   search box and filters, and the front page shows the first six.
 - The search and the filters live in the address (`#/problems?topic=Sorting`), so

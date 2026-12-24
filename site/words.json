@@ -23,7 +23,6 @@
   },
   "sort-bytes": {
     "featured": true,
-    "question": "How fast can you sort a list of numbers?",
     "topic": "Sorting",
     "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
@@ -39,5 +38,21 @@
       "path": "sort-bytes/reference",
       "text": "the starting program with its own proof, at 579 steps"
     }
+  },
+  "collatz": {
+    "featured": true,
+    "topic": "Number theory",
+    "win": "proof",
+    "plain": "Take a number. Halve it if it is even, otherwise triple it and add 1. Say whether this ever reaches 1.",
+    "examples": [
+      [
+        "6",
+        "yes: 6, 3, 10, 5, 16, 8, 4, 2, 1"
+      ]
+    ],
+    "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
+    "note": "Every number anyone has tried reaches 1, but nobody has proved that all of them do. This is the Collatz conjecture.",
+    "unproved": "A program counts only if it is proved right for every number, and that proof would settle the Collatz conjecture, which nobody has managed. So the problem sets its own starting record: about what the plain step-by-step program takes on average.",
+    "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture."
   }
 }

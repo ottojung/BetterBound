@@ -29,7 +29,7 @@ function route() {
   const [nav, { title, html }] = page(parts, query);
   tip.hidden = true;
   app.innerHTML = html;
-  document.title = title ? `${title} | Better Bound` : "Better Bound: better algorithms, proven improvements";
+  document.title = title ? `${title} | Better Bound` : "Better Bound: make algorithms faster, prove every step";
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
