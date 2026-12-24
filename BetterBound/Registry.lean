@@ -21,8 +21,9 @@ structure ProblemInfo where
   problemConst : String
   /-- The full name of the module that defines it. -/
   module : String
-  /-- The starting record B₀, as numerator and denominator. Every problem
-  declares it; the website says in words where each one comes from. -/
+  /-- The starting record B₀, as numerator and denominator: the proved score of
+  the problem's reference program (`$id-5198616055601012`), which the test
+  library checks against the program's certificate. -/
   b0num : Nat
   b0den : Nat
   /-- The size cap P in bytes. -/
@@ -83,23 +84,7 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "(vector 0 1 0 0 0 0 0 0  1 0 0 0 0 0 0 0)"
-    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" },
-  { id := "collatz"
-    title := "Does a number reach 1 in the Collatz sequence?"
-    summary := "The program takes a whole number n of at least 1. Repeat: halve \
-      n if it is even, otherwise replace it with 3n + 1. The program returns 1 \
-      if this reaches 1, and 0 if it never does. The number n has probability \
-      1/2^n. No program has been proved correct, because that would settle the \
-      Collatz conjecture, so the problem sets its starting record at 68 steps, \
-      about what the plain step-by-step program takes on average."
-    problemConst := "BetterBound.Problems.Collatz.problem"
-    module := "BetterBound.Problems.Collatz"
-    b0num := 68
-    b0den := 1
-    sizeCap := 10240
-    budget := 2000000
-    sampleInput := "6"
-    sampleAnswer := "1" }
+    sampleAnswer := "#(1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0)" }
 ]
 
 /-- Look up a problem by its identifier. -/

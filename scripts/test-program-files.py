@@ -39,8 +39,6 @@ def cases(problem):
         inputs = [[], [7], [200, 3, 77], [5, 5, 1], [255, 0, 128, 64]]
         inputs += [[rng.randint(0, 255) for _ in range(rng.randint(0, 6))] for _ in range(10)]
         return [(vec(bits_of_bytes(x)), show(bits_of_bytes(sorted(x)))) for x in inputs]
-    if problem == "collatz":
-        return [(str(n), "1") for n in range(1, 40)]
     sys.exit(f"no test inputs for problem {problem}")
 
 

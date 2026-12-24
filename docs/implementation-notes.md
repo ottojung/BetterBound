@@ -20,7 +20,7 @@ new problem versions.
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
-| `BetterBound/Problems/` | One file per problem version, with its reference program, and its certificate where it is certified. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
+| `BetterBound/Problems/` | One file per problem version, with its reference program and its certificate. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
@@ -182,25 +182,6 @@ the most binary digits of any number put in a register. These choices:
   as many digits as the input has bits, and no constant makes that logarithmic
   (`BetterBoundTests/Space.lean`).
 
-## The Collatz problem
-
-`collatz` gives a whole number n of at least 1 in register 0 and asks whether
-repeating "halve n if it is even, otherwise take 3n + 1" reaches 1. A program
-proved correct on every number settles which numbers reach 1, which is the
-open Collatz conjecture, so the problem's reference program is not certified and
-the problem declares B₀ = 68 (`$id-5198616055601012`). The distribution gives n probability 1/2^n,
-the same shape as the other problems' lengths. The reference program
-(`Collatz/Reference.lean`) follows the sequence step by step, halving by counting
-down by 2 and building 3n + 1 by adding 6 for each half. On Lean's machine it
-takes about 63.2 steps on average over every number below 27, which covers all
-but 2⁻²⁶ of the probability; 68 was measured on an earlier sketch of the same
-method and stays the declared start. Nobody can certify the program, since
-proving that it stops is the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
-`alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
-every input exactly when the conjecture holds and is then certified at 3. Its
-registry entry and words have the same fields as every other problem's
-(`$id-2122960737500393`); its `start` words say where 68 comes from.
-
 ## The proof-checking budget
 
 The budget is counted in kernel heartbeats, Lean's deterministic count of the
@@ -361,7 +342,7 @@ which `bb-ledger problems` writes from the registry, gives each problem `id`,
 | Field | Meaning |
 |---|---|
 | `plain`, `examples`, `likely` | The task in plain words, small examples, and which inputs count most. |
-| `start` | Where the starting record comes from, such as a program the library proves, or why the problem declares it. |
+| `start` | Which reference program sets the starting record, and the bound it is proved to take. |
 | `rules` | What the problem requires beyond right answers, as a list of a short name and an explanation, such as "Little extra memory". Empty for most problems. |
 | `topic` | The group it is listed under, such as "Sorting". |
 | `win` | What is most likely to lower the record: `program` (a faster program), `proof` (a mathematical proof) or `both`. |

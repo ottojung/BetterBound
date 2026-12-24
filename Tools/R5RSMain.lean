@@ -46,8 +46,7 @@ def answer (p : Scheme.Program) (x : Input) : String :=
 def references : List (String × Scheme.Program) :=
   [("contains-one", Problems.ContainsOne.reference),
    ("sort-bytes", Problems.SortBytes.reference),
-   ("sort-bytes-low-memory", Problems.SortBytes.reference),
-   ("collatz", Problems.Collatz.reference)]
+   ("sort-bytes-low-memory", Problems.SortBytes.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then

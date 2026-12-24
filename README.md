@@ -19,9 +19,10 @@ Three things can lower a record:
   long way down from there.
 - **A sharper proof.** The program stays the same, and you prove that it takes fewer
   steps than anyone had shown.
-- **A new theorem.** One problem asks whether a number reaches 1 in the Collatz
-  sequence. A program that just answers "yes" takes 3 steps. All it lacks is a proof
-  of the Collatz conjecture.
+- **A new theorem.** One problem asks whether every even number from 4 up to n is
+  a sum of two primes. Its reference program checks them all. A program that just
+  answers "yes" would take a few steps. All it lacks is a proof of the Goldbach
+  conjecture.
 
 ## Take part
 

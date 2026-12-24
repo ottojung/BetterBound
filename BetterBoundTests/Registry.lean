@@ -2,15 +2,15 @@ import BetterBound.Registry
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
 import BetterBound.Problems.SortBytesLowMemory
-import BetterBound.Problems.Collatz
 
 /-!
 # The registry agrees with the problems
 
 For each problem, the facts the tools read from `BetterBound.Registry` match the
-problem's Lean definition. Where the library proves a program at B₀, the test
-checks that too; that is a fact about the library, not part of the problem's
-entry.
+problem's Lean definition, and every problem's reference program is certified at
+exactly the registry's B₀ (`$id-5198616055601012`). `proved` names the problems
+checked here and must be all of them, so a new problem cannot be added without
+its certificate.
 -/
 
 namespace BetterBoundTests.Registry
@@ -50,15 +50,10 @@ example : Certified Problems.SortBytesLowMemory.problem Problems.SortBytes.refer
     sortBytesLowMemory.b0num sortBytesLowMemory.b0den :=
   Problems.SortBytesLowMemory.reference_certified
 
-/-- The registry entry for `collatz`. -/
-def collatz : ProblemInfo := (findProblem? "collatz").get (by decide +kernel)
+/-- The problems whose reference program is certified at B₀ above. -/
+def proved : List String := ["contains-one", "sort-bytes", "sort-bytes-low-memory"]
 
-example : collatz.problemConst = "BetterBound.Problems.Collatz.problem" := by decide
-example : collatz.module = "BetterBound.Problems.Collatz" := by decide
-example : collatz.sizeCap = Problems.Collatz.problem.sizeCap := rfl
-
--- These are all the problems.
-example : problems.map (·.id) = ["contains-one", "sort-bytes",
-  "sort-bytes-low-memory", "collatz"] := by decide +kernel
+-- That is every problem.
+example : problems.map (·.id) = proved := by decide +kernel
 
 end BetterBoundTests.Registry

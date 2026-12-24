@@ -73,27 +73,5 @@
       "path": "sort-bytes-low-memory/reference",
       "text": "the starting program with its own proof"
     }
-  },
-  "collatz": {
-    "featured": true,
-    "first": false,
-    "by": "ottojung",
-    "topic": "Number theory",
-    "win": "proof",
-    "plain": "Take a number. Halve it if it is even, otherwise triple it and add 1. Say whether this ever reaches 1.",
-    "examples": [
-      [
-        "6",
-        "yes: 6, 3, 10, 5, 16, 8, 4, 2, 1"
-      ]
-    ],
-    "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
-    "start": "The reference program follows the sequence step by step and takes about 63 steps on average. Nobody can prove that it stops on every number, because that is the Collatz conjecture, so it earns no record. The problem sets its own starting record of 68 instead.",
-    "rules": [],
-    "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture.",
-    "example": {
-      "path": "collatz/always-one-unproved",
-      "text": "the always-yes program with its proof left out, which the checker rejects"
-    }
   }
 }
