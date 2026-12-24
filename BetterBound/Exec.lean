@@ -385,4 +385,12 @@ theorem runs {p : Scheme.Program} {n : Nat} {v : Val} {heap : List (List Bool)}
     obtain ⟨f, hf, hfs, hfr, hfh, -⟩ := Scheme.Program.run h1 rfl rfl
     refine ⟨f, hf, by have := h2.4; omega, h3.2 _ (by rw [hfr]; exact h2.2) (by rw [hfh]; exact h2.3)⟩
 
+/-- A flag, a register that holds 1 when `q` holds and 0 when it does not, is a
+correct answer to the question `q`. -/
+theorem flag_answers {q : Prop} {k : Nat} {s : State} (h1 : k ≤ 1) (h : k = 1 ↔ q)
+    (h0 : s.regs 0 = N k) : (q ∧ s.regs 0 = .num 1) ∨ (¬ q ∧ s.regs 0 = .num 0) := by
+  by_cases hk : k = 1
+  · exact Or.inl ⟨h.mp hk, by rw [h0, hk]; rfl⟩
+  · exact Or.inr ⟨fun hq => hk (h.mpr hq), by rw [h0, show k = 0 by omega]; rfl⟩
+
 end BetterBound.Exec

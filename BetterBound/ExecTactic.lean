@@ -1,5 +1,6 @@
 import Lean
 import BetterBound.Exec
+import BetterBound.Encoding
 
 /-!
 # The tactic that follows a program, and the command that translates it
