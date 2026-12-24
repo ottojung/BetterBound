@@ -291,7 +291,7 @@ theorem passesS_eight {U : List (List Bool)} (hU : Bytes U) : passesS 8 U = radi
   exact rotN_eight (radix_bytes hU 8 b hb)
 
 attribute [-simp] Int.natCast_add Int.natCast_mul
-attribute [-simp] Nat.cast_ite
+attribute [-simp] Nat.cast_ite Nat.cast_add Nat.cast_mul Nat.cast_one Nat.cast_ofNat
 attribute [local simp] Int.natCast_nonneg
   BetterBound.Problems.SortBytes.pull_add BetterBound.Problems.SortBytes.pull_add_one
   BetterBound.Problems.SortBytes.pull_add_eight BetterBound.Problems.SortBytes.pull_mul

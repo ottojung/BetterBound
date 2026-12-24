@@ -313,7 +313,8 @@ theorem program_spec (x : List (List Bool)) (hx : Bytes x) :
 
 /-- Certified with the memory limit, and so for `sort-bytes` too. -/
 theorem certificate : Certified problem program 156101014 1 :=
-  (SortBytesLowMemory.certify_of_quadratic program 78 23 14 4 (by decide +kernel)
-    (by decide +kernel) program_spec |> SortBytesLowMemory.Certified.toSortBytes
+  SortBytesLowMemory.Certified.toSortBytes
+    (SortBytesLowMemory.certify_of_quadratic program 78 23 14 4 (by decide +kernel)
+      (by decide +kernel) program_spec)
 
 end BetterBoundSubmission
