@@ -120,6 +120,62 @@ def writeBits : Scheme.Program := scheme! "
   (fill)
   v)"
 
+/-- Leaves its loop early: stops at the first 1, and answers -1 if there is none. -/
+def firstOne : Scheme.Program := scheme! "
+(define (first-one bits)
+  (define n (vector-length bits))
+  (define answer 0)
+  (define bit 0)
+  (define one 1)
+  (define (look i)
+    (if (= i n)
+        (set! answer (- answer 1))
+        (begin
+          (set! bit (vector-ref bits i))
+          (if (= bit one)
+              (set! answer i)
+              (look (+ i 1))))))
+  (look 0)
+  answer)"
+
+/-- Calls itself from both branches of an inner `if`. -/
+def zigzag : Scheme.Program := scheme! "
+(define (zigzag x)
+  (define steps 0)
+  (define zero 0)
+  (define flag 0)
+  (define (walk n)
+    (if (= n zero)
+        (set! steps (+ steps 100))
+        (if (= flag zero)
+            (begin (set! flag 1) (set! steps (+ steps 1)) (walk (- n 1)))
+            (begin (set! flag 0) (set! steps (+ steps 2)) (walk (- n 1))))))
+  (walk x)
+  steps)"
+
+/-- A loop that leaves early, inside another one that does, each called with an
+argument. -/
+def nestedLoops : Scheme.Program := scheme! "
+(define (nested x)
+  (define total 0)
+  (define zero 0)
+  (define three 3)
+  (define (inner k)
+    (if (not (= k zero))
+        (if (= k three)
+            (set! total (+ total 10))
+            (begin (set! total (+ total 1)) (inner (- k 1))))))
+  (define (outer m)
+    (if (not (= m zero))
+        (begin
+          (inner m)
+          (if (= total zero)
+              (set! total 1)
+              (outer (- m 1))))))
+  (outer x)
+  (inner 2)
+  total)"
+
 def cases : List Case := [
   { name := "contains-one", program := Problems.ContainsOne.reference,
     inputs := [b [], b [0], b [1], b [0, 0, 0], b [0, 1, 0], b [0, 0, 1], b [1, 1, 1, 0]] },
@@ -138,7 +194,11 @@ def cases : List Case := [
     differs := [(0, "#(5 0)")] },
   { name := "read-past", program := readPast, inputs := [b [], b [1, 1]] },
   { name := "make-vector", program := makeVec, inputs := [.num 3, .num 0, .num (-1)] },
-  { name := "compare-vector", program := compareVec, inputs := [b [1], .num 0, .num 4] }
+  { name := "compare-vector", program := compareVec, inputs := [b [1], .num 0, .num 4] },
+  { name := "first-one", program := firstOne,
+    inputs := [b [], b [0], b [1], b [0, 0, 1, 1], b [0, 0, 0], .num 3] },
+  { name := "zigzag", program := zigzag, inputs := [.num 0, .num 1, .num 4, .num 7] },
+  { name := "nested", program := nestedLoops, inputs := [.num 0, .num 1, .num 2, .num 5] }
 ]
 
 -- Every case is a valid program.
