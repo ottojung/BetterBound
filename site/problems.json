@@ -213,4 +213,13 @@
   "module": "BetterBound.Problems.CountInversions",
   "initialRecord": "1098549035",
   "id": "count-inversions",
+  "budget": 2000000},
+ {"title": "Is every even number up to m a sum of two primes?",
+  "summary":
+  "The program takes a whole number m, 0 or more, and returns 1 if every even number from 4 to m is the sum of two primes, and 0 if one is not. Numbers have mean a million million: m has probability (1/(10^12 + 1)) * (10^12/(10^12 + 1))^m. Goldbach's conjecture says that the answer is always 1, but nobody has proved it.",
+  "sizeCap": 10240,
+  "problemConst": "BetterBound.Problems.Goldbach.problem",
+  "module": "BetterBound.Problems.Goldbach",
+  "initialRecord": "288000000001236000000002020000000001494000000000448",
+  "id": "goldbach",
   "budget": 2000000}]

@@ -1,5 +1,6 @@
 import BetterBoundTests.R5RS
 import BetterBound.Registry
+import BetterBound.Problems.Goldbach.Reference
 
 /-!
 # `bb-r5rs`: the comparison cases, written out for an R5RS interpreter
@@ -67,7 +68,8 @@ def references : List (String × Scheme.Program) :=
    ("look-up", Problems.LookUp.reference),
    ("repeated-number", Problems.RepeatedNumber.reference),
    ("repeated-number-in-place", Problems.RepeatedNumber.reference),
-   ("count-inversions", Problems.CountInversions.reference)]
+   ("count-inversions", Problems.CountInversions.reference),
+   ("goldbach", Problems.Goldbach.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then

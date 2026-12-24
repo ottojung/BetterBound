@@ -1,4 +1,5 @@
 import BetterBound.Registry
+import BetterBound.Problems.Goldbach
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
 import BetterBound.Problems.SortBytesLowMemory
@@ -284,11 +285,21 @@ example : Certified Problems.CountInversions.problem Problems.CountInversions.re
     countInversions.b0num countInversions.b0den :=
   Problems.CountInversions.reference_certified
 
+/-- The registry entry for `goldbach`. -/
+def goldbach : ProblemInfo := (findProblem? "goldbach").get (by decide +kernel)
+
+example : goldbach.problemConst = "BetterBound.Problems.Goldbach.problem" := by decide
+example : goldbach.module = "BetterBound.Problems.Goldbach" := by decide
+example : goldbach.sizeCap = Problems.Goldbach.problem.sizeCap := rfl
+example : Certified Problems.Goldbach.problem Problems.Goldbach.reference
+    goldbach.b0num goldbach.b0den :=
+  Problems.Goldbach.reference_certified
+
 -- These are all the problems.
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number", "three-squares",
   "three-in-a-row", "repair-bit", "three-friends", "greatest-common-divisor", "largest-number",
-  "look-up", "repeated-number", "repeated-number-in-place", "count-inversions"] := by decide +kernel
+  "look-up", "repeated-number", "repeated-number-in-place", "count-inversions", "goldbach"] := by decide +kernel
 
 end BetterBoundTests.Registry

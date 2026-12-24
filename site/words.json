@@ -75,7 +75,7 @@
     }
   },
   "collatz": {
-    "featured": true,
+    "featured": false,
     "first": false,
     "by": "ottojung",
     "topic": "Number theory",
@@ -618,6 +618,28 @@
     "hint": "A program that may make vectors can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
     "example": {
       "path": "repeated-number-in-place/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "goldbach": {
+    "featured": true,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "proof",
+    "plain": "Say whether every even number from 4 up to a given number is the sum of two primes.",
+    "examples": [
+      [
+        "10",
+        "yes: 4 = 2 + 2, 6 = 3 + 3, 8 = 3 + 5, 10 = 5 + 5"
+      ]
+    ],
+    "likely": "Numbers are about a million million on average, far more than any proof can check one by one. Checking a range in a proof earns only the share of inputs in that range.",
+    "start": "The reference program checks every even number in turn, trying every split into two numbers and testing both by trial division. It is proved to take at most 12m⁴ + 14m³ + 20m² + 10m + 26 steps, which set the starting record.",
+    "rules": [],
+    "hint": "Every even number anyone has tried is a sum of two primes. A proof of Goldbach's conjecture would let a program answer 1 at once.",
+    "example": {
+      "path": "goldbach/reference",
       "text": "the starting program with its own proof"
     }
   }

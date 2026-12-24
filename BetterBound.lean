@@ -35,3 +35,4 @@ import BetterBound.Problems.LookUp
 import BetterBound.Problems.RepeatedNumber
 import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions
+import BetterBound.Problems.Goldbach
