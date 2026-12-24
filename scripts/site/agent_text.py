@@ -64,10 +64,10 @@ RULES = """\
 def overview(site):
     rows = []
     for p in site["problems"]:
-        w, led = site["words"].get(p["id"], {}), site["ledgers"][p["id"]]
-        rows.append(f"{p['id']}\n  {p['title']}\n  Topic: {w.get('topic', 'Other')}. "
+        w, led = site["words"][p["id"]], site["ledgers"][p["id"]]
+        rows.append(f"{p['id']}\n  {p['title']}\n  Topic: {w['topic']}. "
                     f"Get below: {shown(led['record'])} steps. "
-                    f"Most likely to help: {WINS[w.get('win', 'program')]}.\n"
+                    f"Most likely to help: {WINS[w['win']]}.\n"
                     f"  {site['url']}agents/{p['id']}.txt")
     return f"""\
 BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
@@ -93,39 +93,27 @@ PROBLEMS ({len(rows)})
 
 def problem(site, p):
     pid, repo = p["id"], f"https://github.com/{site['repository']}"
-    w, led = site["words"].get(pid, {}), site["ledgers"][pid]
+    w, led = site["words"][pid], site["ledgers"][pid]
     best = holder(led)
     parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nGet below: {shown(led['record'])} steps on average"]
 
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))
 
-    section("TASK", *([fill(w["plain"])] if "plain" in w else []), fill(p["summary"]),
-            *([fill(w["note"])] if "note" in w and "limit" not in w else []),
-            *([fill(w["likely"])] if "likely" in w else []))
+    section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
-    if p.get("holdForReview"):
-        section("AFTER IT IS ACCEPTED", fill("An accepted result on this problem waits for a person to "
-                "look at it before it changes the record and earns points."))
-    section("LIMITS", *([fill(f"{w['limit']}. {w['note']}")] if "limit" in w else []), f"Program size: at most {p['sizeCap']} bytes.\n"
+    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
-    start = []
+    start = [fill(w["start"])]
     if best:
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
                      f"Its proof: {repo}/blob/data/submissions/{pid}/{best['id']}/Submission.lean")
-    if p["reference"]:
-        start.append(f"The starting program, which set the first record of {shown(led['initialRecord'])}:\n"
-                     f"{site['url']}programs/{pid}.scm")
-    elif not best:
-        start.append(fill(f"There is no program yet. {w.get('unproved', '')}"))
-    if "example" in w:
-        start.append(f"A complete file that the checker accepts ({w['example']['text']}):\n"
-                     f"test-submissions/{w['example']['path']}/Submission.lean")
+    start.append(f"An example file, {w['example']['text']}:\n"
+                 f"test-submissions/{w['example']['path']}/Submission.lean")
     section("WHERE TO START", *start)
-    if "hint" in w:
-        section("WHAT COULD LOWER IT", fill(f"Most likely {WINS[w.get('win', 'program')]}. {w['hint']}"))
+    section("WHAT COULD LOWER IT", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     section("WHAT TO DO", steps(site, pid).rstrip())
     section("RULES", rules(site).rstrip())
     parts.append(f"All problems: {site['url']}agents.txt")

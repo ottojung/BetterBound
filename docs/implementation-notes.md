@@ -22,15 +22,15 @@ new problem versions.
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
 | `BetterBound/Problems/` | One file per problem version, with its reference program and certificate where it has one. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
-| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` the reference programs' files in `site/programs/`. |
+| `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
-| `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `submission-queue.yml` (tries waiting submissions again), `release-held.yml` (a person releases or discards a held result), `pages.yml` (website). |
+| `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `submission-queue.yml` (tries waiting submissions again), `pages.yml` (website). |
 | `config/submissions.json` | The pause switch, the daily limit per account and how many waiting submissions one sweep tries again. Read from main at the moment of each check. |
-| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). A problem without an entry there shows its registry summary. |
+| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
 
 ## Machine details chosen while building
 
@@ -195,9 +195,9 @@ measured on every n below 80 (all but 2⁻⁷⁹ of the probability; the exact s
 about 67.99). Nobody can certify that program, since proving that it stops is
 the conjecture. `Collatz/Task.lean` proves, without Mathlib, that the program
 `alwaysOne` halts after 3 steps with 1, and `Collatz.lean` that it is correct on
-every input exactly when the conjecture holds and is then certified at 3. The
-registry marks such a problem with `reference := false`: `bb-r5rs --references`
-writes no file for it, and the website says that no program has been proved.
+every input exactly when the conjecture holds and is then certified at 3. Its
+registry entry and words have the same fields as every other problem's
+(`$id-2122960737500393`); its `start` words say where 68 comes from.
 
 ## The proof-checking budget
 
@@ -226,8 +226,7 @@ stores it as `program.scm` beside `Submission.lean` on the data branch. A
 certified program that cannot be read back this way is rejected, so every record
 has its file.
 
-For the reference programs, `bb-r5rs --references site/programs` writes the
-files, and CI fails if the committed ones are out of date. CI runs every such
+CI runs every such
 file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
 wrote for the accepted test submissions, and checks each answer against the
 problem's definition (`scripts/test-program-files.py`).
@@ -347,37 +346,26 @@ Every call to GitHub's API in `scripts/ci/github.py` waits and tries again when
 GitHub answers that a request limit is reached, for up to 15 minutes in all,
 using the time GitHub says to come back.
 
-## Results held for review
-
-A problem can set `holdForReview` in `BetterBound/Registry.lean`
-(`$id-2122960737500393`). Collatz does, because a certified program for it would settle
-the Collatz conjecture, and a result like that should be looked at by a person
-before the site announces it, in case of a bug in both checkers or in the
-problem's statement. An accepted submission on such a problem is kept under
-`held/<problem>/<id>/` on the data branch with its verdict, the ledger does not
-change, `index.json` counts it under `held`, and the submitter is told that it
-waits. Someone with write access then runs the "Release a held result" workflow
-with the problem, the id and release or discard. Release applies the ledger at
-that moment, against the record as it then stands; discard removes the files.
-The submitter gets a comment either way. `scripts/test-ci.py` exercises recording,
-holding, releasing and the queue against a local copy of the data branch.
-
 ## The website's catalog
 
-`site/words.json` can say this about each problem:
+Every problem has the same fields, with the same meaning, so no tool or page
+asks which kind of problem it is (`$id-2122960737500393`). `site/problems.json`,
+which `bb-ledger problems` writes from the registry, gives each problem `id`,
+`title`, `summary`, `problemConst`, `module`, `initialRecord`, `sizeCap` and
+`budget`. `site/words.json` gives each problem all of these, and
+`scripts/site/test.mjs` checks that every problem has every field, filled:
 
 | Field | Meaning |
 |---|---|
-| `plain`, `examples`, `likely`, `note` | The task in plain words, small examples, which inputs count most, and a remark. |
+| `plain`, `examples`, `likely` | The task in plain words, small examples, and which inputs count most. |
+| `start` | Where the starting record comes from, such as a program the library proves, or why the problem declares it. |
+| `rules` | What the problem requires beyond right answers, as a list of a short name and an explanation, such as "Little extra memory". Empty for most problems. |
 | `topic` | The group it is listed under, such as "Sorting". |
 | `win` | What is most likely to lower the record: `program` (a faster program), `proof` (a mathematical proof) or `both`. |
-| `limit` | For a problem that requires more than right answers, that rule in a few words, such as "Little extra memory". It shows in the list and under the title, with `note` as its explanation. |
-| `first` | `true` for a problem that suits a first try. The list says so, and the catalog page links to these. |
-| `by` | The GitHub account of whoever proposed the problem. |
 | `hint` | One or two sentences on where the steps go. |
-| `unproved` | For a problem with no reference program, why there is none. |
-| `example` | A complete file under `test-submissions/` to start from, and what it is. |
-| `featured` | Set on one `program` and one `proof` problem: the front page shows it as the example of that way to lower a record. |
+| `by` | The GitHub account of whoever proposed the problem. |
+| `example` | A file under `test-submissions/` to start from, and what it is. |
+| `featured`, `first` | The front page's choice of examples, the only place problems are singled out: `featured` on one `program` and one `proof` problem, `first` on problems that suit a first try. |
 
 - The front page says what Better Bound is before it shows any problem. The tape at
   its top is an illustration: it carries no numbers, so it cannot pass for a real
@@ -387,15 +375,12 @@ holding, releasing and the queue against a local copy of the data branch.
   record, the hatched part has been cut off. The page header, the README and the
   link picture use the same file, and `site/icon.png` is the square version for
   phones. Pages do not explain their own drawings or say where their data is from.
-- The tape of a problem with no reference program is drawn as an outline until
-  someone proves a program.
 - Up to 8 problems show as a plain list. Beyond that the catalog page adds a
   search box and filters, and the front page shows six, one of each topic before a second of any.
 - The search and the filters live in the address (`#/problems?topic=Sorting`), so
   a narrowed list can be shared.
-- The queue page shows `queue.json` and `held/` from the data branch, with the pause and
-  the daily limit as `config/submissions.json` has them. For a held result the site says
-  who sent it and when, not what it proved.
+- The queue page shows `queue.json` from the data branch, with the pause and
+  the daily limit as `config/submissions.json` has them.
 - `scripts/site/agent_text.py` writes `agents.txt` and `agents/<id>.txt` into the
   built site, from the same data. The line that people copy for an agent points
   there. The text tells the agent to ask its person before it opens a pull request.

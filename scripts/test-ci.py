@@ -1,4 +1,4 @@
-"""Exercise the recording, holding, releasing and queue code of the workflows
+"""Exercise the recording and queue code of the workflows
 against a local stand-in for the data branch and for GitHub's API.
 
     python3 scripts/test-ci.py
@@ -52,7 +52,6 @@ github.call = fake_call
 github.raw_file = lambda *a, **k: b"-- a submission\n"
 github.config = lambda repo: settings
 import record  # noqa: E402
-import release  # noqa: E402
 import submission_pr  # noqa: E402
 import submission_queue as bbqueue  # noqa: E402
 
@@ -87,24 +86,13 @@ submit("contains-one", "a", "alice", 10)
 led = on_data("problems", "contains-one", "ledger.json")
 check("a result on contains-one is recorded", led and led["record"] == "10")
 
-# A problem that holds results keeps them aside, without touching the ledger.
-holds = [p["id"] for p in databranch.problems() if p.get("holdForReview")]
-check("collatz holds results for review", holds == ["collatz"])
+# Every problem is recorded the same way, Collatz included.
 submit("collatz", "b", "bob", 50)
-check("the held result is not on the board", on_data("problems", "collatz", "ledger.json") is None)
-check("the held result is kept", on_data("held", "collatz", "b", "held.json")["account"] == "bob")
-index = {e["id"]: e for e in on_data("index.json")}
-check("the index counts the held result", index["collatz"].get("held") == 1)
-
-# Releasing it puts it on the board.
-os.environ.update({"PROBLEM": "collatz", "ID": "b", "DECISION": "release", "ACTOR": "owner"})
-release.main()
 led = on_data("problems", "collatz", "ledger.json")
-check("the released result is on the board", led and led["record"] == "50"
+check("a result on collatz is recorded at once", led and led["record"] == "50"
       and led["balances"] == [{"account": "bob", "points": "18"}])
-check("nothing is held any more", on_data("held", "collatz", "b", "held.json") is None)
 check("the submitter heard about it", any(m == "POST" and p.endswith("/issues/1/comments")
-      and "released it" in b["body"] for m, p, b in calls))
+      and "Accepted" in b["body"] for m, p, b in calls))
 
 # The daily limit and the pause.
 pr = {"user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}

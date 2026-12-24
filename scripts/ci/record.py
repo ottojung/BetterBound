@@ -5,11 +5,6 @@ from the submission. It copies the submitted file byte for byte, applies the
 trusted ledger tool to job B's verdict, and pushes one commit to the data
 branch. Job B's verdict carries the certified program as R5RS text, which is
 stored as program.scm next to the file.
-
-A problem whose registry entry sets holdForReview keeps an accepted result
-under held/<problem>/<id>/ instead: the ledger does not change and nothing is
-announced until a person releases it with the "Release a held result" workflow
-(release.py).
 """
 
 import base64
@@ -24,11 +19,6 @@ import github  # noqa: E402
 
 E = os.environ
 SERVER = E.get("GITHUB_SERVER_URL", "https://github.com")
-
-
-def taken(problem, sid):
-    return (os.path.exists(data.path("submissions", problem, sid))
-            or os.path.exists(data.path("held", problem, sid)))
 
 
 def write_files(subdir, source, program):
@@ -62,21 +52,6 @@ def apply(problem, sid, source, program, verdict, author, pr, checked_by, now):
     return entry
 
 
-def hold(problem, sid, source, program, verdict, author, pr, checked_by, now):
-    """Keep an accepted submission aside for a person to look at."""
-    if taken(problem, sid):
-        return False
-    subdir = data.path("held", problem, sid)
-    write_files(subdir, source, program)
-    held = {"account": author, "pr": pr, "checkedBy": checked_by, "heldAt": now,
-            "verdict": verdict}
-    with open(os.path.join(subdir, "held.json"), "w") as f:
-        json.dump(held, f, indent=2)
-        f.write("\n")
-    data.build_index()
-    return held
-
-
 def announce(problem, pr, author, entry, link):
     if entry["points"] != "0":
         body = (f"Accepted. The certified bound is **{entry['bound']}**. The record was "
@@ -104,13 +79,9 @@ def main():
     source = github.raw_file(E["HEAD_REPO"], E["PATH_IN_PR"], E["HEAD_SHA"])
     author = E["AUTHOR"]
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    info = next(p for p in data.problems() if p["id"] == problem)
-    held = bool(info.get("holdForReview"))
-    step = hold if held else apply
     entry, sha = data.commit_and_push(
-        lambda: step(problem, sid, source, program, verdict, author, pr, E["CHECKED_BY"], now),
-        (lambda e: f"Hold {problem}/{sid} by {author} for review, bound {verdict['num']}/{verdict['den']}")
-        if held else (lambda e: f"Record {problem}/{sid} by {author}, bound {e['bound']}"),
+        lambda: apply(problem, sid, source, program, verdict, author, pr, E["CHECKED_BY"], now),
+        lambda e: f"Record {problem}/{sid} by {author}, bound {e['bound']}",
         f"Pull request #{pr}, checked by main at {E['CHECKED_BY']}.")
     if entry is False:
         github.call("POST", f"/repos/{repo}/issues/{pr}/comments", {"body":
@@ -118,13 +89,7 @@ def main():
             "Please move the file to a folder with a new id."})
         sys.exit(1)
     link = f"{SERVER}/{repo}/commit/{sha}"
-    if held:
-        body = ("Accepted by both proof checkers. Results on this problem wait for a person "
-                "to look at them before they change the record or earn points, so nothing "
-                f"is announced yet. The files are kept in {link}. You will get a comment "
-                "here once it has been looked at.")
-    else:
-        body = announce(problem, pr, author, entry, link)
+    body = announce(problem, pr, author, entry, link)
     body += " This pull request is closed because the files now live on the `data` branch."
     github.call("POST", f"/repos/{repo}/issues/{pr}/comments", {"body": body})
     github.call("PATCH", f"/repos/{repo}/pulls/{pr}", {"state": "closed"})

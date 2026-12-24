@@ -38,8 +38,8 @@ def fetch():
         git("rm", "-rqf", "--ignore-unmatch", ".")
         with open(os.path.join(DATA_DIR, "README.md"), "w") as f:
             f.write("# Better Bound records\n\nThis branch is written only by the "
-                    "workflows on main. Every commit records one accepted submission, "
-                    "holds or releases one, or updates the queue.\n")
+                    "workflows on main. Every commit records one accepted submission "
+                    "or updates the queue.\n")
     return found
 
 
@@ -63,8 +63,6 @@ def build_index():
     index = []
     for p in problems():
         led_path = path("problems", p["id"], "ledger.json")
-        held = path("held", p["id"])
-        waiting = len(os.listdir(held)) if os.path.isdir(held) else 0
         if os.path.exists(led_path):
             led = json.load(open(led_path))
             entry = {"id": p["id"], "record": led["record"],
@@ -72,8 +70,6 @@ def build_index():
         else:
             entry = {"id": p["id"], "record": p["initialRecord"],
                      "issued": "0", "submissions": 0}
-        if waiting:
-            entry["held"] = waiting
         index.append(entry)
     with open(path("index.json"), "w") as f:
         json.dump(index, f, indent=2)

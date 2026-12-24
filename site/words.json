@@ -1,6 +1,8 @@
 {
   "contains-one": {
+    "featured": false,
     "first": true,
+    "by": "ottojung",
     "topic": "Searching",
     "win": "program",
     "plain": "Look at a row of 0s and 1s and say whether there is at least one 1 in it.",
@@ -15,7 +17,8 @@
       ]
     ],
     "likely": "Half of all inputs are empty, a quarter have one digit, an eighth have two, and so on. Rows of the same length are equally likely. So one step saved on the empty row is worth half a point.",
-    "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting.",
+    "start": "The starting record of 13 comes from a program in the library that reads one digit after another until it meets a 1, proved to take at most 5n + 8 steps on a row of n digits. This is a warm-up problem, small enough to read the whole proof in one sitting.",
+    "rules": [],
     "hint": "The starting program reads one digit after another until it meets a 1. There are cheaper ways to look at a whole row at once.",
     "example": {
       "path": "contains-one/tonum",
@@ -24,6 +27,8 @@
   },
   "sort-bytes": {
     "featured": true,
+    "first": false,
+    "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
@@ -34,6 +39,8 @@
       ]
     ],
     "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
+    "start": "The starting record comes from bubble sort, proved in the library to take at most 155n² + 14 steps on a list of n numbers.",
+    "rules": [],
     "hint": "Bubble sort, the starting program, goes through the whole list once for each number in it. Radix sort sorts digit by digit and needs only a few passes. A list has about 1,000 numbers, so one step less for each of them takes about 1,000 off the record.",
     "example": {
       "path": "sort-bytes/reference",
@@ -42,6 +49,8 @@
   },
   "sort-bytes-low-memory": {
     "featured": false,
+    "first": false,
+    "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first, using only a little memory beyond the list itself.",
@@ -52,8 +61,13 @@
       ]
     ],
     "likely": "Lists hold 1,000 numbers on average. A list of 2,000 numbers is about a third as likely as one of 1,000, and all lists of the same length are equally likely. So the work on long lists decides the score, and the method of sorting matters.",
-    "limit": "Little extra memory",
-    "note": "Extra memory may grow only as fast as the number of digits in the list's length. A list ten times longer may use only a fixed amount more. The program may rearrange the list where it is, so sorting in place costs nothing extra, but a copy of the list, or the whole list packed into one number, does not fit.",
+    "start": "The starting record comes from the same bubble sort as the main sorting problem, proved in the library to take at most 155n² + 14 steps and to use only a few counters of extra memory.",
+    "rules": [
+      {
+        "name": "Little extra memory",
+        "text": "Extra memory may grow only as fast as the number of digits in the list's length. A list ten times longer may use only a fixed amount more. The program may rearrange the list where it is, so sorting in place costs nothing extra, but a copy of the list, or the whole list packed into one number, does not fit."
+      }
+    ],
     "hint": "The same bubble sort starts both sorting problems, so the two boards show what the memory limit costs. Any method that sorts in place with a few counters qualifies.",
     "example": {
       "path": "sort-bytes-low-memory/reference",
@@ -62,6 +76,8 @@
   },
   "collatz": {
     "featured": true,
+    "first": false,
+    "by": "ottojung",
     "topic": "Number theory",
     "win": "proof",
     "plain": "Take a number. Halve it if it is even, otherwise triple it and add 1. Say whether this ever reaches 1.",
@@ -72,7 +88,12 @@
       ]
     ],
     "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
-    "unproved": "A program counts only if it is proved right for every number, and that proof would settle the Collatz conjecture, which nobody has managed. So the problem sets its own starting record: about what the plain step-by-step program takes on average.",
-    "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture."
+    "start": "A program counts only if it is proved right for every number, and that proof would settle the Collatz conjecture, which nobody has managed. So the problem sets its own starting record: about what the plain step-by-step program takes on average.",
+    "rules": [],
+    "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture.",
+    "example": {
+      "path": "collatz/always-one-unproved",
+      "text": "the always-yes program with its proof left out, which the checker rejects"
+    }
   }
 }
