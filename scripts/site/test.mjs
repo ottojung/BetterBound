@@ -6,6 +6,7 @@ import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { support } from "../../site/js/support.js";
 import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
@@ -66,6 +67,9 @@ for (const [id, w] of Object.entries(words)) {
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
+// Every page ends with the license, also when the records do not load.
+assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
+
 // Every place that names the disk space for the setup names the same number.
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
 for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
@@ -91,7 +95,7 @@ const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
 for (const full of [false, true]) {
   const st = site(full);
-  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh) })) clean(page, what);
+  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh) })) clean(page, what);
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);

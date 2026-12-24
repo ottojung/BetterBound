@@ -371,6 +371,11 @@ which `bb-ledger problems` writes from the registry, gives each problem `id`,
   its top is an illustration: it carries no numbers, so it cannot pass for a real
   record. `site/card.png`, the picture that link
   previews show, is the top of that page at 1200 by 630 pixels.
+- The support page (`site/js/support.js`, `#/support`) names goals and promises
+  nothing: no money rewards exist, and it says so. The machine sizes and the limit
+  of 20 jobs on it are GitHub's, from its documentation on Dec 24, 2026.
+- The license line stands in `site/index.html` itself, so it shows even when the
+  records do not load.
 - The logo, `site/favicon.svg`, is that tape: the part up to the red line is the
   record, the hatched part has been cut off. The page header, the README and the
   link picture use the same file, and `site/icon.png` is the square version for
