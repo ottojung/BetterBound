@@ -1,6 +1,15 @@
 {
   "paused": true,
   "perAccountPerDay": 10,
-  "waiting": [],
-  "changedAt": "2026-12-24T18:25:39Z"
+  "waiting": [
+    {
+      "pr": 53,
+      "account": "ottojung",
+      "openedAt": "2026-12-24T18:25:32Z",
+      "problem": "contains-one",
+      "id": "queue-test",
+      "waitingFor": "pause"
+    }
+  ],
+  "changedAt": "2026-12-24T18:33:41Z"
 }
