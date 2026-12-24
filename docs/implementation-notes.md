@@ -295,6 +295,21 @@ check has finished waits in the queue and is looked at again on every sweep.
 out-of-date results, and `scripts/test-check-workflow.py` checks `check.yml`'s
 permissions, checkouts and jobs; both run in CI.
 
+A pull request from a fork works as follows. Its `submission-received.yml` run
+gets a read-only token, which does not matter because it does nothing. GitHub
+asks the repository's owner to approve it once for an account new to the
+repository, and until then nothing happens on the pull request. `submission.yml`
+runs in Better Bound with its own token and finds the pull request by the run's
+head commit and head repository. The attestation lives in the fork, and
+`gh attestation verify --repo <fork>` reads it there; a public repository's
+attestations can be read with any token, which CI checks against another public
+repository's attestations. A new fork has Actions turned off until its owner
+turns them on, and a fork made before `submit.yml` existed has no Submit
+workflow; the comment for a missing result says what to do in both cases. A
+fork owned by an organization is refused, because the result must come from a
+repository owned by the account that opened the pull request. No pull request
+from a real fork on another account has been seen yet (see the open questions).
+
 What this cannot show is that the compiled text came from the submitted file,
 for the same reason as before (see Known limits): the compile ran the
 submission's code. That can make the recorded source wrong but never make an

@@ -119,10 +119,14 @@ def attestations(file, head_repo, head_sha):
 def decide(results, pr, digest, same_checker):
     """The newest result that fits, or the state and reason when none does."""
     if not results:
-        return "missing", None, ("No signed check result was found for this commit yet. "
-                                 "The check runs in your own copy of the repository: turn on Actions "
-                                 "in its Actions tab, and make sure its Submit run for this commit has "
-                                 "finished. This pull request is checked again automatically.")
+        return "missing", None, ("No signed check result was found for this pull request's latest "
+                                 "commit yet. The check runs in your own copy of the repository, on "
+                                 "your account. If GitHub has turned Actions off there, which it does "
+                                 "for new forks, turn them on in its Actions tab and push the commit "
+                                 "again. If your copy has no Submit workflow, sync it with Better "
+                                 "Bound's main first. If its Submit run failed, open it to see why. "
+                                 "Once the run has finished, this pull request is looked at again "
+                                 "automatically within about 15 minutes; there is nothing else to do.")
     reasons = []
     for r in results:
         try:
