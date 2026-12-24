@@ -51,6 +51,17 @@ theorem bit_of_getElem? {cs : List Bool} {i : Nat} {b : Bool} (h : cs[i]? = some
     bit cs i = if b = true then 1 else 0 := by
   unfold bit; rw [List.getD_eq_getElem?_getD, h]; rfl
 
+/-- What the next cell of a row is, when the rest of the row starts with `b`. -/
+theorem drop_cons {x y : List Bool} {i : Nat} {b : Bool} (h : x.drop i = b :: y) :
+    bit x i = (if b = true then 1 else 0) ∧ x.drop (i + 1) = y ∧ i < x.length := by
+  have hi : i < x.length := by
+    rcases Nat.lt_or_ge i x.length with h' | h'
+    · exact h'
+    · rw [List.drop_eq_nil_of_le h'] at h; cases h
+  rw [List.drop_eq_getElem_cons hi] at h
+  injection h with h1 h2
+  exact ⟨bit_of_getElem? (by rw [List.getElem?_eq_getElem hi, h1]), h2, hi⟩
+
 /-- What a proof knows at one point of a run. -/
 structure Env where
   regs : List Val
