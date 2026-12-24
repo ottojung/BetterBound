@@ -1,6 +1,7 @@
 // The tape: a problem's score drawn as a measuring tape. It started at the
-// reference program's score, and every accepted improvement cut a piece off
-// the end. A piece's length is the points it earned.
+// problem's first record, and every accepted improvement cut a piece off
+// the end. A piece's length is the points it earned. While a problem has no
+// program at all, the tape is only an outline.
 import { cmp, sub, ratio, rat, num, plain, pointWord, niceStep, axisLabel } from "./num.js";
 import { esc, day, mark } from "./text.js";
 
@@ -38,7 +39,7 @@ function ticks(total, end, wanted) {
   return out;
 }
 
-export function tape(problem, ledger, { size = "big", focus = null, link = true } = {}) {
+export function tape(problem, ledger, { size = "big", focus = null, link = true, open = false } = {}) {
   const end = 100 * ratio(ledger.record, ledger.initialRecord);
   const cut = pieces(ledger);
   const gap = cut.length ? Math.min(7, 22 / cut.length) : 0;
@@ -60,10 +61,11 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true 
     if (p.list.length > 1 || w < 4) return "";
     return `<span class="cutter${w < 11 ? " slim" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
   }).join("") : "";
-  const label = `The tape for ${problem.title}: it started at ${plain(ledger.initialRecord)} steps and is now ${plain(ledger.record)}.`;
+  const label = open ? `The tape for ${problem.title}: no program yet, ${plain(ledger.record)} steps to get below.`
+    : `The tape for ${problem.title}: it started at ${plain(ledger.initialRecord)} steps and is now ${plain(ledger.record)}.`;
   const side = end < 22 ? " left" : end < 60 ? " mid" : "";
-  return `<figure class="tape ${size}" style="--pad:${(gap * cut.length).toFixed(2)}px" aria-label="${esc(label)}">
-    <div class="flag${side}" style="--end:${end}%"><span class="now">Record <b>${num(ledger.record)}</b></span>${names}</div>
+  return `<figure class="tape ${size}${open ? " open" : ""}" style="--pad:${(gap * cut.length).toFixed(2)}px" aria-label="${esc(label)}">
+    <div class="flag${side}" style="--end:${end}%"><span class="now">${open ? "Get below" : "Record"} <b>${num(ledger.record)}</b></span>${names}</div>
     <div class="strip"><i class="hook"></i>
       <svg width="100%" height="100%" role="group" aria-label="${esc(label)}">
         <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern></defs>
@@ -73,6 +75,6 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true 
         <line class="cut" x1="${end}%" x2="${end}%" y1="-10" y2="112%"/>
       </svg>
     </div>
-    <figcaption><span>0</span><span>Started at ${plain(ledger.initialRecord)} steps</span></figcaption>
+    <figcaption><span>0</span><span>${open ? "No program yet" : `Started at ${plain(ledger.initialRecord)} steps`}</span></figcaption>
   </figure>`;
 }

@@ -5,7 +5,7 @@ import { esc, day } from "./text.js";
 const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.text; };
 const value = (s) => { const { n, d } = rat(s); return Number((n * 1000000n) / d) / 1e6; };
 
-export function steps(problem, ledger) {
+export function steps(problem, ledger, start = "starting program") {
   const subs = ledger.submissions;
   if (!subs.length) return "";
   const top = value(ledger.initialRecord), low = value(ledger.record);
@@ -28,7 +28,7 @@ export function steps(problem, ledger) {
   let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
   const few = subs.length <= 5;
   let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
-  let hits = "", under = `<span>Start<small>reference program</small></span>`;
+  let hits = "", under = `<span>Start<small>${start}</small></span>`;
   const latest = subs.findLastIndex((s) => cmp(s.points, "0") > 0);
   subs.forEach((s, i) => {
     const x0 = band * (i + 1), x1 = x0 + band;

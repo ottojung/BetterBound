@@ -1,57 +1,59 @@
-// The record pages: the front page, one page per problem, one per submission.
+// The front page, one page per problem, one per submission.
 import { cmp, num, plain, pointWord } from "./num.js";
-import { esc, big, time, person, code } from "./text.js";
+import { esc, big, time, person } from "./text.js";
+import { handoff } from "./agents.js";
+import { entries, rows, topics, address, FEW, WINS } from "./catalog.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
-import { board, podium, holder, SHOWN } from "./board.js";
+import { board, SHOWN } from "./board.js";
 
 const examples = (w) => (w.examples || []).map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
 
-const words = (site, p) => site.words[p.id] || { plain: p.summary };
-
-function featured(site) {
-  const last = (p) => { const s = holder(site.ledgers[p.id]); return s ? s.recordedAt : ""; };
-  return [...site.problems].sort((a, b) => (last(a) < last(b) ? 1 : -1))[0];
+// The newest records of all problems, as news. Nobody is ranked here.
+function latest(list) {
+  const cuts = list.flatMap((e) => e.l.submissions.filter((s) => cmp(s.points, "0") > 0).map((s) => ({ e, s })))
+    .sort((a, b) => (a.s.recordedAt < b.s.recordedAt ? 1 : -1)).slice(0, 5);
+  if (!cuts.length) return "";
+  return `<section class="wrap block"><h2>Newest records</h2><ol class="news">${cuts.map(({ e, s }) => `<li>
+    ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(e.p.id)}/${esc(s.id)}">${esc(e.p.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps</p>
+    <b>+${num(s.points)}</b></li>`).join("")}</ol></section>`;
 }
 
 export function home(site) {
-  const f = featured(site), fl = site.ledgers[f.id], king = holder(fl);
-  const story = king
-    ? `Newest record: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. ${esc(king.account)} cut it from ${num(king.recordBefore)} to ${num(king.recordAfter)} steps and earned ${num(king.points)} ${pointWord(king.points)}.`
-    : `First up: <a href="#/problem/${esc(f.id)}">${esc(f.title)}</a>. The tape is still at full length.`;
-  const cards = site.problems.map((p) => {
-    const l = site.ledgers[p.id], w = words(site, p);
-    return `<article class="card">
-      <div class="what"><h3><a href="#/problem/${esc(p.id)}">${esc(p.title)}</a></h3>
-        <p>${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
-      ${tape(p, l, { size: "mini" })}
-      <div class="lead"><h4>Leaderboard <span>Points</span></h4>${podium(l)}</div>
-      <a class="go" href="#/problem/${esc(p.id)}">Full leaderboard and history</a>
-    </article>`;
-  }).join("");
+  const list = entries(site), f = list[0], many = list.length > FEW;
+  const story = f.king
+    ? `${esc(f.king.account)} made the last cut, from ${num(f.king.recordBefore)} to ${num(f.king.recordAfter)} steps.`
+    : "Nobody has beaten the starting program yet.";
+  const example = (win) => {
+    const e = list.find((x) => x.win === win);
+    return e ? `<p><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></p>` : "";
+  };
   return { title: "", html: `
   <section class="band hero"><div class="wrap">
-    <h1><span>Make it take fewer steps.</span> <span>Then prove it.</span></h1>
-    <p class="intro">Each problem here has a record: the lowest average number of steps that a program is proved to stay within. Prove a lower number and you cut a piece off the tape. The length of that piece is your points.</p>
-    <p class="acts"><a class="btn" href="#/submit">Try to beat a record</a><a class="btn quiet" href="#/how">See how it works</a></p>
-    ${tape(f, fl)}
-    <p class="story">${story}</p>
+    <h1>${esc(f.w.question || f.p.title)}</h1>
+    <p class="intro">The best anyone has proved is <b>${num(f.l.record)} steps</b> on average. Prove a lower number and you cut a piece off the tape. The length of that piece is your points.</p>
+    ${tape(f.p, f.l, { open: f.state === "open" })}
+    <p class="story"><a href="#/problem/${esc(f.p.id)}">${esc(f.p.title)}</a>. ${story}</p>
+    ${handoff(site)}
   </div></section>
-  <section class="wrap block"><div class="headline"><h2>Problems</h2>
-    <p>Every problem keeps its own leaderboard. A step saved in one problem says nothing about a step in another, so points are never added across problems.</p></div>
-    <div class="cards">${cards}</div></section>
-  <section class="wrap block three">
-    <div><h3>Write a program</h3><p>In a small part of R5RS Scheme, with <code>define</code>, <code>if</code> and loops written as tail recursion. Every operation has a known price in steps.</p></div>
-    <div><h3>Prove two things</h3><p>That it gives the right answer on every possible input, and that its average number of steps is at most your number.</p></div>
-    <div><h3>Let the checker decide</h3><p>Lean, a proof checker, reads the proof on GitHub. No stopwatch, no judges. If your number is below the record, it becomes the record.</p></div>
-  </section>
-` };
+  <section class="wrap block"><div class="headline"><h2>${many ? `${list.length.toLocaleString("en-US")} problems` : "Pick a problem"}</h2>
+    <p>Every problem keeps its own record and its own leaderboard. Points are never added across problems.</p></div>
+    ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, n]) =>
+      `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${n}</small></a>`).join("")}</nav>` : ""}
+    ${rows(many ? list.slice(0, 6) : list)}
+    ${many ? `<p class="acts"><a class="btn" href="#/problems">Search all ${list.length.toLocaleString("en-US")} problems</a></p>` : ""}</section>
+  <section class="wrap block"><h2>Three ways to lower a record</h2><div class="cols">
+    <div><h3>Write a faster program</h3><p>Find a way to do the same job in fewer steps, and prove how many it takes.</p>${example("program")}</div>
+    <div><h3>Prove more about an old one</h3><p>Keep the program as it is and show that it takes fewer steps than anyone had proved. That counts just as much.</p><p><a href="#/how">See Carol do it</a></p></div>
+    <div><h3>Prove a theorem</h3><p>Some answers are slow to work out only because nobody has proved a fact about them. Prove the fact, and the program can skip the work.</p>${example("proof")}</div>
+  </div><p>Each time, a computer checks the proof line by line. There is no stopwatch and no judge.</p></section>
+  ${latest(list)}` };
 }
 
 function missing(what) {
   return { title: "Not found", html: `<section class="band"><div class="wrap"><h1>No such ${what}</h1>
-    <p class="intro">The link may be old or mistyped.</p><p class="acts"><a class="btn" href="#/">See all problems</a></p></div></section>` };
+    <p class="intro">The link may be old or mistyped.</p><p class="acts"><a class="btn" href="#/problems">See all problems</a></p></div></section>` };
 }
 
 function history(p, l) {
@@ -67,46 +69,60 @@ function history(p, l) {
 }
 
 export function problem(site, gh, id) {
-  const p = site.problems.find((x) => x.id === id);
-  if (!p) return missing("problem");
-  const l = site.ledgers[id], w = words(site, p), king = holder(l);
-  const by = king
-    ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
-    : `Set by the reference program. Nobody has beaten it yet.`;
-  const act = `<a class="btn" href="#/submit/${esc(p.id)}">Beat ${num(l.record)}</a>`;
+  const e = entries(site).find((x) => x.p.id === id);
+  if (!e) return missing("problem");
+  const { p, l, w, king, state } = e, none = state === "open";
+  const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
+    : none ? "Nobody has proved a program yet." : "Set by the starting program. Nobody has beaten it yet.";
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
-    <p class="crumb"><a href="#/">Problems</a> / ${esc(p.id)}</p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
-      <div class="record"><strong${plain(l.record).length > 6 ? ' class="long"' : ""}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
-    ${tape(p, l)}
+    <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
+      <div class="record${none ? " none-yet" : ""}"><strong${plain(l.record).length > 6 ? ' class="long"' : ""}>${num(l.record)}</strong><span>${none ? "average steps, the number to get below" : "average steps, the record to beat"}</span><span class="by">${by}</span></div></div>
+    ${tape(p, l, { open: none })}
   </div></section>
   <div class="wrap page">
-    <section><h2>Leaderboard</h2>${board(l)}</section>
-    <aside class="facts"><dl>
-        <div><dt>Points won so far</dt><dd>${num(l.issued)}</dd></div>
+    <div class="main">
+      ${none ? `<section class="open"><h2>Why there is no program yet</h2><p>${esc(w.open || "Nobody has proved a program for this problem yet.")}</p>
+        <p>So the number ${num(l.initialRecord)} was set by hand. The first proved program below it takes the record.</p></section>` : ""}
+      <section><h2>Leaderboard</h2>${board(l)}</section>
+      ${w.hint ? `<section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>` : ""}
+    </div>
+    <aside class="facts">
+      ${handoff(site, p)}
+      <a class="btn quiet" href="#/submit/${esc(p.id)}">Do it yourself</a>
+      <dl><div><dt>Points won so far</dt><dd>${num(l.issued)}</dd></div>
         <div><dt>Most that can still be won</dt><dd>${num(l.record)}</dd></div>
         <div><dt>Submissions</dt><dd>${l.submissions.length}</dd></div></dl>
-      <p>One point is one step off the average. Nothing can take fewer than 0 steps, so what is left on the tape is the most that can still be won.</p>
-      ${act}</aside>
-    ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
+      <p>One point is one step off the average. Nothing can take fewer than 0 steps, so what is left on the tape is the most that can still be won.</p></aside>
+    ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l, site.references.includes(id) ? "starting program" : "set by hand")}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
       <div class="cols"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note ? `<p>${esc(w.note)}</p>` : ""}</div>
       <div>${w.likely ? `<h3>Which inputs count most</h3><p>${esc(w.likely)}</p>` : ""}</div>
       <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>.</p>
     </section>
-    ${scheme(site.references[p.id], `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`,
-      `This is the reference program, which set the starting record of ${num(l.initialRecord)}.`)}
+    ${programs(site, e)}
   </div>` };
 }
 
-// A program as R5RS Scheme: shown on request, with a link to download the file.
-function scheme(text, href, name, intro) {
+// The program to beat: the record holder's, or else the starting one.
+function programs(site, { p, l, king }) {
+  const first = site.references.includes(p.id);
+  const start = [`programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-start.scm`];
+  if (king) {
+    return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
+      `This is the program that holds the record, from <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`, first ? start : null);
+  }
+  return first ? scheme(...start, `This is the starting program, which set the first record of ${num(l.initialRecord)}.`) : "";
+}
+
+// A program as R5RS Scheme: fetched and shown on request, with a link to download the file.
+function scheme(href, name, intro, also = null) {
   return `<section class="full scheme"><h2>The program in Scheme</h2>
     <p>${intro} It runs as it is in any R5RS Scheme: the file defines <code>vector-&gt;number</code> and <code>number-&gt;vector</code> first, because R5RS does not have them.</p>
-    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
-    <details><summary>View the code</summary>${code(text)}</details></section>`;
+    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a>${also ? `<a class="btn quiet" href="${esc(also[0])}" download="${esc(also[1])}">Download the starting program</a>` : ""}</p>
+    <details data-src="${esc(href)}"><summary>View the code</summary><div></div></details></section>`;
 }
 
 export function submission(site, gh, pid, sid) {
@@ -118,17 +134,17 @@ export function submission(site, gh, pid, sid) {
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
   <section class="band"><div class="wrap">
-    <p class="crumb"><a href="#/">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(pid)}</a> / ${esc(sid)}</p>
+    <p class="crumb"><a href="#/problems">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(pid)}</a> / ${esc(sid)}</p>
     <div class="split"><div><h1>${won ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : `Proved ${num(s.bound)}, record stays`}</h1>
       <p class="intro">${won
         ? `This submission proved that a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> takes at most ${num(s.bound)} steps on average.`
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
       <div class="record"><strong${plain(s.points).length > 6 ? ' class="long"' : ""}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
-    ${tape(p, then, { focus: won ? s.id : null, link: false })}
+    ${tape(p, then, { open: !won && !then.submissions.some((x) => cmp(x.points, "0") > 0) && !site.references.includes(pid), focus: won ? s.id : null, link: false })}
     <p class="story">The tape as it stood right after this submission.</p>
   </div></section>
-  <div class="wrap block">${scheme(s.scheme, `data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
+  <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
       "This is the program that the checker certified, printed from the checked proof.")}
     <div class="cols two">
     <div><h2>Read it</h2><dl class="rows">

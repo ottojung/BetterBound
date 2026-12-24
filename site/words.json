@@ -1,5 +1,7 @@
 {
   "contains-one": {
+    "topic": "Searching",
+    "win": "program",
     "plain": "Look at a row of 0s and 1s and say whether there is at least one 1 in it.",
     "examples": [
       [
@@ -12,9 +14,18 @@
       ]
     ],
     "likely": "Half of all inputs are empty, a quarter have one digit, an eighth have two, and so on. Rows of the same length are equally likely. So one step saved on the empty row is worth half a point.",
-    "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting."
+    "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting.",
+    "hint": "The starting program reads one digit after another until it meets a 1. There are cheaper ways to look at a whole row at once.",
+    "example": {
+      "path": "contains-one/tonum",
+      "text": "a faster program for this problem, proved at 9 steps"
+    }
   },
   "sort-bytes": {
+    "featured": true,
+    "question": "How fast can you sort a list of numbers?",
+    "topic": "Sorting",
+    "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
     "examples": [
       [
@@ -22,6 +33,11 @@
         "3, 77, 200"
       ]
     ],
-    "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point."
+    "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point.",
+    "hint": "The starting program compares two numbers one bit at a time, and moves a number one place at a time. Doing either with less work lowers the average.",
+    "example": {
+      "path": "sort-bytes/reference",
+      "text": "the starting program with its own proof, at 579 steps"
+    }
   }
 }

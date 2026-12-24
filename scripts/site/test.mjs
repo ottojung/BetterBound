@@ -1,11 +1,14 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { cmp, sub, ratio, short } from "../../site/js/num.js";
-import { standings, holder, board, podium } from "../../site/js/board.js";
+import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { agents } from "../../site/js/agents.js";
+import { catalog, entries, select, parse, address, WINS } from "../../site/js/catalog.js";
+import { esc } from "../../site/js/text.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -35,7 +38,6 @@ const ledger = {
 };
 assert.deepEqual(standings(ledger).map((r) => [r.rank, r.account]), [[1, "alice"], [2, "dave"], [3, "carol"], [4, "bob"]]);
 assert.equal(holder(ledger).id, "e");
-assert.ok(!podium(ledger).includes("bob"));
 assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, { account: "y", points: "2/4" }, { account: "z", points: "1/4" }] })
   .map((r) => r.rank).join(), "1,1,3");
 
@@ -43,21 +45,27 @@ assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, 
 const evil = { ...ledger, balances: [{ account: "<img>", points: "1" }], submissions: [s("a", "<img>", "10", "9", "1")] };
 assert.ok(!(board(evil) + tape({ id: "p", title: "t" }, evil)).includes("<img>"));
 
-// The site's plain words only name problems that exist.
-const ids = JSON.parse(readFileSync(new URL("site/problems.json", root))).map((p) => p.id);
-for (const id of Object.keys(JSON.parse(readFileSync(new URL("site/words.json", root))))) assert.ok(ids.includes(id), id);
-// Every page renders, with empty boards and with a submission on each problem.
-const problems = JSON.parse(readFileSync(new URL("site/problems.json", root)));
+// The hand-written words name problems that exist, and give each what the catalog needs.
+const read = (path) => readFileSync(new URL(path, root), "utf8");
+const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
+for (const [id, w] of Object.entries(words)) {
+  assert.ok(problems.some((p) => p.id === id), id);
+  assert.ok(w.topic && w.win in WINS, `${id} needs a topic and a win`);
+  if (w.example) assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)), id);
+}
+assert.equal(Object.values(words).filter((w) => w.featured).length, 1);
+
+// Every page renders: with empty boards, with a submission on each problem, and
+// with a problem that has no starting program and no words of its own.
+const bare = { ...problems[0], id: "bare", title: "A problem without a program", initialRecord: "50" };
+const all = [...problems, bare];
 const site = (withSubmission) => ({
-  problems,
-  words: JSON.parse(readFileSync(new URL("site/words.json", root))),
-  references: Object.fromEntries(problems.map((p) =>
-    [p.id, readFileSync(new URL(`site/programs/${p.id}.scm`, root), "utf8")])),
-  ledgers: Object.fromEntries(problems.map((p) => [p.id, withSubmission
+  problems: all, words, url: "https://example.org/",
+  references: problems.filter((p) => existsSync(new URL(`site/programs/${p.id}.scm`, root))).map((p) => p.id),
+  ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
-        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1",
-          checkedBy: "abc", scheme: "(define (f x) x)",
+        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1", checkedBy: "abc",
           verdict: { lean: "Lean (version 4.34.0)", mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
@@ -65,13 +73,36 @@ const site = (withSubmission) => ({
   dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
+const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
 for (const full of [false, true]) {
   const st = site(full);
-  for (const page of [home(st), how(st, gh)]) assert.ok(page.html.length > 0);
-  for (const p of problems) {
-    assert.ok(problem(st, gh, p.id).html.includes(p.title), p.id);
-    assert.ok(submit(st, gh, p.id).html.length > 0, p.id);
-    if (full) assert.ok(submission(st, gh, p.id, "a").html.includes("(define (f x) x)"), p.id);
+  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh) })) clean(page, what);
+  for (const p of all) {
+    const page = problem(st, gh, p.id);
+    clean(page, p.id);
+    assert.ok(page.html.includes(esc(p.title)) && page.html.includes(`https://example.org/agents/${p.id}.txt`), p.id);
+    clean(submit(st, gh, p.id), p.id);
+    clean(agents(st, gh, p.id), p.id);
+    if (full) {
+      clean(submission(st, gh, p.id, "a"), p.id);
+      assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
+    }
   }
+  assert.equal(problem(st, gh, "bare").html.includes("Why there is no program yet"), !full);
 }
+
+// The catalog finds, narrows and orders problems, and its address keeps the choice.
+const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}` })),
+  words: { p7: { featured: true, topic: "Sorting", win: "program" }, p8: { topic: "Text", win: "proof" } },
+  ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])),
+  references: ["p7"] });
+const found = (query) => select(list, parse(query)).map((e) => e.p.id);
+assert.equal(list[0].p.id, "p7");
+assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
+assert.deepEqual(found("topic=Text"), ["p8"]);
+assert.deepEqual(found("win=proof&q=nothing"), []);
+assert.deepEqual([found("state=start"), found("state=beaten"), found("state=open").length], [["p7"], ["p9"], 58]);
+assert.equal(found("sort=newest")[0], "p9");
+assert.equal(found("sort=quiet").at(-1), "p9");
+assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words");
 console.log("website checks passed");

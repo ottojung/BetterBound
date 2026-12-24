@@ -97,3 +97,30 @@ kind: requirement
 
 The website as a whole follows a considered design. It looks no worse
 than the P = NP project's site at pequalnp.com.
+
+$id-6244787641725773
+title: The website is laid out for a catalog of many problems
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website's interface suits a catalog of many different problems, not a
+single one. Its model for that is lefttosolve.com.
+
+$id-2233697920861386
+title: The website is made for agents too
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website is agentic, as lefttosolve.com is: it gives AI agents a way to
+start on a problem.
+
+$id-7350052743681507
+title: Sorting is the primary example
+date: 2026/12/24
+source: @ottojung
+kind: decision
+
+The primary example of a problem is a classic algorithm, sorting: how fast
+can you sort a list of numbers?

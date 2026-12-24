@@ -5,8 +5,12 @@
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
-data/programs/<problem>/<id>.scm for download and put into the JSON for viewing.
-The reference programs' files are in site/programs/<problem>.scm.
+data/programs/<problem>/<id>.scm for viewing and download. The reference
+programs' files are in site/programs/<problem>.scm; a problem without one has no
+starting program.
+
+For AI agents it writes the same facts as plain text: agents.txt, and
+agents/<problem>.txt for each problem.
 """
 
 import argparse
@@ -16,6 +20,8 @@ import json
 import os
 import re
 import shutil
+
+import agent_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -70,22 +76,21 @@ def main():
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)
-            with open(src, encoding="utf-8") as f:
-                s["scheme"] = f.read()
-    references = {}
-    for p in problems:
-        path = os.path.join(ROOT, "site", "programs", p["id"] + ".scm")
-        with open(path, encoding="utf-8") as f:
-            references[p["id"]] = f.read()
+    references = [p["id"] for p in problems
+                  if os.path.exists(os.path.join(ROOT, "site", "programs", p["id"] + ".scm"))]
+    repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
+    owner, name = repository.split("/")
     site = {
+        "url": f"https://{owner.lower()}.github.io/{name}/",
         "problems": problems,
         "references": references,
         "words": words,
         "ledgers": ledgers,
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-        "repository": os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound"),
+        "repository": repository,
     }
+    agent_text.write(args.out, site)
     with open(os.path.join(out_data, "site.json"), "w") as f:
         json.dump(site, f, indent=1)
     with open(os.path.join(args.out, ".nojekyll"), "w"):

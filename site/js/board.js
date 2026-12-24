@@ -1,5 +1,5 @@
 // One problem's leaderboard. There is none across problems, by design.
-import { cmp, ratio, num, plain } from "./num.js";
+import { cmp, ratio, num } from "./num.js";
 import { esc, person, count, time } from "./text.js";
 
 export function standings(ledger) {
@@ -40,10 +40,4 @@ export function board(ledger) {
   return `<div class="listing">${find}<table class="board">
     <thead><tr><th class="rank">Rank</th><th>Account</th><th class="wide">Share of points won</th><th class="n">Points</th></tr></thead>
     <tbody>${body}</tbody></table><p class="none" hidden>No account here matches that.</p>${more}${lone}</div>`;
-}
-
-export function podium(ledger) {
-  const rows = standings(ledger).filter((r) => cmp(r.points, "0") > 0).slice(0, 3);
-  if (!rows.length) return `<p class="aside">Nobody has points here yet. The first proof below ${plain(ledger.record)} takes first place.</p>`;
-  return `<ol class="podium">${rows.map((r) => `<li><span class="rank">${r.rank}</span>${person(r.account)}<b>${num(r.points)}</b></li>`).join("")}</ol>`;
 }
