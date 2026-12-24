@@ -5,6 +5,8 @@
 # optional budget.txt replaces the problem's proof-checking budget, to test that
 # it is enforced. A case that must not compile has error.txt, a piece of text
 # the compiler's error has to contain, so it fails for the right reason.
+# An accepted verdict must carry the program as an R5RS file; with PROGRAMS_OUT
+# set, those files are saved there as <problem>--<case>.scm.
 set -uo pipefail
 fail=0
 err="$(mktemp)"
@@ -37,6 +39,15 @@ for dir in test-submissions/*/*/; do
   [ -f "$dir/budget.txt" ] && budget=("$(cat "$dir/budget.txt")")
   verdict="$(scripts/check-submission.sh "$problem" "$dir/Submission.lean" "${budget[@]}" 2>"$err" || true)"
   got="$(python3 scripts/ci/verdict_summary.py "$verdict")"
+  if [[ "$got" == accepted* ]]; then
+    if ! python3 -c 'import json,sys; v=json.loads(sys.argv[1]); sys.exit(0 if v.get("r5rs") else 1)' "$verdict"; then
+      got="$got, but without the program as R5RS"
+    elif [ -n "${PROGRAMS_OUT:-}" ]; then
+      mkdir -p "$PROGRAMS_OUT"
+      python3 -c 'import json,sys; sys.stdout.write(json.loads(sys.argv[1])["r5rs"])' "$verdict" \
+        > "$PROGRAMS_OUT/$problem--$(basename "$dir").scm"
+    fi
+  fi
   if [ "$got" = "$expected" ]; then
     echo "ok   $dir: $got"
     [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice file=$dir/Submission.lean::$got: $verdict"
@@ -51,6 +62,6 @@ for dir in test-submissions/*/*/; do
     fi
     fail=1
   fi
-  echo "     $verdict"
+  echo "     $(python3 -c 'import json,sys; v=json.loads(sys.argv[1]); v.pop("r5rs", None); print(json.dumps(v))' "$verdict" 2>/dev/null || echo "$verdict")"
 done
 exit $fail
