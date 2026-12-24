@@ -2,8 +2,8 @@
 
 This page explains what Better Bound is for and how it works, without
 the formal detail. The authoritative statements are the
-[intent records](intent-records/) and the design specification in the
-[README](../README.md). If this page and those disagree, they win and
+[intent records](intent-records/) and the
+[design specification](specification.md). If this page and those disagree, they win and
 this page is wrong.
 
 ## What it is for
@@ -22,7 +22,8 @@ Three things make that useful:
   library, so the next person starts from the best known program and its
   proofs, not from scratch.
 - **Mathematics can pay off in computation.** Some problems get cheaper
-  only when someone proves a theorem. The Goldbach example in the README
+  only when someone proves a theorem. The Goldbach example in the
+  [design specification](specification.md#mathematical-discovery-through-algorithmic-optimization)
   is the standard case: a proof of the conjecture would let a program
   answer instantly, and the platform would reward it like any other
   speed-up.

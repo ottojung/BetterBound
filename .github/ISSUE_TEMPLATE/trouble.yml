@@ -1,0 +1,33 @@
+name: Report trouble
+description: Something is broken, confusing or wrong.
+labels: [bug]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: What is it about?
+      options:
+        - A submission or its check
+        - A problem that does not say what it should
+        - A record that should not be there
+        - Installing or building on my computer
+        - The website
+        - The guides
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: >-
+        This is public. If the details would let someone record false results or change
+        this repository before it is fixed, say only which part it concerns and that you
+        have more.
+    validations:
+      required: true
+  - type: textarea
+    id: link
+    attributes:
+      label: Where can we see it?
+      description: A link to the pull request, the page or the file, or the command you ran and what it printed.

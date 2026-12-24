@@ -2,13 +2,16 @@
 import { cmp, num, plain, pointWord } from "./num.js";
 import { esc, big, time, person } from "./text.js";
 import { handoff } from "./agents.js";
-import { entries, rows, topics, address, FEW, WINS } from "./catalog.js";
+import { entries, rows, topics, address, newIssue, FEW, WINS } from "./catalog.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
 
 const examples = (w) => (w.examples || []).map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
+
+// The big number on a page gets smaller type as it gets longer.
+const size = (number) => { const n = plain(number).length; return n > 9 ? ' class="longer"' : n > 6 ? ' class="long"' : ""; };
 
 // The newest records of all problems, as news. Nobody is ranked here.
 function latest(list) {
@@ -97,8 +100,8 @@ export function problem(site, gh, id) {
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
-      <div class="record${none ? " none-yet" : ""}"><strong${plain(l.record).length > 6 ? ' class="long"' : ""}>${num(l.record)}</strong><span>${none ? "average steps, the number to get below" : "average steps, the record to beat"}</span><span class="by">${by}</span></div></div>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div>${w.limit ? `<p class="limit"><b>${esc(w.limit)}.</b> ${esc(w.note || "")}</p>` : ""}</div>
+      <div class="record${none ? " none-yet" : ""}"><strong${size(l.record)}>${num(l.record)}</strong><span>${none ? "average steps, the number to get below" : "average steps, the record to beat"}</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { open: none })}
   </div></section>
   <div class="wrap page">
@@ -117,10 +120,10 @@ export function problem(site, gh, id) {
       <p>One point is one step off the average. Nothing can take fewer than 0 steps, so what is left on the tape is the most that can still be won.</p></aside>
     ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
-      <div class="cols"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note ? `<p>${esc(w.note)}</p>` : ""}</div>
+      <div class="cols"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note && !w.limit ? `<p>${esc(w.note)}</p>` : ""}${w.by ? `<p>Proposed by ${person(w.by)}.</p>` : ""}</div>
       <div>${w.likely ? `<h3>Which inputs count most</h3><p>${esc(w.likely)}</p>` : ""}</div>
       <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
-      <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>.</p>
+      <p>The definition that counts is the Lean one: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Does it say something else than this page? Please <a href="${esc(newIssue(site, "trouble"))}">report it</a>.</p>
     </section>
     ${programs(e)}
   </div>` };
@@ -159,7 +162,7 @@ export function submission(site, gh, pid, sid) {
         ? `This submission proved that a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> takes at most ${num(s.bound)} steps on average.`
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
-      <div class="record"><strong${plain(s.points).length > 6 ? ' class="long"' : ""}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
+      <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
     ${tape(p, then, { open: !won && !then.submissions.some((x) => cmp(x.points, "0") > 0) && !p.reference, focus: won ? s.id : null, link: false })}
     <p class="story">The tape as it stood right after this submission.</p>
   </div></section>

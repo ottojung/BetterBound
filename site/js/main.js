@@ -4,7 +4,7 @@ import { esc, code } from "./text.js";
 import { home, problem, submission } from "./views.js";
 import { how, submit } from "./guide.js";
 import { agents } from "./agents.js";
-import { catalog, entries, filters, results, address, parse } from "./catalog.js";
+import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip");
 let site = null, first = true;
@@ -118,8 +118,8 @@ try {
   if (!r.ok) throw new Error(`the server answered ${r.status}`);
   site = await r.json();
   document.getElementById("footer").innerHTML = `<div class="wrap">
-    <p><b>Better Bound</b> Better algorithms. Proven improvements.</p>
-    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a></p>
+    <p><b>Better Bound</b> Make algorithms faster. Prove every step.</p>
+    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a></p>
     <p class="built">Updated ${esc(site.builtAt)}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}. This site only shows what is in the repository.</p></div>`;
   addEventListener("hashchange", route);
   route();

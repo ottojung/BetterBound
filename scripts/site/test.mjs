@@ -51,9 +51,14 @@ const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read
 for (const [id, w] of Object.entries(words)) {
   assert.ok(problems.some((p) => p.id === id), id);
   assert.ok(w.topic && w.win in WINS, `${id} needs a topic and a win`);
+  if (w.limit) assert.ok(w.note, `${id} has a limit without an explanation`);
   if (w.example) assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)), id);
 }
-for (const win of Object.keys(WINS)) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
+for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
+
+// Every place that names the disk space for the setup names the same number.
+const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
+for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
 
 // Every page renders: with empty boards, with a submission on each problem, and
 // with a problem that has no starting program and no words of its own.
@@ -69,7 +74,7 @@ const site = (withSubmission) => ({
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
-  dataCommit: "abc", repository: "ottojung/BetterBound",
+  setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
@@ -92,13 +97,14 @@ for (const full of [false, true]) {
 
 // The catalog finds, narrows and orders problems, and its address keeps the choice.
 const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}`, reference: i === 7 })),
-  words: { p7: { featured: true, topic: "Sorting", win: "program" }, p8: { topic: "Text", win: "proof" } },
+  words: { p7: { featured: true, topic: "Sorting", win: "program" }, p8: { topic: "Text", win: "proof" }, p10: { topic: "Primes", win: "both", limit: "Tiny programs", note: "x" } },
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);
+assert.deepEqual([found("win=proof"), found("win=program").length, found("q=tiny")], [["p8", "p10"], 59, ["p10"]]);
 assert.deepEqual([found("state=start"), found("state=beaten"), found("state=open").length], [["p7"], ["p9"], 58]);
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");

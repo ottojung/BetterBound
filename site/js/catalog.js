@@ -4,11 +4,17 @@ import { ratio, num, plain } from "./num.js";
 import { esc, day, count } from "./text.js";
 import { holder } from "./board.js";
 
-export const WINS = { program: "A faster program", proof: "A mathematical proof" };
+export const WINS = { program: "A faster program", proof: "A mathematical proof", both: "A faster program or a proof" };
 export const STATES = { start: "Not beaten yet", beaten: "Beaten", open: "No program yet" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
 export const FEW = 8; // up to this many problems, a plain list needs no filters
+
+// Whether a kind of progress could help: a problem marked "both" answers to either.
+const helps = (e, win) => e.win === win || e.win === "both";
+
+// The forms in .github/ISSUE_TEMPLATE.
+export const newIssue = (site, form) => `https://github.com/${site.repository}/issues/new?template=${form}.yml`;
 
 export const words = (site, p) => site.words[p.id] || {};
 
@@ -35,9 +41,9 @@ export function address(f) {
 export function select(list, f) {
   const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const out = list.filter((e) => {
-    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic}`.toLowerCase();
+    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic} ${e.w.limit || ""}`.toLowerCase();
     return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
-      && (!f.win || e.win === f.win) && (!f.state || e.state === f.state);
+      && (!f.win || helps(e, f.win)) && (!f.state || e.state === f.state);
   });
   const newest = (e) => (e.king ? e.king.recordedAt : "");
   if (f.sort === "newest") out.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
@@ -57,7 +63,7 @@ function gauge(e) {
 function row(e, i) {
   return `<li class="row"${i >= PAGE ? " data-extra hidden" : ""}>
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
-      <p>${esc(e.plain)}</p><p class="kinds"><span>${esc(e.topic)}</span><span>Needs ${WINS[e.win].toLowerCase()}</span></p></div>
+      <p>${esc(e.plain)}</p><p class="kinds"><span>${esc(e.topic)}</span><span>Needs ${WINS[e.win].toLowerCase()}</span>${e.w.limit ? `<span>${esc(e.w.limit)}</span>` : ""}</p></div>
     ${gauge(e)}
     <div class="now"><b${plain(e.l.record).length > 6 ? ' class="long"' : ""}>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
 }
@@ -86,7 +92,8 @@ function group(list, f, key, legend, choices) {
 
 export function filters(list, f) {
   const used = (key, names) => Object.entries(names).filter(([k]) => list.some((e) => e[key] === k));
-  return group(list, f, "win", "What lowers it", used("win", WINS))
+  const wins = Object.entries(WINS).filter(([k]) => k !== "both" && list.some((e) => helps(e, k)));
+  return group(list, f, "win", "What lowers it", wins)
     + group(list, f, "state", "Record", used("state", STATES))
     + group(list, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
 }
@@ -112,5 +119,7 @@ export function catalog(site, query) {
     ${many ? `<div class="rail"><button type="button" class="btn quiet" data-rail aria-expanded="false" aria-controls="filters">Filters</button>
       <form id="filters">${filters(list, f)}</form></div>` : ""}
     <section id="results" aria-label="Problems">${results(list, f)}</section>
-  </div>` };
+  </div>
+  <div class="wrap block"><h2>Missing a question?</h2>
+    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. A question, a reason to care and an idea of which inputs are likely are enough. You do not need to know Lean.</p></div>` };
 }

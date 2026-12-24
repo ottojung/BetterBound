@@ -52,7 +52,7 @@ heaps, union-find and graph search lose most or all of their advantage.
 **Free bulk work:** none. This is what the current register rules were
 designed to prevent.
 
-**Fit with the intents:** perfect, since nothing changes. The README
+**Fit with the intents:** perfect, since nothing changes. The specification
 should then say plainly that random access costs distance.
 
 ### B. Move bits between registers and memory, one bit per step
@@ -79,7 +79,7 @@ is adopted.
 
 **Fit with the intents:** the score is still a plain count of
 instructions. Turning binary data into a number is still not free,
-because it costs one step per bit. The README's observation that no value
+because it costs one step per bit. The specification's observation that no value
 exceeds V + t after t steps changes to a register holding at most about
 t more bits after t steps. Memory addresses can then grow much faster
 than time, which is harmless while memory is not scored (open question 4).

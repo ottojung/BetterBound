@@ -35,7 +35,7 @@ export function how(site, gh) {
     <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board. Old results stay as they are.</p></div></div>
-    <p>The full design is in the <a href="${gh("blob/main/README.md")}">README</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
+    <p>The full design is in the <a href="${gh("blob/main/docs/specification.md")}">specification</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
 }
 
@@ -72,7 +72,7 @@ theorem certificate : Certified problem program ${below} := by
 
 end BetterBoundSubmission`)}
       <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
-    <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a>, this gives the same verdict the site's checker will give.</p>
+    <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a> and about ${site.setupGB} GB of free disk space, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build
 scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
@@ -80,6 +80,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
       <ol class="flow"><li><b>Compile.</b> GitHub compiles your file on a fresh machine that cannot change anything here.</li>
         <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
         <li><b>Record.</b> If it passes, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
-      <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p></div></section>
+      <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p>
+      <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>
   </div>` };
 }

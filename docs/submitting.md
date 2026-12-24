@@ -4,9 +4,11 @@ A submission is a pull request against `main` that adds exactly one file:
 
     submissions/<problem>/<id>/Submission.lean
 
-`<problem>` is the id of a problem from `BetterBound/Registry.lean`:
-`contains-one`, `sort-bytes`, `sort-bytes-low-memory` or `collatz`. `<id>` is your choice: lowercase letters, digits and dashes, at
-most 40 characters, not yet used for that problem.
+`<problem>` is the id of a problem, such as `sort-bytes`. The
+[site](https://ottojung.github.io/BetterBound/#/problems) shows them all, and
+[`BetterBound/Registry.lean`](../BetterBound/Registry.lean) lists them. `<id>` is your
+choice: lowercase letters, digits and dashes, at most 40 characters, not yet used for
+that problem.
 
 ## What the file proves
 
@@ -235,7 +237,8 @@ too, with the same score, by `Certified.toSortBytes`.
 
 ## Checking it yourself first
 
-With [Lean installed through elan](https://lean-lang.org/install/):
+With [Lean installed through elan](https://lean-lang.org/install/) and about 11 GB of free
+disk space, mostly for Mathlib:
 
     lake exe cache get
     lake build

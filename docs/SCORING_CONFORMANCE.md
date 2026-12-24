@@ -1,6 +1,6 @@
 # Better Bound — scoring conformance cases
 
-These examples are **normative acceptance and ledger tests** for the design in [README.md](../README.md), not evidence that the platform or Lean proofs have been implemented. Each example assumes that the stated correctness and score certificates are accepted by the trusted verifier.
+These examples are **normative acceptance and ledger tests** for the design in the [specification](specification.md). Each example assumes that the stated correctness and score certificates are accepted by the trusted verifier.
 
 The score of a program A is its expected instruction count, score(A) = Σₓ D(x) · T_A(x), summed over **all** valid inputs. A submitted bound S is a certified **upper** bound on that score. All point calculations below are exact rational arithmetic.
 
@@ -43,14 +43,14 @@ Start with B₀ = 10.
 
 ## Known trade-offs (accepted behavior)
 
-These cases describe behavior the rules deliberately accept. See "Known and accepted trade-offs" in the README.
+These cases describe behavior the rules deliberately accept. See "Known and accepted trade-offs" in the [specification](specification.md#known-and-accepted-trade-offs).
 
 19. **Early gains dominate.** With B₀ = 1,000, Alice's first improvement to 400 earns 600 points. All later improvements together can earn at most 400 more points, however hard they are.
 20. **Distribution over worst case.** Program A takes 2 instructions on every input except one with probability 1/10⁶, where it takes 10⁶ + 2; its score is 3. Program B takes 4 instructions on every input; its score is 4. A holds the record despite a far worse worst case.
 
 ## Suggested distribution shapes (illustrative)
 
-These cases use the suggested horizon shape from the README. They illustrate it; they do not make it mandatory. Any distribution definable in Lean is allowed.
+These cases use the suggested horizon shape from the specification. They illustrate it; they do not make it mandatory. Any distribution definable in Lean is allowed.
 
 
 21. **Normalization.** With H = 2, a = 0 and q = 1/2, the weights are 1, 1, 1 for sizes 0 to 2, then 1/2, 1/4, … for sizes 3, 4, …. They sum to Z = 4, so sizes 0, 1 and 2 each have probability 1/4, and size 2 + k has probability 1/2ᵏ⁺². A program taking n + 1 instructions on every input of size n has score 6/4 + 5/4 = 11/4.

@@ -12,7 +12,7 @@ tools, and `scripts/test-r5rs.sh` runs example programs in chibi-scheme's R5RS
 mode and compares them with the machine. [Implementation notes](implementation-notes.md) list the details the
 code chose and its known limits. The design documents are:
 
-- the design specification in the [README](../README.md);
+- the [design specification](specification.md);
 - [scoring conformance cases](SCORING_CONFORMANCE.md), written as
   normative tests; the ledger cases are checked in `BetterBoundTests/Ledger.lean`;
 - [intent records](intent-records/), one current intent per entry;
@@ -28,7 +28,7 @@ A design change touches up to four places, and they must agree
 afterwards:
 
 1. the intent records that state the changed intent;
-2. the README specification;
+2. the [design specification](specification.md);
 3. the conformance cases that show the rule with numbers;
 4. the explanatory pages that mention it.
 
