@@ -37,6 +37,45 @@ theorem pow_le_factorial_mul_choose (n d : ℕ) : n ^ d ≤ d.factorial * (n + d
           _ = d.factorial * ((n + (d + 1)).choose (d + 1) * (d + 1)) := by rw [e]
           _ = (d + 1) * d.factorial * (n + (d + 1)).choose (d + 1) := by ring
 
+/-- (n + 1)^d ≤ d! C(n + d, d) as well, because d! C(n + d, d) = (n + 1)⋯(n + d). -/
+theorem succ_pow_le_factorial_mul_choose (n d : ℕ) :
+    (n + 1) ^ d ≤ d.factorial * (n + d).choose d := by
+  induction d with
+  | zero => simp
+  | succ d ih =>
+    have h := Nat.succ_mul_choose_eq (n + d) d
+    have e : (n + (d + 1)).choose (d + 1) * (d + 1) = (n + d + 1) * (n + d).choose d := by
+      rw [show n + (d + 1) = n + d + 1 by omega]; exact h.symm
+    calc (n + 1) ^ (d + 1) = (n + 1) ^ d * (n + 1) := pow_succ _ d
+      _ ≤ (d.factorial * (n + d).choose d) * (n + d + 1) := Nat.mul_le_mul ih (by omega)
+      _ = (d + 1).factorial * (n + (d + 1)).choose (d + 1) := by
+        rw [Nat.factorial_succ]
+        calc d.factorial * (n + d).choose d * (n + d + 1)
+            = d.factorial * ((n + d + 1) * (n + d).choose d) := by ring
+          _ = d.factorial * ((n + (d + 1)).choose (d + 1) * (d + 1)) := by rw [e]
+          _ = (d + 1) * d.factorial * (n + (d + 1)).choose (d + 1) := by ring
+
+/-- Everything a certificate needs, from runs that halt correctly within a cost
+`g`, and a bound on the mean of `g`. Each problem's own `certify` lemma uses
+it. -/
+theorem certify_of_bound (P : Problem) (p : Scheme.Program) (g : P.Input → ℝ≥0∞) (num den : ℕ)
+    (hvalid : p.valid = true) (hsize : p.code.byteSize ≤ P.sizeCap) (hbeh : P.Behaves p.code)
+    (h : ∀ x, ∃ f, (run p.code f (P.init x)).status = .halted ∧
+      ((run p.code f (P.init x)).steps : ℝ≥0∞) ≤ g x ∧ P.Correct x (run p.code f (P.init x)))
+    (hg : ∑' x, P.dist x * g x ≤ (num : ℝ≥0∞) / den) : Certified P p num den where
+  valid := hvalid
+  size := hsize
+  correct := by
+    intro x
+    obtain ⟨f, hh, -, hc⟩ := h x
+    exact ⟨_, final_eq hh, hc⟩
+  behaves := hbeh
+  score := by
+    refine le_trans (Problem.score_le_of_time_le P p.code g fun x => ?_) hg
+    obtain ⟨f, hh, hs, -⟩ := h x
+    rw [time_eq hh]
+    exact hs
+
 namespace Lists
 
 /-- Under `lengthMass m`, C(n + d, d) has mean exactly (m + 1)^d. -/
@@ -103,6 +142,38 @@ theorem expect_polyAt_le (m : ℕ) (cs : List ℕ) :
             gcongr; exact expect_pow_le m d
         _ = _ := by push_cast; ring
 
+/-- The same bound holds for the polynomial at n + 1. -/
+theorem expect_polyAt_succ_le (m : ℕ) (cs : List ℕ) :
+    ∑' n, lengthMass m n * ((polyAt cs (n + 1) : ℕ) : ℝ≥0∞) ≤ (polyMean m cs : ℝ≥0∞) := by
+  unfold polyAt polyMean
+  induction (List.range cs.length) with
+  | nil => simp
+  | cons d ds ih =>
+    simp only [List.map_cons, List.sum_cons, Nat.cast_add, mul_add]
+    rw [ENNReal.tsum_add]
+    gcongr
+    calc ∑' n, lengthMass m n * (((cs.getD d 0 * (n + 1) ^ d : ℕ)) : ℝ≥0∞)
+        ≤ ∑' n, lengthMass m n * (((cs.getD d 0 * (d.factorial * (n + d).choose d) : ℕ)) : ℝ≥0∞) :=
+          ENNReal.tsum_le_tsum fun n => by
+            gcongr
+            exact Nat.mul_le_mul_left _ (succ_pow_le_factorial_mul_choose n d)
+      _ = ((cs.getD d 0 * d.factorial : ℕ) : ℝ≥0∞) *
+            ∑' n, lengthMass m n * (((n + d).choose d : ℕ) : ℝ≥0∞) := by
+          rw [← ENNReal.tsum_mul_left]; congr 1; funext n; push_cast; ring
+      _ = _ := by rw [expect_choose]; push_cast; ring
+
+/-- Lists whose length has mean `m`: a cost of at most the polynomial `cs` in
+the length has mean at most `polyMean m cs`. -/
+theorem expect_poly_le {α : Type} [Fintype α] [Nonempty α] (m : ℕ) (g : List α → ℝ≥0∞)
+    (cs : List ℕ) (h : ∀ l, g l ≤ polyAt cs l.length) :
+    ∑' l, geomUniform α m l * g l ≤ (polyMean m cs : ℝ≥0∞) := by
+  calc ∑' l, geomUniform α m l * g l
+      ≤ ∑' l, geomUniform α m l * ((polyAt cs l.length : ℕ) : ℝ≥0∞) :=
+        ENNReal.tsum_le_tsum fun l => by gcongr; exact h l
+    _ = ∑' n : ℕ, lengthMass m n * ((polyAt cs n : ℕ) : ℝ≥0∞) :=
+        expect_length α m (fun n => ((polyAt cs n : ℕ) : ℝ≥0∞))
+    _ ≤ _ := expect_polyAt_le m cs
+
 end Lists
 
 /-! ## Whole numbers -/
@@ -136,6 +207,14 @@ theorem expect_poly_le (m : ℕ) (g : ℕ → ℝ≥0∞) (cs : List ℕ)
     ∑' n, geom m n * g n ≤ (Lists.polyMean m cs : ℝ≥0∞) :=
   le_trans (ENNReal.tsum_le_tsum fun n => by simp only [geom_apply]; gcongr; exact h n)
     (Lists.expect_polyAt_le m cs)
+
+/-- The same for a polynomial in n + 1, for problems whose input `x` stands for
+the number `x + 1`. -/
+theorem expect_poly_succ_le (m : ℕ) (g : ℕ → ℝ≥0∞) (cs : List ℕ)
+    (h : ∀ n, g n ≤ Lists.polyAt cs (n + 1)) :
+    ∑' n, geom m n * g n ≤ (Lists.polyMean m cs : ℝ≥0∞) :=
+  le_trans (ENNReal.tsum_le_tsum fun n => by simp only [geom_apply]; gcongr; exact h n)
+    (Lists.expect_polyAt_succ_le m cs)
 
 end Nats
 
@@ -181,6 +260,11 @@ theorem expect_poly_le (m : ℕ) (g : (Σ n, T n) → ℝ≥0∞) (cs : List ℕ
     (hg : ∀ x, g x ≤ Lists.polyAt cs x.1) :
     ∑' x, geomUniform T m x * g x ≤ (Lists.polyMean m cs : ℝ≥0∞) :=
   le_trans (expect_le T m g _ hg) (Lists.expect_polyAt_le m cs)
+
+theorem expect_poly_succ_le (m : ℕ) (g : (Σ n, T n) → ℝ≥0∞) (cs : List ℕ)
+    (hg : ∀ x, g x ≤ Lists.polyAt cs (x.1 + 1)) :
+    ∑' x, geomUniform T m x * g x ≤ (Lists.polyMean m cs : ℝ≥0∞) :=
+  le_trans (expect_le T m g _ hg) (Lists.expect_polyAt_succ_le m cs)
 
 end Sized
 

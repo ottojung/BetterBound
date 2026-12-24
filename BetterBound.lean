@@ -13,3 +13,16 @@ import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
 import BetterBound.Problems.SortBytesLowMemory
 import BetterBound.Problems.Collatz
+import BetterBound.Expectations
+import BetterBound.Problems.SortFour
+import BetterBound.Problems.SortBits
+import BetterBound.Problems.DivisibleByThree
+import BetterBound.Problems.Multiply
+import BetterBound.Problems.Prime
+import BetterBound.Problems.Goldbach
+import BetterBound.Problems.ErdosStraus
+import BetterBound.Problems.FindWord
+import BetterBound.Problems.Reach
+import BetterBound.Problems.GridProduct
+import BetterBound.Problems.EditDistance
+import BetterBound.Problems.ThreeSat
