@@ -36,6 +36,20 @@ export function how(site, gh) {
     <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board.</p></div></div>
+  </div>
+  <div class="wrap block"><h2>It all runs on GitHub</h2>
+    <p class="lede">Better Bound has no server, no database and no sign-up of its own. Every part of it is something that GitHub gives to any open project.</p>
+    <ol class="route">
+      <li><small>Pull request</small><h3>You send a file</h3><p>Your GitHub account is your name on the board.</p></li>
+      <li><small>Actions, machine 1</small><h3>It is compiled</h3><p>A fresh machine turns your Lean file into plain text. It can read the project and change nothing.</p></li>
+      <li><small>Actions, machine 2</small><h3>It is checked</h3><p>Another fresh machine sends every line of the proof through two checkers, Lean's kernel and con-ron. Your code never runs here.</p></li>
+      <li><small>Actions, machine 3</small><h3>It is recorded</h3><p>Your file, the verdict and your points are saved as plain files in a <a href="${gh("tree/data")}">branch named data</a>.</p></li>
+      <li><small>Pages</small><h3>The site is rebuilt</h3><p>The boards are drawn again from those files.</p></li>
+    </ol>
+    <div class="cols">
+      <div><h3>About six minutes</h3><p>That is the whole way from a pull request to a new board when nobody else is waiting. <a href="#/queue">The queue</a></p></div>
+      <div><h3>Nothing to take on trust</h3><p>The <a href="${gh("tree/main/.github/workflows")}">instructions for every machine</a> and <a href="${gh("actions")}">every run</a> are public. <a href="${gh("blob/main/scripts/reproduce.sh")}">One script</a> checks a recorded proof again on your own computer.</p></div>
+      <div><h3>Yours to copy</h3><p>A fork with all its branches holds the whole thing: the problems, the checker, the records and this site.</p></div></div>
     <p class="after">The full design is in the <a href="${gh("blob/main/docs/specification.md")}">specification</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
 }

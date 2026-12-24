@@ -5,7 +5,7 @@ import { esc, day, count } from "./text.js";
 import { holder } from "./board.js";
 
 export const WINS = { program: "A faster program", proof: "A mathematical proof", both: "A faster program or a proof" };
-export const STATES = { start: "Not beaten yet", beaten: "Beaten", open: "No program yet" };
+export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
 export const FEW = 8; // up to this many problems, a plain list needs no filters
@@ -16,18 +16,18 @@ const helps = (e, win) => e.win === win || e.win === "both";
 // The forms in .github/ISSUE_TEMPLATE.
 export const newIssue = (site, form) => `https://github.com/${site.repository}/issues/new?template=${form}.yml`;
 
-export const words = (site, p) => site.words[p.id] || {};
+export const words = (site, p) => site.words[p.id];
 
 // The short facts under a problem's name; the search finds them too.
 const FIRST = "Good first problem";
-const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...(e.w.limit ? [e.w.limit] : []), ...(e.w.first ? [FIRST] : [])];
+const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...e.w.rules.map((r) => r.name), ...(e.w.first ? [FIRST] : [])];
 
 // What the list needs to know about each problem. The front page's examples come first.
 export function entries(site) {
   const all = site.problems.map((p) => {
     const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
-    return { p, l, w, king, plain: w.plain || p.summary, topic: w.topic || "Other", win: w.win || "program",
-      state: king ? "beaten" : p.reference ? "start" : "open" };
+    return { p, l, w, king, plain: w.plain, topic: w.topic, win: w.win,
+      state: king ? "beaten" : "start" };
   });
   return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
 }
@@ -69,7 +69,7 @@ function row(e, i) {
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
+    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
 }
 
 export function rows(list) {

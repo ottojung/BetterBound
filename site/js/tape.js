@@ -39,7 +39,7 @@ function ticks(total, end, wanted, numbers) {
   return out;
 }
 
-export function tape(problem, ledger, { size = "big", focus = null, link = true, open = false, labels = null, numbers = true, flag = true, ends = true } = {}) {
+export function tape(problem, ledger, { size = "big", focus = null, link = true, labels = null, numbers = true, flag = true, ends = true } = {}) {
   const end = 100 * ratio(ledger.record, ledger.initialRecord);
   const cut = pieces(ledger);
   const gap = cut.length ? Math.min(7, 22 / cut.length) : 0;
@@ -63,11 +63,11 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
     if (labels) return `<span class="cutter idea" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true"><b>${labels[s.id]}</b><i>${i + 1}</i></span>`;
     return `<span class="cutter${w < 11 ? " slim" : w > 40 ? " roomy" : ""}" style="left:${p.from}%;width:${w}%;--gap:${(gap * (i + 1)).toFixed(2)}px" aria-hidden="true">${mark(s.account)}<b>+${num(s.points)}</b></span>`;
   }).join("") : "";
-  const label = !numbers ? "A record falls as a cleverer program, a sharper proof and a new theorem each cut a piece off it." : open ? `The tape for ${problem.title}: no program yet, ${plain(ledger.record)} steps to get below.`
+  const label = !numbers ? "A record falls as a cleverer program, a sharper proof and a new theorem each cut a piece off it."
     : `The tape for ${problem.title}: it started at ${plain(ledger.initialRecord)} steps and is now ${plain(ledger.record)}.`;
-  const above = flag ? `<span class="now">${open ? "Get below" : "Record"}${numbers ? ` <b>${num(ledger.record)}</b>` : ""}</span>` : "";
+  const above = flag ? `<span class="now">Record${numbers ? ` <b>${num(ledger.record)}</b>` : ""}</span>` : "";
   const side = end < 22 ? " left" : end < 60 ? " mid" : "";
-  return `<figure class="tape ${size}${open ? " open" : ""}" style="--pad:${(gap * cut.length).toFixed(2)}px" aria-label="${esc(label)}">
+  return `<figure class="tape ${size}" style="--pad:${(gap * cut.length).toFixed(2)}px" aria-label="${esc(label)}">
     ${above || names ? `<div class="flag${flag ? side : ""}" style="--end:${end}%">${above}${names}</div>` : ""}
     <div class="strip"><i class="hook"></i>
       <svg width="100%" height="100%" role="group" aria-label="${esc(label)}">
@@ -78,6 +78,6 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
         <line class="cut" x1="${end}%" x2="${end}%" y1="-10" y2="112%"/>
       </svg>
     </div>
-    ${numbers && ends ? `<figcaption><span>0</span><span>${open ? (flag ? "No program yet" : "") : `Started at ${plain(ledger.initialRecord)} steps`}</span></figcaption>` : ""}
+    ${numbers && ends ? `<figcaption><span>0</span><span>Started at ${plain(ledger.initialRecord)} steps</span></figcaption>` : ""}
   </figure>`;
 }

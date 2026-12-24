@@ -7,7 +7,7 @@ import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
 
-const examples = (w) => (w.examples || []).map(([a, b]) =>
+const examples = (w) => w.examples.map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
 
 // The big number on a page gets smaller type as it gets longer.
@@ -45,8 +45,8 @@ export function home(site) {
   const kinds = Object.entries(KINDS).map(([win, [title, text]]) => {
     const e = list.find((x) => x.win === win);
     return e ? `<article class="kind"><h3>${title}</h3><p>${text}</p>
-      <div class="case"><h4><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h4><p>${esc(e.w.hint || e.plain)}</p>
-      ${tape(e.p, e.l, { size: "mini", open: e.state === "open" })}</div></article>` : "";
+      <div class="case"><h4><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h4><p>${esc(e.w.hint)}</p>
+      ${tape(e.p, e.l, { size: "mini" })}</div></article>` : "";
   }).join("");
   return { title: "", html: `
   <section class="band hero"><div class="wrap">
@@ -92,23 +92,21 @@ function history(p, l) {
 export function problem(site, gh, id) {
   const e = entries(site).find((x) => x.p.id === id);
   if (!e) return missing("problem");
-  const { p, l, w, king, state } = e, none = state === "open";
+  const { p, l, w, king } = e;
   const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
-    : none ? "No program has been proved right yet." : "Set by the starting program. Nobody has beaten it yet.";
+    : "Set by the problem. Nobody has beaten it yet.";
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div>${w.limit ? `<p class="limit"><b>${esc(w.limit)}.</b> ${esc(w.note || "")}</p>` : ""}</div>
-      <div class="record${none ? " none-yet" : ""}"><strong${size(l.record)}>${num(l.record)}</strong><span>${none ? "average steps, the number to get below" : "average steps, the record to beat"}</span><span class="by">${by}</span></div></div>
-    ${tape(p, l, { open: none, flag: false })}
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
+      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
+    ${tape(p, l, { flag: false })}
   </div></section>
   <div class="wrap page">
     <div class="main">
-      ${none ? `<section class="open"><h2>Why there is no program yet</h2><p>${esc(w.unproved || "Nobody has proved a program for this problem yet.")}</p></section>` : ""}
-      ${site.held.filter((h) => h.problem === p.id).map((h) => `<section class="open"><h2>A result waits for a person</h2>
-        <p>Both checkers accepted a submission by ${person(h.account)} on ${time(h.heldAt)}. It changes nothing here until someone has looked at it.</p></section>`).join("")}
       <section><h2>Leaderboard</h2>${board(l)}</section>
-      ${w.hint ? `<section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>` : ""}
+      <section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>
+      <section class="hint"><h2>Where the starting record comes from</h2><p>${esc(w.start)}</p></section>
       ${programs(e)}
     </div>
     <aside class="facts">
@@ -119,29 +117,27 @@ export function problem(site, gh, id) {
         <div><dt>Submissions</dt><dd>${l.submissions.length}</dd></div></dl></aside>
     ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
-      <div class="cols task"><div><h3>Task</h3><p>${esc(p.summary)}</p>${w.note && !w.limit ? `<p>${esc(w.note)}</p>` : ""}${w.by ? `<p>Proposed by ${person(w.by)}.</p>` : ""}</div>
-      <div>${w.likely ? `<h3>Which inputs count most</h3><p>${esc(w.likely)}</p>` : ""}</div>
-      <div><h3>Limits</h3><p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p>${p.holdForReview ? `<p>An accepted result here waits for a person to look at it before it counts. <a href="#/queue">Why</a></p>` : ""}</div></div>
+      <div class="cols task"><div><h3>Task</h3><p>${esc(p.summary)}</p><p>Proposed by ${person(w.by)}.</p></div>
+      <div><h3>Which inputs count most</h3><p>${esc(w.likely)}</p></div>
+      <div><h3>Limits</h3>${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}<p>The program may be at most ${p.sizeCap.toLocaleString("en-US")} bytes long, so it cannot store every answer. Checking the proof may take Lean at most ${big(p.budget * 1000)} heartbeats, its own measure of work.</p></div></div>
       <p>The Lean definition decides: <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. If this page says something else, <a href="${esc(newIssue(site, "trouble"))}">report it</a>.</p>
     </section>
   </div>` };
 }
 
-// The program to beat: the record holder's, or else the starting one.
-function programs({ p, l, king }) {
-  const start = [`programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-start.scm`];
-  if (king) {
-    return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
-      `The program that holds the record: <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`, p.reference ? start : null);
-  }
-  return p.reference ? scheme(...start, `The starting program, which set the first record of ${num(l.initialRecord)}.`) : "";
+// The program to beat: the record holder's. Before anyone has beaten the
+// start there is none to show.
+function programs({ p, king }) {
+  if (!king) return "";
+  return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
+    `The program that holds the record: <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`);
 }
 
 // A program as R5RS Scheme: fetched and shown on request, with a link to download the file.
-function scheme(href, name, intro, also = null) {
+function scheme(href, name, intro) {
   return `<section class="full scheme"><h2>The program in Scheme</h2>
     <p>${intro} It runs in any R5RS Scheme.</p>
-    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a>${also ? `<a class="btn quiet" href="${esc(also[0])}" download="${esc(also[1])}">Download the starting program</a>` : ""}</p>
+    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
     <details data-src="${esc(href)}"><summary>View the code</summary><div></div></details></section>`;
 }
 
@@ -161,7 +157,7 @@ export function submission(site, gh, pid, sid) {
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
       <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
-    ${tape(p, then, { open: !won && !then.submissions.some((x) => cmp(x.points, "0") > 0) && !p.reference, focus: won ? s.id : null, link: false, flag: false })}
+    ${tape(p, then, { focus: won ? s.id : null, link: false, flag: false })}
   </div></section>
   <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
       "Printed from the checked proof.")}

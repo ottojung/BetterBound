@@ -5,6 +5,7 @@ import { home, problem, submission } from "./views.js";
 import { how, submit } from "./guide.js";
 import { agents } from "./agents.js";
 import { queue } from "./queue.js";
+import { support } from "./support.js";
 import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip");
@@ -18,6 +19,7 @@ function page([a, b, c], query) {
   if (a === "submission" && c) return ["problems", submission(site, gh, b, c)];
   if (a === "submit") return ["submit", submit(site, gh, b)];
   if (a === "queue") return ["submit", queue(site, gh)];
+  if (a === "support") return ["support", support(site, gh)];
   if (a === "how" || a === "rules") return ["how", how(site, gh)];
   return ["home", home(site)];
 }
@@ -119,10 +121,10 @@ try {
   const r = await fetch("data/site.json");
   if (!r.ok) throw new Error(`the server answered ${r.status}`);
   site = await r.json();
-  document.getElementById("footer").innerHTML = `<div class="wrap">
+  document.getElementById("links").innerHTML = `
     <p><b>Better Bound</b> Make algorithms faster. Prove every step.</p>
-    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="https://github.com/sponsors/ottojung">Support this project</a></p>
-    <p class="built">Updated ${day(site.builtAt.slice(0, 10))}, ${esc(site.builtAt.slice(11))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p></div>`;
+    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
+    <p class="built">Updated ${day(site.builtAt.slice(0, 10))}, ${esc(site.builtAt.slice(11))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p>`;
   addEventListener("hashchange", route);
   route();
 } catch (e) {

@@ -6,6 +6,7 @@ import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { support } from "../../site/js/support.js";
 import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
@@ -48,27 +49,37 @@ assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, 
 const evil = { ...ledger, balances: [{ account: "<img>", points: "1" }], submissions: [s("a", "<img>", "10", "9", "1")] };
 assert.ok(!(board(evil) + tape({ id: "p", title: "t" }, evil)).includes("<img>"));
 
-// The hand-written words name problems that exist, and give each what the catalog needs.
+// Every problem is represented the same way: the registry gives each the same
+// fields, and the hand-written words give each the same fields, every one filled.
+// Only the front page's choice of examples (featured, first) singles problems out.
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
+const FIELDS = ["budget", "id", "initialRecord", "module", "problemConst", "sizeCap", "summary", "title"];
+const WORDS = ["by", "example", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
+for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
+assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
 for (const [id, w] of Object.entries(words)) {
-  assert.ok(problems.some((p) => p.id === id), id);
-  assert.ok(w.topic && w.win in WINS, `${id} needs a topic and a win`);
-  if (w.limit) assert.ok(w.note, `${id} has a limit without an explanation`);
-  if (w.example) assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)), id);
+  assert.deepEqual(Object.keys(w).sort(), WORDS, `${id}: the words' fields`);
+  for (const k of ["by", "topic", "plain", "likely", "start", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
+  assert.ok(w.win in WINS && typeof w.featured === "boolean" && typeof w.first === "boolean", id);
+  assert.ok(w.examples.length && w.rules.every((r) => r.name && r.text), id);
+  assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)) && w.example.text, id);
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
+
+// Every page ends with the license, also when the records do not load.
+assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
 
 // Every place that names the disk space for the setup names the same number.
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
 for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
 
-// Every page renders: with empty boards, with a submission on each problem, and
-// with a problem that has no starting program and no words of its own.
-const bare = { ...problems[0], id: "bare", title: "A problem without a program", initialRecord: "50", reference: false };
+// Every page renders: with empty boards, and with a submission on each problem.
+const bare = { ...problems[0], id: "bare", title: "Another problem", initialRecord: "50" };
 const all = [...problems, bare];
+const allWords = { ...words, bare: { ...words[problems[0].id], featured: false } };
 const site = (withSubmission) => ({
-  problems: all, words, url: "https://example.org/",
+  problems: all, words: allWords, url: "https://example.org/",
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
@@ -77,17 +88,20 @@ const site = (withSubmission) => ({
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
-  queue: { paused: false, perAccountPerDay: 10, waiting: [] }, held: [],
+  queue: { paused: false, perAccountPerDay: 10, waiting: [] },
   setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
 for (const full of [false, true]) {
   const st = site(full);
-  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh) })) clean(page, what);
+  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh) })) clean(page, what);
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
+    // Every problem gets the same page: the same parts in the same order.
+    const parts = (html) => html.match(/<h[23]>[^<]*/g).join();
+    assert.equal(parts(page.html), parts(problem(st, gh, all[0].id).html), `${p.id} has the parts of every other problem`);
     assert.ok(page.html.includes(esc(p.title)) && page.html.replaceAll("<wbr>", "").includes(`https://example.org/agents/${p.id}.txt`), p.id);
     clean(submit(st, gh, p.id), p.id);
     clean(agents(st, gh, p.id), p.id);
@@ -97,23 +111,24 @@ for (const full of [false, true]) {
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
     }
   }
-  assert.equal(problem(st, gh, "bare").html.includes("Why there is no program yet"), !full);
+  for (const p of all) assert.ok(problem(st, gh, p.id).html.includes(esc(allWords[p.id].start)), p.id);
 }
 
-// The queue page: empty, paused, and every reason to wait; and a result that waits for a person. Text from pull requests is never markup.
+// The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.
 const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
 for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
-  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waiting: open },
-    held: open.length ? [{ problem: problems[0].id, id: "x", account: "<img>", pr: "9", heldAt: openedAt }] : [] };
-  assert.equal(problem(st, gh, problems[0].id).html.includes("A result waits for a person"), open.length > 0);
+  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waiting: open } };
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }
 
 // The catalog finds, narrows and orders problems, and its address keeps the choice.
-const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}`, reference: i === 7 })),
-  words: { p7: { featured: true, topic: "Sorting", win: "program" }, p8: { topic: "Text", win: "proof" }, p10: { topic: "Primes", win: "both", limit: "Tiny programs", note: "x" } },
+const base = { ...words[problems[0].id], featured: false, first: false, topic: "Other", win: "program", rules: [] };
+const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, i) => ({ ...bare, id: `p${i}`, title: `Task ${i}` })),
+  words: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, { ...base,
+    ...{ 7: { featured: true, topic: "Sorting" }, 8: { topic: "Text", win: "proof" },
+      10: { topic: "Primes", win: "both", rules: [{ name: "Tiny programs", text: "x" }] } }[i] }])),
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
@@ -122,7 +137,7 @@ assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);
 assert.deepEqual([found("win=proof"), found("win=program").length, found("q=tiny")], [["p8", "p10"], 59, ["p10"]]);
-assert.deepEqual([found("state=start"), found("state=beaten"), found("state=open").length], [["p7"], ["p9"], 58]);
+assert.deepEqual([found("state=start").length, found("state=beaten")], [59, ["p9"]]);
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");
 assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words");

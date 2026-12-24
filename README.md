@@ -74,9 +74,8 @@ To read about the design:
 ## Support
 
 Better Bound runs on GitHub's free machines today. If you would like to
-[support this project](https://github.com/sponsors/ottojung), it would help with a web
-address of its own, faster checks and, later, prizes. Support buys no advantage on the
-boards: only proofs count there.
+[support this project](https://ottojung.github.io/BetterBound/#/support), that page says what
+the money would go toward. It buys no advantage on the boards: only proofs count there.
 
 ## License
 

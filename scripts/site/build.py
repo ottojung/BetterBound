@@ -5,8 +5,7 @@
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
-data/programs/<problem>/<id>.scm for viewing and download. The reference
-programs' files are in site/programs/<problem>.scm, for each problem that has one.
+data/programs/<problem>/<id>.scm for viewing and download.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.
@@ -54,17 +53,6 @@ def queue(data):
             "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
 
 
-def held(data):
-    """Accepted results that wait for a person to look at them. Only who and when: the
-    result itself is not announced before that."""
-    out = []
-    for path in sorted(glob.glob(os.path.join(data, "held", "*", "*", "held.json"))):
-        problem, sid = path.split(os.sep)[-3:-1]
-        h = json.load(open(path))
-        out.append({"problem": problem, "id": sid, "account": h["account"], "pr": h["pr"], "heldAt": h["heldAt"]})
-    return out
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -105,7 +93,6 @@ def main():
         "words": words,
         "ledgers": ledgers,
         "queue": queue(args.data),
-        "held": held(args.data),
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,
