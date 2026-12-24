@@ -172,6 +172,25 @@ and [`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lea
 show the style: the proof works with the translated statements, written out and
 checked against the program by `decide +kernel`.
 
+## Letting Lean follow the program
+
+A proof can also follow the program form by form and leave the bookkeeping to
+Lean. `import BetterBound.ExecTactic` gives you the tactic `wp`. It runs through
+the program, keeps the variables, the vectors and the steps written out, and
+makes one goal for each branch of an `if`. What is left for you is one lemma for
+each loop, proved by induction on the rounds still to go. The reference program
+of `palindrome`,
+[`Palindrome/Reference.lean`](../BetterBound/Problems/Palindrome/Reference.lean),
+is a short example to copy:
+
+1. `scheme_stmts reference` names the parts of the program, here
+   `reference.stmt.scan` for the loop `scan`.
+2. `scan_spec` says what the loop leaves behind after `k` more rounds and how many
+   steps they take. `wp_loop` follows one round, and the induction hypothesis
+   does the rest.
+3. In `reference_spec`, `wp_program reference` follows the program up to the
+   loop, `scan_spec` takes over, and `wp` follows what comes after it.
+
 ## Problems that limit memory
 
 Some problems ask for more than right answers. `sort-bytes-low-memory` is
