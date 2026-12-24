@@ -556,4 +556,15 @@ macro "wp_program " p:ident : tactic => do
   let eq := mkIdentFrom p (p.getId ++ `main_eq)
   `(tactic| (refine runs (p := $p) (n := (Scheme.Program.vars $p).length - 1) ?_; rw [$eq:ident]; wp))
 
+/-- Proves that two states, or two values, are the same up to arithmetic. -/
+syntax "env_eq" : tactic
+macro_rules
+  | `(tactic| env_eq) =>
+    `(tactic| first | with_reducible rfl | assumption | omega | (congr 1 <;> env_eq))
+
+/-- `wp_exact h` closes a goal that says the same as `h` up to arithmetic in the
+values of the variables, such as `N (i + 1 + k)` for `N (i + (k + 1))`. -/
+macro "wp_exact " t:term : tactic =>
+  `(tactic| (refine cast ?_ $t; env_eq))
+
 end BetterBound.Exec
