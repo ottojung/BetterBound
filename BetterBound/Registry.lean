@@ -35,6 +35,11 @@ structure ProblemInfo where
   for the comment at the top of a program's Scheme file. -/
   sampleInput : String
   sampleAnswer : String
+  /-- Whether an accepted result waits for a person to look at it before it
+  counts and the site announces it. A problem sets this when a result would be
+  news far beyond the board, such as one that settles an open question
+  (`$id-2122960737500393`). -/
+  holdForReview : Bool := false
 
 /-- Every problem. -/
 def problems : List ProblemInfo := [
@@ -105,7 +110,8 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "6"
-    sampleAnswer := "1" }
+    sampleAnswer := "1"
+    holdForReview := true }
 ]
 
 /-- Look up a problem by its identifier. -/

@@ -61,6 +61,8 @@ jobs:
           retention-days: 7
       - name: Ledger tool
         run: scripts/test-ledger.sh
+      - name: Recording, holding for review and the queue
+        run: python3 scripts/test-ci.py
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
       - name: Website builds
