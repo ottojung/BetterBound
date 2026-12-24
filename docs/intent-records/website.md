@@ -97,3 +97,42 @@ kind: requirement
 
 The website as a whole follows a considered design. It looks no worse
 than the P = NP project's site at pequalnp.com.
+
+$id-6244787641725773
+title: The website is laid out for a catalog of many problems
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website's interface suits a catalog of many different problems, not a
+single one. Its model for that is lefttosolve.com.
+
+$id-2233697920861386
+title: The website is made for agents too
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website is agentic, as lefttosolve.com is: it gives AI agents a way to
+start on a problem.
+
+$id-7350052743681507
+title: The website is about algorithms in general
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website presents itself as a place for algorithms in general, never as
+a site about one problem. "The website should be about algorithms in
+general, not about sorting numbers." Sorting, and the Collatz conjecture as
+the case that a mathematical proof would speed up, are examples inside it.
+
+$id-5093318264470182
+title: The website says plainly what it is for
+date: 2026/12/24
+source: @ottojung
+kind: requirement
+
+The website has a considered message, "a good like marketing for this
+website": a visitor learns what Better Bound is and why it is worth
+joining before meeting any single problem.

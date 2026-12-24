@@ -2,6 +2,8 @@
 import { num, plain, rat } from "./num.js";
 import { esc, code } from "./text.js";
 import { tape } from "./tape.js";
+import { picker } from "./agents.js";
+import { entries, words } from "./catalog.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -21,7 +23,7 @@ export function how(site, gh) {
       ${tape(p, at(i + 1), { size: "mini", focus: points === "0" ? null : who, link: false })}</li>`).join("");
   return { title: "How it works", html: `
   <section class="band"><div class="wrap"><h1>How it works</h1>
-    <p class="intro">A <b>step</b> is one instruction of a simple, imaginary computer. A program's <b>score</b> is how many steps it takes on average. A problem's <b>record</b> is the lowest score anyone has proved. A <b>point</b> is one step taken off the record.</p></div></section>
+    <p class="intro">Better Bound measures algorithms in <b>steps</b>, the instructions of one simple, imaginary computer. A program's <b>score</b> is how many steps it takes on average. A problem's <b>record</b> is the lowest score anyone has proved. A <b>point</b> is one step taken off the record.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <p class="lede">Say a problem starts with a plain program that takes at most 10 steps on average.</p>
     <ol class="scenes"><li><div><h3>Start</h3><p>The tape is 10 steps long. Nobody has points yet.</p></div>${tape(p, at(0), { size: "mini", link: false })}</li>${scenes}</ol>
@@ -34,28 +36,20 @@ export function how(site, gh) {
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board. Old results stay as they are.</p></div></div>
     <p>The full design is in the <a href="${gh("blob/main/README.md")}">README</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
-    <p class="acts"><a class="btn" href="#/submit">Try to beat a record</a></p></div>` };
+    <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
 }
 
-const TEMPLATE = {
-  "contains-one": ["contains-one/tonum", "a faster program for this problem, proved at 9 steps"],
-  "sort-bytes": ["sort-bytes/reference", "the reference program's own certificate, at 579 steps"],
-};
-
 export function submit(site, gh, id) {
-  const open = site.problems;
-  const p = open.find((x) => x.id === id) || open[open.length - 1];
+  const p = site.problems.find((x) => x.id === id) || entries(site)[0].p;
   const l = site.ledgers[p.id], ns = p.problemConst.replace(/\.problem$/, "");
   const { n, d } = rat(l.record);
   const below = d === 1n && n > 0n ? `${n - 1n} 1` : "NUM DEN";
-  const pick = open.map((x) =>
-    `<a href="#/submit/${esc(x.id)}"${x.id === p.id ? ' aria-current="true"' : ""}>${esc(x.title)}</a>`).join("");
-  const ex = TEMPLATE[p.id];
-  const guide = gh("blob/main/docs/submitting.md");
+  const ex = words(site, p).example;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">A submission is one Lean file in one pull request on GitHub. The points go to the account that opens it.</p>
-    <div class="pick" role="group" aria-label="Problem">${pick}</div></div></section>
+    ${picker(site, "submit", p.id)}
+    <p class="story">Would you rather have an AI agent do it? <a href="#/agents/${esc(p.id)}">Copy one line for your agent</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Write one file</h2><div>
       <p>Fork <a href="${gh("")}">${esc(site.repository)}</a> and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
@@ -77,7 +71,7 @@ theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
-      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex[0]}/Submission.lean`)}">${ex[1]}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, the input arrives in <code>input</code>, and whatever <code>answer</code> holds at the end is the answer. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a>, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build
@@ -87,7 +81,5 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
         <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
         <li><b>Record.</b> If it passes, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
       <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p></div></section>
-    <section><h2>Working with an AI agent?</h2><div><p>Give it this. The guide it points to has everything on this page and more.</p>
-      ${code(`Read ${guide} and lower the record on ${p.id} (now ${plain(l.record)} steps). Prove it in Lean and check it with scripts/check-submission.sh before opening a pull request.`)}</div></section>
   </div>` };
 }

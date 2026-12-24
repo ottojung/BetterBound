@@ -1,30 +1,35 @@
 // Better Bound's website. Everything shown comes from data/site.json, which
 // the build made from the repository. The browser never calls GitHub.
-import { esc } from "./text.js";
+import { esc, code } from "./text.js";
 import { home, problem, submission } from "./views.js";
 import { how, submit } from "./guide.js";
+import { agents } from "./agents.js";
+import { catalog, entries, filters, results, address, parse } from "./catalog.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip");
 let site = null, first = true;
 const gh = (path) => `https://github.com/${site.repository}/${path}`;
 
-function page([a, b, c]) {
+function page([a, b, c], query) {
+  if (a === "problems") return ["problems", catalog(site, query)];
+  if (a === "agents") return ["agents", agents(site, gh, b)];
   if (a === "problem" && b) return ["problems", problem(site, gh, b)];
   if (a === "submission" && c) return ["problems", submission(site, gh, b, c)];
   if (a === "submit") return ["submit", submit(site, gh, b)];
   if (a === "how" || a === "rules") return ["how", how(site, gh)];
-  return ["problems", home(site)];
+  return ["home", home(site)];
 }
 
 function route() {
   if (!first && location.hash && !location.hash.startsWith("#/")) return; // an in-page link
-  const parts = location.hash.replace(/^#\/?/, "").split("/").map((s) => {
+  const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
+  const parts = path.split("/").map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
-  const [nav, { title, html }] = page(parts);
+  const [nav, { title, html }] = page(parts, query);
   tip.hidden = true;
   app.innerHTML = html;
-  document.title = title ? `${title} | Better Bound` : "Better Bound: better algorithms, proven improvements";
+  document.title = title ? `${title} | Better Bound` : "Better Bound: make algorithms faster, prove every step";
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -42,12 +47,42 @@ document.addEventListener("click", async (e) => {
     setTimeout(() => { copy.textContent = "Copy"; }, 1600);
   }
   if (more) {
-    for (const tr of more.parentElement.querySelectorAll("[data-extra]")) { tr.hidden = false; tr.removeAttribute("data-extra"); }
-    more.remove();
+    const extra = [...more.parentElement.querySelectorAll("[data-extra]")], n = Number(more.dataset.more) || extra.length;
+    for (const row of extra.slice(0, n)) { row.hidden = false; row.removeAttribute("data-extra"); }
+    if (extra.length <= n) more.remove();
   }
+  const rail = e.target.closest("[data-rail]");
+  if (rail) rail.setAttribute("aria-expanded", String(rail.getAttribute("aria-expanded") !== "true"));
 });
 
+// The catalog's search and filters: redraw the list, keep the address in step.
+function narrow(el) {
+  const f = { ...parse(location.hash.split("?")[1]), [el.name]: el.value.trim() }, list = entries(site);
+  history.replaceState(null, "", address(f));
+  document.getElementById("results").innerHTML = results(list, f);
+  const form = document.getElementById("filters");
+  form.innerHTML = filters(list, f);
+  if (el.type === "radio") form.querySelector(`[name="${el.name}"]:checked`).focus();
+}
+
+document.addEventListener("change", (e) => {
+  if (e.target.matches("[data-go]")) location.hash = `#/${e.target.dataset.go}${e.target.value ? `/${encodeURIComponent(e.target.value)}` : ""}`;
+});
+document.addEventListener("submit", (e) => e.preventDefault());
+
+// A program's code is fetched when someone opens it.
+document.addEventListener("toggle", async (e) => {
+  const box = e.target.matches("details[data-src]") && e.target.open && e.target.querySelector("div:empty");
+  if (!box) return;
+  try {
+    const r = await fetch(e.target.dataset.src);
+    if (!r.ok) throw new Error(r.status);
+    box.innerHTML = code(await r.text());
+  } catch { box.textContent = "The code did not load. The download above has the same text."; }
+}, true);
+
 document.addEventListener("input", (e) => {
+  if (e.target.matches("[data-filter]")) { narrow(e.target); return; }
   if (!e.target.matches("[data-find]")) return;
   const list = e.target.closest(".listing"), q = e.target.value.trim().replace(/^@/, "").toLowerCase();
   let any = false;

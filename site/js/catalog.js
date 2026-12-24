@@ -1,0 +1,116 @@
+// The catalog: every problem as one line, and the ways to narrow the list down.
+// The address holds the search and the filters, so a narrowed list can be shared.
+import { ratio, num, plain } from "./num.js";
+import { esc, day, count } from "./text.js";
+import { holder } from "./board.js";
+
+export const WINS = { program: "A faster program", proof: "A mathematical proof" };
+export const STATES = { start: "Not beaten yet", beaten: "Beaten", open: "No program yet" };
+const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
+const PAGE = 40;    // rows shown before "Show more"
+export const FEW = 8; // up to this many problems, a plain list needs no filters
+
+export const words = (site, p) => site.words[p.id] || {};
+
+// What the list needs to know about each problem. The front page's examples come first.
+export function entries(site) {
+  const all = site.problems.map((p) => {
+    const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
+    return { p, l, w, king, plain: w.plain || p.summary, topic: w.topic || "Other", win: w.win || "program",
+      state: king ? "beaten" : p.reference ? "start" : "open" };
+  });
+  return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
+}
+
+export function parse(query) {
+  const q = new URLSearchParams(query || "");
+  return { q: q.get("q") || "", topic: q.get("topic") || "", win: q.get("win") || "", state: q.get("state") || "", sort: q.get("sort") || "" };
+}
+
+export function address(f) {
+  const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
+  return `#/problems${q.size ? `?${q}` : ""}`;
+}
+
+export function select(list, f) {
+  const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const out = list.filter((e) => {
+    const text = `${e.p.id} ${e.p.title} ${e.plain} ${e.topic}`.toLowerCase();
+    return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
+      && (!f.win || e.win === f.win) && (!f.state || e.state === f.state);
+  });
+  const newest = (e) => (e.king ? e.king.recordedAt : "");
+  if (f.sort === "newest") out.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
+  if (f.sort === "quiet") out.sort((a, b) => a.l.submissions.length - b.l.submissions.length);
+  if (f.sort === "title") out.sort((a, b) => a.p.title.localeCompare(b.p.title));
+  return out;
+}
+
+// How much of the starting number is left, as a short piece of the tape.
+function gauge(e) {
+  const left = 100 * ratio(e.l.record, e.l.initialRecord);
+  const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : STATES[e.state];
+  return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
+    <small>${note}</small></div>`;
+}
+
+function row(e, i) {
+  return `<li class="row"${i >= PAGE ? " data-extra hidden" : ""}>
+    <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
+      <p>${esc(e.plain)}</p><p class="kinds"><span>${esc(e.topic)}</span><span>Needs ${WINS[e.win].toLowerCase()}</span></p></div>
+    ${gauge(e)}
+    <div class="now"><b${plain(e.l.record).length > 6 ? ' class="long"' : ""}>${num(e.l.record)}</b><small>${e.state === "open" ? "to get below" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
+}
+
+export function rows(list) {
+  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left of the tape</span><span>Average steps</span></div>
+    <ol class="rows-list">${list.map(row).join("")}</ol>
+    ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
+}
+
+export function topics(list) {
+  const n = new Map();
+  for (const e of list) n.set(e.topic, (n.get(e.topic) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+// One group of choices. The numbers say how many problems each choice would show.
+function group(list, f, key, legend, choices) {
+  const option = (value, label) => {
+    const n = select(list, { ...f, [key]: value }).length;
+    return `<label${n ? "" : ' class="none-left"'}><input type="radio" name="${key}" value="${esc(value)}"${value ? "" : ' class="all"'} data-filter${f[key] === value ? " checked" : ""}>
+      <span>${esc(label)}</span><small>${n.toLocaleString("en-US")}</small></label>`;
+  };
+  return `<fieldset><legend>${legend}</legend>${option("", "All")}${choices.map(([v, label]) => option(v, label)).join("")}</fieldset>`;
+}
+
+export function filters(list, f) {
+  const used = (key, names) => Object.entries(names).filter(([k]) => list.some((e) => e[key] === k));
+  return group(list, f, "win", "What lowers it", used("win", WINS))
+    + group(list, f, "state", "Record", used("state", STATES))
+    + group(list, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
+}
+
+export function results(list, f) {
+  const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state;
+  const said = `<p class="found" role="status">${narrowed ? `${count(found.length, "problem")} of ${list.length.toLocaleString("en-US")}` : count(list.length, "problem")}
+    ${narrowed ? `<a href="#/problems">Clear the filters</a>` : ""}</p>`;
+  return said + (found.length ? rows(found)
+    : `<div class="empty"><p><b>No problem matches.</b> Try another word or clear the filters.</p></div>`);
+}
+
+export function catalog(site, query) {
+  const list = entries(site), f = parse(query), many = list.length > FEW;
+  const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
+  return { title: "Problems", html: `
+  <section class="band slim"><div class="wrap"><h1>${many ? `${list.length.toLocaleString("en-US")} problems` : "Problems"}</h1>
+    <p class="intro">Each one has its own record and its own leaderboard. Points are never added across problems.</p>
+    ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
+      <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
+      <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>
+  <div class="wrap block catalog${many ? " many" : ""}">
+    ${many ? `<div class="rail"><button type="button" class="btn quiet" data-rail aria-expanded="false" aria-controls="filters">Filters</button>
+      <form id="filters">${filters(list, f)}</form></div>` : ""}
+    <section id="results" aria-label="Problems">${results(list, f)}</section>
+  </div>` };
+}

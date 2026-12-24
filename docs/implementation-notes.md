@@ -28,7 +28,7 @@ new problem versions.
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
 | `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `pages.yml` (website). |
-| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds the plain-words description, example and input odds of each problem, written by hand. A problem without an entry there shows its registry summary. |
+| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). A problem without an entry there shows its registry summary. |
 
 ## Machine details chosen while building
 
@@ -262,3 +262,30 @@ that each is rejected for the expected reason.
 - **Mathlib version.** The pinned Mathlib is v4.34.0 with Lean v4.34.0, because
   its prebuilt files were already on marceline-dev. Moving to a newer version is a
   semantics version change.
+
+## The website's catalog
+
+`site/words.json` can say this about each problem:
+
+| Field | Meaning |
+|---|---|
+| `plain`, `examples`, `likely`, `note` | The task in plain words, small examples, which inputs count most, and a remark. |
+| `topic` | The group it is listed under, such as "Sorting". |
+| `win` | What is most likely to lower the record: `program` (a faster program) or `proof` (a mathematical proof). |
+| `hint` | One or two sentences on where the steps go. |
+| `unproved` | For a problem with no reference program, why there is none. |
+| `example` | A complete file under `test-submissions/` to start from, and what it is. |
+| `featured` | Set on one problem of each `win`: the front page shows it as the example of that way to lower a record. |
+
+- The front page says what Better Bound is before it shows any problem. The tape at
+  its top is a made-up example, and says so. `site/card.png`, the picture that link
+  previews show, is the top of that page at 1200 by 630 pixels.
+- The tape of a problem with no reference program is drawn as an outline until
+  someone proves a program.
+- Up to 8 problems show as a plain list. Beyond that the catalog page adds a
+  search box and filters, and the front page shows the first six.
+- The search and the filters live in the address (`#/problems?topic=Sorting`), so
+  a narrowed list can be shared.
+- `scripts/site/agent_text.py` writes `agents.txt` and `agents/<id>.txt` into the
+  built site, from the same data. The line that people copy for an agent points
+  there. The text tells the agent to ask its person before it opens a pull request.

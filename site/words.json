@@ -1,5 +1,7 @@
 {
   "contains-one": {
+    "topic": "Searching",
+    "win": "program",
     "plain": "Look at a row of 0s and 1s and say whether there is at least one 1 in it.",
     "examples": [
       [
@@ -12,9 +14,17 @@
       ]
     ],
     "likely": "Half of all inputs are empty, a quarter have one digit, an eighth have two, and so on. Rows of the same length are equally likely. So one step saved on the empty row is worth half a point.",
-    "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting."
+    "note": "This is a warm-up problem. It is small enough to read the whole proof in one sitting.",
+    "hint": "The starting program reads one digit after another until it meets a 1. There are cheaper ways to look at a whole row at once.",
+    "example": {
+      "path": "contains-one/tonum",
+      "text": "a faster program for this problem, proved at 9 steps"
+    }
   },
   "sort-bytes": {
+    "featured": true,
+    "topic": "Sorting",
+    "win": "program",
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
     "examples": [
       [
@@ -22,9 +32,17 @@
         "3, 77, 200"
       ]
     ],
-    "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point."
+    "likely": "Half of all inputs are empty lists, a quarter have one number, an eighth have two, and so on. Lists of the same length are equally likely. So one step saved on the empty list is worth half a point.",
+    "hint": "The starting program compares two numbers one bit at a time, and moves a number one place at a time. Doing either with less work lowers the average.",
+    "example": {
+      "path": "sort-bytes/reference",
+      "text": "the starting program with its own proof, at 579 steps"
+    }
   },
   "collatz": {
+    "featured": true,
+    "topic": "Number theory",
+    "win": "proof",
     "plain": "Take a number. Halve it if it is even, otherwise triple it and add 1. Say whether this ever reaches 1.",
     "examples": [
       [
@@ -34,6 +52,7 @@
     ],
     "likely": "Half of all inputs are the number 1, a quarter are 2, an eighth are 3, and so on.",
     "note": "Every number anyone has tried reaches 1, but nobody has proved that all of them do. This is the Collatz conjecture.",
-    "unproved": "A program counts only if it is proved to answer correctly for every number, and that proof would settle the Collatz conjecture. The starting record is about what the plain step-by-step program takes on average. If someone proves the conjecture, a program that always answers yes is correct and takes 3 steps."
+    "unproved": "A program counts only if it is proved right for every number, and that proof would settle the Collatz conjecture, which nobody has managed. So the problem sets its own starting record: about what the plain step-by-step program takes on average.",
+    "hint": "If every number reaches 1, a program can answer yes without working anything out. It takes 3 steps. All that is missing is the proof of the conjecture."
   }
 }
