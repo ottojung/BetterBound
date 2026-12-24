@@ -1,20 +1,14 @@
 import BetterBoundTests.R5RS
-import BetterBound.Registry
 
 /-!
 # `bb-r5rs`: the comparison cases, written out for an R5RS interpreter
 
     bb-r5rs OUT-DIR
-    bb-r5rs --references OUT-DIR
 
 For every case of `BetterBoundTests.R5RS` and every input, writes
 `NAME-K.scm`, the prelude, the program and a line that writes its answer, and
 `NAME-K.expected`, what an R5RS interpreter must print: the machine's answer, or
 `error` where the machine stops with an error. `scripts/test-r5rs.sh` runs them.
-
-With `--references`, writes the reference program of each problem that has one as
-`PROBLEM.scm`, the file the website offers for download. CI checks that
-`site/programs/` holds exactly these files.
 -/
 
 open BetterBound BetterBound.Scheme BetterBoundTests.R5RS
@@ -41,25 +35,8 @@ def answer (p : Scheme.Program) (x : Input) : String :=
   | .faulted => "error"
   | .running => "no answer"
 
-/-- The reference program of each problem that has one. -/
-def references : List (String × Scheme.Program) :=
-  [("contains-one", Problems.ContainsOne.reference),
-   ("sort-bytes", Problems.SortBytes.reference),
-   ("sort-bytes-low-memory", Problems.SortBytes.reference)]
-
 def main (args : List String) : IO UInt32 := do
-  if let ["--references", dir] := args then
-    if references.map (·.1) != (problems.filter (·.reference)).map (·.id) then
-      IO.eprintln "the reference programs here do not match the registry's problems with a reference"
-      return 1
-    IO.FS.createDirAll dir
-    for (id, p) in references do
-      let some info := findProblem? id | IO.eprintln s!"unknown problem {id}"; return 1
-      IO.FS.writeFile s!"{dir}/{id}.scm" <| p.file [s!"Better Bound, {id}: the reference program,",
-        s!"which set the starting record of {info.b0num} steps on average."]
-        info.sampleInput info.sampleAnswer
-    return 0
-  let [dir] := args | IO.eprintln "usage: bb-r5rs [--references] OUT-DIR"; return 2
+  let [dir] := args | IO.eprintln "usage: bb-r5rs OUT-DIR"; return 2
   IO.FS.createDirAll dir
   for c in cases do
     for h : k in [0:c.inputs.length] do

@@ -107,12 +107,6 @@ a:hover > .piece, a:focus-visible > .piece { fill: var(--tape); }
 .cutter.idea i, .key { display: none; }
 .hero h1 span { display: block; color: var(--tape); }
 .cut { stroke: var(--red); stroke-width: 3; }
-.tape.open .live { fill: transparent; stroke: var(--tape); stroke-width: 2; stroke-dasharray: 9 7; }
-.tape.open .tick { stroke: var(--on-band-2); opacity: .5; }
-.tape.open .mark { fill: var(--on-band-2); }
-main > :not(.band) .tape.open .tick { stroke: var(--ink-2); }
-main > :not(.band) .tape.open .mark { fill: var(--ink-2); }
-main > :not(.band) .tape.open .live { stroke: var(--under); }
 @keyframes cut { from { transform: none; } }
 .tape figcaption { margin-right: calc(-1 * var(--pad)); display: flex; justify-content: space-between; gap: 1rem; margin-top: .75rem; font-size: .95rem; color: var(--on-band-2); }
 .tape.mini { margin-top: 0; }
@@ -210,8 +204,6 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 .gauge > span { height: 20px; border: 1px solid var(--under); border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--under) 0 1.5px, transparent 1.5px 6px); }
 .gauge i { display: block; height: 100%; background: var(--tape); border-right: 3px solid var(--red-ink); }
 .gauge.start i { border-right: 0; }
-.gauge.open > span { border: 2px dashed var(--under); background: none; }
-.gauge.open i { display: none; }
 .topics { display: flex; flex-wrap: wrap; gap: .5rem .6rem; margin: -.4rem 0 1.8rem; }
 .topics a { text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: .35rem .75rem; }
 .topics a:hover { border-color: var(--ink-2); }
@@ -227,10 +219,7 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 /* Problem page */
 .main { display: grid; gap: clamp(2.2rem, 4vw, 3rem); min-width: 0; }
 .main h2 { margin-bottom: 1.1rem; }
-.main .open p, .hint p { color: var(--ink-2); }
-.main .open p + p { margin-top: .7rem; }
 .hint b { color: var(--ink); }
-.none-yet strong { color: transparent; -webkit-text-stroke: 2px var(--tape); }
 .page { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 4.5vw, 4rem); padding-top: clamp(2.2rem, 5vw, 3.5rem); align-items: start; }
 .full { grid-column: 1 / -1; }
 .page h2 { margin-bottom: 1.1rem; }

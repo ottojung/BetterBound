@@ -19,7 +19,7 @@ structure Ledger where
 
 namespace Ledger
 
-/-- A fresh ledger whose record is the reference bound `B₀`. -/
+/-- A fresh ledger whose record is the problem's starting record `B₀`. -/
 def start (b0 : Rat) : Ledger := { record := b0, balances := [] }
 
 /-- Add points to an account, keeping the order in which accounts first earned. -/

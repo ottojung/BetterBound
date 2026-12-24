@@ -82,13 +82,16 @@ cost semantics creates a new problem version. No change may silently
 reset or reprice an existing score history.
 
 $id-2122960737500393
-title: Some problems hold results for a person to look at
+title: Every problem is represented the same way
 date: 2026/12/24
 source: @ottojung
-kind: decision
+kind: requirement
 
-A problem may declare that an accepted result waits for a person to look
-at it before it changes the record, earns points or is shown as news.
-Collatz declares this, because a certified program for it would settle
-the Collatz conjecture. While a result waits, the site lists it as
-waiting and announces nothing.
+"every single problem definition must be uniformly represented in the
+data. we distinguish things only for the purposes of examples on the home
+page." Every problem has the same fields with the same meaning, in the
+registry, in the data the tools write and in the site's words, and no tool
+or page asks which kind of problem it is. Every accepted result is recorded
+the same way and at once; no problem holds results back ("remove the
+hold"). A problem's own rules, such as a memory limit, are part of its
+definition and are written in the same fields as every other problem's.

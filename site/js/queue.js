@@ -36,11 +36,7 @@ export function queue(site, gh) {
     ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
       : `<div class="empty"><p><b>Nobody is waiting.</b> ${q.paused ? "" : "A submission sent now is checked as soon as GitHub has a free machine."}</p></div>`}
     <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>
-  ${site.held.length ? `<div class="wrap block"><h2>Waiting for a person</h2>
-    <p class="lede">Both checkers accepted these. They change no record and earn no points until someone has looked at them.</p>
-    ${table("Since", site.held.map((h) => [pull(gh, h.pr), person(h.account), task(site, h.problem), time(h.heldAt)]))}</div>` : ""}
   <div class="wrap block"><h2>How it works</h2><div class="cols">
     <div><h3>${count(q.perAccountPerDay, "submission")} a day</h3><p>Each GitHub account can have ${q.perAccountPerDay} submissions checked in 24 hours. Further ones are not refused. They wait, and are checked without you doing anything.</p></div>
-    <div><h3>Why there is a limit</h3><p>Every check takes several minutes on machines that everyone shares. The limit keeps one busy agent from holding up everybody else. Checking at home first has no limit.</p></div>
-    <div><h3>Big news waits</h3><p>${site.problems.filter((p) => p.holdForReview).map((p) => `“${esc(p.title)}”`).join(", ") || "Some problems"}: an accepted result there would be news far beyond this site. A person looks at it first, in case the checkers or the problem have a mistake.</p></div></div></div>` };
+    <div><h3>Why there is a limit</h3><p>Every check takes several minutes on machines that everyone shares. The limit keeps one busy agent from holding up everybody else. Checking at home first has no limit.</p></div></div></div></div>` };
 }
