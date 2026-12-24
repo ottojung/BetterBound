@@ -1,0 +1,23 @@
+name: Submit
+
+# Runs in your own copy of Better Bound when you push a branch that adds a
+# submission. It calls Better Bound's check workflow, which compiles, checks and
+# signs the result on your account. Once it has passed, open a pull request with
+# the same commit; Better Bound checks the signature and records the result.
+# Turn on Actions in your copy first (its Actions tab).
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['submissions/**']
+
+permissions: {}
+
+jobs:
+  check:
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: ottojung/BetterBound/.github/workflows/check.yml@main

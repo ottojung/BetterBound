@@ -1,0 +1,217 @@
+name: Check a submission
+
+# The trusted check, run in the submitter's own copy of the repository and on
+# their own GitHub account. Their copy's "Submit" workflow (submit.yml) calls
+# this file in ottojung/BetterBound, so GitHub names this file, at this exact
+# commit, as the signer of the result, and the caller cannot change what runs
+# here: its inputs are ignored, and every job checks out Better Bound's own code
+# at the commit that GitHub's signed token gives for this workflow.
+#
+# 1. "Identify" reads that commit and finds the one submission file.
+# 2. "Compile" runs the submission's Lean code. It can read but not write, and it
+#    cannot get a signing token, so whatever it does cannot be signed.
+# 3. "Check and sign", on another machine, reads only the compiled text, checks
+#    it with both kernels, and signs a statement that ties together the exact
+#    submission file, its problem and id, the verdict and this commit.
+#
+# The recording workflow on ottojung/BetterBound checks GitHub's signature on
+# that statement before it records anything (scripts/ci/verify.py).
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  identify:
+    name: "1. Identify"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.id.outputs.sha }}
+      problem: ${{ steps.id.outputs.problem }}
+      id: ${{ steps.id.outputs.id }}
+      path: ${{ steps.id.outputs.path }}
+    steps:
+      - name: Check out the submission
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          persist-credentials: false
+      - id: id
+        run: |
+          cat > "$RUNNER_TEMP/identify.py" <<'PYTHON'
+          """Identify: run in the submitter's own copy.
+
+          It learns which version of the check workflow is running from GitHub's own
+          signed OIDC token (the claims job_workflow_ref and job_workflow_sha), not from
+          anything the calling workflow passes, so the compile and the check use exactly
+          the trusted code that will sign the result. It also finds the one submission
+          file in the commit being checked. It runs no code from the submission.
+
+          Sets the outputs sha, problem, id and path. Written inline so that the version
+          that runs is the signed one.
+          """
+
+          import base64
+          import json
+          import os
+          import re
+          import sys
+          import urllib.request
+
+          TRUSTED = "ottojung/BetterBound/.github/workflows/check.yml@"
+          PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.lean$")
+
+
+          def claims():
+              url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=betterbound-identify"
+              req = urllib.request.Request(url)
+              req.add_header("Authorization", "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"])
+              with urllib.request.urlopen(req, timeout=60) as resp:
+                  token = json.load(resp)["value"]
+              body = token.split(".")[1]
+              return json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+
+
+          def submission(root):
+              found = []
+              for dirpath, _, files in os.walk(os.path.join(root, "submissions")):
+                  for f in files:
+                      rel = os.path.relpath(os.path.join(dirpath, f), root).replace(os.sep, "/")
+                      found.append(rel)
+              good = [f for f in found if PATTERN.match(f)]
+              if len(found) != 1 or len(good) != 1:
+                  sys.exit("::error::A submission commit holds exactly one file, "
+                           "submissions/<problem>/<id>/Submission.lean, under submissions/. "
+                           f"This one holds {len(found)}: {', '.join(sorted(found)[:5])}")
+              return good[0]
+
+
+          def main():
+              c = claims()
+              ref, sha = c.get("job_workflow_ref", ""), c.get("job_workflow_sha", "")
+              if not ref.startswith(TRUSTED) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+                  sys.exit(f"::error::this job is not running in Better Bound's check workflow ({ref})")
+              path = submission(sys.argv[1])
+              m = PATTERN.match(path)
+              with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+                  for k, v in [("sha", sha), ("problem", m.group(1)), ("id", m.group(2)), ("path", path)]:
+                      f.write(f"{k}={v}\n")
+              print(f"check workflow {ref} at {sha}; submission {path}")
+
+
+          main()
+          PYTHON
+          python3 -I "$RUNNER_TEMP/identify.py" pr
+
+  compile:
+    name: "2. Compile (untrusted)"
+    needs: identify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out Better Bound
+        uses: actions/checkout@v4
+        with:
+          repository: ottojung/BetterBound
+          ref: ${{ needs.identify.outputs.sha }}
+          path: main
+          persist-credentials: false
+      - name: Check out the submission
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the library
+        working-directory: main
+        run: |
+          lake exe cache get
+          lake build BetterBound bb-export
+      - name: Compile the submission
+        working-directory: main
+        env:
+          SUB: ${{ needs.identify.outputs.path }}
+        run: |
+          mkdir -p ../out submission-under-test
+          cp "../pr/$SUB" submission-under-test/Submission.lean
+          set -o pipefail
+          timeout 40m lake env lean -o ../out/Submission.olean submission-under-test/Submission.lean 2>&1 | tee ../out/compile.log || {
+            msg="$(tail -n 40 ../out/compile.log)"; msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
+            echo "::error file=$SUB::$msg"; exit 1; }
+      - name: Write the declarations as text
+        working-directory: main
+        run: lake env .lake/build/bin/bb-export ../out/Submission.olean ../out/submission.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: submission-export
+          path: out/submission.json
+          retention-days: 30
+
+  check:
+    name: "3. Check and sign"
+    needs: [identify, compile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Check out Better Bound
+        uses: actions/checkout@v4
+        with:
+          repository: ottojung/BetterBound
+          ref: ${{ needs.identify.outputs.sha }}
+          path: main
+          persist-credentials: false
+      - name: Check out the submission
+        uses: actions/checkout@v4
+        with:
+          path: pr
+          persist-credentials: false
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the trusted library and checker
+        working-directory: main
+        run: |
+          lake exe cache get
+          lake build BetterBound bb-check
+      - name: Fetch the compiled text
+        uses: actions/download-artifact@v4
+        with:
+          name: submission-export
+          path: untrusted
+      - name: Check with both kernels
+        working-directory: main
+        env:
+          PROBLEM: ${{ needs.identify.outputs.problem }}
+          ID: ${{ needs.identify.outputs.id }}
+          PATH_IN_REPO: ${{ needs.identify.outputs.path }}
+          CHECKER_SHA: ${{ needs.identify.outputs.sha }}
+        run: |
+          mkdir -p ../signed
+          cp "../pr/$PATH_IN_REPO" ../signed/Submission.lean
+          timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" ../untrusted/submission.json > ../verdict.json
+          lake env python3 -I scripts/ci/predicate.py ../verdict.json ../signed/Submission.lean \
+            ../untrusted/submission.json ../statement.json
+      - name: Sign the result
+        uses: actions/attest@v4
+        with:
+          subject-path: signed/Submission.lean
+          predicate-type: https://ottojung.github.io/BetterBound/attestations/check/v1
+          predicate-path: statement.json
