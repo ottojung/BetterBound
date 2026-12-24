@@ -1,4 +1,8 @@
 import BetterBound.Registry
+import BetterBound.Problems.Reach
+import BetterBound.Problems.FindWord
+import BetterBound.Problems.Prime
+import BetterBound.Problems.Multiply
 import BetterBound.Problems.DivisibleByThree
 import BetterBound.Problems.SortBits
 import BetterBound.Problems.SortFour
@@ -340,12 +344,52 @@ example : Certified Problems.DivisibleByThree.problem Problems.DivisibleByThree.
     divisibleByThree.b0num divisibleByThree.b0den :=
   Problems.DivisibleByThree.reference_certified
 
+/-- The registry entry for `multiply`. -/
+def multiply : ProblemInfo := (findProblem? "multiply").get (by decide +kernel)
+
+example : multiply.problemConst = "BetterBound.Problems.Multiply.problem" := by decide
+example : multiply.module = "BetterBound.Problems.Multiply" := by decide
+example : multiply.sizeCap = Problems.Multiply.problem.sizeCap := rfl
+example : Certified Problems.Multiply.problem Problems.Multiply.reference
+    multiply.b0num multiply.b0den :=
+  Problems.Multiply.reference_certified
+
+/-- The registry entry for `prime`. -/
+def prime : ProblemInfo := (findProblem? "prime").get (by decide +kernel)
+
+example : prime.problemConst = "BetterBound.Problems.Prime.problem" := by decide
+example : prime.module = "BetterBound.Problems.Prime" := by decide
+example : prime.sizeCap = Problems.Prime.problem.sizeCap := rfl
+example : Certified Problems.Prime.problem Problems.Prime.reference
+    prime.b0num prime.b0den :=
+  Problems.Prime.reference_certified
+
+/-- The registry entry for `find-word`. -/
+def findWord : ProblemInfo := (findProblem? "find-word").get (by decide +kernel)
+
+example : findWord.problemConst = "BetterBound.Problems.FindWord.problem" := by decide
+example : findWord.module = "BetterBound.Problems.FindWord" := by decide
+example : findWord.sizeCap = Problems.FindWord.problem.sizeCap := rfl
+example : Certified Problems.FindWord.problem Problems.FindWord.reference
+    findWord.b0num findWord.b0den :=
+  Problems.FindWord.reference_certified
+
+/-- The registry entry for `reach`. -/
+def reach : ProblemInfo := (findProblem? "reach").get (by decide +kernel)
+
+example : reach.problemConst = "BetterBound.Problems.Reach.problem" := by decide
+example : reach.module = "BetterBound.Problems.Reach" := by decide
+example : reach.sizeCap = Problems.Reach.problem.sizeCap := rfl
+example : Certified Problems.Reach.problem Problems.Reach.reference
+    reach.b0num reach.b0den :=
+  Problems.Reach.reference_certified
+
 -- These are all the problems.
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
   "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
   "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
-  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits", "divisible-by-three"] := by decide +kernel
+  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits", "divisible-by-three", "multiply", "prime", "find-word", "reach"] := by decide +kernel
 
 end BetterBoundTests.Registry

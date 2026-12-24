@@ -742,5 +742,97 @@
       "path": "divisible-by-three/reference",
       "text": "the starting program with its own proof"
     }
+  },
+  "multiply": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Multiply two whole numbers, given in binary.",
+    "examples": [
+      [
+        "110 times 101 (6 times 5)",
+        "30"
+      ]
+    ],
+    "likely": "Numbers have 100 binary digits on average, so the method matters: the school method's work grows with the square of the number of digits.",
+    "start": "The reference program multiplies the school way, in binary: for every 1 digit of a, it adds b, shifted along, into the result, digit by digit with a carry. It is proved to take at most 21w² + 24w + 20 steps on w digits, which set the starting record.",
+    "rules": [],
+    "hint": "The school method is not the fastest way to multiply. Karatsuba found in 1960 that three half-size products are enough where the school method needs four.",
+    "example": {
+      "path": "multiply/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "prime": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Say whether a whole number is prime: at least 2, and divisible only by 1 and itself.",
+    "examples": [
+      [
+        "97",
+        "yes"
+      ],
+      [
+        "91",
+        "no, 91 = 7 × 13"
+      ]
+    ],
+    "likely": "Numbers are about a million on average, much bigger than a table of primes that fits in the program's 1,024 bytes could cover.",
+    "start": "The reference program tries every divisor from 2 up to n − 1, testing each one by counting, and stops at the first that divides n. It is proved to take at most 6n² + 14 steps, which set the starting record.",
+    "rules": [],
+    "hint": "A divisor larger than the square root of n always comes with one smaller than it. Faster tests use number theory, and their proofs are where the work is.",
+    "example": {
+      "path": "prime/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "find-word": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Say whether a word of 16 bits appears somewhere in a text of bits.",
+    "examples": [
+      [
+        "word 1 0, text 0 1 0 0",
+        "yes (shortened to 2 bits here)"
+      ]
+    ],
+    "likely": "Texts have 1,000 bits on average and are random, so a random 16-bit word usually does not appear, and the program has to look through the whole text.",
+    "start": "The reference program tries every position in the text and compares all 16 bits of the word there, even after one differs. It is proved to take at most 170n + 182 steps on a text of n bits, which set the starting record.",
+    "rules": [],
+    "hint": "Most positions differ from the word in their first bit or two. Cleverer methods also learn from a mismatch how far they can move on.",
+    "example": {
+      "path": "find-word/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "reach": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Networks",
+    "win": "program",
+    "plain": "Given towns and one-way roads between them, say whether you can drive from the first town to the last.",
+    "examples": [
+      [
+        "roads 0 → 1 and 1 → 2, three towns",
+        "yes"
+      ]
+    ],
+    "likely": "Maps have 16 towns on average, and each road is there with probability 1/8, so a town has about two roads out of it.",
+    "start": "The reference program marks the first town, then goes over every road v times, marking the end of each road that starts at a marked town. It is proved to take at most 8v³ + 6v² + 13v + 25 steps, which set the starting record.",
+    "rules": [],
+    "hint": "Most of the sweeps change nothing. A search that follows the roads out of each newly reached town looks at each road only once.",
+    "example": {
+      "path": "reach/reference",
+      "text": "the starting program with its own proof"
+    }
   }
 }

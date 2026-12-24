@@ -477,6 +477,66 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "12"
+    sampleAnswer := "1" },
+  { id := "multiply"
+    title := "Multiply two numbers"
+    summary := "The program takes a vector holding two whole numbers a and b with the \
+      same number w of binary digits: a's digits, then b's digits, each least \
+      significant first. It returns the number a * b. The number of digits is \
+      w with probability (1/101) * (100/101)^w, so 100 digits on average, and \
+      all pairs of numbers with w digits are equally likely."
+    problemConst := "BetterBound.Problems.Multiply.problem"
+    module := "BetterBound.Problems.Multiply"
+    b0num := 424520
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 0 1 1 1 0 1)"
+    sampleAnswer := "30" },
+  { id := "prime"
+    title := "Is this number prime?"
+    summary := "The program takes a whole number n, 0 or more, and returns 1 if n is \
+      prime, and 0 if it is not. Numbers have mean 1,000,000: n has \
+      probability (1/1000001) * (1000000/1000001)^n. The program may be at \
+      most 1,024 bytes."
+    problemConst := "BetterBound.Problems.Prime.problem"
+    module := "BetterBound.Problems.Prime"
+    b0num := 12000024000026
+    b0den := 1
+    sizeCap := 1024
+    budget := 2000000
+    sampleInput := "97"
+    sampleAnswer := "1" },
+  { id := "find-word"
+    title := "Does a word appear in a text?"
+    summary := "The program takes a vector holding a word of 16 bits, then a text of \
+      bits, and returns 1 if the word appears in the text as 16 bits in a row, \
+      and 0 if it does not. Texts have 1,000 bits on average: the length is n \
+      with probability (1/1001) * (1000/1001)^n, and all words and texts of \
+      that length are equally likely."
+    problemConst := "BetterBound.Problems.FindWord.problem"
+    module := "BetterBound.Problems.FindWord"
+    b0num := 170182
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "reach"
+    title := "Can you drive from the first town to the last?"
+    summary := "The program takes a map of v towns with one-way roads: a vector of v 1s, \
+      a 0, then a grid of v * v bits, row by row, where the bit in row i, \
+      column j is 1 if there is a road from town i to town j. It returns 1 if \
+      you can drive from town 0 to town v - 1, and 0 if you cannot. Maps have \
+      16 towns on average: v - 1 has probability (1/16) * (15/16)^(v - 1). \
+      Each road is there with probability 1/8, all independently."
+    problemConst := "BetterBound.Problems.Reach.problem"
+    module := "BetterBound.Problems.Reach"
+    b0num := 199913
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 0 0 1 0 0 0 1 0 0 0)"
     sampleAnswer := "1" }]
 
 /-- Look up a problem by its identifier. -/
