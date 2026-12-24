@@ -26,11 +26,11 @@ new problem versions.
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
-| `Tools/Check.lean` | `bb-check`, the trusted checker that job B runs. |
+| `Tools/Check.lean` | `bb-check`, the trusted checker that the Check job runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
-| `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that job C runs. |
+| `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that the recording job runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
-| `.github/workflows/` | `ci.yml` (tests), `submission-build.yml` (job A, on the pull request), `submission.yml` (jobs B and C, from main), `submission-queue.yml` (tries waiting submissions again), `pages.yml` (website). |
+| `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submission-received.yml` (on the pull request, runs nothing), `submission.yml` (from main: checks the signature and records), `submission-queue.yml` (tries waiting submissions again), `pages.yml` (website). |
 | `config/submissions.json` | The pause switch, the daily limit per account and how many waiting submissions one sweep tries again. Read from main at the moment of each check. |
 | `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
 
@@ -248,22 +248,62 @@ file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
 wrote for the accepted test submissions, and checks each answer against the
 problem's definition (`scripts/test-program-files.py`).
 
-## Why the checks use two workflows
+## Where the checks run
 
-Since December 2, 2026, GitHub blocks the `pull_request_target` trigger on
-public repositories unless the owner re-allows it, so the plan's suggestion of
-running all three jobs under it no longer works by default. Job A runs instead
-in `submission-build.yml` on the pull request itself. For a pull request from
-a fork that is the fork's copy of the file, with a read-only token and no
-secrets, which is fine because nothing about job A is trusted. When it finishes,
-`submission.yml` starts through `workflow_run`, which always runs main's copy.
-It finds the pull request through GitHub's API by the built commit, inspects its
-files, checks the compiled file (job B) and records the result (job C).
+The compile and the check run in the contributor's own fork, on their GitHub
+account, so a crowd of submissions does not use up the repository owner's
+runners. Usage is charged to the repository a workflow runs in. The fork's
+`submit.yml` starts on a push that touches `submissions/` and calls
+`ottojung/BetterBound/.github/workflows/check.yml@main`. Because it is a
+reusable workflow called by name, GitHub's signing certificate names
+Better Bound's `check.yml` and the exact commit of it that ran
+(`buildSignerURI`, `buildSignerDigest`), not the fork's own files, and the caller
+can change nothing inside it: it takes no inputs, and each job sets its own
+permissions, which a caller can only narrow.
+
+- **Identify** reads that commit from GitHub's signed OIDC token
+  (`job_workflow_sha`), so the next two jobs check out exactly the code that
+  will sign. It also finds the one file under `submissions/`.
+- **Compile** runs the submission's Lean code with `contents: read` only. It has
+  no `id-token` permission, so nothing it does can be signed.
+- **Check and sign** runs on another machine, builds the trusted library and
+  `bb-check` at that commit, reads only the compiled text, and signs a statement
+  with `actions/attest` (predicate type
+  `https://ottojung.github.io/BetterBound/attestations/check/v1`) whose subject is
+  the submission file it copied itself. The statement holds the problem, id,
+  path, the file's SHA-256, the verdict with its R5RS program, the checker
+  commit, Lean and Mathlib versions, the compiled text's SHA-256 and the run.
+  No job uses a cache that the caller's repository could fill.
+
+Since December 2, 2026, GitHub blocks `pull_request_target` on public
+repositories unless the owner re-allows it. So `submission-received.yml` runs
+on the pull request and does nothing, and `submission.yml` starts after it
+through `workflow_run`, which always runs main's copy. It finds the pull request
+through GitHub's API and runs `scripts/ci/verify.py`, which asks
+`gh attestation verify` for GitHub's part (signature, signer workflow, a
+GitHub-hosted machine, the pull request's head commit in its head repository)
+and then accepts a result only if the head repository belongs to the account
+that opened the pull request (by numeric ids, so a renamed account or a result
+from someone else's fork does not pass), the signed file is byte for byte the
+pull request's at the same path, problem and id, the statement names the commit
+that signed it, and at that commit everything that decides a verdict
+(`BetterBound/`, `Tools/`, the Lake files, `lean-toolchain`, `check.yml`,
+`predicate.py`) is exactly as on main now. Then it records the verdict with the
+ledger tool, the only Lean it builds. A pull request opened before its fork's
+check has finished waits in the queue and is looked at again on every sweep.
+`scripts/test-verify.py` feeds `verify.py` 17 forged, borrowed, replayed and
+out-of-date results, and `scripts/test-check-workflow.py` checks `check.yml`'s
+permissions, checkouts and jobs; both run in CI.
+
+What this cannot show is that the compiled text came from the submitted file,
+for the same reason as before (see Known limits): the compile ran the
+submission's code. That can make the recorded source wrong but never make an
+unproved claim pass.
 
 ## How a submission is checked
 
-Job A compiles the submission and writes its declarations in a plain-text form
-with `bb-export` (the format is described in `Tools/Export.lean`). Job B never
+The Compile job writes the submission's declarations in a plain-text form with
+`bb-export` (the format is described in `Tools/Export.lean`). The Check job never
 loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
 
 1. reads the text form with an ordinary JSON reader and rebuilds every name,
@@ -272,7 +312,7 @@ loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
    unknown entries, huge numbers, files over 512 MB, nesting deeper than the
    format uses, and anything that is not UTF-8 JSON, so a broken or hostile file
    can only be rejected;
-2. loads only the trusted modules it names as imports, from job B's own build,
+2. loads only the trusted modules it names as imports, from the Check job's own build,
    with no environment extensions, so nothing in the submission runs. A module
    that is not in the trusted build stops the check;
 3. requires a theorem `BetterBoundSubmission.certificate` whose statement is
@@ -296,8 +336,8 @@ loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
    the certificate uses. The submission is accepted only if con-ron accepts too,
    and the verdict's `checkers` field names both kernels.
 
-Job B also records the SHA-256 of the text form it checked in the verdict, and
-job A keeps the file itself as a workflow artifact for 90 days.
+The Check job also records the SHA-256 of the text form it checked in the verdict, and
+the Compile job keeps the file itself as a workflow artifact for 30 days, in the fork.
 `scripts/test-hostile.py` runs in CI and feeds the checker 22 broken or hostile
 text forms, from cut-off JSON to a proof swapped for its own statement, and checks
 that each is rejected for the expected reason. Four of them are the known ways to
@@ -311,12 +351,12 @@ con-ron rejects it.
 
 ## Known limits
 
-- **The checked text form is only as faithful as the compiler.** Job B judges
+- **The checked text form is only as faithful as the compiler.** The Check job judges
   exactly the declarations in the text form, and the kernel checks each one, so a
   crafted file can no longer mislead the checker's loader: its worst outcome is
   a rejection, or a crash that leaves no verdict. What a text form cannot show is
   whether it came from the recorded source. A submission whose code made the
-  compiler or `bb-export` in job A write something else would be judged on what
+  compiler or `bb-export` in the Compile job write something else would be judged on what
   it wrote. That can only make the recorded source wrong, never make an unproved
   claim pass: whatever the text says is checked by the kernel against the trusted
   library. The verdict's SHA-256 makes the mismatch detectable:

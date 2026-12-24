@@ -14,7 +14,7 @@ Usage, run through `lake env` so that the trusted library is on the search path:
 
 It never runs code from the submission and never loads a compiled file from it.
 It reads the submission's declarations in the text form of `Tools.Export`, which
-job A writes with `bb-export`, loads only the trusted modules the submission
+the Compile job writes with `bb-export`, loads only the trusted modules the submission
 imports, sends every declaration
 of the submission to Lean's kernel under the problem's proof-checking budget
 (`$id-3591573085631838`), checks that the theorem `BetterBoundSubmission.certificate`

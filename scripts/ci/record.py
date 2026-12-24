@@ -1,9 +1,9 @@
-"""Job C: record an accepted submission on the data branch.
+"""Record an accepted submission on the data branch.
 
 Runs with write access to the repository, so it never runs or compiles anything
 from the submission. It copies the submitted file byte for byte, applies the
-trusted ledger tool to job B's verdict, and pushes one commit to the data
-branch. Job B's verdict carries the certified program as R5RS text, which is
+trusted ledger tool to the Check job's verdict, and pushes one commit to the data
+branch. The Check job's verdict carries the certified program as R5RS text, which is
 stored as program.scm next to the file.
 """
 

@@ -3,8 +3,8 @@ import Lean
 /-!
 # The text form of a compiled submission
 
-Job A, which runs code from the submission, compiles it and writes its
-declarations in this format. Job B, the trusted checker, reads that text and
+The Compile job, which runs code from the submission, compiles it and writes its
+declarations in this format. The Check job, the trusted checker, reads that text and
 never loads a compiled file from the submission. This closes the gap where a
 crafted `.olean` could mislead Lean's loader, which trusts the layout of the
 files it maps into memory.

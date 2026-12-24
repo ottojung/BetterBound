@@ -12,7 +12,8 @@ There are four ways to help, and the first needs nobody's permission:
 You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
 
-1. Fork this repository and clone your fork.
+1. Fork this repository and clone your fork. In your fork on GitHub, open the
+   **Actions** tab and turn workflows on. The check runs there, on your account.
 2. [Install Lean](https://lean-lang.org/install/), then run this in the repository:
 
        lake exe cache get
@@ -28,9 +29,14 @@ disk space for Lean and Mathlib, its library of mathematics.
 
        scripts/check-submission.sh <problem> submissions/<problem>/<your-folder-name>/Submission.lean
 
-6. Open a pull request that adds that one file and nothing else.
+6. Push it to a new branch of your fork. The **Submit** workflow in your fork's Actions
+   tab compiles it, checks it with both proof checkers and signs the result. It takes a
+   few minutes.
+7. Open a pull request from that branch that adds that one file and nothing else.
 
-A bot comments with the result. If the submission is accepted, the bot saves it on the
+Better Bound checks the signature on your fork's result and does not run your code
+again. If the check in your fork has not finished yet, the pull request waits and is
+looked at again by itself. A bot comments with the result. If the submission is accepted, the bot saves it on the
 [`data` branch](https://github.com/ottojung/BetterBound/tree/data) and closes the pull
 request. A closed pull request is a success here: submissions are never merged into
 `main`. The site shows your points a few minutes later. If the submission is turned down,

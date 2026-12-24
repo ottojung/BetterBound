@@ -2,7 +2,9 @@
 Lowering a record? Add exactly one file and nothing else:
   submissions/<problem>/<your-folder-name>/Submission.lean
 Check it first: scripts/check-submission.sh <problem> <your file>
-A bot comments with the result. If it is accepted, the bot saves it and closes the
+Push it to a branch of your fork first, with Actions turned on there: the Submit
+workflow in your fork checks it and signs the result. Then open this pull request
+from that branch. A bot comments with the result. If it is accepted, the bot saves it and closes the
 pull request without merging it. That is normal.
 
 Changing the project itself? Say what a reader would notice before and after.

@@ -263,23 +263,41 @@ This prints the same verdict that CI would.
 
 ## What CI does
 
-1. **Job A** compiles the file on a fresh GitHub machine that cannot write to
-   the repository, and writes its declarations as text.
-2. **Job B** rebuilds the trusted library itself, reads that text without
-   running or loading anything from the submission, and sends every declaration
-   to Lean's kernel under the problem's proof-checking budget.
+The slow part runs in your own fork, on your GitHub account. Turn on Actions
+in your fork once (its Actions tab), then push the file to a branch. Your
+fork's **Submit** workflow calls Better Bound's check workflow,
+`ottojung/BetterBound/.github/workflows/check.yml`, which runs three jobs:
+
+1. **Identify** learns from GitHub which commit of Better Bound's check
+   workflow is running, and finds your file.
+2. **Compile** compiles the file on a fresh machine that can only read, and
+   writes its declarations as text. Your file's code runs only here.
+3. **Check and sign** rebuilds Better Bound's library at that commit on another
+   machine, reads that text without running or loading anything from the
+   submission, and sends every declaration to Lean's kernel under the problem's
+   proof-checking budget.
    It checks the statement and the axioms. Only `propext`, `Classical.choice`
    and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
    are rejected. Then a second, separately written kernel, con-ron, which ships
    with Lean, checks the certificate and everything it uses again. Both must
-   accept.
-3. **Job C**, the only job that can write, records an accepted submission on the
-   `data` branch: your file, its verdict and the problem's updated ledger. It
-   credits the points to the GitHub account that opened the pull request,
-   comments the result and closes the pull request. The website then rebuilds.
+   accept. Last, it signs a statement with GitHub's attestations: this file, at
+   this path, for this problem, got this verdict from this version of the check.
 
-If the submission is rejected, the bot comments why. Push a fix to the same pull
-request to have it checked again.
+Then open a pull request with that commit. Better Bound's own workflow checks
+GitHub's signature, that it came from Better Bound's check workflow on one of
+GitHub's machines, from your own fork and for exactly this commit and file, and
+that the checker, the problems and the Lean version are the ones on main now.
+It records an accepted submission on the `data` branch: your file, its verdict
+and the problem's updated ledger. It credits the points to the GitHub account
+that opened the pull request, comments the result and closes the pull request.
+The website then rebuilds. If the check in your fork has not finished when you
+open the pull request, the pull request waits in the queue and is looked at
+again every 15 minutes.
+
+If the submission is rejected, the bot comments why. Push a fix to the branch;
+your fork checks it again, and so does the pull request. If main's checker or
+problems changed after your fork checked the file, push any change to have it
+checked again.
 
 A submission whose bound does not beat the current record is still recorded,
 with 0 points.
@@ -292,4 +310,5 @@ opened in the last 24 hours. Further ones are not refused: they get the label
 day has passed since the oldest of those 10. The same happens to everyone's
 submissions while submissions are paused. You do not need to do anything, and
 pushing again does not move a submission up. GitHub also asks for one approval
-before it runs the checks of an account that is new to GitHub.
+before it runs Better Bound's workflows on a pull request from an account that is
+new to GitHub.

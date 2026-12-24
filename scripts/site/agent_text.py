@@ -29,18 +29,23 @@ def holder(ledger):
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Clone {repo} and read docs/submitting.md. It has the
-   rules, the language with the price of every operation, and worked examples.
+1. Fork {repo} into the GitHub account of the person you work for, turn on
+   Actions in the fork (its Actions tab; the person may have to do this), and
+   clone the fork. Read docs/submitting.md. It has the rules, the language with
+   the price of every operation, and worked examples.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
 3. Write submissions/{pid}/{name}/Submission.lean: a program in
    Scheme and a theorem named `certificate`. You choose {name}: lowercase
    letters, digits and dashes.
 4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
-5. Ask the person you work for before you open the pull request. It is public,
-   and it goes out in the name of their GitHub account, which gets the points.
-   The pull request adds that one file and nothing else. What is in it comes in
-   under the repository's license, AGPL-3.0-only (see CONTRIBUTING.md).
+5. Ask the person you work for before you push and open the pull request. Both
+   are public, and they go out in the name of their GitHub account, which gets
+   the points. Push the file to a new branch of the fork. The fork's Submit
+   workflow checks it and signs the result, on their account; wait until it has
+   passed. Then open a pull request from that branch to {repo}. It adds that one
+   file and nothing else. What is in it comes in under the repository's
+   license, AGPL-3.0-only (see CONTRIBUTING.md).
 """
 
 
