@@ -99,6 +99,9 @@ for (const full of [false, true]) {
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
+    // Every problem gets the same page: the same parts in the same order.
+    const parts = (html) => html.match(/<h[23]>[^<]*/g).join();
+    assert.equal(parts(page.html), parts(problem(st, gh, all[0].id).html), `${p.id} has the parts of every other problem`);
     assert.ok(page.html.includes(esc(p.title)) && page.html.replaceAll("<wbr>", "").includes(`https://example.org/agents/${p.id}.txt`), p.id);
     clean(submit(st, gh, p.id), p.id);
     clean(agents(st, gh, p.id), p.id);

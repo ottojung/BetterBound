@@ -75,8 +75,6 @@ p.by { margin-top: 1rem; }
 .record .by { justify-content: flex-end; }
 .by .person { color: var(--on-band); }
 .exs { display: flex; flex-wrap: wrap; gap: .5rem .7rem; margin-top: 1rem; }
-.limit { margin-top: 1.2rem; padding-left: 1rem; border-left: 3px solid var(--tape); max-width: 62ch; color: var(--on-band-2); }
-.limit b { color: var(--on-band); }
 .ex { display: inline-flex; gap: .55rem; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: .25rem .6rem; }
 .band .ex { border-color: var(--band-line); background: var(--band-2); }
 .ex i { font-style: normal; opacity: .65; }
@@ -219,7 +217,9 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 /* Problem page */
 .main { display: grid; gap: clamp(2.2rem, 4vw, 3rem); min-width: 0; }
 .main h2 { margin-bottom: 1.1rem; }
-.hint b { color: var(--ink); }
+.hint p { color: var(--ink-2); }
+.hint b, .cols b { color: var(--ink); }
+.exact .person { vertical-align: middle; margin-inline: .15rem; }
 .page { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: clamp(2.5rem, 5vw, 4rem) clamp(2rem, 4.5vw, 4rem); padding-top: clamp(2.2rem, 5vw, 3.5rem); align-items: start; }
 .full { grid-column: 1 / -1; }
 .page h2 { margin-bottom: 1.1rem; }
