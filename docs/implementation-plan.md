@@ -16,7 +16,7 @@ here is a proposal by Claude. The choices he made are listed at the end.
 Alice has a faster sorting program and proofs about it.
 
 1. **Alice submits.** She opens a pull request that adds one folder,
-   `submissions/sorting-v1/alice-merge/`, with her program and proofs as
+   `submissions/sort-bytes/alice-merge/`, with her program and proofs as
    Lean files.
 2. **CI checks it, without any write access.** GitHub Actions compiles
    her files in one job. A second, separate job rechecks the compiled
