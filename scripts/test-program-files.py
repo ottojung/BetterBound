@@ -95,6 +95,15 @@ def hamming(message):
     return row
 
 
+def is_prime(n):
+    return n >= 2 and all(n % d for d in range(2, math.isqrt(n) + 1))
+
+
+def goldbach_up_to(m):
+    return all(any(is_prime(p) and is_prime(n - p) for p in range(2, n - 1))
+               for n in range(4, m + 1, 2))
+
+
 def yes(answer):
     return "1" if answer else "0"
 
@@ -115,6 +124,7 @@ NUMBERS = {
     "fewest-coins": lambda n: str(fewest_coins(n)),
     "rule-30": lambda n: yes(rule_30(n)),
     "abundant-number": lambda n: yes(sum(d for d in range(1, n) if n % d == 0) > n),
+    "goldbach": lambda n: yes(goldbach_up_to(n)),
     "sum-of-three-squares": lambda n: yes(any(a * a + b * b + c * c == n for a in range(n + 1)
                                        for b in range(a + 1) for c in range(b + 1)
                                        if a * a <= n)),
@@ -135,7 +145,8 @@ def cases(problem):
         return [(vec(x), ROWS[problem](x)) for x in inputs]
     if problem in NUMBERS:
         first = 1 if problem == "josephus" else 0
-        return [(str(n), NUMBERS[problem](n)) for n in range(first, 40)]
+        last = 24 if problem == "goldbach" else 40
+        return [(str(n), NUMBERS[problem](n)) for n in range(first, last)]
     if problem == "twin-primes":
         return [(str(n), yes(twins_between_squares(n))) for n in range(11)]
     if problem in LISTS:

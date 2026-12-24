@@ -420,6 +420,21 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "(vector 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "goldbach"
+    title := "Is every even number up to m a sum of two primes?"
+    summary := "The program takes a whole number m, 0 or more, and returns 1 if every \
+      even number from 4 to m is the sum of two primes, and 0 if one is not. \
+      Numbers have mean a million million: m has probability (1/(10^12 + 1)) * \
+      (10^12/(10^12 + 1))^m. Goldbach's conjecture says that the answer is \
+      always 1, but nobody has proved it."
+    problemConst := "BetterBound.Problems.Goldbach.problem"
+    module := "BetterBound.Problems.Goldbach"
+    b0num := 288000000001236000000002020000000001494000000000448
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "20"
     sampleAnswer := "1" }]
 
 /-- Look up a problem by its identifier. -/
