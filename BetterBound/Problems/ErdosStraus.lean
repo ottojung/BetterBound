@@ -2,20 +2,23 @@ import BetterBound.Expectations
 import BetterBound.Problems.ErdosStraus.Reference
 
 /-!
-# Problem `erdos-straus`: is 4/n a sum of three fractions 1/a + 1/b + 1/c?
+# Problem `erdos-straus`: write 4/n as a sum of three fractions 1/a + 1/b + 1/c
 
 * **Input:** a whole number n of at least 1, in register 0. Every other
   register holds 0, and there are no vectors. Input `x` stands for n = x + 1.
-* **Correct answer:** register 0 holds 1 if 4/n = 1/a + 1/b + 1/c for some whole
-  numbers a, b and c of at least 1, and 0 if not.
+* **Correct answer:** register 0 refers to a row of bits: some number w of 1s,
+  a 0, then whole numbers a, b and c of at least 1 with 4/n = 1/a + 1/b + 1/c,
+  each written with exactly w binary digits, least significant first. If there
+  are no such numbers (as for n = 1), the empty row.
 * **Distribution:** numbers have mean about 1,000: x has probability
   (1/1001) · (1000/1001)^x.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** tries every a up to n and every b up to 2n², and tests
-  whether a whole c completes the sum, all by counting
-  (`ErdosStraus/Reference.lean`). It takes at most a polynomial of degree 7 in n
+  whether a whole c completes the sum, all by counting; then it finds c by
+  counting and writes the row (`ErdosStraus/Search.lean`,
+  `ErdosStraus/Reference.lean`). It takes at most a polynomial of degree 7 in n
   steps. A cost of at most n^d has mean at most d! · 1001^d, so its score is at
-  most 203,061,801,212,594,660,149,641,844, which is the starting record B₀.
+  most 203,061,801,215,100,695,243,736,460, which is the starting record B₀.
 
 The Erdős–Straus conjecture says that the answer is 1 for every n of at least
 2. Known identities settle most n without a search.
@@ -51,8 +54,8 @@ theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid =
     exact Nats.expect_poly_succ_le 1000 _ cs (fun _ => le_rfl)
 
 /-- The reference program's certificate. -/
-theorem reference_certified : Certified problem reference 203061801212594660149641844 1 :=
-  certify_of_poly reference [16, 10, 5, 32, 24, 28, 64, 40] reference_valid reference_size
+theorem reference_certified : Certified problem reference 203061801215100695243736460 1 :=
+  certify_of_poly reference [100, 10, 5, 38, 128, 28, 64, 40] reference_valid reference_size
     fun x => by
       obtain ⟨f, hh, hs, hc⟩ := reference_spec x
       refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
