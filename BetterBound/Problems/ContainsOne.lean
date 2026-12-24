@@ -2,11 +2,12 @@ import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne.Reference
 
 /-!
-# Problem `contains-one-v2`: does a bit string contain a 1?
+# Problem `contains-one-v3`: does a bit string contain a 1?
 
-A toy problem that exercises the whole pipeline. Version 2 takes programs in
-the Scheme language only; version 1 (`contains-one`) also took raw machine
-instructions and is closed.
+A toy problem that exercises the whole pipeline. Version 3 takes programs in a
+subset of R5RS Scheme and counts with whole numbers, negative ones included.
+Version 1 (`contains-one`) also took raw machine instructions, and version 2
+(`contains-one-v2`) took an earlier Scheme-like language; both are closed.
 
 * **Input:** a bit string, placed in a vector referred to by register 0. Every
   other register holds 0.
@@ -16,8 +17,10 @@ instructions and is closed.
   probability 1/2^(2n+1).
 * **Size cap:** 10,240 bytes.
 * **Reference program:** scans the cells one by one (`ContainsOne/Reference.lean`).
-  It takes at most `6n + 5` steps on a string of length n, so its score is at
-  most 11, which is the starting record B₀.
+  It takes at most `6n + 8` steps on a string of length n, so its score is at
+  most 14, which is the starting record B₀. That is 3 more than version 2's 11,
+  because R5RS has every variable defined before use, and each of the three
+  extra definitions is one step.
 -/
 
 open scoped ENNReal
@@ -26,7 +29,7 @@ namespace BetterBound.Problems.ContainsOne
 
 open BetterBound
 
-/-- The problem, version 2: submissions are Scheme programs. -/
+/-- The problem, version 3: submissions are programs in a subset of R5RS. -/
 noncomputable def problem : Problem where
   Input := List Bool
   init := init
@@ -43,11 +46,12 @@ noncomputable def problem : Problem where
 /-- If every run halts correctly within `a * n + b` steps on strings of length
 n, the program is correct and its score is at most `a + b`. This is the usual way
 to certify a program for this problem. -/
-theorem certify_of_linear (p : Lang.Scheme) (a b : ℕ)
+theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 10240)
     (h : ∀ x : List Bool, ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ a * x.length + b ∧ Correct x (run p.code f (init x))) :
     Certified problem p (a + b) 1 where
+  valid := hvalid
   size := hsize
   correct := by
     intro x
@@ -64,8 +68,8 @@ theorem certify_of_linear (p : Lang.Scheme) (a b : ℕ)
       exact_mod_cast hs
     · exact BitStrings.expect_linear_le _ a b (fun _ => le_rfl)
 
-/-- The reference program's certificate: its score is at most 11 = B₀. -/
-theorem reference_certified : Certified problem reference 11 1 :=
-  certify_of_linear reference 6 5 (by decide) reference_spec
+/-- The reference program's certificate: its score is at most 14 = B₀. -/
+theorem reference_certified : Certified problem reference 14 1 :=
+  certify_of_linear reference 6 8 (by decide +kernel) (by decide +kernel) reference_spec
 
 end BetterBound.Problems.ContainsOne

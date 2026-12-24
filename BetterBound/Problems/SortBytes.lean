@@ -2,10 +2,12 @@ import BetterBound.Distributions
 import BetterBound.Problems.SortBytes.Reference
 
 /-!
-# Problem `sort-bytes-v2`: sort a short list of bytes
+# Problem `sort-bytes-v3`: sort a short list of bytes
 
-The first real problem. Version 2 takes programs in the Scheme language only;
-version 1 (`sort-bytes`) also took raw machine instructions and is closed.
+The first real problem. Version 3 takes programs in a subset of R5RS Scheme
+and counts with whole numbers, negative ones included. Version 1 (`sort-bytes`)
+also took raw machine instructions, and version 2 (`sort-bytes-v2`) took an
+earlier Scheme-like language; both are closed.
 
 * **Input:** a list of bytes. A byte is 8 bits, least significant first, and its
   value is the number they spell. The bytes sit one after another in a vector
@@ -17,9 +19,10 @@ version 1 (`sort-bytes`) also took raw machine instructions and is closed.
   equally likely.
 * **Size cap:** 10,240 bytes.
 * **Reference program:** insertion sort, written in Scheme
-  (`Reference.lean`). It takes at most `174 n² + 121 n + 5` steps on n bytes,
-  so its score is at most 3·174 + 121 + 5 = 648, which is the starting record
-  B₀.
+  (`Reference.lean`). It takes at most `174 n² + 121 n + 16` steps on n bytes,
+  so its score is at most 3·174 + 121 + 16 = 659, which is the starting record
+  B₀. That is 11 more than version 2's 648, because R5RS has every variable
+  defined before use, and each of the eleven extra definitions is one step.
 -/
 
 open scoped ENNReal
@@ -33,7 +36,7 @@ abbrev Byte := List.Vector Bool 8
 
 instance : Nonempty Byte := ⟨List.Vector.replicate 8 false⟩
 
-/-- The problem, version 2: submissions are Scheme programs. -/
+/-- The problem, version 3: submissions are programs in a subset of R5RS. -/
 noncomputable def problem : Problem where
   Input := List Byte
   init x := init (x.map List.Vector.toList)
@@ -49,12 +52,13 @@ theorem bytes_map (x : List Byte) : Bytes (x.map List.Vector.toList) := by
 /-- If every run on n bytes halts correctly within `a n² + b n + c` steps, the
 program is correct and its score is at most `3a + b + c`. This is the usual way
 to certify a program for this problem. -/
-theorem certify_of_quadratic (p : Lang.Scheme) (a b c : ℕ)
+theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 10240)
     (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
       Correct x (run p.code f (init x))) :
     Certified problem p (3 * a + b + c) 1 where
+  valid := hvalid
   size := hsize
   correct := by
     intro x
@@ -76,8 +80,8 @@ theorem certify_of_quadratic (p : Lang.Scheme) (a b c : ℕ)
       exact_mod_cast hs
     · exact Lists.expect_quadratic_le Byte _ a b c (fun _ => le_rfl)
 
-/-- The reference program's certificate: its score is at most 648 = B₀. -/
-theorem reference_certified : Certified problem reference 648 1 :=
-  certify_of_quadratic reference 174 121 5 (by decide) reference_spec
+/-- The reference program's certificate: its score is at most 659 = B₀. -/
+theorem reference_certified : Certified problem reference 659 1 :=
+  certify_of_quadratic reference 174 121 16 (by decide +kernel) (by decide +kernel) reference_spec
 
 end BetterBound.Problems.SortBytes
