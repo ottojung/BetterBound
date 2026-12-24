@@ -165,9 +165,12 @@ A program may hold any constant that fits in the size cap, so a problem whose
 likely inputs are few can be won by writing their answers into the program. These
 choices keep that from ending a board:
 
-* `rule-30` and `abundant-number` have mean 10,000. A table of answers that fits
-  in 10,240 bytes covers most likely inputs but not all of them, and the others
-  are the expensive ones, so the method still decides the score.
+* `rule-30` and `abundant-number` have mean 100,000. A table of answers that fits
+  in 10,240 bytes ends well before that, and the inputs beyond it cost the most,
+  so the method decides the score.
+* `three-squares` has mean 1,000,000, although Legendre's theorem answers it in a
+  few steps. With a small mean a proof could run through all likely inputs and
+  leave the rest to a slow search, and nobody would need the theorem.
 * A problem that asked for perfect numbers was dropped, because comparing the
   input with 6, 28, 496 and 8,128 settles every input that matters.
 * Half the rows of `palindrome` are made to be palindromes. In a random row the

@@ -224,11 +224,11 @@ def problems : List ProblemInfo := [
       exactly one of these is true: its left neighbour is black; it or its right \
       neighbour is black. This is Stephen Wolfram's Rule 30. The program takes a number \
       of steps n, 0 or more, and returns 1 if the cell that was black at the start is \
-      black after n steps, and 0 otherwise. The mean of n is 10,000: n has probability \
-      (1/10001) * (10000/10001)^n."
+      black after n steps, and 0 otherwise. The mean of n is 100,000: n has probability \
+      (1/100001) * (100000/100001)^n."
     problemConst := "BetterBound.Problems.Rule30.problem"
     module := "BetterBound.Problems.Rule30"
-    b0num := 5200580030
+    b0num := 520005800030
     b0den := 1
     sizeCap := 10240
     budget := 2000000
@@ -239,11 +239,11 @@ def problems : List ProblemInfo := [
     summary := "A number is abundant if the smaller numbers that divide it add up to \
       more than the number itself. The first one is 12, because 1 + 2 + 3 + 4 + 6 = 16. \
       The program takes a whole number n, 0 or more, and returns 1 if n is abundant, and \
-      0 otherwise. The mean of n is 10,000: n has probability (1/10001) * \
-      (10000/10001)^n."
+      0 otherwise. The mean of n is 100,000: n has probability (1/100001) * \
+      (100000/100001)^n."
     problemConst := "BetterBound.Problems.AbundantNumber.problem"
     module := "BetterBound.Problems.AbundantNumber"
-    b0num := 2000220015
+    b0num := 200002200015
     b0den := 1
     sizeCap := 10240
     budget := 2000000
@@ -253,11 +253,11 @@ def problems : List ProblemInfo := [
     title := "Is this number a sum of three squares?"
     summary := "The program takes a whole number n, 0 or more, and returns 1 if n = a * \
       a + b * b + c * c for some whole numbers a, b and c, and 0 otherwise. Zero is \
-      allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 100: n has probability (1/101) \
-      * (100/101)^n."
+      allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 1,000,000: n has probability \
+      (1/1000001) * (1000000/1000001)^n."
     problemConst := "BetterBound.Problems.ThreeSquares.problem"
     module := "BetterBound.Problems.ThreeSquares"
-    b0num := 895880
+    b0num := 88000158000080
     b0den := 1
     sizeCap := 10240
     budget := 2000000
