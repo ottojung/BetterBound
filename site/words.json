@@ -646,5 +646,79 @@
       "path": "goldbach/reference",
       "text": "the starting program with its own proof"
     }
+  },
+  "sort-four": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Put four numbers from 0 to 3 in order, smallest first.",
+    "examples": [
+      [
+        "3, 2, 1, 0",
+        "0, 1, 2, 3"
+      ],
+      [
+        "2, 0, 3, 0",
+        "0, 0, 2, 3"
+      ]
+    ],
+    "likely": "All 256 lists of four such numbers are equally likely, so every input counts the same.",
+    "start": "The reference program compares neighbours six times, like bubble sort, and swaps them bit by bit when they are out of order. The proof runs it on all 256 inputs: 35,420 steps in all, or about 138.4 on average, which set the starting record.",
+    "rules": [],
+    "hint": "With only 256 inputs, a program can know its answer after reading a few bits, and needs to write only the bits that change. The proof can again run the program on every input.",
+    "example": {
+      "path": "sort-four/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "sort-bits": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Put a row of 0s and 1s in order: all the 0s first, then all the 1s.",
+    "examples": [
+      [
+        "1 0 1 0 0",
+        "0 0 0 1 1"
+      ]
+    ],
+    "likely": "Rows have 1,000 digits on average, and all rows of the same length are equally likely, so the work on long rows decides the score.",
+    "start": "The reference program is bubble sort: it goes along the row once for each digit and swaps every 1 that stands before a 0. It is proved to take at most 5n² + n + 9 steps on n digits, which set the starting record.",
+    "rules": [],
+    "hint": "Bubble sort's work grows with the square of the row's length. There is only one kind of thing to move.",
+    "example": {
+      "path": "sort-bits/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "divisible-by-three": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Say whether a whole number can be split into three equal whole parts.",
+    "examples": [
+      [
+        "12",
+        "yes"
+      ],
+      [
+        "1000",
+        "no"
+      ]
+    ],
+    "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
+    "start": "The reference program takes 3 away again and again until the number is 0, 1 or 2, as a child counts. It is proved to take at most (7n + 33)/3 steps, which set the starting record of 7,033/3, about 2,344.",
+    "rules": [],
+    "hint": "Counting down takes a step for every unit of the number. The machine can also turn a number into its binary digits, and there is an old trick for 3 that looks at digits.",
+    "example": {
+      "path": "divisible-by-three/reference",
+      "text": "the starting program with its own proof"
+    }
   }
 }
