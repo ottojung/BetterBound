@@ -18,7 +18,7 @@ name = "BetterBoundTests"
 
 [[lean_lib]]
 name = "Tools"
-roots = ["Tools.Replay", "Tools.Export"]
+roots = ["Tools.Replay", "Tools.Export", "Tools.Decode"]
 
 [[lean_exe]]
 name = "bb-check"
