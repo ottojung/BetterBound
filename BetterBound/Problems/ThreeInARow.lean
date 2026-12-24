@@ -41,9 +41,7 @@ theorem certify_of_runs (p : Scheme.Program) (cost : ℕ → ℕ) (total : ℕ)
       (run p.code f (init x)).steps ≤ cost x ∧ Correct x (run p.code f (init x)))
     (ht : ((List.range 512).map cost).sum ≤ total) : Certified problem p total 512 :=
   certify_uniform (N := 512) (P := problem) (Equiv.refl _)
-    (fun x => by
-      change (uniform (Fin 512)) x = _
-      rw [uniform_apply, Fintype.card_fin])
+    (fun x => (uniform_apply (Fin 512) x).trans (by rw [Fintype.card_fin]))
     cost total hvalid hsize trivial (fun x => h x.val x.isLt) ht
 
 /-- The reference program's certificate: its score is at most 65 = B₀. -/

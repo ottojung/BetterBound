@@ -95,5 +95,530 @@
       "path": "collatz/always-one-unproved",
       "text": "the always-yes program with its proof left out, which the checker rejects"
     }
+  },
+  "palindrome": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Look at a row of 0s and 1s and say whether it reads the same from left to right as from right to left.",
+    "examples": [
+      [
+        "0 1 1 0",
+        "yes"
+      ],
+      [
+        "0 1 0 0",
+        "no"
+      ]
+    ],
+    "likely": "Rows have 1,000 digits on average, always an even number. Half of the rows are made to read the same both ways. The other half are random, and a random row usually gives itself away within the first few digits.",
+    "start": "The reference program compares every digit with its partner from the other end, all the way through. It is proved to take at most 9n + 10 steps on a row of n digits, which set the starting record.",
+    "rules": [],
+    "hint": "Each pair of digits needs to be compared only once, and a row with one wrong pair needs no further look.",
+    "example": {
+      "path": "palindrome/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "balanced-brackets": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Text",
+    "win": "program",
+    "plain": "Look at a row of opening and closing brackets and say whether every bracket has its partner.",
+    "examples": [
+      [
+        "( ( ) ( ) )",
+        "yes"
+      ],
+      [
+        "( ) ) (",
+        "no"
+      ]
+    ],
+    "likely": "Rows have 1,000 brackets on average, and all rows of the same length are equally likely. Almost none of the long ones are balanced, so the score depends on how early a program can tell.",
+    "start": "The reference program counts the open brackets along the whole row, even after something has gone wrong. It is proved to take at most 9n + 13 steps on a row of n brackets, which set the starting record.",
+    "rules": [],
+    "hint": "A closing bracket with nothing open settles the answer at once. In a random row that usually happens early.",
+    "example": {
+      "path": "balanced-brackets/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "best-trade": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Money",
+    "win": "program",
+    "plain": "A price goes up or down by 1 every day. Say how much you could have gained by buying once and selling once at the best moments.",
+    "examples": [
+      [
+        "up, down, up, up, down",
+        "2"
+      ],
+      [
+        "down, down",
+        "0"
+      ]
+    ],
+    "likely": "Rows have 1,000 days on average, and all rows of the same length are equally likely.",
+    "start": "The reference program tries every day to buy on, and follows the price from there to the end. It is proved to take at most 5n² + 11n + 10 steps on n days, which set the starting record.",
+    "rules": [],
+    "hint": "Trying every pair of days takes about a million steps. One walk through the days is enough if the program remembers the right two things on the way.",
+    "example": {
+      "path": "best-trade/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "fibonacci-last-digit": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "both",
+    "plain": "In the row 0, 1, 1, 2, 3, 5, 8, 13, … each number is the sum of the two before it. Take a number n and give the last digit of the n-th number in the row, counting from 0.",
+    "examples": [
+      [
+        "7",
+        "3, because the number is 13"
+      ],
+      [
+        "10",
+        "5, because the number is 55"
+      ]
+    ],
+    "likely": "The number is 1,000 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program walks from number to number and keeps only the last digits. It is proved to take at most 72n + 9 steps, which set the starting record.",
+    "rules": [],
+    "hint": "The last digits come round again after a while. How often they do is a small theorem, and a program may use it once it is proved.",
+    "example": {
+      "path": "fibonacci-last-digit/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "josephus": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "both",
+    "plain": "People stand in a circle and are numbered from 1. Going round, every second person steps out until one is left. Say which number is left.",
+    "examples": [
+      [
+        "5 people",
+        "3, after 2, 4, 1 and 5 step out"
+      ],
+      [
+        "8 people",
+        "1"
+      ]
+    ],
+    "likely": "Circles have 1,000 people on average, and a smaller circle is always more likely than a larger one.",
+    "start": "The reference program works out who is left in a circle of 1, then of 2, then of 3, up to all of them. It is proved to take at most 8n − 2 steps for n people, which set the starting record.",
+    "rules": [],
+    "hint": "Write down the answers for circles of 1 to 16 people and look at them in binary. A program may use the pattern as soon as it is proved.",
+    "example": {
+      "path": "josephus/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "take-away": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "both",
+    "plain": "Two players take 1, 3 or 4 stones from a pile in turn, and whoever takes the last stone wins. Take the number of stones and say whether the player who starts can always win.",
+    "examples": [
+      [
+        "4 stones",
+        "yes, by taking all 4"
+      ],
+      [
+        "7 stones",
+        "no"
+      ]
+    ],
+    "likely": "Piles have 1,000 stones on average, and a smaller pile is always more likely than a larger one.",
+    "start": "The reference program works out who wins for every smaller pile first. It is proved to take at most 14n + 9 steps for n stones, which set the starting record.",
+    "rules": [],
+    "hint": "Work out who wins with 0 to 20 stones by hand. If a pattern repeats, a proof of it saves almost all the work.",
+    "example": {
+      "path": "take-away/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "square-root": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Take a whole number and give its square root, rounded down to a whole number.",
+    "examples": [
+      [
+        "20",
+        "4, because 4 · 4 = 16 and 5 · 5 = 25"
+      ],
+      [
+        "49",
+        "7"
+      ]
+    ],
+    "likely": "The number is 1,000,000 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program takes away 1, then 3, then 5 and so on, one unit at a time. It is proved to take at most 14n + 12 steps on the number n, which set the starting record.",
+    "rules": [],
+    "hint": "A square root of a number near a million has only about ten binary digits. A program can find them one by one instead of counting up to the number.",
+    "example": {
+      "path": "square-root/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "fewest-coins": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Money",
+    "win": "program",
+    "plain": "Take an amount in cents and say how few coins of 1, 5, 10 and 25 cents add up to it.",
+    "examples": [
+      [
+        "30 cents",
+        "2, as 25 + 5"
+      ],
+      [
+        "67 cents",
+        "6, as 25 + 25 + 10 + 5 + 1 + 1"
+      ]
+    ],
+    "likely": "The amount is $10 on average, and a smaller amount is always more likely than a larger one.",
+    "start": "The reference program pays with the largest coin that fits, one cent at a time. It is proved to take about 5.3 steps for each cent, which set the starting record.",
+    "rules": [],
+    "hint": "Counting down 25 cents one by one is slow. Taking 25 away at once is a single step.",
+    "example": {
+      "path": "fewest-coins/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "rule-30": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Simulation",
+    "win": "both",
+    "plain": "A line of cells starts white, with one black cell in the middle. At each step a cell turns black if its left neighbour was black, or if it or its right neighbour was, but not both. Take a number of steps and say whether the middle cell is black after them.",
+    "examples": [
+      [
+        "2 steps",
+        "no"
+      ],
+      [
+        "3 steps",
+        "yes"
+      ]
+    ],
+    "likely": "The number of steps is 10,000 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program plays all the steps, cell by cell. It is proved to take at most 26n² + 32n + 30 steps of its own to play n of them, which set the starting record.",
+    "rules": [],
+    "hint": "Nobody knows a real shortcut, and Stephen Wolfram has asked whether there is one. But not every cell the reference program works out can still reach the middle.",
+    "example": {
+      "path": "rule-30/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "abundant-number": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "both",
+    "plain": "Take a number, add up the smaller numbers that divide it, and say whether the sum is larger than the number.",
+    "examples": [
+      [
+        "12",
+        "yes, because 1 + 2 + 3 + 4 + 6 = 16"
+      ],
+      [
+        "10",
+        "no, because 1 + 2 + 5 = 8"
+      ]
+    ],
+    "likely": "The number is 10,000 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program tries every smaller number and adds up those that divide the number. It is proved to take at most 10n² + 12n + 15 steps on the number n, which set the starting record.",
+    "rules": [],
+    "hint": "Numbers that divide n come in pairs, so finding the small one of each pair gives the large one too. Every multiple of an abundant number is abundant, which settles many inputs at once.",
+    "example": {
+      "path": "abundant-number/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "three-squares": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "proof",
+    "plain": "Take a number and say whether it is the sum of three square numbers, such as 0, 1, 4, 9 and 16.",
+    "examples": [
+      [
+        "14",
+        "yes, 1 + 4 + 9"
+      ],
+      [
+        "7",
+        "no"
+      ]
+    ],
+    "likely": "The number is 100 on average, and a smaller number is always more likely than a larger one.",
+    "start": "The reference program tries every two squares that fit and looks whether the rest is a square. It is proved to take at most 44n² + 114n + 80 steps on the number n, which set the starting record.",
+    "rules": [],
+    "hint": "Legendre proved in 1798 which numbers are left out: those of the form 4ᵃ(8b + 7). A program can check that in a few steps, but the proof has to be written for the computer to check, and it is not an easy one.",
+    "example": {
+      "path": "three-squares/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "three-in-a-row": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "program",
+    "plain": "Look at the stones of one player on a board of 3 by 3 squares and say whether three of them stand in a line.",
+    "examples": [
+      [
+        "X · · / · X · / · · X",
+        "yes"
+      ],
+      [
+        "X X · / · · X / · · ·",
+        "no"
+      ]
+    ],
+    "likely": "All 512 ways to put stones on the board are equally likely.",
+    "start": "The reference program looks at all eight lines on every board. The proof runs it on all 512 boards: it takes 65 steps on average, which set the starting record.",
+    "rules": [],
+    "hint": "There are only 512 inputs, so a proof can simply run a program on all of them. The question is which squares to look at first, and when to stop looking.",
+    "example": {
+      "path": "three-in-a-row/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "repair-bit": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Codes",
+    "win": "program",
+    "plain": "Seven bits arrive, and one of them may have flipped on the way. The bits were chosen so that it is possible to tell which one. Give back the seven bits that were sent.",
+    "examples": [
+      [
+        "1 1 1 0 0 1 0",
+        "1 1 1 0 0 0 0"
+      ],
+      [
+        "1 1 1 0 0 0 0",
+        "1 1 1 0 0 0 0"
+      ]
+    ],
+    "likely": "All 16 messages are equally likely. So are the 8 things that can happen on the way: nothing, or one of the 7 bits flips.",
+    "start": "The reference program counts the 1s in the code's three groups of places and flips the bit they point to. The proof runs it on all 128 inputs: it takes 1273/16 steps on average, about 79.6, which set the starting record.",
+    "rules": [],
+    "hint": "There are only 128 inputs, so a proof can simply run a program on all of them. Most of the work is in adding up; a program that only compares bits may need less.",
+    "example": {
+      "path": "repair-bit/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "three-friends": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Networks",
+    "win": "program",
+    "plain": "Look at a table that shows who knows whom in a group, and say whether there are three people who all know each other.",
+    "examples": [
+      [
+        "Ann–Ben, Ben–Cem, Ann–Cem",
+        "yes"
+      ],
+      [
+        "Ann–Ben, Ben–Cem, Cem–Dan",
+        "no"
+      ]
+    ],
+    "likely": "Groups have 16 people on average. Any two people know each other with a chance of 1 in 8.",
+    "start": "The reference program looks up every choice of three people. It is proved to take at most 11v³ + 8v² + 14v + 24 steps for v people, which set the starting record.",
+    "rules": [],
+    "hint": "Three people who are not in order are the same three people again, and two strangers need no third.",
+    "example": {
+      "path": "three-friends/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "greatest-common-divisor": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "Take two whole numbers and give the largest number that divides both of them.",
+    "examples": [
+      [
+        "12 and 18",
+        "6"
+      ],
+      [
+        "35 and 64",
+        "1"
+      ]
+    ],
+    "likely": "Both numbers are from 0 to 65,535, and all pairs are equally likely.",
+    "start": "The reference program takes the smaller number away from the larger one again and again, one unit at a time. It is proved to take at most 17(a + b) + 400 steps on the numbers a and b, which set the starting record.",
+    "rules": [],
+    "hint": "This is Euclid's method from about 300 BC, done the slow way. The numbers have only 16 binary digits, so working on digits instead of counting saves nearly everything.",
+    "example": {
+      "path": "greatest-common-divisor/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "largest-number": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Lists",
+    "win": "program",
+    "plain": "Look through a list of whole numbers from 0 to 255 and give the largest one.",
+    "examples": [
+      [
+        "200, 3, 77",
+        "200"
+      ],
+      [
+        "empty list",
+        "0"
+      ]
+    ],
+    "likely": "Lists hold 1,000 numbers on average, and all lists of the same length are equally likely.",
+    "start": "The reference program reads every number and compares it with the largest so far by counting. It is proved to take at most 1,098 steps for each number, which set the starting record.",
+    "rules": [],
+    "hint": "Two numbers can be compared digit by digit, starting from the highest. And nothing in the list can be larger than 255.",
+    "example": {
+      "path": "largest-number/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "look-up": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Searching",
+    "win": "program",
+    "plain": "Take a number and a list that is already in order, and say whether the number is in the list.",
+    "examples": [
+      [
+        "5 in 2, 5, 9",
+        "yes"
+      ],
+      [
+        "6 in 2, 5, 9",
+        "no"
+      ]
+    ],
+    "likely": "Lists hold 1,000 numbers on average, all from 0 to 1,023 and drawn at random before the list is put in order. The number to look for is drawn the same way.",
+    "start": "The reference program compares the number with every number in the list. It is proved to take at most 87n + 125 steps on a list of n numbers, which set the starting record.",
+    "rules": [],
+    "hint": "Since the list is in order, one look at the middle rules out half of it. Knowing how the numbers were drawn helps to guess even better where to look.",
+    "example": {
+      "path": "look-up/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "repeated-number": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Searching",
+    "win": "program",
+    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once.",
+    "examples": [
+      [
+        "7, 5, 9, 5",
+        "yes"
+      ],
+      [
+        "7, 5, 9",
+        "no"
+      ]
+    ],
+    "likely": "Lists hold 100 numbers on average, and all lists of the same length are equally likely. So most lists have no number twice, and the answer comes only after a full search.",
+    "start": "The reference program compares every number with every later one, digit by digit. It is proved to take at most 75.5n² + 13 steps on a list of n numbers, which set the starting record.",
+    "rules": [],
+    "hint": "Two different numbers usually differ within the first two digits. And a program that remembers what it has seen need not compare every pair.",
+    "example": {
+      "path": "repeated-number/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "repeated-number-low-memory": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Searching",
+    "win": "program",
+    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, using only a little memory beyond the list itself.",
+    "examples": [
+      [
+        "7, 5, 9, 5",
+        "yes"
+      ],
+      [
+        "7, 5, 9",
+        "no"
+      ]
+    ],
+    "likely": "Lists hold 100 numbers on average, and all lists of the same length are equally likely. So most lists have no number twice, and the answer comes only after a full search.",
+    "start": "The reference program is the same as for the problem without the limit. It compares every number with every later one, and is proved to take at most 75.5n² + 13 steps on a list of n numbers and to use only a few counters of extra memory, which set the starting record.",
+    "rules": [
+      {
+        "name": "Little extra memory",
+        "text": "Extra memory may grow only as fast as the number of digits in the list's length. A list ten times longer may use only a fixed amount more. The program may rearrange the list where it is, so sorting in place costs nothing extra, but a table of the numbers seen so far does not fit."
+      }
+    ],
+    "hint": "Without the limit, a program can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
+    "example": {
+      "path": "repeated-number-low-memory/reference",
+      "text": "the starting program with its own proof"
+    }
+  },
+  "count-inversions": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Lists",
+    "win": "program",
+    "plain": "Take a list of numbers and count the pairs that are the wrong way round, with the larger number before the smaller one.",
+    "examples": [
+      [
+        "5, 2, 4, 1",
+        "5"
+      ],
+      [
+        "1, 2, 3",
+        "0"
+      ]
+    ],
+    "likely": "Lists hold 1,000 numbers on average, all from 0 to 255, and all lists of the same length are equally likely. So the work on long lists decides the score.",
+    "start": "The reference program compares every number with every later one. It is proved to take at most 549n² + 35 steps on a list of n numbers, which set the starting record.",
+    "rules": [],
+    "hint": "Merge sort can count these pairs while it sorts. There are only 256 different numbers, so counting how often each has come up works too.",
+    "example": {
+      "path": "count-inversions/reference",
+      "text": "the starting program with its own proof"
+    }
   }
 }

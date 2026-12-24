@@ -47,7 +47,27 @@ def references : List (String × Scheme.Program) :=
   [("contains-one", Problems.ContainsOne.reference),
    ("sort-bytes", Problems.SortBytes.reference),
    ("sort-bytes-low-memory", Problems.SortBytes.reference),
-   ("collatz", Problems.Collatz.reference)]
+   ("collatz", Problems.Collatz.reference),
+   ("palindrome", Problems.Palindrome.reference),
+   ("balanced-brackets", Problems.BalancedBrackets.reference),
+   ("best-trade", Problems.BestTrade.reference),
+   ("fibonacci-last-digit", Problems.FibonacciLastDigit.reference),
+   ("josephus", Problems.Josephus.reference),
+   ("take-away", Problems.TakeAway.reference),
+   ("square-root", Problems.SquareRoot.reference),
+   ("fewest-coins", Problems.FewestCoins.reference),
+   ("rule-30", Problems.Rule30.reference),
+   ("abundant-number", Problems.AbundantNumber.reference),
+   ("three-squares", Problems.ThreeSquares.reference),
+   ("three-in-a-row", Problems.ThreeInARow.reference),
+   ("repair-bit", Problems.RepairBit.reference),
+   ("three-friends", Problems.ThreeFriends.reference),
+   ("greatest-common-divisor", Problems.GreatestCommonDivisor.reference),
+   ("largest-number", Problems.LargestNumber.reference),
+   ("look-up", Problems.LookUp.reference),
+   ("repeated-number", Problems.RepeatedNumber.reference),
+   ("repeated-number-low-memory", Problems.RepeatedNumber.reference),
+   ("count-inversions", Problems.CountInversions.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then
@@ -57,8 +77,9 @@ def main (args : List String) : IO UInt32 := do
     IO.FS.createDirAll dir
     for (id, p) in references do
       let some info := findProblem? id | IO.eprintln s!"unknown problem {id}"; return 1
+      let b0 := if info.b0den = 1 then s!"{info.b0num}" else s!"{info.b0num}/{info.b0den}"
       IO.FS.writeFile s!"{dir}/{id}.scm" <| p.file [s!"Better Bound, {id}: the problem's reference program.",
-        s!"The problem's starting record is {info.b0num} steps on average."]
+        s!"The problem's starting record is {b0} steps on average."]
         info.sampleInput info.sampleAnswer
     return 0
   let [dir] := args | IO.eprintln "usage: bb-r5rs [--references] OUT-DIR"; return 2

@@ -40,6 +40,20 @@ theorem sum_pairs (N : ℕ) : ∑ x : Fin N × Fin N, (x.1.val + x.2.val) = N * 
   have := Finset.sum_range_id_mul_two N
   nlinarith
 
+/-- The mean of `k (a + b) + c` over all pairs of numbers below `N`. -/
+theorem mean_pairs (N k c : ℕ) [NeZero N] :
+    ∑' x : Fin N × Fin N, uniform (Fin N × Fin N) x *
+      ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞) = (((N - 1) * k + c : ℕ) : ℝ≥0∞) := by
+  have h : ∑ x : Fin N × Fin N, (k * (x.1.val + x.2.val) + c) = N * N * ((N - 1) * k + c) := by
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_pairs, Finset.sum_const, Finset.card_univ,
+      Fintype.card_prod, Fintype.card_fin, smul_eq_mul]
+    ring
+  have h0 : ((N * N : ℕ) : ℝ≥0∞) ≠ 0 := by
+    exact_mod_cast (Nat.mul_pos (NeZero.pos N) (NeZero.pos N)).ne'
+  simp only [uniform_apply, Fintype.card_prod, Fintype.card_fin]
+  rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, h, Nat.cast_mul (N * N), ← mul_assoc,
+    ENNReal.inv_mul_cancel h0 (ENNReal.natCast_ne_top _), one_mul]
+
 /-- If every run on the numbers a and b halts correctly within `k (a + b) + c`
 steps, the program's score is at most `65,535 k + c`. -/
 theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = true)
@@ -51,16 +65,8 @@ theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = t
     hvalid hsize trivial (fun x => ?_) ?_
   · obtain ⟨f, hh, hs, hc⟩ := h x.1.val x.2.val x.1.isLt x.2.isLt
     exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · change ∑' x : Fin 65536 × Fin 65536, (uniform (Fin 65536 × Fin 65536)) x *
-      ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞) ≤ _
-    simp only [uniform_apply, Fintype.card_prod, Fintype.card_fin]
-    rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, Finset.sum_add_distrib,
-      ← Finset.mul_sum, sum_pairs, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
-      Fintype.card_fin, Nat.cast_one, div_one, mul_comm, ← div_eq_mul_inv]
-    refine ENNReal.div_le_of_le_mul (le_of_eq ?_)
-    norm_cast
-    simp only [smul_eq_mul]
-    ring
+  · rw [Nat.cast_one, div_one]
+    exact (mean_pairs 65536 k c).le
 
 /-- The reference program's certificate: its score is at most 1,114,495 = B₀. -/
 theorem reference_certified : Certified problem reference 1114495 1 :=

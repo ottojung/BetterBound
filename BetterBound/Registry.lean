@@ -99,8 +99,315 @@ def problems : List ProblemInfo := [
     sizeCap := 10240
     budget := 2000000
     sampleInput := "6"
-    sampleAnswer := "1" }
-]
+    sampleAnswer := "1" },
+  { id := "palindrome"
+    title := "Does a row read the same both ways?"
+    summary := "The program takes a vector of bits and returns 1 if it equals itself \
+      read backwards, and 0 otherwise. The vector has 2n bits, where n has probability \
+      (1/501) * (500/501)^n, so 1,000 bits on average. With probability 1/2 it is any \
+      vector of that length, all equally likely. Otherwise its first n bits are any n \
+      bits, all equally likely, and its last n bits repeat them backwards."
+    problemConst := "BetterBound.Problems.Palindrome.problem"
+    module := "BetterBound.Problems.Palindrome"
+    b0num := 9010
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 0 1 1 0)"
+    sampleAnswer := "1" },
+  { id := "balanced-brackets"
+    title := "Are the brackets balanced?"
+    summary := "The program takes a vector of bits that stands for a row of brackets, 1 \
+      for ( and 0 for ). It returns 1 if the row is balanced, so that every bracket has \
+      its partner, as in (()()), and 0 otherwise. The empty row is balanced. Rows have \
+      1,000 brackets on average: the length is n with probability (1/1001) * \
+      (1000/1001)^n, and all of one length are equally likely."
+    problemConst := "BetterBound.Problems.BalancedBrackets.problem"
+    module := "BetterBound.Problems.BalancedBrackets"
+    b0num := 9013
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 0)"
+    sampleAnswer := "1" },
+  { id := "best-trade"
+    title := "What was the best trade?"
+    summary := "A price goes up or down by 1 every day. The program takes a vector of \
+      bits, one for each day, 1 for up and 0 for down. It returns the most that one \
+      purchase and one later sale could have gained: the largest total change over some \
+      days in a row, or 0 if no days in a row have a positive total. Vectors have 1,000 \
+      days on average: the length is n with probability (1/1001) * (1000/1001)^n, and \
+      all of one length are equally likely."
+    problemConst := "BetterBound.Problems.BestTrade.problem"
+    module := "BetterBound.Problems.BestTrade"
+    b0num := 10016010
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 0 1 1 0)"
+    sampleAnswer := "2" },
+  { id := "fibonacci-last-digit"
+    title := "What digit does a Fibonacci number end in?"
+    summary := "The Fibonacci numbers start with 0 and 1, and each one after that is \
+      the sum of the two before it: 0, 1, 1, 2, 3, 5, 8, 13. The program takes a whole \
+      number n, 0 or more, and returns the last decimal digit of the n-th one, counting \
+      from 0. The mean of n is 1,000: n has probability (1/1001) * (1000/1001)^n."
+    problemConst := "BetterBound.Problems.FibonacciLastDigit.problem"
+    module := "BetterBound.Problems.FibonacciLastDigit"
+    b0num := 72009
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "7"
+    sampleAnswer := "3" },
+  { id := "josephus"
+    title := "Who is left in the circle?"
+    summary := "People numbered 1, 2, ..., n stand in a circle. Going round from person \
+      1, every second person who is still there steps out: 2, 4, 6 and so on, until one \
+      person is left. The program takes n, 1 or more, and returns the number of the last \
+      person. The mean of n is 1,000: x + 1 people have probability (1/1000) * \
+      (999/1000)^x."
+    problemConst := "BetterBound.Problems.Josephus.problem"
+    module := "BetterBound.Problems.Josephus"
+    b0num := 7998
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "5"
+    sampleAnswer := "3" },
+  { id := "take-away"
+    title := "Can the first player win?"
+    summary := "Two players take turns to take 1, 3 or 4 stones from a pile, and \
+      whoever takes the last stone wins. The program takes the number of stones n, 0 or \
+      more, and returns 1 if the player who moves first can always win, and 0 otherwise. \
+      With no stones the first player has already lost. The mean of n is 1,000: n has \
+      probability (1/1001) * (1000/1001)^n."
+    problemConst := "BetterBound.Problems.TakeAway.problem"
+    module := "BetterBound.Problems.TakeAway"
+    b0num := 14009
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "7"
+    sampleAnswer := "0" },
+  { id := "square-root"
+    title := "What is the square root, rounded down?"
+    summary := "The program takes a whole number n, 0 or more, and returns the largest \
+      whole number r with r * r at most n. The mean of n is 1,000,000: n has probability \
+      (1/1000001) * (1000000/1000001)^n."
+    problemConst := "BetterBound.Problems.SquareRoot.problem"
+    module := "BetterBound.Problems.SquareRoot"
+    b0num := 14000012
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "20"
+    sampleAnswer := "4" },
+  { id := "fewest-coins"
+    title := "How few coins make this amount?"
+    summary := "The program takes an amount of n cents, 0 or more, and returns the \
+      smallest number of coins that add up to it exactly, with coins of 1, 5, 10 and 25 \
+      cents and as many of each as needed. The mean of n is 1,000: n has probability \
+      (1/1001) * (1000/1001)^n."
+    problemConst := "BetterBound.Problems.FewestCoins.problem"
+    module := "BetterBound.Problems.FewestCoins"
+    b0num := 5800
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "30"
+    sampleAnswer := "2" },
+  { id := "rule-30"
+    title := "Is the middle cell black?"
+    summary := "An endless line of cells starts all white, apart from one black cell. \
+      At each step every cell gets a new colour from the old colours: it turns black if \
+      exactly one of these is true: its left neighbour is black; it or its right \
+      neighbour is black. This is Stephen Wolfram's Rule 30. The program takes a number \
+      of steps n, 0 or more, and returns 1 if the cell that was black at the start is \
+      black after n steps, and 0 otherwise. The mean of n is 10,000: n has probability \
+      (1/10001) * (10000/10001)^n."
+    problemConst := "BetterBound.Problems.Rule30.problem"
+    module := "BetterBound.Problems.Rule30"
+    b0num := 5200580030
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "3"
+    sampleAnswer := "1" },
+  { id := "abundant-number"
+    title := "Is this number abundant?"
+    summary := "A number is abundant if the smaller numbers that divide it add up to \
+      more than the number itself. The first one is 12, because 1 + 2 + 3 + 4 + 6 = 16. \
+      The program takes a whole number n, 0 or more, and returns 1 if n is abundant, and \
+      0 otherwise. The mean of n is 10,000: n has probability (1/10001) * \
+      (10000/10001)^n."
+    problemConst := "BetterBound.Problems.AbundantNumber.problem"
+    module := "BetterBound.Problems.AbundantNumber"
+    b0num := 2000220015
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "12"
+    sampleAnswer := "1" },
+  { id := "three-squares"
+    title := "Is this number a sum of three squares?"
+    summary := "The program takes a whole number n, 0 or more, and returns 1 if n = a * \
+      a + b * b + c * c for some whole numbers a, b and c, and 0 otherwise. Zero is \
+      allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 100: n has probability (1/101) \
+      * (100/101)^n."
+    problemConst := "BetterBound.Problems.ThreeSquares.problem"
+    module := "BetterBound.Problems.ThreeSquares"
+    b0num := 895880
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "14"
+    sampleAnswer := "1" },
+  { id := "three-in-a-row"
+    title := "Are there three in a row?"
+    summary := "A board has 3 by 3 squares, and a player has put a stone on some of \
+      them. The program takes a vector of 9 bits, the squares row by row, 1 for a stone \
+      and 0 for none. It returns 1 if three stones stand in a line, across, down or \
+      diagonally, and 0 otherwise. All 512 boards are equally likely."
+    problemConst := "BetterBound.Problems.ThreeInARow.problem"
+    module := "BetterBound.Problems.ThreeInARow"
+    b0num := 65
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 0 0  0 1 0  0 0 1)"
+    sampleAnswer := "1" },
+  { id := "repair-bit"
+    title := "What was the message before one bit flipped?"
+    summary := "A message of 4 bits is sent as 7 bits, in places numbered 1 to 7. The \
+      message is in places 3, 5, 6 and 7. The bits in places 1, 2 and 4 are chosen so \
+      that the number of 1s is even in places 1, 3, 5, 7, in places 2, 3, 6, 7, and in \
+      places 4, 5, 6, 7. On the way at most one of the 7 bits flips. The program takes a \
+      vector of the 7 bits that arrive and returns a vector, which may be the input \
+      vector itself, of the 7 bits that were sent. This is the Hamming code from 1950. \
+      All 16 messages and all 8 cases, one of the 7 bits flipped or none, are equally \
+      likely."
+    problemConst := "BetterBound.Problems.RepairBit.problem"
+    module := "BetterBound.Problems.RepairBit"
+    b0num := 1273
+    b0den := 16
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 0 0 1 0)"
+    sampleAnswer := "#(1 1 1 0 0 0 0)" },
+  { id := "three-friends"
+    title := "Do three people all know each other?"
+    summary := "The program is given who knows whom among v people. It takes a vector \
+      of bits: v 1s, then a 0, then a table of v rows with v bits each, where the bit in \
+      row a, column b is 1 if persons a and b know each other. The table reads the same \
+      with rows and columns exchanged, and nobody counts as knowing themselves. The \
+      program returns 1 if some three people all know each other, and 0 otherwise. The \
+      mean of v is 16: v has probability (1/17) * (16/17)^v. Any two people know each \
+      other with probability 1/8, independently of all others."
+    problemConst := "BetterBound.Problems.ThreeFriends.problem"
+    module := "BetterBound.Problems.ThreeFriends"
+    b0num := 329144
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 0  0 1 1  1 0 1  1 1 0)"
+    sampleAnswer := "1" },
+  { id := "greatest-common-divisor"
+    title := "What is the largest number that divides both?"
+    summary := "The program takes two whole numbers from 0 to 65,535 and returns the \
+      largest whole number that divides both. If one of them is 0, that is the other \
+      one. The input is a vector of 32 bits: the first number, then the second, 16 bits \
+      each with the least significant bit first. All pairs of numbers are equally \
+      likely."
+    problemConst := "BetterBound.Problems.GreatestCommonDivisor.problem"
+    module := "BetterBound.Problems.GreatestCommonDivisor"
+    b0num := 1114495
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 0 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0)"
+    sampleAnswer := "6" },
+  { id := "largest-number"
+    title := "What is the largest number in a list?"
+    summary := "The program takes a vector holding a list of whole numbers from 0 to \
+      255, one after another, 8 bits each with the least significant bit first. It \
+      returns the largest one, or 0 for an empty list. Lists have 1,000 numbers on \
+      average: the length is n with probability (1/1001) * (1000/1001)^n, and all of one \
+      length are equally likely."
+    problemConst := "BetterBound.Problems.LargestNumber.problem"
+    module := "BetterBound.Problems.LargestNumber"
+    b0num := 1098030
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0)"
+    sampleAnswer := "3" },
+  { id := "look-up"
+    title := "Is this number in a sorted list?"
+    summary := "The program takes a number and a list of numbers that is already in \
+      order, smallest first, and returns 1 if the number is in the list, and 0 \
+      otherwise. All numbers are from 0 to 1,023. The input is a vector of bits: the \
+      number to look for, then the numbers of the list, 10 bits each with the least \
+      significant bit first. Lists have 1,000 numbers on average: the length is n with \
+      probability (1/1001) * (1000/1001)^n. The number to look for and the numbers of \
+      the list are drawn from 0 to 1,023, all equally likely, and then the list is put \
+      in order."
+    problemConst := "BetterBound.Problems.LookUp.problem"
+    module := "BetterBound.Problems.LookUp"
+    b0num := 87125
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 0 1 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 1 0 1 0 0 0 0 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "repeated-number"
+    title := "Is some number in the list twice?"
+    summary := "The program takes a vector holding a list of whole numbers from 0 to \
+      65,535, one after another, 16 bits each with the least significant bit first. It \
+      returns 1 if some number is in the list more than once, and 0 otherwise. Lists \
+      have 100 numbers on average: the length is n with probability (1/101) * \
+      (100/101)^n, and all of one length are equally likely."
+    problemConst := "BetterBound.Problems.RepeatedNumber.problem"
+    module := "BetterBound.Problems.RepeatedNumber"
+    b0num := 1517563
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "repeated-number-low-memory"
+    title := "Find a repeated number with little extra memory"
+    summary := "The program takes a vector holding a list of whole numbers from 0 to \
+      65,535, one after another, 16 bits each with the least significant bit first. It \
+      returns 1 if some number is in the list more than once, and 0 otherwise. Its extra \
+      memory may grow only as fast as the number of digits in the list's length: the \
+      vectors it makes and the numbers it holds count, and the input vector's own cells \
+      do not. Lists have 100 numbers on average: the length is n with probability \
+      (1/101) * (100/101)^n, and all of one length are equally likely."
+    problemConst := "BetterBound.Problems.RepeatedNumberLowMemory.problem"
+    module := "BetterBound.Problems.RepeatedNumberLowMemory"
+    b0num := 1517563
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0)"
+    sampleAnswer := "1" },
+  { id := "count-inversions"
+    title := "How far is a list from being in order?"
+    summary := "The program takes a vector holding a list of whole numbers from 0 to \
+      255, one after another, 8 bits each with the least significant bit first. It \
+      returns the number of pairs of places in the list where the earlier number is \
+      larger than the later one. Lists have 1,000 numbers on average: the length is n \
+      with probability (1/1001) * (1000/1001)^n, and all of one length are equally \
+      likely."
+    problemConst := "BetterBound.Problems.CountInversions.problem"
+    module := "BetterBound.Problems.CountInversions"
+    b0num := 1098549035
+    b0den := 1
+    sizeCap := 10240
+    budget := 2000000
+    sampleInput := "(vector 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0)"
+    sampleAnswer := "1" }]
 
 /-- Look up a problem by its identifier. -/
 def findProblem? (id : String) : Option ProblemInfo :=
