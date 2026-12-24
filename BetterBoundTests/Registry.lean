@@ -6,7 +6,6 @@ import BetterBound.Problems.Goldbach
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
 import BetterBound.Problems.SortBytesLowMemory
-import BetterBound.Problems.Collatz
 import BetterBound.Problems.Palindrome
 import BetterBound.Problems.BalancedBrackets
 import BetterBound.Problems.BestTrade
@@ -74,13 +73,6 @@ example : sortBytesLowMemory.sizeCap = Problems.SortBytesLowMemory.problem.sizeC
 example : Certified Problems.SortBytesLowMemory.problem Problems.SortBytes.reference
     sortBytesLowMemory.b0num sortBytesLowMemory.b0den :=
   Problems.SortBytesLowMemory.reference_certified
-
-/-- The registry entry for `collatz`. -/
-def collatz : ProblemInfo := (findProblem? "collatz").get (by decide +kernel)
-
-example : collatz.problemConst = "BetterBound.Problems.Collatz.problem" := by decide
-example : collatz.module = "BetterBound.Problems.Collatz" := by decide
-example : collatz.sizeCap = Problems.Collatz.problem.sizeCap := rfl
 
 /-- The registry entry for `palindrome`. -/
 def palindrome : ProblemInfo := (findProblem? "palindrome").get (by decide +kernel)
@@ -340,12 +332,14 @@ example : Certified Problems.DivisibleByThree.problem Problems.DivisibleByThree.
     divisibleByThree.b0num divisibleByThree.b0den :=
   Problems.DivisibleByThree.reference_certified
 
--- These are all the problems.
-example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory", "collatz",
+-- These are all the problems, and each one's reference program is certified at
+-- its registry B₀ above (`$id-5198616055601012`).
+example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
   "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
   "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
-  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits", "divisible-by-three"] := by decide +kernel
+  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits",
+  "divisible-by-three"] := by decide +kernel
 
 end BetterBoundTests.Registry

@@ -1,7 +1,6 @@
 import BetterBound.SchemeSyntax
 import BetterBound.Problems.ContainsOne.Reference
 import BetterBound.Problems.SortBytes.Reference
-import BetterBound.Problems.Collatz.Reference
 import BetterBound.Problems.Palindrome.Reference
 import BetterBound.Problems.BalancedBrackets.Reference
 import BetterBound.Problems.BestTrade.Reference
@@ -207,8 +206,6 @@ def cases : List Case := [
   { name := "sort-bytes", program := Problems.SortBytes.reference,
     inputs := [bytes [], bytes [7], bytes [200, 3, 77], bytes [5, 5, 1], bytes [255, 0, 128, 64],
       bytes [1, 2, 3], bytes [9, 8, 7, 6, 5]] },
-  { name := "collatz", program := Problems.Collatz.reference,
-    inputs := [.num 1, .num 2, .num 3, .num 6, .num 7, .num 9] },
   { name := "palindrome", program := Problems.Palindrome.reference,
     inputs := [b [], b [1], b [0, 1], b [1, 0, 1], b [0, 1, 1, 0], b [1, 1, 0, 1]] },
   { name := "balanced-brackets", program := Problems.BalancedBrackets.reference,

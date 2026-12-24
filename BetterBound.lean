@@ -14,7 +14,6 @@ import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne
 import BetterBound.Problems.SortBytes
 import BetterBound.Problems.SortBytesLowMemory
-import BetterBound.Problems.Collatz
 import BetterBound.Problems.Palindrome
 import BetterBound.Problems.BalancedBrackets
 import BetterBound.Problems.BestTrade

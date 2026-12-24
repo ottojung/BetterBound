@@ -51,7 +51,6 @@ def references : List (String × Scheme.Program) :=
   [("contains-one", Problems.ContainsOne.reference),
    ("sort-bytes", Problems.SortBytes.reference),
    ("sort-bytes-low-memory", Problems.SortBytes.reference),
-   ("collatz", Problems.Collatz.reference),
    ("palindrome", Problems.Palindrome.reference),
    ("balanced-brackets", Problems.BalancedBrackets.reference),
    ("best-trade", Problems.BestTrade.reference),

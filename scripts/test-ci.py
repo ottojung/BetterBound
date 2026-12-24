@@ -86,11 +86,11 @@ submit("contains-one", "a", "alice", 10)
 led = on_data("problems", "contains-one", "ledger.json")
 check("a result on contains-one is recorded", led and led["record"] == "10")
 
-# Every problem is recorded the same way, Collatz included.
-submit("collatz", "b", "bob", 50)
-led = on_data("problems", "collatz", "ledger.json")
-check("a result on collatz is recorded at once", led and led["record"] == "50"
-      and led["balances"] == [{"account": "bob", "points": "18"}])
+# Every problem is recorded the same way and at once.
+submit("sort-bytes", "b", "bob", 50)
+led = on_data("problems", "sort-bytes", "ledger.json")
+check("a result on sort-bytes is recorded at once", led and led["record"] == "50"
+      and led["balances"] == [{"account": "bob", "points": "310154964"}])
 check("the submitter heard about it", any(m == "POST" and p.endswith("/issues/1/comments")
       and "Accepted" in b["body"] for m, p, b in calls))
 
