@@ -3,6 +3,7 @@ import { num, plain, rat } from "./num.js";
 import { esc, code } from "./text.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
+import { line as queueLine } from "./queue.js";
 import { entries, words } from "./catalog.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
@@ -81,6 +82,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
         <li><b>Check.</b> A second machine sends every line of the proof through Lean's kernel. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away.</li>
         <li><b>Record.</b> If it passes, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
       <p>If it is turned away, a comment says why. Push a fix to the same pull request and it is checked again.</p>
+      ${queueLine(site)}
       <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>
   </div>` };
 }

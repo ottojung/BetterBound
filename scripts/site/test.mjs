@@ -6,6 +6,7 @@ import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
+import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
@@ -93,6 +94,15 @@ for (const full of [false, true]) {
     }
   }
   assert.equal(problem(st, gh, "bare").html.includes("Why there is no program yet"), !full);
+}
+
+// The queue page: no data, an empty queue, a pause, and every state. Text from pull requests is never markup.
+const asOf = "2026-12-24T17:00:00Z", waiting = ["checking", "waiting", "limited", "held"].map((state, i) =>
+  ({ pr: 40 + i, account: "<img>", problem: i ? problems[0].id : "<img>", id: "x", since: asOf, state, reason: i ? "" : "<img>" }));
+for (const q of [undefined, { asOf, open: [] }, { asOf, paused: "<img>", open: [] }, { asOf, perHour: 1, perDay: 20, open: waiting }]) {
+  const st = { ...site(false), queue: q };
+  clean(queue(st, gh), "queue");
+  assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }
 
 // The catalog finds, narrows and orders problems, and its address keeps the choice.
