@@ -452,4 +452,85 @@ theorem literal_spec {x A M : List Bool} {P S K : Nat} {l : Literal} {s : State}
       simpa [hok'] using (hw1.tick 1).tick 1
     · simp; omega
 
+theorem or3_ite (a b c : Bool) :
+    (if c then 1 else if b then 1 else if a then 1 else 0 : Nat) = (if (a || b || c) then 1 else 0) := by
+  cases a <;> cases b <;> cases c <;> rfl
+
+theorem clause_ok_eq (A : List Bool) (c : Clause) :
+    (if c.2.2.ok A then 1 else if c.2.1.ok A then 1 else if c.1.ok A then 1 else 0 : Nat) =
+      (if c.ok A then 1 else 0) := by
+  exact or3_ite _ _ _
+
+/-- The three `literal`s of one condition, after `sat` is set to 0: `sat` ends
+as 1 exactly when the condition holds. -/
+theorem clause_spec {x A M : List Bool} {P S K : Nat} {c : Clause} {s : State}
+    (h : Is x A P S K s) (hd : x.drop P = c.bits ++ M)
+    (hv : c.1.v < 12 ∧ c.2.1.v < 12 ∧ c.2.2.v < 12) :
+    ∃ t, Big (Stmt.block [.op (.const 7 0), literal, literal, literal]) s t ∧
+      Is x A (P + 15) (if c.ok A then 1 else 0) K t ∧ t.steps ≤ s.steps + 100 := by
+  obtain ⟨u, hu, hu1, hus⟩ : ∃ u, Big (.op (.const 7 0)) s u ∧ Is x A P 0 K u ∧
+      u.steps = s.steps + 1 := by
+    obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8', h9, h10, h11, h12, h13⟩ := h
+    refine ⟨_, Big.op _ _ (by simp [exec, State.next, h1]), ?_, ?_⟩
+    · constructor <;> simp_all [exec, State.next, State.cells?, setReg]
+    all_goals simp_all [exec, State.next, State.cells?, setReg]
+  have hd1 : x.drop P = c.1.bits ++ (c.2.1.bits ++ (c.2.2.bits ++ M)) := by
+    rw [hd]; simp [Clause.bits]
+  have hd2 := drop_after hd1
+  have hd3 := drop_after hd2
+  rw [length_bits] at hd2 hd3
+  obtain ⟨t1, ht1, ht1i, ht1s⟩ := literal_spec hu1 hd1 hv.1
+  obtain ⟨t2, ht2, ht2i, ht2s⟩ := literal_spec ht1i hd2 hv.2.1
+  obtain ⟨t3, ht3, ht3i, ht3s⟩ := literal_spec ht2i hd3 hv.2.2
+  rw [clause_ok_eq] at ht3i
+  exact ⟨t3, Big.block_cons hu (Big.block_cons ht1 (Big.block_cons ht2 (Big.block_cons ht3
+    (Big.skip _)))), by simpa [Nat.add_assoc] using ht3i, by omega⟩
+
+/-- `check` goes through the conditions `rest`, whose bits are the row from cell
+`P` on, while they hold. `sat` ends as 1 exactly when all of them hold. -/
+theorem check_loop (x A : List Bool) (K : Nat) : ∀ (rest : List Clause) (P : Nat) (s : State),
+    Is x A P 1 K s → x.drop P = rest.flatMap Clause.bits → P ≤ x.length → Valid rest →
+    ∃ t P', Big (.fix checkBody) s t ∧ Is x A P' (if rest.all (Clause.ok A) then 1 else 0) K t ∧
+      t.steps ≤ s.steps + 104 * rest.length + 1
+  | [], P, s, hs, hd, hP, _ => by
+    have hl := length_of_drop hd hP
+    simp at hl
+    refine ⟨Lang.tick s 1, P, Big.fix_done (Big.ite_ne_false hs.r6 hs.r1 (by rw [hl]) (Big.skip _)),
+      by simpa using hs.tick 1, by simp⟩
+  | c :: rest, P, s, hs, hd, hP, hv => by
+    have hl := length_of_drop hd hP
+    have hcl : c.bits.length = 15 := by simp [Clause.bits, length_bits]
+    simp only [List.flatMap_cons, List.length_append, hcl] at hl
+    have hne : (P : Int) ≠ (x.length : Int) := by omega
+    have hvc := hv c (List.mem_cons_self ..)
+    have hvr : Valid rest := fun c' hc' => hv c' (List.mem_cons_of_mem _ hc')
+    rw [List.flatMap_cons] at hd
+    obtain ⟨u, hu, hu1, hus⟩ := clause_spec (hs.tick 1) hd hvc
+    cases hok : c.ok A with
+    | true =>
+      simp only [hok, ite_true] at hu1
+      have hite : BigK (.ite (.eq 7 3) .again .skip) u (Lang.tick (Lang.tick u 1) 1) true :=
+        BigK.ite_eq_true hu1.r7 hu1.r3 rfl (BigK.again _ (by simp [hu1.status]))
+      have hbody : BigK checkBody s (Lang.tick (Lang.tick u 1) 1) true :=
+        BigK.ite_ne_true (e := .skip) hs.r6 hs.r1 hne (BigK.block_snoc (l := [_, _, _, _]) hu hite)
+      have hd' := drop_after hd
+      rw [hcl] at hd'
+      obtain ⟨t, P', ht, ht1, hts⟩ := check_loop x A K rest (P + 15) _ ((hu1.tick 1).tick 1) hd'
+        (by omega) hvr
+      have hall : (c :: rest).all (Clause.ok A) = rest.all (Clause.ok A) := by
+        rw [List.all_cons, hok, Bool.true_and]
+      refine ⟨t, P', Big.fix_again hbody ht, by rw [hall]; exact ht1, ?_⟩
+      simp at hus hts ⊢; omega
+    | false =>
+      simp only [hok, Bool.false_eq_true, ite_false] at hu1
+      have hite : Big (.ite (.eq 7 3) .again .skip) u (Lang.tick (Lang.tick u 1) 1) :=
+        Big.ite_eq_false hu1.r7 hu1.r3 (by decide) (Big.skip _)
+      have hbody : Big checkBody s (Lang.tick (Lang.tick (Lang.tick u 1) 1) 1) :=
+        Big.ite_ne_true (e := .skip) hs.r6 hs.r1 hne (BigK.block_snoc (l := [_, _, _, _]) hu hite)
+      refine ⟨_, P + 15, Big.fix_done hbody, ?_, ?_⟩
+      · have hall : (c :: rest).all (Clause.ok A) = false := by
+          rw [List.all_cons, hok, Bool.false_and]
+        rw [hall]; exact ((hu1.tick 1).tick 1).tick 1
+      · simp at hus ⊢; omega
+
 end BetterBound.Problems.ThreeSat
