@@ -11,7 +11,7 @@ const examples = (w) => w.examples.map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
 
 // The big number on a page gets smaller type as it gets longer.
-const size = (number) => { const n = plain(number).length; return n > 9 ? ' class="longer"' : n > 6 ? ' class="long"' : ""; };
+const size = (number) => { const n = plain(number).length; return n > 9 ? ' class="longer"' : n > 5 ? ' class="long"' : ""; };
 
 // The newest records of all problems, as news. Nobody is ranked here.
 function latest(list) {
@@ -115,7 +115,7 @@ export function problem(site, gh, id) {
       <dl><div><dt>Points won</dt><dd>${num(l.issued)}</dd></div>
         <div><dt>Points left, at most</dt><dd>${num(l.record)}</dd></div>
         <div><dt>Submissions</dt><dd>${l.submissions.length}</dd></div></dl></aside>
-    ${l.submissions.length ? `<section class="full"><h2>How the record fell</h2>${steps(p, l)}${history(p, l)}</section>` : ""}
+    ${l.submissions.length ? `<section class="full"><h2>${king ? "How the record fell" : "Submissions"}</h2>${king ? steps(p, l) : ""}${history(p, l)}</section>` : ""}
     <section class="full exact"><h2>The exact problem</h2>
       <div class="cols task"><div><h3>Task</h3><p>${esc(p.summary)}</p><p>Proposed by ${person(w.by)}.</p></div>
       <div><h3>Which inputs count most</h3><p>${esc(w.likely)}</p></div>
@@ -172,7 +172,7 @@ export function submission(site, gh, pid, sid) {
       ${row("Checker version", `<a href="${gh(`commit/${encodeURIComponent(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 10))}</code></a>`)}
       ${row("Checked by", (v.checkers || []).map(esc).join(", and again by ") || "Lean's kernel")}
       ${row("Lean", `${esc((/version ([\d.]+)/.exec(v.lean) || [])[1] || v.lean)}, with Mathlib <code>${esc(String(v.mathlib).slice(0, 10))}</code>`)}
-      ${row("Work to check", `${big(v.heartbeats * 1000)} of ${big(v.budget * 1000)} heartbeats allowed`)}
+      ${row("Work to check", `${v.heartbeats ? big(v.heartbeats * 1000) : "Under 1,000"} of ${big(v.budget * 1000)} heartbeats allowed`)}
       ${row("Basic assumptions", v.axioms.map((a) => `<code>${esc(a)}</code>`).join(", ") || "none")}
       ${row("Fingerprint", `<code>${esc(v.exportSha256)}</code><small>Of the text the checker read${String(v.exportRun).startsWith("https://github.com/") ? `, from <a href="${esc(v.exportRun)}">this build</a>` : ""}. <a href="${gh("blob/main/scripts/reproduce.sh")}">Check it yourself</a>.</small>`)}</dl></div>
   </div></div>` };

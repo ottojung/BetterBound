@@ -47,7 +47,7 @@ export function how(site, gh) {
       <li><small>Pages</small><h3>The site is rebuilt</h3><p>The boards are drawn again from those files.</p></li>
     </ol>
     <div class="cols">
-      <div><h3>About six minutes</h3><p>That is the whole way from a pull request to a new board when nobody else is waiting. <a href="#/queue">The queue</a></p></div>
+      <div><h3>About ten minutes</h3><p>The check in your fork takes about eight, and recording the result about two. <a href="#/queue">The queue</a></p></div>
       <div><h3>Nothing to take on trust</h3><p>The <a href="${gh("tree/main/.github/workflows")}">instructions for every machine</a> and <a href="${gh("actions")}">every run</a> are public. <a href="${gh("blob/main/scripts/reproduce.sh")}">One script</a> checks a recorded proof again on your own computer.</p></div>
       <div><h3>Yours to copy</h3><p>A fork with all its branches holds the whole thing: the problems, the checker, the records and this site.</p></div></div>
     <p class="after">The full design is in the <a href="${gh("blob/main/docs/specification.md")}">specification</a> and the <a href="${gh("tree/main/docs/intent-records")}">intent records</a>.</p>
@@ -91,10 +91,10 @@ end BetterBoundSubmission`)}
       ${code(`lake exe cache get
 lake build
 scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
-    <section><h2>Push it, then open a pull request</h2><div><p>Push the file to a new branch of your fork. From there it runs by itself.</p>
+    <section><h2>Push it, then open a pull request</h2><div><p>Push the file to a new branch of your fork. The check starts by itself and takes about eight minutes. GitHub does not charge for it in a public fork.</p>
       <ol class="flow"><li><b>Compile.</b> In your fork, on your account, GitHub compiles your file on a fresh machine that cannot change anything.</li>
         <li><b>Check and sign.</b> A second machine sends every line of the proof through Lean's kernel, and then through a second, separately written one, con-ron. Both have to accept it. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away. GitHub signs the verdict.</li>
-        <li><b>Record.</b> Open a pull request from that branch. Better Bound checks the signature, and if the proof passed, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
+        <li><b>Record.</b> Once that run is green in your fork's Actions tab, open a pull request from the branch. Better Bound checks the signature, and if the proof passed, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
       <p>If it is turned away, a comment says why. Push a fix to the same branch and it is checked again.</p>
       ${queueLine(site)}
       <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>

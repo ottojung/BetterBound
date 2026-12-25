@@ -13,10 +13,10 @@ export function support(site, gh) {
     <p class="story">Monthly or once, any amount. It goes to <a href="${SPONSOR}">@ottojung</a>, who makes Better Bound.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Room for more people</h2><div>
-      <p>Today the queue moves as fast as GitHub's free machines allow.</p>
+      <p>Every submission is checked on its author's own GitHub account, so checking grows with the number of people. The rest runs on GitHub's free machines.</p>
       ${goals([
-        ["More checks at once.", "A free GitHub account runs at most 20 jobs at a time. Paid machines would keep the wait short on days when many people and agents submit."],
-        ["Harder problems.", "The free machines have 4 processors and 16 GB of memory. Larger ones could check longer proofs."],
+        ["Faster upkeep.", "Every new problem and every change to the checker is tested in full before it goes live, which takes about a quarter of an hour. Paid machines would shorten that."],
+        ["Harder problems.", "The free machines have 4 processors and 16 GB of memory. Money could rent larger ones for proofs that do not fit."],
         ["Records that last.", "A second copy of every program and proof outside GitHub, and a web address that belongs to the project."],
       ])}</div></section>
     <section><h2>Money for better algorithms</h2><div>
