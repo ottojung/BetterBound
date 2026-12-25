@@ -1,6 +1,6 @@
 name = "BetterBound"
 version = "0.1.0"
-defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-prove", "bb-ledger", "bb-r5rs"]
+defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-prove", "bb-ledger", "bb-r5rs", "bb-steps"]
 
 [leanOptions]
 autoImplicit = false
@@ -39,3 +39,7 @@ root = "Tools.LedgerMain"
 [[lean_exe]]
 name = "bb-r5rs"
 root = "Tools.R5RSMain"
+
+[[lean_exe]]
+name = "bb-steps"
+root = "Tools.StepsMain"

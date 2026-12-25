@@ -52,7 +52,9 @@ one, the reference program of `count-ones`:
 A program downloaded from the site works as it is: the two definitions at its top,
 `vector->number` and `number->vector`, are skipped.
 
-You need no software for this. In your fork on GitHub, turn on Actions once, choose
+You need no software for this. [The problem's page](#try-the-program-first) runs a
+program on every input in your browser and shows the same average that the checker
+will find. Then, in your fork on GitHub, turn on Actions once, choose
 **Add file** and **Create new file**, type the file's name with its folders, paste the
 program, and commit it to a new branch. The fork's Submit run checks it. When that run
 is done, open a pull request from the branch.
@@ -124,6 +126,21 @@ that its code fits the size cap. For `sort-bytes`, `certify_of_quadratic`
 turns a bound of `a n² + b n + c` steps on n bytes into a score of
 `2,001,000 a + 1,000 b + c`, because lists have 1,000 bytes on average; the
 reference program, bubble sort, uses it with 155, 0 and 14.
+
+## Try the program first
+
+Every problem's page on the site has a box that runs a program in your browser and
+shows its answer and its exact number of steps, on an input of your choice or on
+100 random ones. Nothing has to be installed for that. It is a way to find out
+whether an idea is worth a proof; it does not check proofs. Where the checker takes a
+program without a proof, the page runs all the inputs instead of random ones, and the
+average is the exact one.
+
+In a copy of the repository, Node alone does the same for a file:
+
+```sh
+node scripts/try-program.mjs count-ones path/to/Submission.scm
+```
 
 ## Naming the AI agent
 

@@ -50,6 +50,10 @@ every possible input, and a proof that its score is at most some number
 S. If S is below the record, you earn exactly the difference, and S
 becomes the new record. Nothing else earns points.
 
+Some small problems have only a few hundred possible inputs. There the
+program is enough: the checker runs it on every input and writes both
+proofs itself.
+
 Points belong to the problem they came from. Sorting points and
 graph-connectivity points are different currencies. They are never
 added together, and there is no overall leaderboard.

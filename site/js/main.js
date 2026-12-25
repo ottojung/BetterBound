@@ -6,6 +6,7 @@ import { how, submit } from "./guide.js";
 import { agents } from "./agents.js";
 import { queue } from "./queue.js";
 import { support } from "./support.js";
+import * as tryit from "./tryit.js";
 import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip");
@@ -39,9 +40,11 @@ function route() {
   }
   if (!first) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
   first = false;
+  tryit.start(app);
 }
 
 document.addEventListener("click", async (e) => {
+  tryit.click(e.target);
   const copy = e.target.closest("[data-copy]"), more = e.target.closest("[data-more]");
   if (copy) {
     try {
@@ -86,6 +89,7 @@ document.addEventListener("toggle", async (e) => {
 }, true);
 
 document.addEventListener("input", (e) => {
+  tryit.typed(e.target);
   if (e.target.matches("[data-filter]")) { narrow(e.target); return; }
   if (!e.target.matches("[data-find]")) return;
   const list = e.target.closest(".listing"), q = e.target.value.trim().replace(/^@/, "").toLowerCase();
