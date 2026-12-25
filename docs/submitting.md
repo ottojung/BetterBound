@@ -57,8 +57,8 @@ program on every input in your browser and shows the same average that the check
 will find. Then, in your fork on GitHub, turn on Actions once, choose
 **Add file** and **Create new file**, type the file's name with its folders, paste the
 program, and commit it to a new branch. The fork's Submit run checks it. Open a pull request
-from the branch at once, without waiting for the run: the file is public now, and the pull
-request keeps your place. If the run is red, its page names the input that went wrong.
+from the branch at once, without waiting for the run: the file is public now, and an open
+pull request keeps your place while its run goes on. If the run is red, its page names the input that went wrong.
 
 Two limits belong to this check and not to the problem. All runs together may take at
 most 1,500,000 steps, and no number may have more than 62 binary digits. A program
@@ -425,7 +425,8 @@ rest are closed.
 
 When several come at once, the one whose check was started first goes first, which is the one that was pushed first. A file is
 public once you push it, so open the pull request at once and not only when the check is
-done. Then a copy cannot get ahead of you: a result that takes a record waits, for up to an
+done. Then a copy cannot get ahead of you, as long as your fork has Actions turned on and the run
+has started: a result that takes a record waits, for up to an
 hour, while another new pull request for the same problem still has its check running. If someone
 has already used your submission's name for that problem, yours gets the pull request's
 number behind it, such as `faster.123`.

@@ -39,7 +39,7 @@ disk space for Lean and Mathlib, its library of mathematics.
    few minutes.
 7. Open a pull request from that branch that adds that one file and nothing else. You do
    not have to wait for the check. Your file is public once you push it, and an open pull
-   request keeps your place if somebody copies it.
+   request keeps your place while its check runs, in case somebody copies it.
 
 Better Bound checks the signature on your fork's result and does not run your code
 again. It looks at open pull requests every few minutes. If the check in your fork has not
