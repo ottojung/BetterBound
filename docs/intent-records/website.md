@@ -241,6 +241,7 @@ kind: requirement
 The big meter on the front page lowers the record while the visitor looks,
 "by like having like events that are like a cleverer proof, a sharp or a
 cleverer algorithm, a sharper proof, a new theorem or something like that".
+It has no pause button.
 
 $id-1859473620075531
 title: The front page does not have to be precise
