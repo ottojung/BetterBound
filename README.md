@@ -65,6 +65,7 @@ To read about the design:
 - [Design specification](docs/specification.md), with [scoring examples](docs/SCORING_CONFORMANCE.md)
 - [Intent records](docs/intent-records/): what has been decided, one entry each
 - [Implementation notes](docs/implementation-notes.md): how the code does it, and its known limits
+- [Attacks](docs/attacks.md): how somebody could try to cheat or to jam it, and what happens
 - [Open questions](docs/open-questions.md), [ideas](docs/ideas.md) and [rejected alternatives](docs/rejected-alternatives.md)
 - [Developing Better Bound](docs/development.md), for changes to the project itself
 

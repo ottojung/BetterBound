@@ -123,6 +123,11 @@ def record(repo, sub, source):
         raise ValueError("the verdict does not accept this submission")
     if hashlib.sha256(source).hexdigest() != st["submissionSha256"]:
         raise ValueError("the file is not the one that was checked")
+    before = stored(problem, sid, pr)
+    if before:
+        with open(data.path("submissions", problem, before["id"], os.path.basename(sub["path"])), "rb") as f:
+            if f.read() != source:
+                return "This pull request was recorded already, with another file. Open a new one for this file."
     verdict.update(lean=st["lean"], mathlib=st["mathlib"], exportSha256=st["exportSha256"], exportRun=st["run"])
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     checked_by = st["checkerCommit"]

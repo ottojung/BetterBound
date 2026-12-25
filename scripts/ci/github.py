@@ -89,8 +89,8 @@ def call(method, path, body=None, token=None, **patience):
 
 def graphql(query, **variables):
     """Ask GitHub's GraphQL API, which can answer about a hundred pull requests at once.
-    Returns the data, or None if GitHub could not work it out. Parts that it could not work
-    out are null in the data."""
+    Returns the data, or None if GitHub could not work it out. If it could not work out a
+    part, that part is null and `failed` is true."""
     try:
         answer = call("POST", "/graphql", {"query": query, "variables": variables}, tries=1, timeout=30)
     except (urllib.error.URLError, TimeoutError) as err:
@@ -99,6 +99,8 @@ def graphql(query, **variables):
         return None
     if answer.get("errors"):
         print(f"GitHub's GraphQL API said: {json.dumps(answer['errors'])[:500]}", file=sys.stderr)
+        if answer.get("data"):
+            answer["data"]["failed"] = True
     return answer.get("data")
 
 
