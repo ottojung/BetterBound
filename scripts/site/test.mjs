@@ -1,9 +1,10 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { cmp, sub, ratio, short, axisLabel } from "../../site/js/num.js";
+import { cmp, sub, ratio, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
+import { steps } from "../../site/js/steps.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
 import { support } from "../../site/js/support.js";
@@ -29,6 +30,13 @@ for (const [s, text, exact] of [
 
 assert.deepEqual([0, 2.5, 20000, 1500000, 3e8, 2e9].map(axisLabel), ["0", "2.5", "20,000", "1.5M", "300M", "2B"]);
 
+// Gains in percent: never rounded to nothing or to everything.
+for (const [before, after, text] of [
+  ["10", "8", "20%"], ["8", "15/2", "6.3%"], ["310155014", "156101014", "49.7%"], ["156101014", "400103", "99.7%"],
+  ["1000", "999", "0.1%"], ["10000", "9999", "0.01%"], ["1000000", "999999", "under 0.01%"], ["7", "7", "0%"], ["7", "0", "100%"],
+  ["1000", "1", "99.9%"], ["10000", "4", "99.96%"], ["1000000", "4", "99.9996%"], ["1" + "0".repeat(80), "1", "over 99.9999%"],
+]) assert.equal(percent(before, after), text, `${before} to ${after}`);
+
 // Conformance cases 8 to 11: Alice 2, Carol 1/2, Bob nothing, Dave 3/2.
 const s = (id, account, recordBefore, recordAfter, points, bound = recordAfter) =>
   ({ id, account, recordBefore, recordAfter, points, bound, recordedAt: "2026-12-23T00:00:00Z" });
@@ -45,9 +53,21 @@ assert.equal(holder(ledger).id, "e");
 assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, { account: "y", points: "2/4" }, { account: "z", points: "1/4" }] })
   .map((r) => r.rank).join(), "1,1,3");
 
-// Names are data, never markup.
+// Names are data, never markup. A tooltip's text is escaped once more as an
+// attribute, and the page puts the decoded text into the tooltip as HTML.
+const tips = (html) => [...html.matchAll(/data-tip="([^"]*)"/g)].map(([, t]) =>
+  t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")).join("\n");
+const drawn = (l) => { const p = { id: "p", title: "t" }, html = board(l) + tape(p, l) + steps(p, l); return html + tips(html); };
 const evil = { ...ledger, balances: [{ account: "<img>", points: "1" }], submissions: [s("a", "<img>", "10", "9", "1")] };
-assert.ok(!(board(evil) + tape({ id: "p", title: "t" }, evil)).includes("<img>"));
+assert.ok(!drawn(evil).includes("<img>") && tips(tape({ id: "p", title: "t" }, evil)).includes("&lt;img&gt;"));
+
+const evilAgent = { ...evil, submissions: [{ ...evil.submissions[0], agent: "<img>", model: "<img>" }] };
+assert.ok(!drawn(evilAgent).includes("<img>"));
+
+// The board shows the agent, the model and the percent of an account's last cut.
+const named = { ...ledger, submissions: ledger.submissions.map((x) => (x.id === "e" ? { ...x, agent: "Claude Code", model: "Claude Opus 5" } : { ...x, agent: null, model: null })) };
+assert.equal(board(named).match(/with Claude Code, Claude Opus 5</g).length, 1);
+assert.ok(board(named).includes("2 cuts, the last one 14.3% lower, <time") && !board(ledger).includes("with "));
 
 // Every problem is represented the same way: the registry gives each the same
 // fields, and the hand-written words give each the same fields, every one filled.
@@ -84,7 +104,7 @@ const site = (withSubmission) => ({
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
-        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), pr: "1", checkedBy: "abc",
+        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null, pr: "1", checkedBy: "abc",
           verdict: { lean: "Lean (version 4.37.0)", checkers: ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"], mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
@@ -110,6 +130,9 @@ for (const full of [false, true]) {
       clean(submission(st, gh, p.id, "a"), p.id);
       assert.ok(submission(st, gh, p.id, "a").html.includes("and again by con-ron"), p.id);
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
+      for (const html of [page.html, submission(st, gh, p.id, "a").html]) {
+        assert.ok(html.includes("with Claude &lt;Code&gt;") && /Nobody checks/.test(html) && html.includes(`${percent(p.initialRecord, "1")} lower`), p.id);
+      }
     }
   }
   for (const p of all) {
