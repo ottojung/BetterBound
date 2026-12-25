@@ -245,6 +245,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .pts small, .news b small { font-size: .84rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
 .news b { text-align: right; }
 .log td small { overflow-wrap: anywhere; }
+.who time { white-space: nowrap; }
 .who small { margin: .1rem 0 0 2.3rem; }
 .first .who small { margin-left: 3.05rem; margin-top: -.15rem; }
 .who div { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; }
