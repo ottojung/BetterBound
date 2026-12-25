@@ -1,6 +1,6 @@
 // The front page, one page per problem, one per submission.
-import { cmp, num, plain, pointWord } from "./num.js";
-import { esc, big, time, person } from "./text.js";
+import { cmp, num, plain, pointWord, percent } from "./num.js";
+import { esc, big, time, person, madeBy, withAgent } from "./text.js";
 import { handoff } from "./agents.js";
 import { entries, rows, sample, topics, address, newIssue, FEW, WINS } from "./catalog.js";
 import { tape } from "./tape.js";
@@ -19,8 +19,8 @@ function latest(list) {
     .sort((a, b) => (a.s.recordedAt < b.s.recordedAt ? 1 : -1)).slice(0, 5);
   if (!cuts.length) return "";
   return `<section class="wrap block"><h2>Newest records</h2><ol class="news">${cuts.map(({ e, s }) => `<li>
-    ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(e.p.id)}/${esc(s.id)}">${esc(e.p.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps</p>
-    <b>+${num(s.points)}</b></li>`).join("")}</ol></section>`;
+    ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(e.p.id)}/${esc(s.id)}">${esc(e.p.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps${withAgent(s) ? `, ${withAgent(s)}` : ""}</p>
+    <b>+${num(s.points)}<small>${percent(s.recordBefore, s.recordAfter)} lower</small></b></li>`).join("")}</ol></section>`;
 }
 
 // How a record falls: three kinds of progress, one cut each. It has no numbers, so
@@ -81,19 +81,22 @@ function history(p, l) {
   const rows = [...l.submissions].reverse();
   const body = rows.map((s, i) => `<tr${i >= SHOWN ? " data-extra hidden" : ""}>
     <td><a href="#/submission/${esc(p.id)}/${esc(s.id)}">${esc(s.id)}</a><small>${time(s.recordedAt)}</small></td>
-    <td>${person(s.account)}</td>
+    <td>${person(s.account)}${withAgent(s) ? `<small>${withAgent(s)}</small>` : ""}</td>
     <td class="n wide">${num(s.bound)}</td>
     <td class="n wide">${cmp(s.points, "0") > 0 ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
-    <td class="n pts">${num(s.points)}</td></tr>`).join("");
+    <td class="n pts">${num(s.points)}${cmp(s.points, "0") > 0 ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`).join("");
   return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Proved</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
-    <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>`;
+    <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>${rows.some(withAgent) ? `<p class="aside">${OWN_WORD}</p>` : ""}`;
 }
+
+// Said wherever a page lists what submissions were made with.
+const OWN_WORD = "Agents and models are named by the people who submitted. Nobody checks them.";
 
 export function problem(site, gh, id) {
   const e = entries(site).find((x) => x.p.id === id);
   if (!e) return missing("problem");
   const { p, l, w, king } = e;
-  const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}`
+  const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}`
     : "Set by the problem. Nobody has beaten it yet.";
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
@@ -157,17 +160,18 @@ export function submission(site, gh, pid, sid) {
       <p class="intro">${won
         ? `${esc(sid)} is a program for <a href="#/problem/${esc(pid)}">${esc(p.title)}</a>, proved to take at most ${num(s.bound)} steps on average.`
         : `The proof is correct, but ${num(s.bound)} is not below the record of ${num(s.recordBefore)}, so it earned nothing.`}</p>
-      <p class="by">${person(s.account)} on ${time(s.recordedAt)}</p></div>
-      <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span></div></div>
+      <p class="by">${person(s.account)} on ${time(s.recordedAt)}${withAgent(s) ? ` <span>${withAgent(s)}</span>` : ""}</p></div>
+      <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span>${won ? `<span>The record got ${percent(s.recordBefore, s.recordAfter)} lower</span>` : ""}</div></div>
     ${tape(p, then, { focus: won ? s.id : null, link: false, flag: false })}
   </div></section>
   <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`,
       "Printed from the checked proof.")}
     <div class="cols two">
-    <div><h2>Files</h2><dl class="rows">
+    <div><h2>Where it comes from</h2><dl class="rows">
       ${row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">Submission.lean</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
-      ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}</dl></div>
+      ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}
+      ${row("Made with", madeBy(s) ? `${madeBy(s)}<small>Named by the submitter. Nobody checks it.</small>` : "No agent named")}</dl></div>
     <div><h2>How it was checked</h2><dl class="rows">
       ${row("Checker version", `<a href="${gh(`commit/${encodeURIComponent(s.checkedBy)}`)}"><code>${esc(String(s.checkedBy).slice(0, 10))}</code></a>`)}
       ${row("Checked by", (v.checkers || []).map(esc).join(", and again by ") || "Lean's kernel")}
