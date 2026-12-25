@@ -241,7 +241,9 @@ What each form costs, beyond the forms inside it:
 
 In the table `x`, `y`, `v`, `n`, `i`, `a` and `b` are variables, and only `k` and a literal such
 as `5` are numbers. So `(vector-ref row 3)` and `(= a 0)` are refused: store the number in a
-variable first, for one step.
+variable first, for one step. A parameter of an inner procedure is a variable that costs nothing
+until something is stored in it. An `if` can leave out its else part. A call copies the
+procedure's code to where it stands, which costs no steps but counts toward the size of the program.
 
 A branch that ends by calling itself does not pay for the jump past the other
 branch, because it jumps back to the top instead. So the `if` costs only its

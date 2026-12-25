@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   submissions:
+    if: github.repository == 'ottojung/BetterBound' # and not in a fork that is brought up to date
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:

@@ -101,7 +101,7 @@ def announce(problem, author, entry, link):
     else:
         body = (f"Accepted, but the certified bound {entry['bound']} does not beat the "
                 f"record of {entry['recordBefore']}, so it earns no points and the record stays.")
-    return body + f"\n\nRecorded in {link}. The website shows it in a few minutes."
+    return body + f"\n\nRecorded in {link}. The website shows it within about ten minutes."
 
 
 def credit(source):

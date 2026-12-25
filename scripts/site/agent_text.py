@@ -39,7 +39,7 @@ def program_steps(site, pid, name="<name>"):
     return f"""\
 1. Run `git clone {repo}`. In docs/submitting.md read
    "A program without a proof" and "The language", which has the price of every
-   operation. You need nothing else from there, no Lean and no proof.
+   operation. This page has the rest. You need no Lean and no proof.
 2. Write submissions/{pid}/{name}/Submission.scm: one program in Scheme and
    nothing else. You choose {name}: lowercase letters, digits and dashes.
    Say who made it in two comment lines at the very top of the file:
@@ -74,16 +74,18 @@ def sending(site, pid, ext="lean", name="<name>"):
     repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
     file = f"submissions/{pid}/{name}/Submission.{ext}"
     return f"""\
-First get a yes from the person you work for, unless they already told you to
-publish it. Say this: the file will be public on GitHub for good, in the name of
-their account, which gets the points, and under the license AGPL-3.0-only. For
-that, their account gets its own copy (a fork) of the repository, and the check
-runs there.
+First ask the person you work for, in words like these:
+  "May I publish this under your GitHub account? The file will be public for
+  good, under the license AGPL-3.0-only, and your account gets the points. For
+  that, your account gets its own copy of the project on GitHub, and a check runs
+  there. Please answer yes or no. There is nothing to click."
+Wait for the yes. If they told you to publish before, that is a yes. Then just
+tell them the same facts.
 
 With GitHub's command line (`gh auth status` shows the account), one command
-does the rest. It makes the fork, turns on Actions there, pushes the file, opens
-the pull request, waits, and prints the result. It is safe to run again, and
-goes on where it was:
+does the rest. It makes the fork or uses the one that is there, turns on Actions
+in it, pushes the file, opens the pull request, waits, prints the result and says
+when the website shows it. It is safe to run again, and goes on where it was:
 
   scripts/submit.sh --yes {pid} {file}
 
@@ -104,7 +106,10 @@ Without gh, in this order. The person can do 1, 2 and 4 in a browser, where
 
 What happens then, by itself:
 - The check in the fork takes about two minutes, or longer for a long proof.
-- A few minutes later a bot comments on the pull request and closes it.
+- A few minutes later a bot comments on the pull request and closes it. To read
+  it without gh, ask the person what the last comment says, or once a minute run
+    curl -s https://api.github.com/repos/{site['repository']}/issues/NUMBER/comments
+  where NUMBER is at the end of the pull request's address.
   "Accepted" and closed is success. Submissions are never merged.
 - "Turned down" comes with the reason. Fix the file and send it in again, with a
   new pull request.
@@ -185,7 +190,7 @@ def problem(site, p):
     section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
-    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes.\n"
+    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes of machine code. Your file can be longer.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
     start = [fill("The starting program: " + w["start"]), f"Its code:\n{site['url']}programs/{pid}.scm"]
     if best:

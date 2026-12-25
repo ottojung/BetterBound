@@ -1,20 +1,21 @@
 """The library modules that a submission needs, for building only those and not all of
-Better Bound and Mathlib.
+Better Bound, Mathlib and what comes with Mathlib.
 
     modules.py PROBLEM FILE    the problem's module and what FILE imports, one per line
 
 FILE is a submission as it was sent, or its text form (.json). It comes from a
 contributor, so what it imports are only names to look for. A name counts if it is a plain
-module name of BetterBound or Mathlib and there is such a file, so Lake must have fetched
-Mathlib before. The checker finds that a module is missing by itself (Tools/Check.lean).
+module name and there is such a file in BetterBound or in a package, so Lake must have
+fetched the packages before. The checker finds that a module is missing by itself (Tools/Check.lean).
 """
 
+import glob
 import json
 import os
 import re
 import sys
 
-NAME = re.compile(r"(?:BetterBound|Mathlib)(?:\.[A-Za-z][A-Za-z0-9_]*)*")
+NAME = re.compile(r"[A-Z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*")
 MOST = 200
 
 
@@ -30,10 +31,12 @@ def imports(path):
 
 def modules(problem, names, root="."):
     own = [p["module"] for p in json.load(open(os.path.join(root, "site", "problems.json"))) if p["id"] == problem]
-    out = []
+    if not own:
+        sys.exit(f"::error::There is no problem called {problem}.")
+    out, packages = [], glob.glob(os.path.join(root, ".lake", "packages", "*"))
     for n in own + names:
-        where = root if n.startswith("BetterBound") else os.path.join(root, ".lake", "packages", "mathlib")
-        if NAME.fullmatch(n) and n not in out and os.path.isfile(os.path.join(where, *n.split(".")) + ".lean"):
+        where = [root] if n.split(".")[0] == "BetterBound" else packages
+        if NAME.fullmatch(n) and n not in out and any(os.path.isfile(os.path.join(w, *n.split(".")) + ".lean") for w in where):
             out.append(n)
     return out[:MOST]
 

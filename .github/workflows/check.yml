@@ -147,16 +147,17 @@ jobs:
         name: Install Lean
         working-directory: main
         run: |
-          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.elan/bin:$PATH"
+          mkdir -p "$HOME/.elan/bin"
           cat > "$HOME/.elan/bin/thrice" <<'SHELL'
           #!/usr/bin/env bash
           for pause in 20 60 0; do "$@" && exit 0; sleep "$pause"; done
           exit 1
           SHELL
           chmod +x "$HOME/.elan/bin/thrice"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          thrice bash -o pipefail -c 'curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none'
           thrice lean --version
           thrice lake env true
       - name: Build what the submission needs of the library
@@ -166,7 +167,8 @@ jobs:
           SUB: ${{ needs.identify.outputs.path }}
         run: |
           lake build bb-export
-          mapfile -t modules < <(python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$SUB")
+          python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$SUB" > ../modules.txt
+          mapfile -t modules < ../modules.txt
           thrice lake exe cache get "${modules[@]}"
           lake build "${modules[@]}"
       - name: Compile the submission
@@ -234,10 +236,10 @@ jobs:
           FILE: ${{ steps.id.outputs.kind == 'proof' && format('../pr/{0}', steps.id.outputs.path) || '../untrusted/submission.json' }}
         run: |
           lake build bb-check
-          mapfile -t modules < <(python3 -I scripts/ci/modules.py "$PROBLEM" "$FILE")
+          python3 -I scripts/ci/modules.py "$PROBLEM" "$FILE" > ../built.txt
+          mapfile -t modules < ../built.txt
           thrice lake exe cache get "${modules[@]}"
           lake build "${modules[@]}"
-          printf '%s\n' "${modules[@]}" > ../built.txt
       - name: Wait for the compile
         if: steps.id.outputs.kind == 'proof'
         env:
@@ -245,17 +247,18 @@ jobs:
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
         run: |
           # This only says when to go on. What the compile made is trusted no more for it.
-          missing=0
+          missing=0 unknown=0
           while true; do
             state="$(gh api "$JOBS" --jq '[.jobs[] | select(.name | endswith("2. Compile (untrusted)")) | .conclusion // "running"] | first // "missing"')" || state=unknown
             case "$state" in
               success) break ;;
-              running|unknown) ;;
+              running) unknown=0 ;;
+              unknown) unknown=$((unknown + 1)); [ "$unknown" -lt 40 ] || { echo "::error::GitHub does not say how the compile is getting on. Press Re-run all jobs later."; exit 1; } ;;
               # when only this job is run again, the compile can be missing from the list
-              missing) missing=$((missing + 1)); [ "$missing" -lt 12 ] || break ;;
-              *) echo "::error::The file does not compile. The job \"2. Compile\" says why."; exit 1 ;;
+              missing) missing=$((missing + 1)); [ "$missing" -lt 5 ] || break ;;
+              *) echo "::error::The file was not compiled. The job \"2. Compile\" says why."; exit 1 ;;
             esac
-            sleep 5
+            sleep 15 # an account's runs share a thousand requests an hour
           done
       - name: Fetch the compiled text
         if: steps.id.outputs.kind == 'proof'

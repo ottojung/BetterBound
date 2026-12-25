@@ -19,5 +19,6 @@ else if (r.input !== undefined) {
   console.log(`Wrong on the input ${r.input || "(empty)"}: ${r.fault || `the program answers ${r.say}.${r.should ? ` The right answer is ${r.should}.` : ""}`}`);
 } else {
   console.log(`Right on ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}. Steps on average: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
+  console.log(`Its machine code has ${r.bytes.toLocaleString("en-US")} bytes, of ${p.sizeCap.toLocaleString("en-US")} at most.`);
 }
 process.exit(r.done ? 0 : 1);

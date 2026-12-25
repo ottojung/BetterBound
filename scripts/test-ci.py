@@ -32,6 +32,7 @@ settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerA
             "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
 fork_runs = {}  # the runs in a fork for a commit; without an entry one is running since it was pushed
+told_before = {}  # what the bot said in each pull request
 site_builds = []  # the builds of the website
 broken = {}  # {"errors": …} when GitHub answers only in part
 left = 1000  # requests to GitHub left in this hour
@@ -74,7 +75,7 @@ def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True
 
 def a_run(status, created, updated=None, conclusion=None):
     return {"status": status, "conclusion": conclusion, "created_at": created, "updated_at": updated or created,
-            "html_url": "https://github.com/someone/fork/actions/runs/1"}
+            "run_attempt": 1, "html_url": "https://github.com/someone/fork/actions/runs/1"}
 
 
 def fake_call(method, path, body=None, token=None, **patience):
@@ -101,7 +102,12 @@ def fake_call(method, path, body=None, token=None, **patience):
         return {"resources": {"core": {"remaining": left}}}
     if method == "PATCH" and body == {"state": "closed"}:
         del pulls[int(path.rsplit("/", 1)[1])]
-    if "/actions/runs?head_sha=" in path:
+        told_before.pop(int(path.rsplit("/", 1)[1]), None)
+    if path.endswith("/comments?per_page=100"):
+        return [{"user": {"login": "github-actions[bot]"}, "body": b} for b in told_before.get(int(path.split("/")[-2]), [])]
+    if method == "POST" and path.endswith("/comments"):
+        told_before.setdefault(int(path.split("/")[-2]), []).append(body["body"])
+    if "/submit.yml/runs?head_sha=" in path:
         sha = path.split("head_sha=")[1].split("&")[0]
         p = next(p for p in pulls.values() if p["headRefOid"] == sha)
         return {"workflow_runs": fork_runs.get(sha, [a_run("in_progress", p.get("committed", p["createdAt"]))])}
@@ -118,7 +124,7 @@ def fake_call(method, path, body=None, token=None, **patience):
         return {"created_at": datetime.datetime.fromtimestamp(int(path.rsplit("/", 1)[1]), datetime.timezone.utc)
                 .strftime("%Y-%m-%dT%H:%M:%SZ")}
     if path.endswith("/enable"):
-        assert method == "PUT" and path.split("/")[-2] in ("submissions.yml", "pages.yml")
+        assert method == "PUT" and path.split("/")[-2] in ("submissions.yml", "wake.yml")
     if path.endswith("/labels"):
         pulls[int(path.split("/")[-2])]["labels"]["nodes"].append({"name": body["labels"][0]})
     return None
@@ -300,12 +306,17 @@ fork_runs[S7] = [a_run("completed", old, old, "failure")]
 said = sweep().get(7, "")
 check("a check that failed: it is told where to look", "ended without a result: https://github.com/someone/fork/actions/runs/1" in said and 7 in pulls)
 check("and told only once", not sweep())
-fork_runs[S7] = [a_run("completed", old, old, "failure"), a_run("queued", new)]
-check("a second try is waited for", not sweep())
-fork_runs[S7] = [a_run("completed", old, old, "failure")] * 2
-check("and told again if it fails too", "ended without a result" in sweep().get(7, ""))
+fork_runs[S7] = [{**a_run("queued", old, new), "run_attempt": 2}]
+check("a second try is waited for", not sweep() and [x["name"] for x in pulls[7]["labels"]["nodes"]] == ["waiting"])
+fork_runs[S7] = [{**a_run("completed", old, old, "failure"), "run_attempt": 2}]
+check("and told again if it fails too", "runs/1/attempts/2" in sweep().get(7, ""))
+for n in range(3, 9):
+    fork_runs[S7] = [{**a_run("completed", old, old, "failure"), "run_attempt": n}]
+    sweep()
+check("but not for ever", len(told_before.pop(7)) == submissions.TELLS)
 pull(7, "erin", C1 + "slow/Submission.lean", opened=old)
 fork_runs[S7] = []
+told_before.clear()
 said = sweep().get(7, "")
 check("a check that never started: it is told how to start one", "No check has started" in said
       and "gh workflow run submit.yml -R erin/fork" in said and "{" not in said and not sweep())
@@ -407,13 +418,19 @@ pull(2, "honest", P + "better/Submission.lean", num=3, signed=minutes_ago(1))
 sweep()
 check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [77])
 pulls.clear()
-for n, runs in enumerate([[], [a_run("completed", minutes_ago(30), minutes_ago(20), "failure")], [a_run("in_progress", minutes_ago(2))]]):
+for n, runs in enumerate([[], [a_run("completed", minutes_ago(30), minutes_ago(25), "failure")], [a_run("in_progress", minutes_ago(2))]]):
     pull(77, "idle", P + "nothing/Submission.lean", opened=minutes_ago(30))
     fork_runs[f"{77:040x}"] = runs
     pull(2, "honest", P + f"better{n}/Submission.lean", num=300 - n, den=101, signed=minutes_ago(1), pushed=minutes_ago(4))
     sweep()
-    check(f"nor does one whose check {['never started', 'failed', 'started later'][n]}", sorted(pulls) == [77])
+    check(f"nor does one whose check {['never started', 'failed a while ago', 'started later'][n]}", sorted(pulls) == [77])
     pulls.clear()
+pull(77, "unlucky", P + "nothing/Submission.lean", opened=minutes_ago(30))
+fork_runs[f"{77:040x}"] = [a_run("completed", minutes_ago(30), minutes_ago(10), "failure")]
+pull(2, "thief", P + "nothing2/Submission.lean", num=2, signed=minutes_ago(1), pushed=minutes_ago(4))
+sweep()
+check("the author of a check that has just failed gets a moment to start it again", sorted(pulls) == [2, 77])
+pulls.clear()
 fork_runs.clear()
 
 # Tricks to get ahead of a result that everybody can see waiting.
@@ -537,6 +554,20 @@ check("with few requests left it stops asking", not told and not any(m in ("FILE
 left = 1000
 pulls.clear()
 
+# Two accounts with as many pull requests as they can have, and never a check.
+settings["looksPerSweep"], settings["openPerAccount"] = 20, 10
+for n in range(100, 120):
+    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}/Submission.lean", opened=minutes_ago(60))
+    fork_runs[f"{n:040x}"] = []
+sweep()
+sweep()
+check(f"many that never start a check cost {len(calls)} requests a run", len(calls) <= 35 and len(pulls) == 20)
+pull(1, "honest", "submissions/sort-four/busy/Submission.lean", num=19)
+check("and keep nobody waiting", "Accepted" in sweep()[1])
+settings["looksPerSweep"], settings["openPerAccount"] = 5, 3
+fork_runs.clear()
+pulls.clear()
+
 # More unrelated pull requests than are read at all, and one that GitHub cannot list.
 for n in range(1000, 4000):
     pull(n, "noise", "README.md")
@@ -649,6 +680,7 @@ check("and it is recorded once GitHub does", "Accepted" in sweep()[1])
 
 # The website is built again when GitHub lost the request for it or the build failed.
 for what, builds, again in [("the request got lost", [], True), ("the build failed", [("2099-01-01T00:00:00Z", "failure")], True),
+                            ("a later build failed", [("2099-01-01T00:00:00Z", "success"), ("2099-01-02T00:00:00Z", "failure")], True),
                             ("it was built before the change", [("2000-01-01T00:00:00Z", "success")], True),
                             ("it is being built", [("2099-01-01T00:00:00Z", None)], False),
                             ("it is built", [("2099-01-01T00:00:00Z", "success")], False)]:
@@ -677,7 +709,8 @@ def a_whole_run(*acts):
     return [b["body"] for m, p, b in calls if m == "POST" and p.endswith("/comments")]
 
 
-clock, events = [0.0], []
+clock, events, submissions.main_moved = [0.0], [], lambda: len(slept) in moves
+moves = []
 results.clear()
 real_time, submissions.time = submissions.time, type("Clock", (), {"monotonic": staticmethod(lambda: clock[0]), "sleep": staticmethod(sleep)})
 pull(1, "owner", C1 + "stay/Submission.lean", opened=minutes_ago(2))
@@ -711,6 +744,9 @@ left = submissions.RESERVE
 a_whole_run()
 check("nor when it would use up the requests of the runs after it", not slept)
 left = 1000
+moves.append(3)
+a_whole_run((3, ended(400)))
+check("it leaves when main has changed, for instance to pause", len(slept) == 3 and 1 in pulls)
 submissions.time = real_time
 pulls.clear()
 

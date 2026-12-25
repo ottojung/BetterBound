@@ -22,6 +22,8 @@ permissions:
 
 jobs:
   build:
+    # not in a fork whose main is brought up to date
+    if: github.event_name != 'push' || github.repository == 'ottojung/BetterBound'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -69,6 +71,8 @@ jobs:
         run: scripts/test-ledger.sh
       - name: Taking in submissions, with the limits, a crowd and failures
         run: python3 scripts/test-ci.py
+      - name: Sending a submission in with one command
+        run: python3 scripts/test-submit.py
       - name: Signed results from a contributor's copy cannot be forged or borrowed
         run: |
           python3 scripts/test-verify.py

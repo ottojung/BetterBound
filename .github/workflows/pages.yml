@@ -2,13 +2,11 @@ name: Website
 
 # Builds the GitHub Pages site from main's site source and the records on the
 # data branch, and publishes it. The Submissions workflow starts it after the
-# records or the queue changed.
+# records or the queue changed, and again if a build got lost or failed.
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "23 * * * *" # only for the job that wakes the Submissions workflow
   workflow_dispatch:
 
 permissions:
@@ -23,29 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The Submissions workflow sees to it that the website is built. This looks after that
-  # workflow in turn, in case that its own clock stopped.
-  wake:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      SUBMISSIONS: repos/${{ github.repository }}/actions/workflows/submissions.yml
-    steps:
-      - name: Start the Submissions workflow if it has not run for an hour
-        run: |
-          recent="$(gh api "$SUBMISSIONS/runs?per_page=1&created=>$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)" --jq .total_count)"
-          if [ "$recent" = 0 ]; then
-            echo "::warning::The Submissions workflow had stopped. Starting it again."
-            gh api -X PUT "$SUBMISSIONS/enable"
-            gh api -X POST "$SUBMISSIONS/dispatches" -f ref=main
-          fi
-
   build:
-    if: github.event_name != 'schedule'
+    if: github.repository == 'ottojung/BetterBound' # and not in a fork that is brought up to date
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

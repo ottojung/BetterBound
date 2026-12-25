@@ -1,0 +1,31 @@
+name: Wake
+
+# The Submissions workflow runs by the clock and sees to everything else. This looks after
+# that workflow in turn, in case that its clock stopped.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  wake:
+    if: github.repository == 'ottojung/BetterBound'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SUBMISSIONS: repos/${{ github.repository }}/actions/workflows/submissions.yml
+    steps:
+      - name: Start the Submissions workflow if it has not run for an hour
+        run: |
+          recent="$(gh api "$SUBMISSIONS/runs?per_page=1&created=>$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)" --jq .total_count)"
+          if [ "$recent" = 0 ]; then
+            echo "::warning::The Submissions workflow had stopped. Starting it again."
+            gh api -X PUT "$SUBMISSIONS/enable"
+            gh api -X POST "$SUBMISSIONS/dispatches" -f ref=main
+          fi

@@ -96,6 +96,11 @@ for path in sorted(glob.glob(".github/workflows/*.yml")):
         want(set(won) <= MAY_START, f"{name}: no pull request, comment or other act of a stranger starts it")
     want(all("timeout-minutes" in j or "uses" in j for j in w["jobs"].values()), f"{name}: every job has a time limit")
 
+# Bringing a fork up to date must not start our own workflows there.
+for name in ("submissions", "pages", "wake", "ci"):
+    first = next(iter(yaml.safe_load(open(f".github/workflows/{name}.yml"))["jobs"].values()))
+    want("github.repository == 'ottojung/BetterBound'" in str(first.get("if")), f"{name}.yml does not run in a fork")
+
 # The recording side runs from main, one run at a time, and never checks out a pull request.
 want(record.get("permissions") == {}, "recording has no permissions unless a job asks")
 want(record["concurrency"] == {"group": "submissions", "cancel-in-progress": False}, "recording runs one at a time")
@@ -124,7 +129,7 @@ with tempfile.TemporaryDirectory() as d:
         return modules.modules("contains-one", modules.imports(os.path.join(d, name)))
     ours, tactic = "BetterBound.Problems.ContainsOne", "BetterBound.ExecTactic"
     want(named("a.lean", f"import {ours} import {tactic}\n") == [ours, tactic], "the modules that a file imports are built")
-    want(named("a.json", json.dumps({"imports": [tactic, 3, "--help", "../x", "BetterBound.Nothing", "BetterBound.", "Tools.Check", "A B"]}))
+    want(named("a.json", json.dumps({"imports": [tactic, 3, "--help", "../x", "BetterBound.Nothing", "BetterBound.", "Tools.Check", "BetterBoundTests.R5RS", "A B"]}))
          == [ours, tactic], "and nothing else that it names")
     want(named("a.scm", f"; import {tactic}\n") == [ours] and named("b.json", '{"imports": 1}') == [ours], "the problem's own module always is")
 sys.exit(fail)
