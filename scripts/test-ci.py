@@ -30,6 +30,7 @@ calls = []
 settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerAccount": 3,
             "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
+broken = {}  # {"errors": …} when GitHub answers only in part
 left = 1000  # requests to GitHub left in this hour
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
 
@@ -83,7 +84,9 @@ def fake_call(method, path, body=None, token=None, **patience):
         at = int(ask["after"] or 0)
         to = at + ask["size"]
         rows, more = rows[at:to], to < len(rows)
-        return {"data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
+        if broken:
+            rows = [{**p, "headRepository": None, "author": None, "labels": None} for p in rows]
+        return {**broken, "data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
             {k: v for k, v in p.items() if k != "files"} | {"id": str(p["number"])} for p in rows]}}}}
     if path == "/rate_limit":
         return {"resources": {"core": {"remaining": left}}}
@@ -285,7 +288,7 @@ check("a copy sent in under an older pull request gets nothing", [b["account"] f
 
 def flood(problem, first, labels=()):
     for n in range(first, first + 60):
-        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(90),
+        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(200),
              labels={"nodes": [{"name": name} for name in labels]})
 
 
@@ -334,10 +337,10 @@ pull(1, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(0), pushed
 sweep()
 check("the one that was pushed first has the record",
       [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
-pull(3, "idle", P + "nothing/Submission.lean", opened=minutes_ago(70))
+pull(3, "idle", P + "nothing/Submission.lean", opened=minutes_ago(200))
 pull(2, "honest", P + "better/Submission.lean", num=4, signed=minutes_ago(1))
 sweep()
-check("a pull request that has had no check for an hour keeps nobody waiting", sorted(pulls) == [3])
+check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [3])
 pulls.clear()
 
 # A result that waits and can then not be read any more, as when its signature was deleted.
@@ -443,6 +446,18 @@ for _ in range(6):
     sweep()
 check("pull requests that nobody can comment on are closed all the same", not pulls)
 github.call = real_call
+
+# GitHub answers only in part.
+pull(1, "nora", "submissions/sort-four/part/Submission.lean", num=6)
+broken["errors"] = [{"message": "Something went wrong"}]
+check("a partial answer closes nothing", not sweep() and 1 in pulls)
+broken.clear()
+check("and the next run goes on", "Accepted" in sweep()[1])
+
+# A pull request that was recorded, opened again with another file.
+pull(1, "nora", "submissions/sort-four/part/Submission.lean", source=b"import Y\n", num=5)
+check("a recorded pull request does not take another file", "Open a new one" in sweep()[1] and not pulls
+      and on_data("problems", "sort-four", "ledger.json")["record"] == "6")
 
 # When GitHub says to stop, the run stops and nothing is lost.
 

@@ -1,0 +1,83 @@
+# Attacks
+
+What somebody could do to get a record they did not earn, or to stop everyone else, what
+happens when they try, and what stays possible. The attacks were tried on copies of the
+system or followed through the code, never against GitHub or the live site. The ones marked
+with a test are tried again by CI on every change.
+
+The whole system stands on one rule: **nothing that a contributor's machine says is
+believed.** A record needs a proof that two kernels accept, checked by our own check
+workflow on one of GitHub's machines, and GitHub's signature that says so.
+
+## Getting a record without earning it
+
+| Attack | What happens | Test |
+|---|---|---|
+| A proof with a hole in it: `sorry`, a new axiom, `native_decide`, an unsafe or partial definition | Turned down. Only Lean's three standard axioms are allowed. | `test-submissions`, `test-hostile.py` |
+| Give the number in the bound another meaning, so that a certificate reads `1` and proves `13` | Worked until December 25, 2026. The checker now writes the statement again in its own words, and the kernels confirm that one. | `renamed-number`, `renamed-denominator` |
+| Import a library of one's own through a module name that is a file path | Worked until December 25, 2026. Module names are now plain names, and the statement must come from the modules that define it. | `test-hostile.py` |
+| Redefine what a certificate or a problem is, or take the name of the checker's own statement | Turned down. | `test-hostile.py` |
+| Change the compiled text after Lean made it | Turned down by the kernels. The text is all they read. | `test-hostile.py` |
+| Let the compile put other things next to the compiled text, such as links to other files | Only the one regular file is taken. | `test-check-workflow.py` |
+| Call our check from a branch, tag or pull request where the files around it are different | Would have worked until December 25, 2026. Only results signed by the check on `main` count. | `test-verify.py`, `test-verify-live.py` |
+| Rename an account and take over somebody's old name, with the points under it | The new owner of a name gets a line of its own. | `test-ci.py` |
+| Run part of the check on a machine of one's own and hand the signing job a false answer | Would have worked until December 25, 2026. The signing job finds everything out for itself and takes nothing from other jobs but the compiled text. | `test-check-workflow.py` |
+| Use a signed result again: for another file, problem, account, fork or commit, or from an older checker | Turned down. | `test-verify.py` |
+| Take somebody's file as soon as it is pushed, and hand it in as one's own | Whoever pushed first goes first, by the number of GitHub's run, and not whoever was checked or looked at first. A result that takes a record waits, for an hour at most, while another new pull request for the problem is still being checked or was not looked at. This needs the author's pull request to be open, so the guides say to open it at once. | `test-ci.py` |
+| Get a program certified whose Scheme text does something else | The checker reads the program back and proves the statement for it again. `(+ x 0)` was the one form that Scheme and the machine disagreed on, and is no longer part of the language. | `BetterBoundTests/R5RS.lean`, `test-r5rs.sh` |
+| Cheat the step count: work in parts of the machine that cost nothing | None found. Every instruction has a price, and the price of a conversion or a copy grows with the size of what it touches. The program's text is compared with the machine code in CI. | `scripts/site/steps.mjs`, the proofs in `BetterBound/` |
+| Choose the constant in a memory limit, so that the limit limits nothing | Possible until December 25, 2026, for `sort-bytes-low-memory`. The problem now names the constant. | `BetterBoundTests/Space.lean` |
+| Cut a copy of the list into many numbers, none of them long | Every variable counts as much as the longest number. | `many_registers_count` |
+| Prove a yes-or-no problem by trying the likely inputs | `twin-primes` was open to this. It is now `twin-primes-between-squares`, with inputs too large to list within the proof budget. | the rule in [submitting](submitting.md) for new problems |
+
+No recorded submission used any of these. The three on the boards were checked again.
+
+## Stopping everyone else
+
+| Attack | What happens | Test |
+|---|---|---|
+| Thousands of submissions that need checking | Checks run on the contributor's own GitHub account and use up its time, not ours. | |
+| Thousands of pull requests | One run at a time does a fixed amount of work. Every account gets a look before anybody's second one, in random order, and those over ten per account are closed. | `test-ci.py`, with 800 and 3,000 |
+| Pull requests that start workflows on our side | None does. The run starts by the clock. | `test-check-workflow.py` |
+| Many accounts, each with ten pull requests that wait | Those that wait take every second look, in random order, so new ones keep moving. | `test-ci.py` |
+| Huge files, huge numbers, huge programs | Turned down: 200,000 bytes for the file, 100,000 for the program's text, 10^60 for a bound, and denominators that keep ledgers short. | `test-ci.py`, `odd-denominator` |
+| A proof that keeps the kernels busy for hours | It stops at the problem's budget, on the contributor's account. | `test-submissions` |
+| Endless results that change nothing, to fill the boards | Fifty a day from all accounts together. They never hold up a result that beats a record. | `test-ci.py` |
+| Endless tiny improvements | Ten a day from an account, unless the record goes down by 1%. | `test-ci.py` |
+| A pull request that makes the run fail | It goes behind the others, and is closed after nine days. The run does not turn red, so it sends the owner no mail. | `test-ci.py` |
+| Damaged records | They are not pushed and not published, and earlier states can be brought back; see [the notes](implementation-notes.md#when-the-records-are-damaged). | `test-ci.py`, `check_data.py` |
+| A flood of visitors | The site is a set of files that GitHub Pages serves. It has no server of ours to bring down. | |
+
+## What stays possible
+
+- **A big enough crowd still causes delay.** With hundreds of accounts, or with thousands of
+  unrelated pull requests opened at the same time, an honest one can wait hours. The owner
+  can limit who may open pull requests for a while in the repository's settings (Moderation
+  options, Interaction limits), or pause recording in `config/submissions.json`. Nothing
+  that waits is lost by a pause.
+- **GitHub is trusted**: its machines, its signatures and its record of who opened what.
+  So are Lean's kernel or con-ron (both would have to be wrong in the same place), the
+  download of Lean, and Mathlib's published build.
+- **The compile runs the contributor's code**, so the compiled text could come from another
+  source file than the one published. The bound is still proved, and `scripts/reproduce.sh`
+  shows whether a source gives the same text. It also means that somebody could push an
+  empty shell early and fill it later with a copy, but the published file would show it.
+- **A new pull request without a result holds up a record** on its problem for up to an
+  hour. Somebody who opens new ones all day can cause that hour again and again.
+- **Somebody can use two accounts**, or copy a program that is on the boards and improve it
+  a little. The second is allowed and welcome.
+- **An account that changes its name** starts a new line on the boards, because boards list
+  names. The daily limit follows the account.
+- **The clock can stop.** GitHub turns off scheduled workflows in a repository that saw no
+  change for 60 days. Each run renews the schedule, but that has not been seen to work over
+  60 quiet days yet. Starting the Submissions workflow by hand gets it going again.
+- **Pull requests that bring their own workflows.** A pull request can add a workflow that
+  runs for hours on this repository's machines, of which there are 20 at a time. GitHub can
+  ask for the owner's approval before anything from outside runs. The setting that does it
+  for everybody, and not only for accounts new to GitHub, is under Settings, Actions,
+  General: "Require approval for all external contributors". Submissions need no approval.
+- **Arithmetic on huge numbers** costs the proof budget next to nothing, because the budget
+  counts Lean's small allocations. The limit there is the 40 minutes that a check may take.
+  No problem is known where this helps.
+- **No pull request from a real fork on another account has been seen yet**; see
+  [question 16](open-questions.md).

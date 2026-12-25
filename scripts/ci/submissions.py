@@ -120,7 +120,9 @@ def pages(repo, direction, labels=None):
             size //= 10
             continue
         size = min(100, 10 * size)
-        out += [p for p in page["nodes"] if p]
+        # In an answer with an error, what is missing may only have failed. Leave it for later.
+        out += [p for p in page["nodes"] if p and not (
+            answer.get("failed") and None in (p["author"], p["headRepository"], p["labels"]))]
         after = page["pageInfo"]["endCursor"]
         if not page["pageInfo"]["hasNextPage"]:
             return out, True
@@ -137,7 +139,7 @@ def read_files(found):
         group = groups.pop(0)
         answer = github.graphql(FILES, ids=group)
         if answer is None and len(group) > 1:
-            groups += [group[:len(group) // 2], group[len(group) // 2:]]
+            groups[:0] = [group[:len(group) // 2], group[len(group) // 2:]]
         for p in (answer or {}).get("nodes") or []:
             if p and p.get("files"):
                 out[p["id"]] = [f for f in p["files"]["nodes"] or [] if f]
@@ -195,15 +197,18 @@ def is_owner(repo, sub):
 
 
 def in_turns(subs):
-    """The order to look in. New ones and ones that wait take turns. Among the new ones,
+    """The order to look in. New ones and ones that wait take turns. Among each kind,
     every account's first one comes before any account's second one. Otherwise the order is
     random: a number or a date to go by would be something to collect."""
     subs = random.sample(subs, len(subs))
-    seen, turn = {}, {}
-    for s in subs:
-        turn[s["pr"]] = seen[s["author_id"]] = seen.get(s["author_id"], -1) + 1
-    new = sorted((s for s in subs if not s["waited"]), key=lambda s: turn[s["pr"]])
-    old = [s for s in subs if s["waited"]]
+
+    def turns(some):
+        seen, turn = {}, {}
+        for s in some:
+            turn[s["pr"]] = seen[s["author_id"]] = seen.get(s["author_id"], -1) + 1
+        return sorted(some, key=lambda s: turn[s["pr"]])
+
+    new, old = turns([s for s in subs if not s["waited"]]), turns([s for s in subs if s["waited"]])
     pairs = [x for pair in zip(new, old) for x in pair]
     n = len(pairs) // 2
     return pairs + new[n:] + old[n:]
@@ -395,13 +400,13 @@ def unseen(subs, sub):
 def must_wait(subs, sub):
     """Whether a result that takes a record has to wait, because it may be a copy of another
     pull request's file. The original can be one that was not looked at, or one whose check
-    is still running. It waits until it is an hour old, or longer for one that is known to
-    be the earlier of the two."""
-    if bound(sub) >= record_of(sub["problem"]):
+    is still running. It waits until it is an hour old, or up to three hours for one that is
+    known to be the earlier of the two."""
+    if bound(sub) >= record_of(sub["problem"]) or age(sub["signedAt"]) > REMEMBER:
         return False
     left = unseen(subs, sub)
     running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
-               and o["author_id"] != sub["author_id"] and age(o["openedAt"]) < HOLD]
+               and o["author_id"] != sub["author_id"] and age(o["openedAt"]) < REMEMBER]
     return any(o["held"] and o["held"] < sub["run"] for o in left) \
         or bool(left or running) and age(sub["signedAt"]) < HOLD
 
@@ -435,6 +440,7 @@ def record_all():
                 state["waiting"].append(s)
                 wait(repo, s, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
                      "so this one waits. It is recorded by itself, and there is nothing you have to do.")
+                save({**state, "accepted": accepted})
                 continue
             source = github.raw_file(s["head_repo"], s["path"], s["head_sha"], limit=cfg["maxFileBytes"])
             said = record.record(repo, s, source)

@@ -56,9 +56,9 @@ You need no software for this. [The problem's page](#try-the-program-first) runs
 program on every input in your browser and shows the same average that the checker
 will find. Then, in your fork on GitHub, turn on Actions once, choose
 **Add file** and **Create new file**, type the file's name with its folders, paste the
-program, and commit it to a new branch. The fork's Submit run checks it. When that run
-is green, open a pull request from the branch. If it is red, its page names the input
-that went wrong.
+program, and commit it to a new branch. The fork's Submit run checks it. Open a pull request
+from the branch at once, without waiting for the run: the file is public now, and the pull
+request keeps your place. If the run is red, its page names the input that went wrong.
 
 Two limits belong to this check and not to the problem. All runs together may take at
 most 1,500,000 steps, and no number may have more than 62 binary digits. A program
@@ -392,9 +392,10 @@ fork's **Submit** workflow calls Better Bound's check workflow,
    this path, for this problem, got this verdict from this version of the check.
 
 The run is green if the submission is accepted. If it is turned down, the run is red
-and its page says why, so you know before you open a pull request.
+and its page says why. `scripts/check-submission.sh` tells you the same at home, before
+anybody sees the file.
 
-Then open a pull request with that commit. Better Bound's own workflow checks
+Open a pull request with that commit as soon as you pushed it. Better Bound's own workflow checks
 GitHub's signature, that it came from Better Bound's check workflow on one of
 GitHub's machines, from your own fork and for exactly this commit and file, and
 that the checker, the problems and the Lean version are the ones on main now.
