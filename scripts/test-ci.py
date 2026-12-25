@@ -78,7 +78,8 @@ def fake_call(method, path, body=None, token=None, **patience):
             rows = [pulls[int(i)] for i in ask["ids"]]
             if any(p.get("monstrous") for p in rows):
                 return {"data": None, "errors": [{"message": "timeout"}]}
-            return {"data": {"nodes": [{"id": str(p["number"]), "files": p["files"]} for p in rows]}}
+            return {"data": {"nodes": [{"id": str(p["number"]), "files": p["files"], "commits": {"nodes": [
+                {"commit": {"committedDate": p.get("committed", p["createdAt"])}}]}} for p in rows]}}
         rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")
                 if not ask["labels"] or any(x["name"] in ask["labels"] for x in pulls[n]["labels"]["nodes"])]
         at = int(ask["after"] or 0)
@@ -92,6 +93,9 @@ def fake_call(method, path, body=None, token=None, **patience):
         return {"resources": {"core": {"remaining": left}}}
     if method == "PATCH" and body == {"state": "closed"}:
         del pulls[int(path.rsplit("/", 1)[1])]
+    if "/actions/runs/" in path:
+        return {"created_at": datetime.datetime.fromtimestamp(int(path.rsplit("/", 1)[1]), datetime.timezone.utc)
+                .strftime("%Y-%m-%dT%H:%M:%SZ")}
     if path.endswith("/enable"):
         assert (method, path) == ("PUT", "/repos/owner/repo/actions/workflows/submissions.yml/enable")
     if path.endswith("/labels"):
@@ -239,7 +243,7 @@ for what, want, args, changes in [
     ("a deleted fork", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "headRepository": None}),
     ("an unknown problem", "no problem called", ("submissions/nothing/w/Submission.lean",), {"num": 5}),
     ("a huge file", "larger than 1,000 bytes", (C1 + "w/Submission.lean", b"x" * 1001), {"num": 5}),
-    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {}),
+    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {"opened": late}),
     ("somebody else's result", "does not belong to the account", (C1 + "w/Submission.lean",),
      {"num": 5, "author": {"login": "mallory", "databaseId": 666}}),
     ("no result after days", "in 3 days", (C1 + "w/Submission.lean",), {"opened": late}),
@@ -337,10 +341,22 @@ pull(1, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(0), pushed
 sweep()
 check("the one that was pushed first has the record",
       [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
-pull(3, "idle", P + "nothing/Submission.lean", opened=minutes_ago(200))
-pull(2, "honest", P + "better/Submission.lean", num=4, signed=minutes_ago(1))
+pull(1, "slow", P + "again/Submission.lean", opened=minutes_ago(600), committed=minutes_ago(20))
+pull(2, "thief", P + "copy2/Submission.lean", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
+del results[f"{1:040x}"]
 sweep()
-check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [3])
+check("also while the check of a new push to an old pull request is running", 2 in pulls)
+pulls.clear()
+pull(1, "thief", P + "shell/Submission.lean", num=4, signed=minutes_ago(61), pushed=minutes_ago(60 * 24 * 20))
+pull(2, "slow", P + "again/Submission.lean", num=4, signed=minutes_ago(65), pushed=minutes_ago(75))
+sweep()
+check("a run from weeks ago that was started again is not the first",
+      on_data("problems", "palindrome", "ledger.json")["submissions"][1]["account"] == "slow")
+pulls.clear()
+pull(77, "idle", P + "nothing/Submission.lean", opened=minutes_ago(200))
+pull(2, "honest", P + "better/Submission.lean", num=3, signed=minutes_ago(1))
+sweep()
+check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [77])
 pulls.clear()
 
 # A result that waits and can then not be read any more, as when its signature was deleted.

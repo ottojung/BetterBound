@@ -56,13 +56,13 @@ import verify  # noqa: E402
 
 E = os.environ
 PATTERN = re.compile(r"submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
-LABEL = "waiting"
+LABEL, FULL = "waiting", "daily limit"
 STATE = os.path.join(E.get("RUNNER_TEMP", tempfile.gettempdir()), "sweep.json")
 # How many entries of the queue the website shows.
 SHOWN = 100
 # Requests to GitHub that one look or one answer takes at most, and how many to leave
 # alone of the thousand an hour that the workflow has.
-COST, SPARE = 5, 100
+COST, SPARE = 6, 100
 # How long one run looks, and how long it reads one list of pull requests, in seconds.
 LOOKING, LISTING = 600, 120
 # How many pages of pull requests it reads from each end.
@@ -85,7 +85,11 @@ LIST = """query($owner: String!, $name: String!, $after: String, $size: Int!, $f
   }
 }"""
 FILES = """query($ids: [ID!]!) {
-  nodes(ids: $ids) { ... on PullRequest { id files(first: 2) { nodes { path changeType } } } }
+  nodes(ids: $ids) {
+    ... on PullRequest {
+      id files(first: 2) { nodes { path changeType } } commits(last: 1) { nodes { commit { committedDate } } }
+    }
+  }
 }"""
 # A pull request that changes more files than this is not taken for a submission that went
 # wrong, and is left alone.
@@ -130,7 +134,7 @@ def pages(repo, direction, labels=None):
 
 
 def read_files(found):
-    """The first two files of each pull request, by its id. When GitHub fails on some of
+    """The first two files of each pull request and the date of its last commit, by its id. When GitHub fails on some of
     them together, they are asked for in halves, so that one cannot hide the others."""
     ids = [p["id"] for p in found if p["changedFiles"] <= MOST_FILES]
     groups, out = [ids[i:i + 100] for i in range(0, len(ids), 100)], {}
@@ -142,7 +146,11 @@ def read_files(found):
             groups[:0] = [group[:len(group) // 2], group[len(group) // 2:]]
         for p in (answer or {}).get("nodes") or []:
             if p and p.get("files"):
-                out[p["id"]] = [f for f in p["files"]["nodes"] or [] if f]
+                last = (p.get("commits") or {}).get("nodes") or [{}]
+                out[p["id"]] = ([f for f in p["files"]["nodes"] or [] if f],
+                                ((last[0] or {}).get("commit") or {}).get("committedDate"))
+    if ids and not out:
+        raise RuntimeError("GitHub does not say which files the pull requests change")
     return out
 
 
@@ -151,14 +159,14 @@ def open_submissions(repo):
     found, complete = pages(repo, "ASC")
     if not complete:
         print("::warning::There are too many open pull requests to read them all.")
-        found += pages(repo, "DESC")[0] + pages(repo, "ASC", [LABEL])[0]
+        found += pages(repo, "DESC")[0] + pages(repo, "ASC", [LABEL, FULL])[0]
         if not found:
             raise RuntimeError("GitHub does not list the pull requests")
         found = list({p["id"]: p for p in found}.values())
     file_lists = read_files(random.sample(found, len(found)))
     out = {}
     for p in found:
-        files = file_lists.get(p["id"], [])
+        files, committed = file_lists.get(p["id"], ([], None))
         if not any(f["path"].startswith("submissions/") for f in files):
             continue
         m = PATTERN.fullmatch(files[0]["path"])
@@ -168,7 +176,8 @@ def open_submissions(repo):
             "author": author.get("login"), "author_id": author.get("databaseId"),
             "head_repo": head.get("nameWithOwner"), "head_repo_id": head.get("databaseId"),
             "path": files[0]["path"], "problem": m and m.group(1), "id": m and m.group(2),
-            "waited": any(l["name"] == LABEL for l in p["labels"]["nodes"]),
+            "pushedAt": max(p["createdAt"], committed or ""),
+            "labels": [l["name"] for l in p["labels"]["nodes"] if l["name"] in (LABEL, FULL)],
             "bad": malformed(p, files, m)}
     return [out[n] for n in sorted(out)]
 
@@ -208,7 +217,7 @@ def in_turns(subs):
             turn[s["pr"]] = seen[s["author_id"]] = seen.get(s["author_id"], -1) + 1
         return sorted(some, key=lambda s: turn[s["pr"]])
 
-    new, old = turns([s for s in subs if not s["waited"]]), turns([s for s in subs if s["waited"]])
+    new, old = turns([s for s in subs if not s["labels"]]), turns([s for s in subs if s["labels"]])
     pairs = [x for pair in zip(new, old) for x in pair]
     n = len(pairs) // 2
     return pairs + new[n:] + old[n:]
@@ -263,11 +272,11 @@ def close(repo, sub, body):
 AGAIN = "\n\nThis pull request is closed. Open a new one when you want to try again."
 
 
-def wait(repo, sub, body):
+def wait(repo, sub, body, label=LABEL):
     """Say once why a pull request waits. The label remembers that it was said."""
-    if not sub["waited"]:
+    if label not in sub["labels"]:
         comment(repo, sub, body)
-        github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [LABEL]})
+        github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [label]})
 
 
 def rejection(v):
@@ -293,6 +302,8 @@ def look_at(repo, sub, cfg, same_checker):
     except urllib.error.HTTPError as err:
         if err.code != 404:
             raise
+        if age(sub["openedAt"]) <= datetime.timedelta(days=cfg["waitDays"]):
+            return "their check"  # GitHub can be behind a push
         close(repo, sub, "The file could not be read from your fork." + AGAIN)
         return None
     digest = hashlib.sha256(file).hexdigest()
@@ -312,9 +323,22 @@ def look_at(repo, sub, cfg, same_checker):
     elif state == "rejected":
         close(repo, sub, rejection(statement["verdict"]) + AGAIN)
     else:
-        sub.update(statement=statement, signedAt=signed_at, run=verify.run_number(statement))
+        sub.update(statement=statement, signedAt=signed_at)
         return "its turn"
     return None
+
+
+def started_at(sub):
+    """When the check of an accepted file was started, which is when the file was pushed. A
+    run can be started again weeks later, or be held up on purpose, and fetch its content
+    only then. So a run that took longer than a check can take counts from its signature."""
+    try:
+        run = github.call("GET", f"/repos/{sub['head_repo']}/actions/runs/{verify.run_number(sub['statement'])}")
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            raise
+        return sub["signedAt"]
+    return run["created_at"] if age(run["created_at"]) - age(sub["signedAt"]) <= REMEMBER else sub["signedAt"]
 
 
 def look():
@@ -334,7 +358,7 @@ def look():
     for s in subs:
         n = mine[s["author_id"]] = mine.get(s["author_id"], 0) + 1
         s["over"] = n > cfg["openPerAccount"] and not is_owner(repo, s)
-        s["held"] = held.get(str(s["pr"]), {}).get("run")
+        s["held"] = held.get(str(s["pr"]), {}).get("started")
     # Of the results that earlier runs kept waiting, the first one of each problem. They
     # get a quarter of the looks at most.
     first = {}
@@ -358,6 +382,8 @@ def look():
                 close(repo, s, f"An account can have {cfg['openPerAccount']} submissions open at a time." + AGAIN)
             else:
                 s["for"] = look_at(repo, s, cfg, same_checker)
+                if s.get("statement"):
+                    s["started"] = started_at(s) if bound(s) < record_of(s["problem"]) else s["signedAt"]
                 if s["for"]:
                     state["accepted" if s.get("statement") else "waiting"].append(s)
                 if s.get("statement") and bound(s) < record_of(s["problem"]):
@@ -378,13 +404,13 @@ def look():
     for s in state["accepted"]:
         if must_wait(subs, s):
             s["for"] = "a look at the others"
-            held[str(s["pr"])] = {"head": s["head_sha"], "run": s["run"], "signedAt": s["signedAt"]}
+            held[str(s["pr"])] = {"head": s["head_sha"], "started": s["started"], "signedAt": s["signedAt"]}
             state["waiting"].append(s)
         else:
             ready.append(s)
     state["accepted"] = ready
     # The first whose check was started goes first, whoever opened a pull request first.
-    state["accepted"].sort(key=lambda s: (s["run"], s["pr"]))
+    state["accepted"].sort(key=lambda s: (s["started"], s["pr"]))
     github.set_output("accepted", "true" if state["accepted"] else "false")
     save(state)
 
@@ -406,8 +432,8 @@ def must_wait(subs, sub):
         return False
     left = unseen(subs, sub)
     running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
-               and o["author_id"] != sub["author_id"] and age(o["openedAt"]) < REMEMBER]
-    return any(o["held"] and o["held"] < sub["run"] for o in left) \
+               and o["author_id"] != sub["author_id"] and age(o["pushedAt"]) < REMEMBER]
+    return any(o["held"] and o["held"] < sub["started"] for o in left) \
         or bool(left or running) and age(sub["signedAt"]) < HOLD
 
 
@@ -417,7 +443,7 @@ def put_behind(repo, sub, cfg):
     try:
         if age(sub["openedAt"]) > datetime.timedelta(days=3 * cfg["waitDays"]):
             close(repo, sub, "Better Bound could not read this submission." + AGAIN)
-        elif not sub["waited"]:
+        elif not sub["labels"]:
             github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [LABEL]})
     except Exception:
         traceback.print_exc()
@@ -439,7 +465,7 @@ def record_all():
                 s["for"] = "daily limit"
                 state["waiting"].append(s)
                 wait(repo, s, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
-                     "so this one waits. It is recorded by itself, and there is nothing you have to do.")
+                     "so this one waits. It is recorded by itself, and there is nothing you have to do.", FULL)
                 save({**state, "accepted": accepted})
                 continue
             source = github.raw_file(s["head_repo"], s["path"], s["head_sha"], limit=cfg["maxFileBytes"])

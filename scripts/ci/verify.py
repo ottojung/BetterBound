@@ -110,8 +110,7 @@ NONE = "no attestations found|HTTP 404|no matching CertificateIdentity|(Policy|S
 
 
 def run_number(statement):
-    """The number of the run that made a statement. GitHub counts all runs of all
-    repositories up, and a run is about one commit, so the lower number is the earlier push."""
+    """The number of the run that made a statement."""
     return int(re.fullmatch(r"https://github\.com/[^/]+/[^/]+/actions/runs/([0-9]+)", statement["run"]).group(1))
 
 

@@ -496,15 +496,15 @@ down, and closed. Only these stay open and wait:
 |---|---|
 | Its check | The fork's check has a signed result. It is told once what to do, gets the label `waiting`, and is closed after `waitDays` days. |
 | The daily limit | A submission that lowers the record by 1% or more is always recorded. Of all others, an account gets `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat the record. Accounts are counted by GitHub's number for them, so a new name does not help. The repository's owner has no limit. |
-| The others | A result that takes a record waits while another open pull request for that problem was not looked at yet, or is new and has its check still running. This ends an hour after the result was signed. `queue.json` remembers such results for three hours, and the one that was started first goes first. |
+| The others | A result that takes a record waits while another open pull request for that problem was not looked at yet, or was pushed in the last three hours and has its check still running. This ends an hour after the result was signed. `queue.json` remembers such results for three hours, and the one that was started first goes first. |
 | The pause | `paused` is true in `config/submissions.json` on main. Nothing is looked at, and nothing is lost. |
 
 An account can have `openPerAccount` submissions open, and the rest are closed. A file has
 at most `maxFileBytes` bytes. When several accepted ones come together, the one whose check
-was started first is recorded first. The number of its run on GitHub tells: GitHub counts
-runs up, and a run belongs to one commit, so the lower number is the earlier push. A
-faster check gains nothing, and copying somebody's file into another pull request
-gains nothing. A submission's name can be taken only once per problem; a later one with the
+was started first is recorded first, by the time at which GitHub created the run. A run
+belongs to one commit, so that is the time of the push, and a faster check gains nothing. A
+run that was started again later, or held up, could fetch its content only then, so one that
+took more than three hours counts from its signature. A submission's name can be taken only once per problem; a later one with the
 same name is stored as `name.PR`, so nobody can block a name. Boards show logins, and a
 login can change hands. An account whose login was on a board under another account's number
 gets a line of its own, `login#number`.
