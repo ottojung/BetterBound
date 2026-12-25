@@ -425,17 +425,6 @@ example : Certified Problems.ThreeSat.problem Problems.ThreeSat.reference
     threeSat.b0num threeSat.b0den :=
   Problems.ThreeSat.reference_certified
 
--- These are all the problems, and each one's reference program is certified at
--- its registry B₀ above (`$id-5198616055601012`).
-example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory",
-  "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
-  "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
-  "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
-  "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
-  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits",
-  "divisible-by-three", "multiply", "prime", "find-word", "reach", "erdos-straus",
-  "grid-product", "edit-distance", "three-sat"] := by decide +kernel
-
 /-- The registry entry for `count-ones`. -/
 def countOnes : ProblemInfo := (findProblem? "count-ones").get (by decide +kernel)
 
@@ -475,6 +464,18 @@ example : middleOfThree.sizeCap = Problems.MiddleOfThree.problem.sizeCap := rfl
 example : Certified Problems.MiddleOfThree.problem Problems.MiddleOfThree.reference
     middleOfThree.b0num middleOfThree.b0den :=
   Problems.MiddleOfThree.reference_certified
+
+-- These are all the problems, and each one's reference program is certified at
+-- its registry B₀ above (`$id-5198616055601012`).
+example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory",
+  "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
+  "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
+  "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
+  "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
+  "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits",
+  "divisible-by-three", "multiply", "prime", "find-word", "reach", "erdos-straus",
+  "grid-product", "edit-distance", "three-sat", "count-ones",
+  "add-two", "leap-year", "middle-of-three"] := by decide +kernel
 
 /-! ## Problems that take a program without a proof
 
