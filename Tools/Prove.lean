@@ -57,14 +57,45 @@ inductive Outcome where
   | tooLong
   | tooLarge
 
-/-- Run `code` from `s` until it stops or has paid more than `limit` steps. The
-registers are written out afresh every 64 instructions, because the machine keeps
-them as a function that remembers every change. -/
-partial def runTo (code : Program) (registers limit : Nat) (s : State) : State :=
-  let s := run code 64 s
+/-- Run `code` from `s` until it stops or has paid more than `limit` steps. A vector
+that alone would cost more than that is never made. Every 64 instructions the
+registers are written out afresh, because the machine keeps them as a function that
+remembers every change. -/
+partial def runTo (code : Array Instr) (registers limit : Nat) (s : State) (k : Nat := 0) : State :=
   if s.status != .running || s.steps > limit then s else
+  match code[s.pc]? with
+  | none => s.fault
+  | some ins =>
+    let tooLarge : Bool := match ins with
+      | .mkvec _ r => match s.regs r with
+        | .num n => decide (n > limit)
+        | .vec _ => false
+      | _ => false
+    if tooLarge then { s with steps := limit + 1 } else
+    let s := exec ins s
+    if k < 64 then runTo code registers limit s (k + 1) else
     let values := ((List.range registers).map s.regs).toArray
     runTo code registers limit { s with regs := fun r => values.getD r (.num 0) }
+
+/-! The number of instructions of a program, or a little fewer, worked out without
+writing them down. A short text can stand for endless code: `(+ x 1000000000000)` is that
+many instructions, and forty procedures that each call the one before twice are 2^40. -/
+
+def exprLength : Scheme.Expr → Nat
+  | .add _ k | .sub _ k => k
+  | _ => 1
+
+def formLength (procedures : Array Nat) : Scheme.Form → Nat
+  | .set _ e => exprLength e
+  | .vectorSet .. => 1
+  | .seq a b => formLength procedures a + formLength procedures b
+  | .ite _ t e => 2 + formLength procedures t + formLength procedures e
+  | .ifThen _ t => 2 + formLength procedures t
+  | .call f args => (args.map exprLength).sum + procedures.getD f 1
+
+def programLength (p : Scheme.Program) : Nat :=
+  let procedures := p.fns.foldl (fun done f => done.push (formLength done f.body)) #[]
+  (p.defs.map (exprLength ·.2)).sum + (p.body.map (formLength procedures)).sum
 
 def outcome (s : State) (answer : Datum) : Outcome :=
   -- numbers of more than 62 binary digits do not fit the kernel's run
@@ -80,7 +111,7 @@ def outcome (s : State) (answer : Datum) : Outcome :=
 
 /-- The steps over all inputs, and the longest run; or what is wrong. -/
 def runAll (l : Listing) (p : Scheme.Program) : Except String (Nat × Nat) := do
-  let code := p.code
+  let code := p.code.toArray
   let mut total := 0
   let mut longest := 0
   let mut bad := 0
@@ -99,7 +130,7 @@ def runAll (l : Listing) (p : Scheme.Program) : Except String (Nat × Nat) := do
     match outcome s (l.answer i) with
     | .tooLong =>
       if bad = 0 then
-        if s.steps ≥ maxSteps then
+        if s.steps > maxSteps then
           throw s!"{on} is still running after {commas maxSteps} steps."
         throw s!"Running the program on all {l.count} inputs takes more than \
           {commas maxSteps} steps in all, too many for this check. A program this slow \
@@ -133,9 +164,11 @@ def prove (problemId text : String) : Except String (Json × String) := do
   let p ← match Scheme.Reader.readFile text with
     | .ok p => pure p
     | .error e => throw s!"The program could not be read: {e}."
-  if p.code.byteSize > info.sizeCap then
-    throw s!"The program is {commas p.code.byteSize} bytes long, and this problem allows \
-      {commas info.sizeCap}."
+  -- every instruction is at least one byte
+  if programLength p > info.sizeCap || p.code.byteSize > info.sizeCap then
+    throw s!"The program is too long for this problem, which allows \
+      {commas info.sizeCap} bytes of machine code. Adding or taking away a large number, \
+      as in (+ x 1000), counts as that many instructions."
   unless Run.Stmt.fits p.vars.length p.main do
     throw "The program uses a number of more than 62 binary digits, too large for this \
       check. Such a program needs a proof in Lean."

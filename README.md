@@ -11,7 +11,9 @@ prove it. The records are at
 Every problem has a record: the fewest steps, on average, in which a program is
 proved to solve it. You lower a record with a program in Scheme and a proof in
 Lean 4. Every step you take off is a point. There is no benchmark run and no hidden
-test set: a proof that the checker accepts is the whole entry.
+test set: a proof that the checker accepts is the whole entry. On problems with only
+a few hundred possible inputs you can send a program alone: the checker runs it on
+every input and writes the proof.
 
 Three things can lower a record:
 
@@ -38,7 +40,7 @@ Three things can lower a record:
 
 ## How it works
 
-A submission is a pull request that adds one Lean file. It holds a program and a
+A submission is a pull request that adds one file. It holds a program and a
 theorem: the program is right on every possible input, and its average number of steps
 is at most some number. In your own fork, on your GitHub account, one machine
 compiles the file and a separate one sends every line of the proof through Lean's

@@ -20,6 +20,7 @@ new problem versions.
 | `BetterBound/Distributions.lean` | D₁ on bit strings and lemmas from time bounds to score bounds. |
 | `BetterBound/Exec.lean`, `BetterBound/ExecTactic.lean` | Rules and the tactic `wp`, with which a proof follows a program form by form while Lean keeps the registers, vectors and steps. Core Lean only. |
 | `BetterBound/Expectations.lean` | Means of polynomials in the input's size, for lists, whole numbers and other inputs with a size. |
+| `BetterBound/EveryInput.lean`, `BetterBound/Listings.lean` | Running a program on every input of a problem in a way the kernel computes quickly, the proof that this says what the machine does, and the problems it is used for; see [Programs without a proof](#programs-without-a-proof). Core Lean only. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
 | `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. |
 | `BetterBound/Problems/` | One file per problem version, with its reference program and its certificate. A problem's folder holds `Task.lean`, what the problem asks, and `Reference.lean`, the program and its proof of correctness and steps, both without Mathlib; the file beside the folder adds the distribution and the score. `Certify.lean` turns a bound on the steps into a certificate, and `Rows.lean` has the lemmas about numbers written one after another in a vector. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
@@ -28,6 +29,7 @@ new problem versions.
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that the Check job runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
+| `Tools/Prove.lean`, `Tools/ProveMain.lean` | `bb-prove`, which writes the certificate for a program that comes without a proof. Not trusted: `bb-check` checks what it writes. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that the recording job runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submission-received.yml` (on the pull request, runs nothing), `submission.yml` (from main: checks the signature and records), `submission-queue.yml` (tries waiting submissions again), `pages.yml` (website). |
@@ -238,7 +240,7 @@ For a submission, `bb-check` writes the file. After it accepts a certificate
 constructor at a time, and reads it as a `Scheme.Program`; nothing from the
 submission runs. So the file shows the program that was certified, not text
 copied from the submitted Lean file, which could differ. The recording job
-stores it as `program.scm` beside `Submission.lean` on the data branch. A
+stores it as `program.scm` beside the submitted file on the data branch. A
 certified program that cannot be read back this way is rejected, so every record
 has its file.
 
@@ -288,7 +290,8 @@ permissions, which a caller can only narrow.
   (`job_workflow_sha`), so the next two jobs check out exactly the code that
   will sign. It also finds the one file under `submissions/`.
 - **Compile** runs the submission's Lean code with `contents: read` only. It has
-  no `id-token` permission, so nothing it does can be signed.
+  no `id-token` permission, so nothing it does can be signed. It is skipped only when
+  Identify found a `Submission.scm`, which has no Lean code.
 - **Check and sign** runs on another machine, builds the trusted library and
   `bb-check` at that commit, reads only the compiled text, and signs a statement
   with `actions/attest` (predicate type
@@ -387,6 +390,50 @@ than by test cases: `scripts/test-second-checker.lean` puts a false theorem into
 the environment without Lean's kernel, as a kernel bug would, and checks that
 con-ron rejects it.
 
+## Programs without a proof
+
+Where a problem has few inputs, a submission may be a Scheme program alone,
+`Submission.scm`. The registry's `inputsRun` says how many inputs
+that takes, and is 0 for every problem that needs a proof.
+
+**Nothing about trust changes.** Better Bound's own tool writes the certificate, and
+`bb-check` judges it as if a person had written it: the statement is the same
+`Certified P program NUM DEN`, both kernels check it under the problem's budget, and it
+rests on the three standard axioms only. There is no `native_decide`: the kernels run the
+program on every input themselves.
+
+- A problem's `Task.lean` gives a `Listing`: how many inputs there are, each input,
+  and its one right answer. Beside the problem, `everyInput : listing.Covers problem`
+  proves that the listing has every input of the problem exactly once, that all are
+  equally likely, that each listed answer is correct by the problem's own definition, and
+  that the problem asks for nothing more. Only problems of that shape can use this.
+- `Listing.passes` runs a program on the whole listing. It follows the program's
+  statement and keeps the registers and the step count as digits of one large number,
+  because the kernels compute with large numbers directly. Running the machine's own
+  definition took the kernel about 25 seconds for the 256 inputs of `sort-four`; this
+  takes about 4. `passes_spec` proves that when it says yes, the machine halts with
+  the right answer on every input and the average of its steps is at most NUM/DEN.
+- `Listing.Covers.certify` turns that into the certificate.
+
+In the workflow, `bb-prove` runs in the Check job, before the library is built, on the
+submitted text. It reads the text with the same reader as `scheme! "..."` and never runs it
+as Lean code. It first runs the program with compiled code, which gives an answer in a
+second or two. If something is wrong it prints a verdict that names the first input
+that failed, and that refusal is signed like any other. A mistake in `bb-prove` could
+turn a right program away, or write a certificate that the kernels then refuse. It
+cannot get a wrong program accepted.
+
+One step costs each kernel about 0.1 ms and about 900 of the budget's heartbeats, so
+`bb-prove` stops at 1,500,000 steps over all inputs together, which is some minutes of
+checking. That is room for a few thousand inputs with short runs, not for tens of
+thousands. The kernels' run holds a number in 64 bits, so a program that reaches a number of more than
+62 binary digits is told that it needs its own proof.
+
+`test-submissions/` has a case for each way this can go: the four newest problems'
+reference programs, a program that is wrong on one input of 256, one that never stops,
+one that reads outside its row, a text that is not in the language, and a program alone on a
+problem with endlessly many inputs.
+
 ## Known limits
 
 - **The checked text form is only as faithful as the compiler.** The Check job judges
@@ -406,7 +453,7 @@ con-ron rejects it.
 - **Crowds.** Anyone can open pull requests. GitHub asks the owner to approve
   the first workflow runs of accounts that are new to GitHub (the repository's
   setting since Dec 24, 2026). Beyond that, see "The queue" below.
-- **One file per submission.** A submission is one Lean file. Larger proofs need
+- **One file per submission.** A submission is one file. Larger proofs need
   to fit in it.
 - **Lean and Mathlib versions.** Lean v4.37.0, the newest stable release on
   Dec 24, 2026, with Mathlib's matching tag v4.37.0. Lean v4.34.0, used before,
@@ -446,8 +493,8 @@ using the time GitHub says to come back.
 Every problem has the same fields, with the same meaning, so no tool or page
 asks which kind of problem it is (`$id-2122960737500393`). `site/problems.json`,
 which `bb-ledger problems` writes from the registry, gives each problem `id`,
-`title`, `summary`, `problemConst`, `module`, `initialRecord`, `sizeCap` and
-`budget`. `site/words.json` gives each problem all of these, and
+`title`, `summary`, `problemConst`, `module`, `initialRecord`, `sizeCap`,
+`budget` and `inputsRun`. `site/words.json` gives each problem all of these, and
 `scripts/site/test.mjs` checks that every problem has every field, filled:
 
 | Field | Meaning |

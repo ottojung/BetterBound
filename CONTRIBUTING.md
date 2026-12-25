@@ -9,7 +9,12 @@ There are four ways to help, and the first needs nobody's permission:
 
 ## Lower a record
 
-You need a GitHub account, a computer with a command line, and about 13 GB of free
+The quickest start needs a GitHub account and nothing else. On
+[problems with few possible inputs](https://ottojung.github.io/BetterBound/#/problems?proof=none)
+you send a Scheme program without a proof, and the checker runs it on every input.
+[The guide](docs/submitting.md#a-program-without-a-proof) says how, all on GitHub's website.
+
+For every other problem you also write a proof. You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
 
 1. Fork this repository and clone your fork. In your fork on GitHub, open the

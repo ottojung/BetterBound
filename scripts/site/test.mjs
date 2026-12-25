@@ -104,7 +104,7 @@ const site = (withSubmission) => ({
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
-        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null, pr: "1", checkedBy: "abc",
+        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null, file: p.inputsRun ? "Submission.scm" : "Submission.lean", pr: "1", checkedBy: "abc",
           verdict: { lean: "Lean (version 4.37.0)", checkers: ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"], mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
@@ -141,6 +141,18 @@ for (const full of [false, true]) {
   }
 }
 
+// Problems whose every input is run take a program alone, and their pages say how.
+const alone = problems.filter((p) => p.inputsRun > 0);
+assert.ok(alone.length && alone.length < problems.length);
+for (const p of problems) {
+  const guide = submit(site(false), gh, p.id).html, page = problem(site(false), gh, p.id).html, one = submission(site(true), gh, p.id, "a").html;
+  const program = p.inputsRun > 0;
+  assert.equal(guide.includes(`submissions/${p.id}/your-folder-name/Submission.scm`), program, p.id);
+  assert.equal(guide.includes("lake build"), !program, p.id);
+  assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
+  assert.equal(one.includes("It came without a proof"), program, p.id);
+}
+
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.
 const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
@@ -159,6 +171,7 @@ const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, 
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
+assert.deepEqual(select(entries(site(false)), parse("proof=none")).map((e) => e.p.id).sort(), alone.map((p) => p.id).sort());
 assert.deepEqual(sample(list, 4).map((e) => e.p.id), ["p7", "p0", "p8", "p10"]);
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);

@@ -1,6 +1,7 @@
 <!--
 Lowering a record? Add exactly one file and nothing else:
   submissions/<problem>/<your-folder-name>/Submission.lean
+On a problem that needs no proof, the file is Submission.scm, a program alone.
 Check it first: scripts/check-submission.sh <problem> <your file>
 If an AI agent made it, name it at the very top of the file, and the board shows it:
   -- agent: <your AI agent>

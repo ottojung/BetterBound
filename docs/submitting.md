@@ -4,11 +4,73 @@ A submission is a pull request against `main` that adds exactly one file:
 
     submissions/<problem>/<id>/Submission.lean
 
+On problems with few possible inputs it can be a program without a proof instead,
+`Submission.scm`; see [the next section](#a-program-without-a-proof).
+
 `<problem>` is the id of a problem, such as `sort-bytes`. The
 [site](https://ottojung.github.io/BetterBound/#/problems) shows them all, and
 [`BetterBound/Registry.lean`](../BetterBound/Registry.lean) lists them. `<id>` is your
 choice: lowercase letters, digits and dashes, at most 40 characters, not yet used for
 that problem.
+
+## A program without a proof
+
+Some problems have only a few hundred possible inputs. There you can send just a
+Scheme program, in a file named
+
+    submissions/<problem>/<id>/Submission.scm
+
+The checker runs it on every input. If every answer is right, it works out the exact
+average and writes the proof itself, and both proof checkers then check that proof as
+they check any other. If an answer is wrong, the result names the first input that
+went wrong and says how many did. [The site lists these problems](https://ottojung.github.io/BetterBound/#/problems?proof=none):
+`count-ones`, `add-two`, `leap-year`, `middle-of-three`, `sort-four`, `repair-bit` and
+`three-in-a-row`.
+
+The file holds one program in [the language below](#the-language), for example this
+one, the reference program of `count-ones`:
+
+```scheme
+(define (count-ones row)
+  (define end 8)
+  (define one 1)
+  (define pos 0)
+  (define bit 0)
+  (define count 0)
+  (define (look)
+    (if (not (= pos end))
+        (begin
+          (set! bit (vector-ref row pos))
+          (if (= bit one)
+              (set! count (+ count 1)))
+          (set! pos (+ pos 1))
+          (look))))
+  (look)
+  count)
+```
+
+A program downloaded from the site works as it is: the two definitions at its top,
+`vector->number` and `number->vector`, are skipped.
+
+You need no software for this. In your fork on GitHub, turn on Actions once, choose
+**Add file** and **Create new file**, type the file's name with its folders, paste the
+program, and commit it to a new branch. The fork's Submit run checks it. When that run
+is done, open a pull request from the branch.
+
+Two limits belong to this check and not to the problem. All runs together may take at
+most 1,500,000 steps, and no number may have more than 62 binary digits. A program
+past either limit needs a proof of its own. You can always send one: a Lean file earns
+the same on these problems as on all others, and the rest of this guide is about it.
+On these problems its proof can be one line, which runs every input as the checker
+would, as [this file](../test-submissions/three-in-a-row/every-input/Submission.lean)
+shows:
+
+```lean
+theorem certificate : Certified problem program 70 1 :=
+  everyInput.certify program 1 (by decide +kernel)
+```
+
+The number after `program` is how many times in a row a procedure may call itself.
 
 ## What the file proves
 
@@ -282,7 +344,7 @@ disk space, mostly for Mathlib:
     lake build
     scripts/check-submission.sh contains-one path/to/Submission.lean
 
-This prints the same verdict that CI would.
+This prints the same verdict that CI would. It takes a `Submission.scm` too.
 
 ## What CI does
 
@@ -294,7 +356,8 @@ fork's **Submit** workflow calls Better Bound's check workflow,
 1. **Identify** learns from GitHub which commit of Better Bound's check
    workflow is running, and finds your file.
 2. **Compile** compiles the file on a fresh machine that can only read, and
-   writes its declarations as text. Your file's code runs only here.
+   writes its declarations as text. Your file's code runs only here. A program
+   without a proof skips this job.
 3. **Check and sign** rebuilds Better Bound's library at that commit on another
    machine, reads that text without running or loading anything from the
    submission, and sends every declaration to Lean's kernel under the problem's
@@ -303,7 +366,8 @@ fork's **Submit** workflow calls Better Bound's check workflow,
    and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
    are rejected. Then a second, separately written kernel, con-ron, which ships
    with Lean, checks the certificate and everything it uses again. Both must
-   accept. Last, it signs a statement with GitHub's attestations: this file, at
+   accept. For a program without a proof, this job first runs it on every input and
+   writes the proof that is then checked. Last, it signs a statement with GitHub's attestations: this file, at
    this path, for this problem, got this verdict from this version of the check.
 
 Then open a pull request with that commit. Better Bound's own workflow checks

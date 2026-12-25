@@ -95,6 +95,8 @@ A submission may introduce a new program **or refer to the exact same existing p
 2. A Lean 4 proof of termination and functional correctness for **every** valid input, including inputs with zero probability under D.
 3. A rational number S and a Lean 4 proof that **score(A) ≤ S**. S is a certified upper bound on the expected instruction count, not a measurement.
 
+On a problem with few enough inputs, a submission may be the program alone. The verifier then runs it on every input, works out the exact score and writes the proofs itself, and they are checked like any others.
+
 For an existing program, proofs already accepted for that program can be reused: only a new, smaller S and its proof must be supplied. Improvements to the analysis of unchanged code can therefore earn the same points as improvements to code. The author of the accepted record-improving certificate is the submitter for reward purposes; separate credit for earlier contributors is not implicit in the scoring formula.
 
 There are two broad ways to prove a bound on the score:
