@@ -1,4 +1,4 @@
-"""Exercise the recording and queue code of the workflows
+"""Exercise the code of the Submissions workflow (scripts/ci/submissions.py)
 against a local stand-in for the data branch and for GitHub's API.
 
     python3 scripts/test-ci.py
@@ -6,12 +6,14 @@ against a local stand-in for the data branch and for GitHub's API.
 Run from the repository root after `lake build bb-ledger`.
 """
 
-import base64
+import datetime
+import hashlib
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import urllib.error
 
 ROOT = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 tmp = tempfile.mkdtemp()
@@ -25,36 +27,83 @@ import databranch  # noqa: E402
 import github  # noqa: E402
 
 calls = []
-settings = {"paused": False, "perAccountPerDay": 2, "checksPerSweep": 10}
-earlier = []   # pull requests the search finds, as (created_at, author)
-labelled = []  # issues the queue lists
+settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerAccount": 3,
+            "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
+pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
+left = 1000  # requests to GitHub left in this hour
+ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
+
+
+def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signed="2026-12-25T10:00:00Z",
+         opened=None, **changes):
+    """Open a pull request, with a signed result if num is given."""
+    uid = ACCOUNTS.setdefault(who, 100 + len(ACCOUNTS))
+    stamp = opened or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    pulls[number] = {
+        "number": number, "createdAt": stamp, "baseRefName": "main", "headRefOid": f"{number:040x}",
+        "changedFiles": 1, "author": {"login": who, "databaseId": uid},
+        "headRepository": {"databaseId": uid * 10, "nameWithOwner": f"{who}/fork"},
+        "files": {"nodes": [{"path": path, "changeType": "ADDED"}]}, "labels": {"nodes": []}, **changes}
+    files[f"{number:040x}"] = source
+    if num is not None:
+        _, problem, sid, _ = path.split("/")
+        v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
+             "num": num, "den": 1, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
+        digest = hashlib.sha256(source).hexdigest()
+        results[f"{number:040x}"] = [{"verificationResult": {
+            "signature": {"certificate": {
+                "buildSignerURI": verify.SIGNER_URI, "buildSignerDigest": "1" * 40, "runnerEnvironment": "github-hosted",
+                "sourceRepositoryURI": f"https://github.com/{who}/fork", "sourceRepositoryIdentifier": str(uid * 10),
+                "sourceRepositoryOwnerIdentifier": str(uid), "sourceRepositoryDigest": f"{number:040x}"}},
+            "verifiedTimestamps": [{"timestamp": signed}],
+            "statement": {"predicateType": verify.TYPE, "subject": [{"digest": {"sha256": digest}}], "predicate": {
+                "problem": problem, "id": sid, "path": path, "submissionSha256": digest, "checkerCommit": "1" * 40,
+                "lean": "Lean 4", "mathlib": "m", "exportSha256": "00", "run": "https://github.com/x", "verdict": v}}}}]
 
 
 def fake_call(method, path, body=None, token=None):
     calls.append((method, path, body))
-    if path.startswith("/search/issues"):
-        return {"items": [{"created_at": c} for c, _ in earlier]}
-    if path.startswith("/repos/owner/repo/issues?"):
-        return labelled
-    if path.endswith("/comments") and method == "GET" or "/comments?" in path:
-        return [{"id": 5, "user": {"login": "github-actions[bot]"},
-                 "body": "waiting\n\n<!-- bb-queue run=77 -->"}]
-    if path == "/repos/owner/repo/pulls/9":
-        return {"number": 9, "user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}
-    if path.startswith("/repos/owner/repo/pulls/9/files"):
-        return [{"filename": "submissions/contains-one/c/Submission.lean"}]
-    if path == "/repos/owner/repo/actions/runs/77":
-        return {"status": "completed"}
+    if path == "/graphql":
+        ask = body["variables"]
+        rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")]
+        at = int(ask["after"] or 0)
+        to = at + ask["size"]
+        rows, more = rows[at:to], to < len(rows)
+        if ask["files"] and any(p.get("monstrous") for p in rows):
+            return {"data": None, "errors": [{"message": "timeout"}]}
+        if not ask["files"]:
+            rows = [{k: v for k, v in p.items() if k != "files"} for p in rows]
+        return {"data": {"repository": {"pullRequests": {
+            "pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": rows}}}}
+    if path == "/rate_limit":
+        return {"resources": {"core": {"remaining": left}}}
+    if method == "PATCH" and body == {"state": "closed"}:
+        del pulls[int(path.rsplit("/", 1)[1])]
+    if path.endswith("/labels"):
+        pulls[int(path.split("/")[-2])]["labels"]["nodes"].append({"name": body["labels"][0]})
     return None
 
 
-github.call = fake_call
-submitted = b"import X\n"  # the file in the pull request
-github.raw_file = lambda *a, **k: submitted
-github.config = lambda repo: settings
-import record  # noqa: E402
-import submission_pr  # noqa: E402
-import submission_queue as bbqueue  # noqa: E402
+def fake_file(repo, path, ref, token=None, limit=None):
+    calls.append(("FILE", path, ref))
+    if isinstance(files[ref], Exception):
+        raise files[ref]
+    if limit is not None and len(files[ref]) > limit:
+        raise github.TooLarge()
+    return files[ref]
+
+
+github.call, github.raw_file = fake_call, fake_file
+import submissions  # noqa: E402
+import verify  # noqa: E402
+import check_data  # noqa: E402
+
+submissions.config = lambda: settings
+submissions.STATE = os.path.join(tmp, "sweep.json")
+os.environ["GITHUB_OUTPUT"] = os.path.join(tmp, "output")
+verify.attestations = lambda file, repo, sha: results.get(sha)
+verify.same_checker_as_main = lambda main: lambda commit: commit == "1" * 40
 
 fail = 0
 
@@ -65,15 +114,19 @@ def check(what, ok):
     fail |= not ok
 
 
-def submit(problem, sid, author, num, name="Submission.lean"):
-    v = {"accepted": True, "reason": "accepted", "problem": problem, "num": num, "den": 1,
-         "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"]}
-    os.environ.update({"PR": "1", "PROBLEM": problem, "ID": sid, "AUTHOR": author,
-                       "VERDICT_B64": base64.b64encode(json.dumps(v).encode()).decode(),
-                       "HEAD_REPO": f"{author}/repo", "PATH_IN_PR": f"submissions/{problem}/{sid}/{name}", "HEAD_SHA": "abc",
-                       "CHECKED_BY": "def", "LEAN_VERSION": "Lean 4", "MATHLIB_REV": "m",
-                       "EXPORT_SHA256": "00", "EXPORT_RUN": "https://github.com/x"})
-    record.main()
+def sweep():
+    """One run of the Submissions workflow. Returns what each pull request was told."""
+    calls.clear()
+    submissions.look()
+    if json.load(open(submissions.STATE))["accepted"]:
+        submissions.record_all()
+    submissions.finish()
+    return {int(p.split("/")[-2]): b["body"] for m, p, b in calls if m == "POST" and p.endswith("/comments")}
+
+
+def submit(problem, sid, author, num, name="Submission.lean", source=b"import X\n"):
+    pull(1, author, f"submissions/{problem}/{sid}/{name}", source, num)
+    return sweep().get(1, "")
 
 
 def on_data(*parts):
@@ -92,8 +145,9 @@ submit("sort-bytes", "b", "bob", 50)
 led = on_data("problems", "sort-bytes", "ledger.json")
 check("a result on sort-bytes is recorded at once", led and led["record"] == "50"
       and led["balances"] == [{"account": "bob", "points": "310154964"}])
-check("the submitter heard about it", any(m == "POST" and p.endswith("/issues/1/comments")
-      and "Accepted" in b["body"] for m, p, b in calls))
+check("the submitter heard about it, and the pull request is closed",
+      any(m == "POST" and p.endswith("/issues/1/comments") and "Accepted" in b["body"] for m, p, b in calls if b) and not pulls)
+check("the website is rebuilt", any(p.endswith("/pages.yml/dispatches") for _, p, _ in calls))
 
 # The agent and the model that a file names, and names that are left out.
 sys.path.append(os.path.join(ROOT, "scripts"))
@@ -120,10 +174,7 @@ for what, source, names, bad in [
 ]:
     check(f"names in the file: {what}", made_with.read(source) == (names, bad))
 
-calls.clear()
-submitted = b"-- agent: Claude Code\n-- model: `x`\nimport X\n"
-submit("contains-one", "named", "carol", 9)
-said = next(b["body"] for m, p, b in calls if m == "POST" and p.endswith("/issues/1/comments"))
+said = submit("contains-one", "named", "carol", 9, source=b"-- agent: Claude Code\n-- model: `x`\nimport X\n")
 check("the comment names the agent and says which name is left out",
       "the agent `Claude Code`." in said and "leaves out the file's model line" in said and "`x`" not in said)
 check("the ledger is the same with or without names",
@@ -137,8 +188,7 @@ check("the website gets both fields for every submission",
       [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
 
 # A program without a proof is kept as the file that was sent.
-submitted = b"; agent: Claude Code\n(define (main x) 0)\n"
-submit("count-ones", "alone", "dave", 40, "Submission.scm")
+submit("count-ones", "alone", "dave", 40, "Submission.scm", b"; agent: Claude Code\n(define (main x) 0)\n")
 check("a program without a proof is recorded",
       on_data("problems", "count-ones", "ledger.json")["record"] == "40")
 subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
@@ -149,45 +199,247 @@ check("the website says which kind of file each submission is",
       and shown["contains-one"]["submissions"][0]["file"] == "Submission.lean"
       and shown["count-ones"]["submissions"][0]["agent"] == "Claude Code")
 
-# What a turned down submission is told.
-import comment  # noqa: E402
+check("the records add up", not check_data.check(databranch.DATA_DIR, databranch.problems()))
 
-for what, verdict, has, lacks in [
-    ("a wrong program", {"reason": "On the input 3, ~~~", "budget": 0, "heartbeats": 0, "axioms": []}, "On the input 3, ~ ~ ~", "Axioms"),
-    ("a proof with an axiom", {"reason": "an axiom", "budget": 9, "heartbeats": 5, "axioms": ["sorryAx"]}, "Axioms used: sorryAx", "none"),
+# What cannot be used is answered once, closed, and never recorded.
+before = on_data("index.json")
+C1 = "submissions/contains-one/"
+late = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+for what, want, args, changes in [
+    ("a wrong program", "On the input 3", (C1 + "w/Submission.scm",), {"num": 5, "accepted": False}),
+    ("two files", "changes 2 files", (C1 + "w/Submission.lean",), {"num": 5, "changedFiles": 2}),
+    ("a file next to it", "not at submissions/", (C1 + "w/other.lean",), {}),
+    ("a path that climbs", "not at submissions/", ("submissions/../contains-one/w/Submission.lean",), {}),
+    ("a name with a line break", "not at submissions/", (C1 + "w/Submission.lean\n",), {}),
+    ("a changed file", "adds a new file", (C1 + "a/Submission.lean",), {"num": 5, "files": {"nodes": [{"path": C1 + "a/Submission.lean", "changeType": "MODIFIED"}]}}),
+    ("another branch", "against the branch main", (C1 + "w/Submission.lean",), {"num": 5, "baseRefName": "data"}),
+    ("a deleted account", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "author": None}),
+    ("a deleted fork", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "headRepository": None}),
+    ("an unknown problem", "no problem called", ("submissions/nothing/w/Submission.lean",), {"num": 5}),
+    ("a huge file", "larger than 1,000 bytes", (C1 + "w/Submission.lean", b"x" * 1001), {"num": 5}),
+    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {}),
+    ("somebody else's result", "does not belong to the account", (C1 + "w/Submission.lean",),
+     {"num": 5, "author": {"login": "mallory", "databaseId": 666}}),
+    ("no result after days", "in 3 days", (C1 + "w/Submission.lean",), {"opened": late}),
 ]:
-    calls.clear()
-    os.environ["VERDICT_B64"] = base64.b64encode(json.dumps(verdict).encode()).decode()
-    sys.argv[1:] = ["--verdict"]
-    comment.main()
-    check(f"the comment on {what}", has in calls[0][2]["body"] and lacks not in calls[0][2]["body"])
+    pull(1, "erin", *args, **changes)
+    if not changes.get("accepted", True):
+        v = results[f"{1:040x}"][0]["verificationResult"]["statement"]["predicate"]["verdict"]
+        v["reason"] = "On the input 3, ~~~ @everyone" + "x" * 100000
+    said = sweep().get(1, "")
+    results.clear()
+    check(f"{what}: answered and closed", want in said and not pulls and len(said) < 5000)
+    check(f"{what}: nothing recorded", on_data("index.json") == before)
+    if what == "a wrong program":
+        check("its reason stays inside the code block", said.count("~~~") == 2 and "Axioms used: sorryAx" in said)
 
-# The daily limit and the pause.
-pr = {"user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}
-earlier[:] = [("2026-12-24T09:00:00Z", "carol")]
-check("under the limit, checked now", submission_pr.queue_reason("owner/repo", pr) is None)
-earlier[:] = [("2026-12-24T08:00:00Z", "carol"), ("2026-12-24T09:00:00Z", "carol")]
-check("over the limit, waits", "waits in the queue" in (submission_pr.queue_reason("owner/repo", pr) or ""))
-check("the owner has no limit",
-      submission_pr.queue_reason("owner/repo", {**pr, "user": {"login": "owner"}}) is None)
+# A pull request that is not a submission is left alone.
+pull(1, "erin", "README.md")
+check("other pull requests are left alone", not sweep() and 1 in pulls)
+pulls.clear()
+
+# A missing result: told once, then looked for again until it is there.
+pull(7, "erin", C1 + "slow/Submission.lean")
+check("no result yet: it is told what to do", "Actions" in sweep()[7] and 7 in pulls)
+check("the queue shows it", [(w["pr"], w["waitingFor"]) for w in on_data("queue.json")["waiting"]] == [(7, "their check")])
+check("and told only once", not sweep())
+check("nothing new, no new commit and no rebuild", not any(p.endswith("/dispatches") for _, p, _ in calls))
+labels = pulls[7]["labels"]
+pull(7, "erin", C1 + "slow/Submission.lean", num=20, labels=labels)
+check("then it is recorded", "does not beat" in sweep()[7] and not pulls)
+
+# An id that somebody has already, on purpose or not.
+pull(8, "erin", C1 + "a/Submission.lean", num=21)
+check("a taken id gets the pull request's number", "stored as `a.8`" in sweep()[8]
+      and on_data("problems", "contains-one", "ledger.json")["submissions"][-1]["id"] == "a.8")
+
+# The first signed result wins, whoever opened a pull request first.
+pull(10, "copycat", "submissions/add-two/copy/Submission.lean", num=30, signed="2026-12-25T10:20:00Z")
+pull(11, "first", "submissions/add-two/first/Submission.lean", num=30, signed="2026-12-25T10:00:00Z")
+sweep()
+led = on_data("problems", "add-two", "ledger.json")
+check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
+
+# A copy cannot overtake an original that waits, however many new ones come in.
+pull(20, "slow", "submissions/leap-year/orig/Submission.lean")
+sweep()
+pull(20, "slow", "submissions/leap-year/orig/Submission.lean", num=5, signed="2026-12-25T09:00:00Z", labels=pulls[20]["labels"])
+settings["looksPerSweep"] = 2
+for n in range(21, 40):
+    pull(n, f"junk{n}", "submissions/nothing/x/Submission.lean")
+    pull(n + 100, f"wait{n}", "submissions/add-two/x/Submission.lean", labels={"nodes": [{"name": "waiting"}]})
+real_shuffle, submissions.random.shuffle = submissions.random.shuffle, lambda x: x.reverse()
+pull(5, "copycat", "submissions/leap-year/copy/Submission.lean", num=5, signed="2026-12-25T11:00:00Z")
+pulls[41] = {**pulls.pop(5), "number": 41}
+pulls[41]["author"]["login"] = "copycat"
+for n in range(21, 40):
+    pulls[n]["number"] = n
+sweep_until = 0
+while 41 in pulls and sweep_until < 30:
+    sweep()
+    sweep_until += 1
+led = on_data("problems", "leap-year", "ledger.json")
+check("a copy does not overtake an original that waits", [b["account"] for b in led["balances"]] == ["slow"])
+submissions.random.shuffle = real_shuffle
+settings["looksPerSweep"] = 10
+pulls.clear()
+
+# A run that stops between the record and the answer is finished by the next one.
+real = submissions.close
+submissions.close = lambda *a: (_ for _ in ()).throw(OSError("the machine stopped"))
+pull(12, "gina", C1 + "halfway/Submission.lean", num=8)
+try:
+    sweep()
+    check("a run with a failure is red", False)
+except SystemExit as err:
+    check("a run with a failure is red", "1 pull requests" in str(err))
+submissions.close = real
+mid = on_data("problems", "contains-one", "ledger.json")
+check("it goes behind the others", pulls[12]["labels"]["nodes"])
+check("the next run finishes it", "Accepted" in sweep()[12] and not pulls
+      and on_data("problems", "contains-one", "ledger.json") == mid)
+
+# One pull request that breaks something does not stop the others.
+pull(13, "hank", C1 + "poison/Submission.lean", RuntimeError("boom"))
+pull(14, "ivy", C1 + "fine/Submission.lean", num=7)
+try:
+    sweep()
+except SystemExit:
+    pass
+check("one that breaks does not stop the others", on_data("problems", "contains-one", "ledger.json")["record"] == "7" and 14 not in pulls)
+pulls.clear()
+
+# A crowd. Whatever comes in, one run does a fixed amount of work and nobody is hidden.
+settings["looksPerSweep"] = 5
+for n in range(100, 700):
+    pull(n, "flood", f"submissions/sort-four/f{n}/Submission.lean")
+for n in range(700, 900):
+    pull(n, f"sock{n}", f"submissions/sort-four/s{n}/Submission.lean")
+    pulls[n]["labels"]["nodes"].append({"name": "waiting"})
+pull(900, "honest", "submissions/sort-four/honest/Submission.lean", num=20)
+told = sweep()
+check("an honest one is not stuck behind 800 others", on_data("problems", "sort-four", "ledger.json") and 900 not in pulls)
+check(f"800 others cost {len(calls)} requests, not thousands", len(calls) < 40 and len(told) <= 5)
+check("the queue file stays small", len(on_data("queue.json")["waiting"]) == 100 and on_data("queue.json")["count"] > 700)
+sweep()
+check("one account's extra pull requests are closed", sum(p["author"]["login"] == "flood" for p in pulls.values()) < 600)
+left = 90
+told = sweep()
+check("with few requests left it stops asking", not told and not any(m in ("FILE", "PATCH") for m, _, _ in calls))
+left = 1000
+pulls.clear()
+
+# More unrelated pull requests than are read at all, and one that GitHub cannot list.
+for n in range(1000, 4000):
+    pull(n, "noise", "README.md")
+pull(4000, "honest", "submissions/sort-four/late/Submission.lean", num=10)
+sweep()
+check("a new one is seen behind 3,000 others", 4000 not in pulls)
+pulls.clear()
+for n in range(1, 60):
+    pull(n, f"x{n}", "README.md", monstrous=n == 30)
+pull(60, "honest", "submissions/sort-four/later/Submission.lean", num=9)
+sweep()
+check("one that GitHub cannot list does not hide the others", 60 not in pulls)
+pulls.clear()
+
+# One that can be neither answered nor recorded keeps nobody else waiting, and is closed.
+settings["looksPerSweep"] = 2
+real_call = github.call
+
+
+def no_comments(method, path, body=None, token=None):
+    if method == "POST" and path.endswith("/comments") and int(path.split("/")[-2]) < 10:
+        raise urllib.error.HTTPError("", 403, "", {}, None)
+    return real_call(method, path, body, token)
+
+
+github.call = no_comments
+for n in range(1, 9):
+    pull(n, f"y{n}", "submissions/nothing/x/Submission.lean")
+pull(20, "honest", "submissions/sort-four/latest/Submission.lean", num=8)
+for _ in range(6):
+    sweep()
+check("pull requests that nobody can comment on are closed all the same", not pulls)
+github.call = real_call
+
+# When GitHub says to stop, the run stops and nothing is lost.
+
+
+def busy(*a, **k):
+    calls.append(("FILE", "", ""))
+    raise github.Busy()
+
+
+settings["looksPerSweep"] = 10
+real_file, github.raw_file = github.raw_file, busy
+for n in range(1, 9):
+    pull(n, f"z{n}", f"submissions/fewest-coins/z{n}/Submission.lean", num=1000 >> n)
+sweep()
+check("GitHub is busy: the run stops asking", sum(m == "FILE" for m, _, _ in calls) == 1 and len(pulls) == 8)
+github.raw_file = real_file
+sweep()
+check("and the next one goes on", not pulls)
+
+# The limits for a day. They hold for what does not lower a record by a hundredth.
+R = "submissions/sort-bits/"
+pull(1, "jane", R + "first/Submission.lean", num=1000)
+sweep()
+settings["openPerAccount"] = 9
+for n in range(2, 7):
+    pull(n, "jane" if n < 6 else "owner", f"{R}j{n}/Submission.lean", num=1000 - n)
+settings["othersPerDay"] = 1000
+told = sweep()
+check("an account over its daily limit waits, the owner does not",
+      sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
+renamed = {**pulls[5], "author": {"login": "janet", "databaseId": ACCOUNTS["jane"]}}
+pulls[5] = renamed
+check("another name for the same account does not help", not sweep() and 5 in pulls)
+pull(7, "jane", R + "leap/Submission.lean", num=900)
+check("a real step is always recorded", "Accepted" in sweep()[7])
+pulls.clear()
+settings["othersPerDay"] = submissions.recorded_today()[1]
+pull(1, "kim", R + "k1/Submission.lean", num=899)
+pull(2, "lee", R + "k2/Submission.lean", num=3)
+told = sweep()
+check("a day's worth of small steps: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
+check("and a real step still goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "3")
+pulls.clear()
+
+# The pause.
 settings["paused"] = True
-check("paused, waits", "paused" in (submission_pr.queue_reason("owner/repo", pr) or ""))
-
-# The sweep tries a waiting submission again once it may go, and writes the queue.
-labelled[:] = [{"number": 9, "pull_request": {}}]
-calls.clear()
-bbqueue.sweep()
-check("paused: nothing is tried again", not any(p.endswith("/rerun") for _, p, _ in calls))
-q = on_data("queue.json")
-check("the queue file says it is paused", q["paused"] and q["waiting"][0]["waitingFor"] == "pause")
+pull(1, "mia", C1 + "paused/Submission.lean", num=6)
+check("paused: nothing is recorded or said", not sweep() and on_data("queue.json")["paused"]
+      and on_data("queue.json")["waiting"][0]["waitingFor"] == "pause")
 settings["paused"] = False
-earlier[:] = []
-calls.clear()
-bbqueue.sweep()
-check("resumed: the waiting run is tried again",
-      any(m == "POST" and p == "/repos/owner/repo/actions/runs/77/rerun" for m, p, _ in calls))
-q = on_data("queue.json")
-check("the queue file lists it as being checked",
-      not q["paused"] and q["waiting"][0]["waitingFor"] == "the checker"
-      and q["waiting"][0]["problem"] == "contains-one")
+check("resumed: it is recorded", "Accepted" in sweep()[1])
+
+# Damaged records are noticed, so they never replace the published site.
+check("after all that the records add up", not check_data.check(databranch.DATA_DIR, databranch.problems()))
+path = databranch.path("problems", "contains-one", "ledger.json")
+good = open(path).read()
+for what, change in [
+    ("a changed balance", lambda d: d["balances"][0].update(points="999")),
+    ("a lowered bound", lambda d: d["submissions"][-1].update(bound="1", recordAfter="1")),
+    ("a missing entry", lambda d: d["submissions"].pop(1)),
+    ("a changed record", lambda d: d.update(record="1")),
+    ("one checker only", lambda d: d["submissions"][0]["verdict"].update(checkers=["Lean"])),
+]:
+    d = json.loads(good)
+    change(d)
+    with open(path, "w") as f:
+        json.dump(d, f)
+    check(f"noticed in the records: {what}", bool(check_data.check(databranch.DATA_DIR, databranch.problems())))
+with open(path, "w") as f:
+    f.write(good)
+os.remove(databranch.path("submissions", "contains-one", "a", "Submission.lean"))
+check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.problems())))
+
+# An unreachable data branch is not an empty one.
+subprocess.run(["git", "-C", databranch.DATA_DIR, "remote", "set-url", "origin", os.path.join(tmp, "nowhere.git")], check=True)
+try:
+    databranch.fetch()
+    check("an unreachable data branch stops the run", False)
+except RuntimeError:
+    check("an unreachable data branch stops the run", True)
 sys.exit(fail)

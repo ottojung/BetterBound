@@ -10,8 +10,17 @@ import urllib.request
 API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 
 
-# How long to wait in all for GitHub's request limits before giving up, in seconds.
-MAX_WAIT = 900
+# How long to wait in all for GitHub's request limits before giving up, in seconds. What
+# could not be done is done the next time the workflow runs.
+MAX_WAIT = 60
+
+
+class TooLarge(Exception):
+    """A file is larger than the caller takes."""
+
+
+class Busy(Exception):
+    """GitHub's request limits are reached for longer than it is worth waiting."""
 
 
 def wait_time(err, attempt):
@@ -32,18 +41,26 @@ def wait_time(err, attempt):
     return None
 
 
-def _open(req):
-    """Send a request, waiting and trying again while GitHub's limits refuse it."""
+def _open(req, limit=None):
+    """Send a request, waiting and trying again while GitHub's limits refuse it. With a
+    limit, never read more than that many bytes of the answer."""
     waited = 0
     for attempt in range(8):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
-                return resp.read()
+                if limit is None:
+                    return resp.read()
+                answer = resp.read(limit + 1)
+                if len(answer) > limit:
+                    raise TooLarge()
+                return answer
         except urllib.error.HTTPError as err:
             err.body = err.read().decode(errors="replace")
             pause = wait_time(err, attempt)
             if pause is None or waited + pause > MAX_WAIT:
                 print(f"GitHub answered {err.code}: {err.body[:300]}", file=sys.stderr)
+                if pause is not None and err.code in (403, 429):
+                    raise Busy() from err
                 raise
             print(f"GitHub answered {err.code}; waiting {pause} s", file=sys.stderr)
             time.sleep(pause)
@@ -70,23 +87,37 @@ def call(method, path, body=None, token=None):
     return json.loads(raw) if raw else None
 
 
-def raw_file(repo, path, ref, token=None):
-    """The bytes of one file at one commit."""
+def graphql(query, **variables):
+    """Ask GitHub's GraphQL API, which can answer about a hundred pull requests at once.
+    Returns the data, or None if GitHub could not work it out. Parts that it could not work
+    out are null in the data."""
+    try:
+        answer = call("POST", "/graphql", {"query": query, "variables": variables})
+    except urllib.error.HTTPError as err:
+        if err.code < 500:
+            raise
+        return None
+    if answer.get("errors"):
+        print(f"GitHub's GraphQL API said: {json.dumps(answer['errors'])[:500]}", file=sys.stderr)
+    return answer.get("data")
+
+
+def requests_left():
+    """How many REST requests this workflow has left in this hour. Asking is free."""
+    return call("GET", "/rate_limit")["resources"]["core"]["remaining"]
+
+
+def raw_file(repo, path, ref, token=None, limit=None):
+    """The bytes of one file at one commit. Raises TooLarge past the limit."""
     token = token or os.environ.get("GITHUB_TOKEN")
     req = urllib.request.Request(f"{API}/repos/{repo}/contents/{path}?ref={ref}")
     req.add_header("Accept", "application/vnd.github.raw")
     if token:
         req.add_header("Authorization", f"Bearer {token}")
-    return _open(req)
-
-
-def config(repo):
-    """The submission settings in config/submissions.json, read from main as it
-    is now, so that a rerun of an old check sees today's switch."""
-    return json.loads(raw_file(repo, "config/submissions.json", "main"))
+    return _open(req, limit)
 
 
 def set_output(name, value):
-    """Set a step output."""
+    """Set a step output. A value never spans lines, so it cannot set another one."""
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-        f.write(f"{name}={value}\n")
+        f.write(f"{name}={' '.join(str(value).split())}\n")

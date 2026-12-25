@@ -28,8 +28,14 @@ def fetch():
         git("remote", "add", "origin", url)
         git("config", "user.name", "github-actions[bot]")
         git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
-    found = git("fetch", "-q", "origin", "data", check=False).returncode == 0
+    # 2 means that there is no such branch. Any other failure is a failure to reach
+    # GitHub, and must not look like a project without records.
+    asked = git("ls-remote", "--exit-code", "origin", "refs/heads/data", check=False, capture=True).returncode
+    if asked not in (0, 2):
+        raise RuntimeError("could not ask for the data branch")
+    found = asked == 0
     if found:
+        git("fetch", "-q", "origin", "data")
         git("checkout", "-q", "-B", "data", "FETCH_HEAD")
         git("reset", "-q", "--hard", "FETCH_HEAD")
         git("clean", "-qfdx")

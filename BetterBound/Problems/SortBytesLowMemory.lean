@@ -12,9 +12,11 @@ Copying the list into a new vector, or packing it into one number, uses memory
 that grows with the list itself, so it does not qualify.
 
 * **Input, correct answer, distribution, size cap:** as for `sort-bytes`.
-* **Requirement:** one constant `C` such that on every list of n bytes, the run
-  never uses more than `C` times the number of digits of n, plus one, of extra
-  memory.
+* **Requirement:** on every list of n bytes, the run never uses more than 64 times
+  (the number of digits of n, plus one) of extra memory: 704 on a list of 1,000
+  bytes, which itself has 8,000 bits. The number 64 is part of the problem. A
+  constant of the program's own choosing would let it copy every list that is not
+  astronomically long.
 * **Reference program:** the same bubble sort as `sort-bytes`. It works in the
   input vector, makes no vector, and keeps every number at most `8 n + 8`, so
   its extra memory is at most `4 · (digits of n + 1)`. Its score is the same
@@ -31,6 +33,9 @@ namespace BetterBound.Problems.SortBytesLowMemory
 
 open BetterBound BetterBound.Problems.SortBytes
 
+/-- The most extra memory for each digit of the list's length, plus one. -/
+def perDigit : ℕ := 64
+
 /-- The problem: `sort-bytes` with a limit on extra memory. -/
 noncomputable def problem : Problem where
   Input := List Byte
@@ -38,7 +43,7 @@ noncomputable def problem : Problem where
   Correct x s := Correct (x.map List.Vector.toList) s
   dist := Lists.geomUniform Byte 1000
   sizeCap := 10240
-  Behaves p := LogMemory p (fun x : List Byte => init (x.map List.Vector.toList)) List.length
+  Behaves p := LogMemory perDigit p (fun x : List Byte => init (x.map List.Vector.toList)) List.length
 
 /-- A program certified here is certified for `sort-bytes` too, with the same
 score. -/
@@ -52,21 +57,22 @@ theorem Certified.toSortBytes {p : Scheme.Program} {num den : Nat}
 
 /-- As `SortBytes.certify_of_quadratic`, with a memory bound as well: if every
 run on n bytes also keeps its extra memory within `C` times the digits of n,
-plus one, the program is certified here. -/
+plus one, for some `C` of at most 64, the program is certified here. -/
 theorem certify_of_quadratic (p : Scheme.Program) (a b c C : ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 10240)
     (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
       Correct x (run p.code f (init x)) ∧
-      (run p.code f (init x)).memory ≤ C * digitsPlusOne x.length) :
+      (run p.code f (init x)).memory ≤ C * digitsPlusOne x.length)
+    (hC : C ≤ perDigit := by decide) :
     Certified problem p (2001000 * a + 1000 * b + c) 1 := by
   have hm := SortBytes.certify_of_quadratic p a b c hvalid hsize
     fun x hx => (h x hx).imp fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
-  refine ⟨hm.valid, hm.size, hm.correct, ⟨C, fun x => ?_⟩, hm.score⟩
+  refine ⟨hm.valid, hm.size, hm.correct, fun x => ?_, hm.score⟩
   obtain ⟨f, hf, -, -, hmem⟩ := h _ (bytes_map x)
   have hl : (x.map List.Vector.toList).length = x.length := List.length_map _
   rw [hl] at hmem
-  exact memoryWithin_of_halted hf hmem
+  exact memoryWithin_of_halted hf (le_trans hmem (Nat.mul_le_mul_right _ hC))
 
 /-- The reference program's certificate: its score is at most 310,155,014 = B₀. -/
 theorem reference_certified : Certified problem reference 310155014 1 :=

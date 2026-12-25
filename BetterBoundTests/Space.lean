@@ -58,7 +58,7 @@ theorem packer_memory (n : Nat) :
 
 /-- No constant makes `packer` fit a logarithmic memory limit. -/
 theorem packer_not_logMemory :
-    ¬ LogMemory packer.code (fun x : List (List Bool) => init x) List.length := by
+    ¬ ∃ C, LogMemory C packer.code (fun x : List (List Bool) => init x) List.length := by
   rintro ⟨C, h⟩
   have ha : C + 1 ≤ 2 ^ C := Nat.lt_two_pow_self
   have hd : (toBits (2 ^ C * 2 ^ C)).length ≤ 2 * C + 1 := by
@@ -74,5 +74,11 @@ theorem packer_not_logMemory :
   have e2 : C * (2 * C + 2) = 2 * (C * C) + 2 * C := by
     rw [Nat.mul_add, Nat.mul_left_comm]; omega
   omega
+
+/-- The other trick a limit has to refuse: a program that copies its input only while
+the input is short. If the program could name the constant, this one would pass with
+`C = 8 * m + 1`. With the constant fixed by the problem, copying one list of 1,000 bytes
+is already too much. -/
+theorem copying_is_too_much : 64 * digitsPlusOne 1000 < 8 * 1000 := by decide +kernel
 
 end BetterBoundTests.Space

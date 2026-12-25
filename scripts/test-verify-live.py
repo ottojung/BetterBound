@@ -23,11 +23,11 @@ PR = {"head_repo": "ottojung/BetterBound", "head_repo_id": "1490452285",
 DIGEST = "6fd5cc9597f5b67967dba61aa0e1b20c09d4ec786ce2f2feb9072b1b496a0a71"
 
 results = verify.attestations(FILE, PR["head_repo"], PR["head_sha"])
-state, p, why = verify.decide(results, PR, DIGEST, lambda commit: True)
+state, p, _, why = verify.decide(results, PR, DIGEST, lambda commit: True)
 print(state, why, p and {k: v for k, v in p["verdict"].items() if k != "r5rs"})
 ok = state == "accepted" and p["verdict"]["num"] == 13 and len(p["verdict"]["checkers"]) == 2
 # The same result offered to someone else's pull request is refused.
-state2, _, why2 = verify.decide(results, {**PR, "author_id": "1"}, DIGEST, lambda commit: True)
+state2, _, _, why2 = verify.decide(results, {**PR, "author_id": "1"}, DIGEST, lambda commit: True)
 print(state2, why2)
 ok = ok and state2 == "invalid" and "does not belong" in why2
 sys.exit(0 if ok else 1)

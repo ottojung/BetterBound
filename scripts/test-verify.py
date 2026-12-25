@@ -49,8 +49,12 @@ cert, pred = ["signature", "certificate"], ["statement", "predicate"]
 same = lambda c: c == SIGNER_SHA
 cases = [
     ("a result of another kind", change(["statement", "predicateType"], "https://slsa.dev/provenance/v1"), "not a Better Bound check result"),
-    ("signed by the submitter's own workflow", change(cert + ["buildSignerURI"], "https://github.com/alice/BetterBound/.github/workflows/check.yml@refs/heads/main"), "not signed by Better Bound"),
-    ("signed by a look-alike repository", change(cert + ["buildSignerURI"], "https://github.com/ottojung/BetterBound-evil/.github/workflows/check.yml@x"), "not signed by Better Bound"),
+    ("signed by the submitter's own workflow", change(cert + ["buildSignerURI"], "https://github.com/alice/BetterBound/.github/workflows/check.yml@refs/heads/main"), "not signed by the check workflow"),
+    ("signed by a look-alike repository", change(cert + ["buildSignerURI"], "https://github.com/ottojung/BetterBound-evil/.github/workflows/check.yml@x"), "not signed by the check workflow"),
+    ("signed by our file at a commit of the submitter's", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@" + SIGNER_SHA), "not signed by the check workflow"),
+    ("signed by our file in a pull request", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/pull/9/merge"), "not signed by the check workflow"),
+    ("signed by our file on another branch", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/heads/main2"), "not signed by the check workflow"),
+    ("signed by our file at a tag called main", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/tags/main"), "not signed by the check workflow"),
     ("made on the submitter's own machine", change(cert + ["runnerEnvironment"], "self-hosted"), "GitHub's own machines"),
     ("made in another repository", change(cert + ["sourceRepositoryURI"], "https://github.com/bob/BetterBound"), "another repository"),
     ("a repository renamed to look the same", change(cert + ["sourceRepositoryIdentifier"], "778"), "another repository"),
@@ -67,33 +71,33 @@ cases = [
     ("verdict for another problem", change(pred + ["verdict"], {"accepted": True, "problem": "contains-one"}), "malformed"),
 ]
 fail = 0
-state, p, _ = verify.decide([good()], PR, DIGEST, same)
+state, p, _, _ = verify.decide([good()], PR, DIGEST, same)
 print(("ok  " if state == "accepted" else "FAIL") + f" an honest result: {state}")
 fail |= state != "accepted"
-state, _, why = verify.decide([], PR, DIGEST, same)
+state, _, _, why = verify.decide([], PR, DIGEST, same)
 print(("ok  " if state == "missing" else "FAIL") + " no result yet: waits")
 fail |= state != "missing"
 r = good(); r["verificationResult"]["statement"]["predicate"]["verdict"]["accepted"] = False
-state, _, _ = verify.decide([r], PR, DIGEST, same)
+state, _, _, _ = verify.decide([r], PR, DIGEST, same)
 print(("ok  " if state == "rejected" else "FAIL") + " a rejected verdict is passed on as a rejection")
 fail |= state != "rejected"
 # An old checker version, signed by itself: refused because the checker changed on main.
 r = change(cert + ["buildSignerDigest"], "3" * 40); r["verificationResult"]["statement"]["predicate"]["checkerCommit"] = "3" * 40
-state, _, why = verify.decide([r], PR, DIGEST, same)
+state, _, _, why = verify.decide([r], PR, DIGEST, same)
 print(("ok  " if state == "invalid" and "older version" in why else "FAIL") + f" an out-of-date checker: {why[:90]}")
 fail |= not (state == "invalid" and "older version" in why)
 for name, result, want in cases:
-    state, _, why = verify.decide([result], PR, DIGEST, same)
+    state, _, _, why = verify.decide([result], PR, DIGEST, same)
     ok = state == "invalid" and want in why
     print(("ok  " if ok else "FAIL") + f" {name}: {why[:100]}")
     fail |= not ok
 # A forged result next to an honest one does not hide the honest one, and never wins.
-state, p, _ = verify.decide([cases[1][1], good()], PR, DIGEST, same)
+state, p, _, _ = verify.decide([cases[1][1], good()], PR, DIGEST, same)
 print(("ok  " if state == "accepted" and p["verdict"]["num"] == 9 else "FAIL") + " a forged result beside an honest one")
 fail |= not (state == "accepted" and p["verdict"]["num"] == 9)
 # GitHub's part is asked of gh with every flag that matters.
 src = open(verify.__file__).read()
-for flag in ["--signer-workflow", "--source-digest", "--deny-self-hosted-runners", "--predicate-type", "--repo"]:
+for flag in ["--cert-identity\", SIGNER_URI", "--source-digest", "--deny-self-hosted-runners", "--predicate-type", "--repo"]:
     ok = flag in src
     print(("ok  " if ok else "FAIL") + f" gh attestation verify is called with {flag}")
     fail |= not ok

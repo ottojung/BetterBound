@@ -1,7 +1,7 @@
 import BetterBound.Problems.Inputs
 
 /-!
-# The task of `twin-primes`
+# The task of `twin-primes-between-squares`
 
 Two prime numbers are twins if one is 2 more than the other, such as 11 and 13.
 The program takes a whole number n and returns 1 if there are twin primes between

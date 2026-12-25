@@ -1,12 +1,11 @@
 // The queue: submissions that wait to be recorded. The check itself runs in each
-// contributor's own fork. The list comes from the data branch, which a sweep brings
-// up to date about every 15 minutes, so the page links to GitHub for the state now.
+// contributor's own fork. The list comes from the data branch, which is brought up to date
+// every few minutes, so the page links to GitHub for the state now.
 import { esc, person, count, time } from "./text.js";
 
 const WAITS = {
   "its turn": "Its turn",
-  "daily limit": "Its account's daily limit",
-  "the checker": "Recording, which has it now",
+  "daily limit": "The daily limit",
   "their check": "The check in its own fork",
   pause: "The end of the pause",
 };
@@ -22,8 +21,8 @@ const table = (last, rows) => `<div class="listing"><table class="log"><thead><t
 
 // A line for the page about submitting, on the days when there is something to say.
 export function line({ queue: q }) {
-  const now = q.paused ? "Recording is paused right now. Submissions wait and are recorded later, oldest first."
-    : q.waiting.length ? `${count(q.waiting.length, "submission")} ${q.waiting.length === 1 ? "is" : "are"} waiting right now.` : "";
+  const now = q.paused ? "Recording is paused right now. Submissions wait and are recorded later."
+    : q.count ? `${count(q.count, "submission")} ${q.count === 1 ? "is" : "are"} waiting right now.` : "";
   return now && `<p>${now} <a href="#/queue">The queue</a></p>`;
 }
 
@@ -32,11 +31,12 @@ export function queue(site, gh) {
   return { title: "The queue", html: `
   <section class="band slim"><div class="wrap"><h1>${q.paused ? "Recording is paused" : "The queue"}</h1>
     <p class="intro">${q.paused ? "Send yours anyway. It keeps its place here and is recorded when recording starts again."
-      : "Most submissions are recorded within minutes. Some have to wait their turn."}</p></div></section>
+      : "Most submissions are recorded within a quarter of an hour. Some have to wait their turn."}</p></div></section>
   <div class="wrap block">
     ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
       : `<div class="empty"><p><b>Nobody is waiting.</b></p></div>`}
+    ${q.count > q.waiting.length ? `<p class="aside after">And ${count(q.count - q.waiting.length, "more", "more")}.</p>` : ""}
     <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>
   <div class="wrap block"><h2>Why some wait</h2>
-    <p class="lede">Better Bound records ${count(q.perAccountPerDay, "submission")} a day from each account. The rest follow on the next days. A pull request whose check has not finished waits here too, and is looked at again about every 15 minutes.</p></div>` };
+    <p class="lede">A submission that lowers the record by 1% or more is always recorded. Of the others, each account gets ${q.perAccountPerDay} a day, and the rest follow on the next days. A pull request whose check has not finished waits here too, for up to ${count(q.waitDays, "day")}.</p></div>` };
 }

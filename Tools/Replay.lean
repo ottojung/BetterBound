@@ -18,6 +18,8 @@ structure Context where
   newConstants : Std.HashMap Name ConstantInfo
   /-- The heartbeat count at which the budget runs out. -/
   limit : Nat
+  /-- The whole budget, in heartbeats. -/
+  budget : Nat
 
 structure State where
   env : Kernel.Environment
@@ -39,14 +41,14 @@ def isTodo (name : Name) : M Bool := do
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
   throw <| .userError <| (← ex.toMessageData {} |>.toString)
 
-/-- Send one declaration to the kernel with the heartbeats left in the budget. -/
+/-- Send one declaration to the kernel. The kernel compares its limit with a count of its
+own that runs on over all declarations and is never ahead of `IO.getNumHeartbeats`, so it
+gets the whole budget each time. What was used in all is checked before each declaration
+and after the last. -/
 def addDecl (d : Declaration) : M Unit := do
-  let used ← IO.getNumHeartbeats
-  let limit := (← read).limit
-  if used ≥ limit then
+  if (← IO.getNumHeartbeats) ≥ (← read).limit then
     throw <| .userError "proof-checking budget exhausted"
-  let left := limit - used
-  match (← get).env.addDeclCore left.toUSize 0 d (cancelTk? := none) with
+  match (← get).env.addDeclCore (← read).budget.toUSize 0 d (cancelTk? := none) with
   | .ok env => modify fun s => { s with env := env }
   | .error ex => throwKernelException ex
 
@@ -115,16 +117,17 @@ def checkPostponedRecursors : M Unit := do
     | _, _ => throw <| IO.userError s!"No such recursor {ctor}"
 
 /-- Send every constant in `newConstants` to the kernel, on top of `env`, stopping
-once the heartbeat counter reaches `limit`. Unsafe and partial constants are not
+once `budget` heartbeats are used. Unsafe and partial constants are not
 added, so nothing checked can depend on them. -/
 def replay (newConstants : Std.HashMap Name ConstantInfo) (env : Kernel.Environment)
-    (limit : Nat) : IO Kernel.Environment := do
+    (budget : Nat) : IO Kernel.Environment := do
+  let limit := (← IO.getNumHeartbeats) + budget
   let mut remaining : NameSet := ∅
   for (n, ci) in newConstants.toList do
     if !ci.isUnsafe && !ci.isPartial then
       remaining := remaining.insert n
   let (_, s) ← StateRefT'.run (s := { env, remaining }) do
-    ReaderT.run (r := { newConstants, limit }) do
+    ReaderT.run (r := { newConstants, limit, budget }) do
       for n in remaining do
         replayConstant n
       checkPostponedConstructors

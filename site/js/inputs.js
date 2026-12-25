@@ -149,8 +149,30 @@ function rule30(n) {
   return (line >> BigInt(n)) % 2n === 1n;
 }
 
+// Miller and Rabin's test. With these bases it is never wrong below 3 * 10^24.
+const BASES = [2n, 3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n];
+function isLargePrime(p) {
+  for (const b of BASES) if (p % b === 0n) return p === b;
+  let d = p - 1n, twos = 0;
+  while (d % 2n === 0n) { d /= 2n; twos++; }
+  return BASES.every((b) => {
+    let x = 1n;
+    for (let base = b, e = d; e; e >>= 1n, base = base * base % p) if (e & 1n) x = x * base % p;
+    for (let i = 0; i < twos; i++) {
+      if (x === 1n || x === p - 1n) return x !== 1n || i === 0;
+      x = x * x % p;
+    }
+    return false;
+  });
+}
+
 function twinsBetweenSquares(n) {
-  if (n > 5e6) return null;
+  if (n > 1e12) return null;
+  if (n > 1e6) { // the first pair comes long before the next square
+    const from = BigInt(n) * BigInt(n), last = from + 2n * BigInt(n);
+    for (let p = from + 5n - from % 6n; p + 2n <= last; p += 6n) if (p > from && isLargePrime(p) && isLargePrime(p + 2n)) return true;
+    return false;
+  }
   const from = n * n, prime = new Uint8Array(2 * n + 2).fill(1), small = new Uint8Array(n + 2);
   for (let d = 2; d <= n; d++) {
     if (small[d]) continue;
@@ -310,7 +332,7 @@ export const INPUTS = {
   "rule-30": decides(number(100000, "3"), rule30),
   "abundant-number": decides(number(100000, "12"), isAbundant),
   "sum-of-three-squares": decides(number(1000000000, "14"), threeSquares),
-  "twin-primes": decides(number(100000, "3"), twinsBetweenSquares),
+  "twin-primes-between-squares": decides(number(1000000000, "3"), twinsBetweenSquares),
   "three-in-a-row": decides({
     how: "the board row by row, X for a stone and a dot for an empty square", sample: "X . . / . X . / . . X",
     read(text) {

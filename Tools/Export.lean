@@ -358,6 +358,12 @@ def checkShapes (cs : Std.HashMap Name ConstantInfo) : R Unit := do
         unless cs[c]? matches some (.ctorInfo _) do
           throw s!"{n} lists the constructor {c}, which is not a constructor here"
 
+/-- A module name as the library's own files have them: parts of letters, digits and `_`. -/
+def plainModule : Name → Bool
+  | .str p s => (p.isAnonymous || plainModule p) && !s.isEmpty &&
+      s.all fun c => c.isAlphanum || c == '_'
+  | _ => false
+
 /-- Read a submission from its text form. -/
 def read (j : Json) : R Submission := do
   match j.getObjValAs? String "format" with
@@ -366,7 +372,7 @@ def read (j : Json) : R Submission := do
   let imports ← (← getArr (← field j "imports") "imports").mapM fun i => do
     let s ← getStr i "an import"
     let n := s.toName
-    if n.isAnonymous then throw s!"bad import {s}"
+    unless plainModule n do throw s!"bad import {s}"
     pure n
   let names ← readNames (← getArr (← field j "names") "names")
   let levels ← readLevels names (← getArr (← field j "levels") "levels")

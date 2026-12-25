@@ -201,8 +201,8 @@ example : Certified Problems.SumOfThreeSquares.problem Problems.SumOfThreeSquare
     sumOfThreeSquares.b0num sumOfThreeSquares.b0den :=
   Problems.SumOfThreeSquares.reference_certified
 
-/-- The registry entry for `twin-primes`. -/
-def twinPrimes : ProblemInfo := (findProblem? "twin-primes").get (by decide +kernel)
+/-- The registry entry for `twin-primes-between-squares`. -/
+def twinPrimes : ProblemInfo := (findProblem? "twin-primes-between-squares").get (by decide +kernel)
 
 example : twinPrimes.problemConst = "BetterBound.Problems.TwinPrimes.problem" := by decide
 example : twinPrimes.module = "BetterBound.Problems.TwinPrimes" := by decide
@@ -470,7 +470,7 @@ example : Certified Problems.MiddleOfThree.problem Problems.MiddleOfThree.refere
 example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-memory",
   "palindrome", "balanced-brackets", "best-trade", "fibonacci-last-digit", "josephus",
   "take-away", "square-root", "fewest-coins", "rule-30", "abundant-number",
-  "sum-of-three-squares", "twin-primes", "three-in-a-row", "repair-bit", "three-friends",
+  "sum-of-three-squares", "twin-primes-between-squares", "three-in-a-row", "repair-bit", "three-friends",
   "greatest-common-divisor", "largest-number", "look-up", "repeated-number",
   "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits",
   "divisible-by-three", "multiply", "prime", "find-word", "reach", "erdos-straus",

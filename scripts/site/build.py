@@ -56,7 +56,7 @@ def queue(data):
     path = os.path.join(data, "queue.json")
     last = json.load(open(path)) if os.path.exists(path) else {}
     return {"paused": limits["paused"], "perAccountPerDay": limits["perAccountPerDay"],
-            "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
+            "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
 
 
 def main():

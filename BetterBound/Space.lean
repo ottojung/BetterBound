@@ -21,10 +21,12 @@ a certificate proves it.
   state where the run halts (`memoryWithin_of_halted`). A proof about a program
   therefore bounds memory the same way it bounds steps: through the final
   state, with the same rules for each form of the language.
-* **A rate of growth.** `MemoryGrowth p init size g`: there is one constant `C`
-  such that on every input `x`, the run uses at most `C * g (size x)`.
-  `LogMemory` is the case where `g` is the number of binary digits, plus one:
-  memory may grow only as fast as the number of digits in the input's size.
+* **A rate of growth.** `MemoryGrowth C p init size g`: on every input `x`, the
+  run uses at most `C * g (size x)`. `LogMemory` is the case where `g` is the
+  number of binary digits, plus one: memory may grow only as fast as the number
+  of digits in the input's size. The problem names the constant `C`. If the
+  program could choose it, a large enough one would cover any use of memory on
+  every input up to a fixed size, and so on every likely input.
 
 Packing the input into one number is not a way around a limit: the number's
 digits count (see `BetterBoundTests/Space.lean`).
@@ -131,18 +133,18 @@ theorem memoryWithin_of_halted {p : Program} {s : State} {n b : Nat}
   · exact Nat.le_trans (run_grows p s hk) hb
   · rw [run_stable p h (by omega)]; exact hb
 
-/-- Memory that grows at most like `g` of the input's size: one constant `C`
-serves every input `x`. -/
-def MemoryGrowth {α : Type} (p : Program) (init : α → State) (size : α → Nat) (g : Nat → Nat) :
+/-- Memory that grows at most like `g` of the input's size, with one constant `C`
+for every input `x`. -/
+def MemoryGrowth (C : Nat) {α : Type} (p : Program) (init : α → State) (size : α → Nat) (g : Nat → Nat) :
     Prop :=
-  ∃ C, ∀ x, MemoryWithin p (init x) (C * g (size x))
+  ∀ x, MemoryWithin p (init x) (C * g (size x))
 
 /-- The number of binary digits of `n`, plus one. It is 1 for 0, so a
 logarithmic limit still allows a fixed amount of memory on the smallest inputs. -/
 def digitsPlusOne (n : Nat) : Nat := (toBits n).length + 1
 
 /-- Memory may grow only as fast as the number of digits in the input's size. -/
-abbrev LogMemory {α : Type} (p : Program) (init : α → State) (size : α → Nat) : Prop :=
-  MemoryGrowth p init size digitsPlusOne
+abbrev LogMemory (C : Nat) {α : Type} (p : Program) (init : α → State) (size : α → Nat) : Prop :=
+  MemoryGrowth C p init size digitsPlusOne
 
 end BetterBound

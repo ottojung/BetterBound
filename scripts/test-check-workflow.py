@@ -4,13 +4,15 @@ Submit workflow that calls it. They guard the properties verify.py relies on.
     python3 scripts/test-check-workflow.py
 """
 
+import glob
+import json
+import os
 import sys
 
 import yaml
 
 check = yaml.safe_load(open(".github/workflows/check.yml"))
-received = yaml.safe_load(open(".github/workflows/submission-received.yml"))
-record = yaml.safe_load(open(".github/workflows/submission.yml"))
+record = yaml.safe_load(open(".github/workflows/submissions.yml"))
 submit = yaml.safe_load(open(".github/workflows/submit.yml"))
 jobs = check["jobs"]
 fail = 0
@@ -36,7 +38,7 @@ want(jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
      "only a program without Lean code skips the compile")
 want([s["name"] for s in jobs["check"]["steps"] if "if" in s] == [
     "Run a program without a proof on every input", "Build the trusted library and checker",
-    "Fetch the compiled text", "Check with both kernels"]
+    "Fetch the compiled text", "Take the one file out of it", "Check with both kernels"]
      and all(s["if"] == "steps.prove.outputs.refused != 'yes'" for s in jobs["check"]["steps"]
              if s.get("name") in ("Build the trusted library and checker", "Check with both kernels")),
      "both kernels are skipped only for a program that is already turned down")
@@ -49,7 +51,8 @@ for name, job in jobs.items():
             w = step.get("with", {})
             want(w.get("persist-credentials") is False, f"{name}: checkout keeps no token")
             if w.get("repository"):
-                want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ needs.identify.outputs.sha }}",
+                own = "steps.id" if name == "check" else "needs.identify"
+                want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ %s.outputs.sha }}" % own,
                      f"{name}: Better Bound's code at the signed commit")
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
 want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/submission",
@@ -59,33 +62,45 @@ want(last[0] is sign[0] and last[1]["name"] == "Accepted or turned down",
      "a refusal is signed first, and then turns the run red")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
 want("lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
+# Another job of the same run can be on a machine that the caller owns, so what it
+# says is not trusted: the signing job works out the commit and the file by itself.
+want("needs.identify" not in str(jobs["check"]["steps"]) and "needs.compile" not in str(jobs["check"]["steps"]),
+     "the signing job takes no value from another job")
+want([s.get("id") for s in jobs["check"]["steps"]][1] == "id"
+     and jobs["check"]["steps"][:2] == jobs["identify"]["steps"],
+     "the signing job identifies the submission first, in the same way")
 idrun = jobs["identify"]["steps"][-1]["run"]
 want("job_workflow_sha" in idrun and "ottojung/BetterBound/.github/workflows/check.yml@" in idrun,
      "the commit comes from GitHub's signed token")
+most = json.load(open("config/submissions.json"))["maxFileBytes"]
+want(f"MOST = {most} " in idrun, "the check and the recording take files of the same size")
 want(submit["jobs"]["check"]["uses"] == "ottojung/BetterBound/.github/workflows/check.yml@main",
      "the Submit workflow calls Better Bound's copy, not the fork's own")
 
-# The pull request side runs nothing of the submission's and holds no token.
-ron = received.get(True, received.get("on"))
-want(list(ron) == ["pull_request"], "the pull request workflow starts on pull_request, not pull_request_target")
-want(received.get("permissions") == {}, "the pull request workflow has no permissions")
-rsteps = [s for j in received["jobs"].values() for s in j["steps"]]
-want(all("uses" not in s for s in rsteps) and all(s.get("run", "").startswith("echo ") for s in rsteps),
-     "the pull request workflow checks out nothing and only prints a line")
-# The recording side runs from main and never runs or checks out the pull request's code.
-won = record.get(True, record.get("on"))
-want(list(won) == ["workflow_run"] and won["workflow_run"]["workflows"] == ["Submission received"],
-     "recording starts from the pull request workflow's run, as main's copy")
+# Nothing that a stranger does starts a workflow that can write or that holds a secret.
+MAY_START = {"push", "schedule", "workflow_dispatch", "workflow_call"}
+for path in sorted(glob.glob(".github/workflows/*.yml")):
+    w = yaml.safe_load(open(path))
+    won = w.get(True, w.get("on"))
+    name = os.path.basename(path)
+    if name == "ci.yml":
+        want(set(won) <= MAY_START | {"pull_request"} and all(v == "read" for v in w["permissions"].values())
+             and not any("permissions" in j for j in w["jobs"].values()), "ci.yml runs on pull requests and can only read")
+        want("submissions/**" in won["pull_request"]["paths-ignore"], "ci.yml does not run for a submission")
+    else:
+        want(set(won) <= MAY_START, f"{name}: no pull request, comment or other act of a stranger starts it")
+    want(all("timeout-minutes" in j or "uses" in j for j in w["jobs"].values()), f"{name}: every job has a time limit")
+
+# The recording side runs from main, one run at a time, and never checks out a pull request.
 want(record.get("permissions") == {}, "recording has no permissions unless a job asks")
-for name, job in record["jobs"].items():
-    for step in job["steps"]:
-        if step.get("uses", "").startswith("actions/checkout"):
-            w = step.get("with", {})
-            want("ref" not in w and "repository" not in w and w.get("persist-credentials") is False,
-                 f"recording ({name}) checks out main only, and keeps no token")
-        want("github.event.workflow_run.head_branch" not in str(step)
-             and "pull_request.title" not in str(step), f"recording ({name}) uses no text the submitter chose")
-want("attestations" in record["jobs"]["record"]["permissions"]
-     and "id-token" not in record["jobs"]["record"]["permissions"],
+want(record["concurrency"] == {"group": "submissions", "cancel-in-progress": False}, "recording runs one at a time")
+job, = record["jobs"].values()
+for step in job["steps"]:
+    if step.get("uses", "").startswith("actions/checkout"):
+        w = step.get("with", {})
+        want("ref" not in w and "repository" not in w and w.get("persist-credentials") is False,
+             "recording checks out main only, and keeps no token")
+    want("github.event" not in str(step), "recording uses nothing from the event that started it")
+want("attestations" in job["permissions"] and "id-token" not in job["permissions"],
      "recording can read signatures but cannot sign")
 sys.exit(fail)

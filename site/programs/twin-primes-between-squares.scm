@@ -1,5 +1,5 @@
-; Better Bound, twin-primes: the problem's reference program.
-; The problem's starting record is 33601428022680160900453 steps on average.
+; Better Bound, twin-primes-between-squares: the problem's reference program.
+; The problem's starting record is 336000001428000002268000001609000000453 steps on average.
 ;
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
