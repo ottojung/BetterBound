@@ -1,6 +1,23 @@
 {
   "paused": false,
   "perAccountPerDay": 10,
-  "waiting": [],
-  "changedAt": "2026-12-24T18:38:03Z"
+  "waiting": [
+    {
+      "pr": 73,
+      "account": "ottojung",
+      "openedAt": "2026-12-24T23:58:18Z",
+      "problem": "contains-one",
+      "id": "signed-path-rejected",
+      "waitingFor": "their check"
+    },
+    {
+      "pr": 74,
+      "account": "ottojung",
+      "openedAt": "2026-12-24T23:58:19Z",
+      "problem": "contains-one",
+      "id": "signed-path-test",
+      "waitingFor": "their check"
+    }
+  ],
+  "changedAt": "2026-12-25T00:13:57Z"
 }
