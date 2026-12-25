@@ -1,3 +1,4 @@
+; A program that is wrong on one input, on purpose.
 ; Right on 255 of the 256 inputs: it calls eight 1s seven.
 (define (count-ones row)
   (define end 8)
