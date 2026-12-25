@@ -57,7 +57,8 @@ program on every input in your browser and shows the same average that the check
 will find. Then, in your fork on GitHub, turn on Actions once, choose
 **Add file** and **Create new file**, type the file's name with its folders, paste the
 program, and commit it to a new branch. The fork's Submit run checks it. When that run
-is done, open a pull request from the branch.
+is green, open a pull request from the branch. If it is red, its page names the input
+that went wrong.
 
 Two limits belong to this check and not to the problem. All runs together may take at
 most 1,500,000 steps, and no number may have more than 62 binary digits. A program
@@ -386,6 +387,9 @@ fork's **Submit** workflow calls Better Bound's check workflow,
    accept. For a program without a proof, this job first runs it on every input and
    writes the proof that is then checked. Last, it signs a statement with GitHub's attestations: this file, at
    this path, for this problem, got this verdict from this version of the check.
+
+The run is green if the submission is accepted. If it is turned down, the run is red
+and its page says why, so you know before you open a pull request.
 
 Then open a pull request with that commit. Better Bound's own workflow checks
 GitHub's signature, that it came from Better Bound's check workflow on one of

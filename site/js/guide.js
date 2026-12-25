@@ -73,8 +73,8 @@ function submitProgram(site, gh, p) {
       ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
       <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent helped, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>.</p></div></section>
     <section><h2>Wait for the check, then send it</h2><div>
-      <p>The <b>Submit</b> run in your fork's Actions tab starts by itself and takes a few minutes. If an answer is wrong, the run's page names the input. Change the file on the same branch and it is checked again.</p>
-      <p>When the run is done, open a pull request from that branch. Better Bound checks GitHub's signature on the result, saves your program and your points, and closes the pull request. This site shows them a few minutes later.</p>
+      <p>The <b>Submit</b> run in your fork's Actions tab starts by itself and takes a few minutes. It turns green if your program is right on every input. If an answer is wrong, it turns red, and the run's page names the input. Change the file on the same branch and it is checked again.</p>
+      <p>When the run is green, open a pull request from that branch. Better Bound checks GitHub's signature on the result, saves your program and your points, and closes the pull request. This site shows them a few minutes later.</p>
       ${queueLine(site)}
       <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>
     <section><h2>If you have a proof</h2><div>
@@ -128,7 +128,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}</div></section>
     <section><h2>Push it, then open a pull request</h2><div><p>Push the file to a new branch of your fork. The check starts by itself and takes about eight minutes. GitHub does not charge for it in a public fork.</p>
       <ol class="flow"><li><b>Compile.</b> In your fork, on your account, GitHub compiles your file on a fresh machine that cannot change anything.</li>
         <li><b>Check and sign.</b> A second machine sends every line of the proof through Lean's kernel, and then through a second, separately written one, con-ron. Both have to accept it. Unfinished proofs (<code>sorry</code>), <code>native_decide</code> and extra axioms are turned away. GitHub signs the verdict.</li>
-        <li><b>Record.</b> Once that run is green in your fork's Actions tab, open a pull request from the branch. Better Bound checks the signature, and if the proof passed, your file and your points are saved in the repository and this site updates a few minutes later.</li></ol>
+        <li><b>Record.</b> Once that run is green in your fork's Actions tab, open a pull request from the branch. If it is red, its page says why. Better Bound checks the signature, saves your file and your points in the repository, and this site updates a few minutes later.</li></ol>
       <p>If it is turned away, a comment says why. Push a fix to the same branch and it is checked again.</p>
       ${queueLine(site)}
       <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>

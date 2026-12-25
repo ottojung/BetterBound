@@ -248,3 +248,7 @@ jobs:
           subject-path: signed/submission
           predicate-type: https://ottojung.github.io/BetterBound/attestations/check/v1
           predicate-path: statement.json
+      # Last, once the refusal is signed too: a green run means an accepted submission.
+      - name: Accepted or turned down
+        run: |
+          python3 -I -c 'import json, sys; v = json.load(open("verdict.json")); print(v["reason"]); sys.exit(not v["accepted"])'

@@ -54,6 +54,9 @@ for name, job in jobs.items():
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
 want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/submission",
      "it signs the submission file that the signing job copied itself")
+last = jobs["check"]["steps"][-2:]
+want(last[0] is sign[0] and last[1]["name"] == "Accepted or turned down",
+     "a refusal is signed first, and then turns the run red")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
 want("lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
 idrun = jobs["identify"]["steps"][-1]["run"]
