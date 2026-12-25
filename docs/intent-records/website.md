@@ -201,3 +201,33 @@ kind: requirement
 
 The website colors the parts of a program wherever it shows one ("syntax
 highlighting"), also in the box where a visitor changes it.
+
+$id-6093518842077261
+title: The website speaks of what people gain
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+Titles and headlines on the website appeal to the visitor. They do not name
+what a contributor has to do: "prove every step" is "not something that is
+appealing. That is an obligation."
+
+$id-2750916384401957
+title: The website says only what needs to be said
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+Pages and problems leave out explanations that nobody needs, above all those
+that are there out of caution: "a very thought out semantic analysis of what
+needs to be said and what doesn't". That is a matter of "reshaping,
+reframing, changing, cutting", not only of better sentences.
+
+$id-9381264470553108
+title: The website does not sound written by an AI
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+Small things in the text must not give "AI vibes": no stock phrases, and no
+sentence repeated in the same form from problem to problem.

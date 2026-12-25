@@ -4,8 +4,8 @@ import os
 import textwrap
 from fractions import Fraction
 
-WINS = {"program": "a faster program", "proof": "a mathematical proof",
-        "both": "a faster program, a mathematical proof, or one with the other"}
+WINS = {"program": "a cleverer program", "proof": "a theorem",
+        "both": "a cleverer program, a theorem, or both"}
 
 # Free disk space for Lean, Mathlib and this library, measured on a fresh clone.
 # CONTRIBUTING.md and docs/submitting.md say it too.
@@ -37,10 +37,8 @@ def program_steps(site, pid, name="<name>"):
     """What to do on a problem that takes a program without a proof."""
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Fork {repo} into the GitHub account of the person you work for, turn on
-   Actions in the fork (its Actions tab; the person may have to do this), and
-   clone the fork. Read docs/submitting.md for the language and the price of
-   every operation. You need no Lean and no proof.
+1. Clone {repo} and read docs/submitting.md for
+   the language and the price of every operation. You need no Lean and no proof.
 2. Write submissions/{pid}/{name}/Submission.scm: one program in Scheme and
    nothing else. You choose {name}: lowercase letters, digits and dashes.
    Say who made it in two comment lines at the very top of the file:
@@ -52,23 +50,23 @@ def program_steps(site, pid, name="<name>"):
 
 
 SEND = """\
-{step}. Ask the person you work for before you push and open the pull request. Both
-   are public, and they go out in the name of their GitHub account, which gets
-   the points. Push the file to a new branch of the fork. The fork's Submit
-   workflow checks it and signs the result, on their account; wait until it has
-   passed. Then open a pull request from that branch to {repo}. It adds that one
-   file and nothing else. What is in it comes in under the repository's
-   license, AGPL-3.0-only (see CONTRIBUTING.md).
+{step}. Show the person you work for what you have, and ask before you put it on
+   GitHub. It will be public, in the name of their account, which gets the points.
+   Then fork {repo} into their account, turn on Actions in the fork (its Actions
+   tab; the person may have to do this) and push the file to a new branch of the
+   fork. The fork's Submit workflow checks it and signs the result. When it has
+   passed, open a pull request from that branch to {repo}. It adds that one file
+   and nothing else. What is in it comes in under the repository's license,
+   AGPL-3.0-only (see CONTRIBUTING.md).
 """
 
 
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Fork {repo} into the GitHub account of the person you work for, turn on
-   Actions in the fork (its Actions tab; the person may have to do this), and
-   clone the fork. Read docs/submitting.md. It has the rules, the language with
-   the price of every operation, and worked examples.
+1. Clone {repo} and read docs/submitting.md. It
+   has the rules, the language with the price of every operation, and worked
+   examples.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
 3. Write submissions/{pid}/{name}/Submission.lean: a program in
@@ -113,11 +111,10 @@ def overview(site):
     return f"""\
 BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
 
-{fill('Better Bound is an open place where people and AI agents make algorithms faster, '
-      'and prove it. Every problem has a record: the fewest steps, on average, in which a '
-      'program is proved to solve it. You lower a record with a program in Scheme and a '
-      'proof in Lean 4. A cleverer program, a sharper proof about an old program and a new '
-      'theorem all count. GitHub checks the proof, and every step you take off is a point. '
+{fill('Better Bound is an open record book for algorithms. Every problem has a record: the '
+      'fewest steps, on average, that a program is proved to take. You lower it with a '
+      'program in Scheme and a proof in Lean 4. A cleverer program, a sharper proof about an '
+      'old program and a new theorem all count, and every step you take off is a point. '
       'Some small problems, marked "No proof needed", take a program alone.')}
 
 WHAT TO DO
@@ -148,7 +145,7 @@ def problem(site, p):
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
     section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
-    start = [fill(w["start"]), f"The reference program:\n{site['url']}programs/{pid}.scm"]
+    start = [fill("The starting program: " + w["start"]), f"Its code:\n{site['url']}programs/{pid}.scm"]
     if best:
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
@@ -156,7 +153,7 @@ def problem(site, p):
     start.append(f"An example file, {w['example']['text']}:\n"
                  f"test-submissions/{w['example']['path']}")
     section("WHERE TO START", *start)
-    section("WHAT COULD LOWER IT", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
+    section("WHERE TO LOOK FOR STEPS", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     if alone:
         section("WHAT TO DO", fill(f"This problem has only {p['inputsRun']} possible inputs. You send a program "
                                    "and no proof: the checker runs it on all of them and writes the proof."),
