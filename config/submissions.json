@@ -5,5 +5,5 @@
   "openPerAccount": 10,
   "looksPerSweep": 20,
   "waitDays": 3,
-  "maxFileBytes": 500000
+  "maxFileBytes": 200000
 }

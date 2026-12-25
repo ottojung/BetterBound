@@ -41,13 +41,13 @@ def wait_time(err, attempt):
     return None
 
 
-def _open(req, limit=None):
+def _open(req, limit=None, tries=8, timeout=60):
     """Send a request, waiting and trying again while GitHub's limits refuse it. With a
     limit, never read more than that many bytes of the answer."""
     waited = 0
-    for attempt in range(8):
+    for attempt in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if limit is None:
                     return resp.read()
                 answer = resp.read(limit + 1)
@@ -57,7 +57,7 @@ def _open(req, limit=None):
         except urllib.error.HTTPError as err:
             err.body = err.read().decode(errors="replace")
             pause = wait_time(err, attempt)
-            if pause is None or waited + pause > MAX_WAIT:
+            if pause is None or waited + pause > MAX_WAIT or attempt == tries - 1:
                 print(f"GitHub answered {err.code}: {err.body[:300]}", file=sys.stderr)
                 if pause is not None and err.code in (403, 429):
                     raise Busy() from err
@@ -65,14 +65,14 @@ def _open(req, limit=None):
             print(f"GitHub answered {err.code}; waiting {pause} s", file=sys.stderr)
             time.sleep(pause)
             waited += pause
-        except urllib.error.URLError:
-            if attempt >= 3:
+        except (urllib.error.URLError, TimeoutError):
+            if attempt >= min(3, tries - 1):
                 raise
             time.sleep(2 ** attempt)
     raise RuntimeError("GitHub kept refusing the request")
 
 
-def call(method, path, body=None, token=None):
+def call(method, path, body=None, token=None, **patience):
     """Call the REST API and return the decoded JSON answer (or None)."""
     token = token or os.environ.get("GITHUB_TOKEN")
     data = json.dumps(body).encode() if body is not None else None
@@ -83,7 +83,7 @@ def call(method, path, body=None, token=None):
         req.add_header("Authorization", f"Bearer {token}")
     if data is not None:
         req.add_header("Content-Type", "application/json")
-    raw = _open(req)
+    raw = _open(req, **patience)
     return json.loads(raw) if raw else None
 
 
@@ -92,9 +92,9 @@ def graphql(query, **variables):
     Returns the data, or None if GitHub could not work it out. Parts that it could not work
     out are null in the data."""
     try:
-        answer = call("POST", "/graphql", {"query": query, "variables": variables})
-    except urllib.error.HTTPError as err:
-        if err.code < 500:
+        answer = call("POST", "/graphql", {"query": query, "variables": variables}, tries=1, timeout=30)
+    except (urllib.error.URLError, TimeoutError) as err:
+        if getattr(err, "code", 500) < 500:
             raise
         return None
     if answer.get("errors"):

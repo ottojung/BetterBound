@@ -53,6 +53,14 @@ def done(sub):
     return stored(sub["problem"], sub["id"], str(sub["pr"])) is not None
 
 
+def name_on_boards(login, uid):
+    """The login, with the account's number behind it if the login belonged to another
+    account when it got on a board. A name can change hands, and points do not go with it."""
+    taken = any(s["account"].lower() == login.lower() and s.get("accountId", uid) != uid
+                for led in data.ledgers() for s in led["submissions"])
+    return f"{login}#{uid}" if taken else login
+
+
 def apply(problem, sid, name, source, program, verdict, author, author_id, pr, checked_by, now):
     """Put one accepted submission on the board, in the current copy of the data
     branch, with the submitted file under its own name: Submission.lean, or
@@ -69,7 +77,7 @@ def apply(problem, sid, name, source, program, verdict, author, author_id, pr, c
         json.dump(verdict, f)
     ledger_path = data.path("problems", problem, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
-    led = json.loads(data.ledger_tool("apply", ledger_path, verdict_path, author, sid, pr, checked_by, now))
+    led = json.loads(data.ledger_tool("apply", ledger_path, verdict_path, name_on_boards(author, author_id), sid, pr, checked_by, now))
     entry = led["submissions"][-1]
     entry["accountId"] = author_id  # a login can change hands, this number cannot
     with open(ledger_path, "w") as f:

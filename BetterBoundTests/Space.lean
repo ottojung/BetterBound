@@ -64,7 +64,7 @@ theorem packer_not_logMemory :
   have hd : (toBits (2 ^ C * 2 ^ C)).length ≤ 2 * C + 1 := by
     rw [toBits_length_le_iff, ← Nat.pow_add, Nat.pow_lt_pow_iff_right (by omega)]; omega
   have hm := h (List.replicate (2 ^ C * 2 ^ C) (List.replicate 8 true)) 1
-  have hp := packer_memory (2 ^ C * 2 ^ C)
+  have hp := Nat.le_trans (packer_memory (2 ^ C * 2 ^ C)) (memory_le_memoryOf packer.code _)
   simp only [List.length_replicate, digitsPlusOne] at hm
   have hsq : (C + 1) * (C + 1) ≤ 2 ^ C * 2 ^ C := Nat.mul_le_mul ha ha
   have hle : C * ((toBits (2 ^ C * 2 ^ C)).length + 1) ≤ C * (2 * C + 2) :=
@@ -80,5 +80,13 @@ the input is short. If the program could name the constant, this one would pass 
 `C = 8 * m + 1`. With the constant fixed by the problem, copying one list of 1,000 bytes
 is already too much. -/
 theorem copying_is_too_much : 64 * digitsPlusOne 1000 < 8 * 1000 := by decide +kernel
+
+/-- Cutting the copy into many numbers, one for each of many registers, does not help:
+the limit counts every register at the width of the widest number. -/
+theorem many_registers_count (p : Program) (s : State) (b : Nat) (h : MemoryWithin p s b) (n : Nat) :
+    registers p * (run p n s).widest ≤ b :=
+  Nat.le_trans (Nat.le_add_left _ _) (h n)
+
+example : registers packer.code = 2 := by decide +kernel
 
 end BetterBoundTests.Space

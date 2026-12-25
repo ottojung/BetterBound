@@ -8,14 +8,14 @@ program may use while it runs. This file is the shared library for such limits.
 A problem states one through `Problem.Behaves` (in `BetterBound.Semantics`), and
 a certificate proves it.
 
-* **What counts.** A run's extra memory at a state, `State.memory`, is the
-  number of cells of the vectors it has made, plus one for each such vector
-  (`State.made`), plus the most binary digits of any number it has put in a
-  register (`State.widest`). The input's own vectors and numbers do not count,
+* **What counts.** A run's extra memory, `memoryOf`, is the number of cells of the
+  vectors it has made, plus one for each such vector (`State.made`), plus room in
+  every register of the program for the widest number it has put in any of them
+  (`registers`, `State.widest`). The input's own vectors and numbers do not count,
   so a program may write to its input vectors for free. Vectors are never
-  freed, so every vector a program makes counts until the run ends. A program
-  uses a fixed number of registers, so counting only the widest number, rather
-  than adding up all of them, changes the total by at most a constant factor.
+  freed, so every vector a program makes counts until the run ends. Counting every
+  register matters: a program can have hundreds, and a copy of the input cut into
+  that many numbers has no wide number in it.
 * **A limit.** `MemoryWithin p s b`: every state of the run of `p` from `s` has
   extra memory at most `b`. Both counts only grow, so it is enough to bound the
   state where the run halts (`memoryWithin_of_halted`). A proof about a program
@@ -89,8 +89,36 @@ theorem le_widen (w : Nat) (v : Val) : w ≤ widen w v := by rw [widen_eq]; exac
 
 /-! ## Memory only grows -/
 
-/-- The extra memory a state has used: see the top of this file. -/
+/-- The vectors a run has made and its widest number. This is the part that proofs about
+a program follow; `memoryOf` counts the number once for each register. -/
 def State.memory (s : State) : Nat := s.made + s.widest
+
+/-- One more than the highest register that an instruction names, or 1. -/
+def Instr.registers : Instr → Nat
+  | .const d _ => d + 1
+  | .inc r | .dec r => r + 1
+  | .copy a b | .mkvec a b | .len a b | .toNum a b | .toBits a b | .jeq a b _ => max a b + 1
+  | .read a b c | .write a b c => max a (max b c) + 1
+  | .jmp _ | .halt => 1
+
+/-- How many registers a program has. Register 0 holds the input and the answer. -/
+def registers : Program → Nat
+  | [] => 1
+  | i :: p => max i.registers (registers p)
+
+theorem one_le_registers : ∀ p, 1 ≤ registers p
+  | [] => Nat.le_refl _
+  | _ :: p => Nat.le_trans (one_le_registers p) (Nat.le_max_right _ _)
+
+/-- The extra memory a run of `p` has used in state `s`: see the top of this file. -/
+def memoryOf (p : Program) (s : State) : Nat := s.made + registers p * s.widest
+
+theorem memory_le_memoryOf (p : Program) (s : State) : s.memory ≤ memoryOf p s :=
+  Nat.add_le_add_left (Nat.le_mul_of_pos_left _ (one_le_registers p)) _
+
+theorem memoryOf_le_mul (p : Program) (s : State) : memoryOf p s ≤ registers p * s.memory := by
+  rw [State.memory, Nat.mul_add]
+  exact Nat.add_le_add_right (Nat.le_mul_of_pos_left _ (one_le_registers p)) _
 
 theorem exec_grows (i : Instr) (s : State) :
     s.made ≤ (exec i s).made ∧ s.widest ≤ (exec i s).widest := by
@@ -106,15 +134,17 @@ theorem step_grows (p : Program) (s : State) :
     · simp [State.fault]
   · simp
 
-theorem memory_le_run (p : Program) : ∀ (k : Nat) (u : State), u.memory ≤ (run p k u).memory
+theorem memory_le_run (p : Program) : ∀ (k : Nat) (u : State),
+    memoryOf p u ≤ memoryOf p (run p k u)
   | 0, _ => Nat.le_refl _
   | k + 1, u => by
     rw [run_succ]
     have := step_grows p u
-    exact Nat.le_trans (by unfold State.memory; omega) (memory_le_run p k (step p u))
+    exact Nat.le_trans (Nat.add_le_add this.1 (Nat.mul_le_mul_left _ this.2))
+      (memory_le_run p k (step p u))
 
 theorem run_grows (p : Program) {m n : Nat} (s : State) (h : m ≤ n) :
-    (run p m s).memory ≤ (run p n s).memory := by
+    memoryOf p (run p m s) ≤ memoryOf p (run p n s) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   rw [run_add]
   exact memory_le_run p k _
@@ -122,12 +152,13 @@ theorem run_grows (p : Program) {m n : Nat} (s : State) (h : m ≤ n) :
 /-! ## Limits -/
 
 /-- Every state of the run of `p` from `s` uses at most `b` of extra memory. -/
-def MemoryWithin (p : Program) (s : State) (b : Nat) : Prop := ∀ n, (run p n s).memory ≤ b
+def MemoryWithin (p : Program) (s : State) (b : Nat) : Prop :=
+  ∀ n, memoryOf p (run p n s) ≤ b
 
 /-- A run that halts within the limit stays within it all along, because memory
 only grows. -/
 theorem memoryWithin_of_halted {p : Program} {s : State} {n b : Nat}
-    (h : (run p n s).status = .halted) (hb : (run p n s).memory ≤ b) : MemoryWithin p s b := by
+    (h : (run p n s).status = .halted) (hb : memoryOf p (run p n s) ≤ b) : MemoryWithin p s b := by
   intro k
   by_cases hk : k ≤ n
   · exact Nat.le_trans (run_grows p s hk) hb

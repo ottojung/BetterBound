@@ -133,6 +133,20 @@ def via_definition(safety):
     return f
 
 
+def claims_checked_name(d):
+    # The submission states the checker's own theorem first.
+    c = copy.deepcopy(cert(d))
+    c["name"] = c["all"][0] = add_name(d, "BetterBoundChecked.statement")
+    d["constants"].append(c)
+
+
+def numeral_with_a_new_meaning(d):
+    # The bound's numeral stays as it reads, and its instance says that it means more.
+    for row in d["exprs"]:
+        if row[0] == "N" and row[1] == expected.split("/")[0]:
+            row[1] = "1"
+
+
 def drop_certificate(d):
     c = cert(d)
     d["constants"] = [x for x in d["constants"] if x is not c]
@@ -156,12 +170,45 @@ cases = [
     ("proof replaced by its statement", mut(swap_proof), "the kernel rejected"),
     ("proof uses an undefined constant", mut(unknown_constant), "the kernel rejected"),
     ("redefines Certified", mut(redefine_certified), "must come from the trusted library"),
+    ("takes the name of the checker's own statement", mut(claims_checked_name), "does not prove the bound"),
+    ("a smaller number in the statement", mut(numeral_with_a_new_meaning), "the kernel rejected"),
     ("no certificate", mut(drop_certificate), "no theorem named"),
     ("constructor added to a library type", mut(fake_constructor), "No such constructor"),
     ("recursor with made-up rules", mut(fake_recursor), "No such recursor"),
     ("proof through an unsafe definition", mut(via_definition("unsafe")), "the kernel rejected"),
     ("proof through a partial definition", mut(via_definition("partial")), "the kernel rejected"),
 ]
+
+# A library of the attacker's own, in a file next to the submission, in which every bound is
+# proved. The submission reaches for it through an import whose name is a file path.
+EVIL = """import BetterBound.SchemeSyntax
+import BetterBound.Problems.ContainsOne.Reference
+namespace BetterBound
+inductive Problem where | mk
+structure Certified (P : Problem) (p : Scheme.Program) (num den : Nat) : Prop where
+  t : True
+def Problems.ContainsOne.problem : Problem := .mk
+end BetterBound
+"""
+CLAIM = """import «{}»
+theorem BetterBoundSubmission.certificate : BetterBound.Certified
+    BetterBound.Problems.ContainsOne.problem BetterBound.Problems.ContainsOne.reference 1 1 := ⟨trivial⟩
+"""
+
+
+def own_library(tmp, module):
+    """The text form of a submission that imports the evil library by the path `module`."""
+    def lean(text, out):
+        src = os.path.join(tmp, "source.lean")
+        with open(src, "w") as f:
+            f.write(text)
+        subprocess.run(["lake", "env", "lean", f"--root={tmp}", "-o", os.path.join(tmp, out), src], check=True)
+    lean(EVIL, "evil.olean")
+    lean(CLAIM.format(module), "claim.olean")
+    form = os.path.join(tmp, "claim.json")
+    subprocess.run(["lake", "env", ".lake/build/bin/bb-export", os.path.join(tmp, "claim.olean"), form], check=True)
+    return open(form, "rb").read()
+
 
 fail = 0
 with tempfile.TemporaryDirectory() as tmp:
@@ -181,6 +228,11 @@ with tempfile.TemporaryDirectory() as tmp:
     else:
         print(f"FAIL untouched text form: {v or err}")
         fail = 1
+    if problem == "contains-one":
+        library = os.path.abspath(".lake/build/lib/lean")
+        cases += [("a library of its own, by its path", own_library(tmp, f"{tmp}/evil"), "bad import"),
+                  ("a library of its own, by a relative path",
+                   own_library(tmp, os.path.relpath(os.path.join(os.path.realpath(tmp), "evil"), os.path.realpath(library))), "bad import")]
     for name, data, reason in cases:
         v, err = run(data)
         if v is not None and not v["accepted"] and reason in v["reason"]:

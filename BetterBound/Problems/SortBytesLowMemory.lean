@@ -6,9 +6,9 @@ import BetterBound.Problems.SortBytes
 The task of `sort-bytes`, on the same lists, with one more requirement: the
 program's extra memory may grow only as fast as the number of digits in the
 list's length (`LogMemory`, from `BetterBound.Space`). Extra memory counts the
-cells of every vector the program makes, and the digits of the longest number it
-has held. The input vector's own cells are free, so a program may sort in place.
-Copying the list into a new vector, or packing it into one number, uses memory
+cells of every vector the program makes, and for each of its variables the digits of
+the longest number that any of them has held. The input vector's own cells are free, so a program may sort in place.
+Copying the list into a new vector, or packing it into numbers, uses memory
 that grows with the list itself, so it does not qualify.
 
 * **Input, correct answer, distribution, size cap:** as for `sort-bytes`.
@@ -19,7 +19,7 @@ that grows with the list itself, so it does not qualify.
   astronomically long.
 * **Reference program:** the same bubble sort as `sort-bytes`. It works in the
   input vector, makes no vector, and keeps every number at most `8 n + 8`, so
-  its extra memory is at most `4 · (digits of n + 1)`. Its score is the same
+  its widest number has at most `4 · (digits of n + 1)` digits, and it has few variables. Its score is the same
   310,155,014, which is the starting record B₀.
 
 The two boards can be compared: a program for this problem is also a program for
@@ -56,15 +56,16 @@ theorem Certified.toSortBytes {p : Scheme.Program} {num den : Nat}
   score := h.score
 
 /-- As `SortBytes.certify_of_quadratic`, with a memory bound as well: if every
-run on n bytes also keeps its extra memory within `C` times the digits of n,
-plus one, for some `C` of at most 64, the program is certified here. -/
+run on n bytes also keeps its vectors and its widest number within `C` times the digits
+of n, plus one, and `C` times the program's number of registers is at most 64, the
+program is certified here. -/
 theorem certify_of_quadratic (p : Scheme.Program) (a b c C : ℕ) (hvalid : p.valid = true)
     (hsize : p.code.byteSize ≤ 10240)
     (h : ∀ x : List (List Bool), Bytes x → ∃ f, (run p.code f (init x)).status = .halted ∧
       (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
       Correct x (run p.code f (init x)) ∧
       (run p.code f (init x)).memory ≤ C * digitsPlusOne x.length)
-    (hC : C ≤ perDigit := by decide) :
+    (hC : registers p.code * C ≤ perDigit := by decide +kernel) :
     Certified problem p (2001000 * a + 1000 * b + c) 1 := by
   have hm := SortBytes.certify_of_quadratic p a b c hvalid hsize
     fun x hx => (h x hx).imp fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
@@ -72,7 +73,11 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c C : ℕ) (hvalid : p.va
   obtain ⟨f, hf, -, -, hmem⟩ := h _ (bytes_map x)
   have hl : (x.map List.Vector.toList).length = x.length := List.length_map _
   rw [hl] at hmem
-  exact memoryWithin_of_halted hf (le_trans hmem (Nat.mul_le_mul_right _ hC))
+  refine memoryWithin_of_halted hf ((memoryOf_le_mul _ _).trans ?_)
+  calc registers p.code * (run p.code f (init (x.map List.Vector.toList))).memory
+      ≤ registers p.code * (C * digitsPlusOne x.length) := Nat.mul_le_mul_left _ hmem
+    _ = registers p.code * C * digitsPlusOne x.length := (Nat.mul_assoc _ _ _).symm
+    _ ≤ perDigit * digitsPlusOne x.length := Nat.mul_le_mul_right _ hC
 
 /-- The reference program's certificate: its score is at most 310,155,014 = B₀. -/
 theorem reference_certified : Certified problem reference 310155014 1 :=

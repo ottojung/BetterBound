@@ -5,6 +5,7 @@ import { esc, person, count, time } from "./text.js";
 
 const WAITS = {
   "its turn": "Its turn",
+  "a look at the others": "A look at the others for the same problem",
   "daily limit": "The daily limit",
   "their check": "The check in its own fork",
   pause: "The end of the pause",

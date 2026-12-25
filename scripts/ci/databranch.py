@@ -35,7 +35,7 @@ def fetch():
         raise RuntimeError("could not ask for the data branch")
     found = asked == 0
     if found:
-        git("fetch", "-q", "origin", "data")
+        git("fetch", "-q", "--depth=1", "origin", "data")
         git("checkout", "-q", "-B", "data", "FETCH_HEAD")
         git("reset", "-q", "--hard", "FETCH_HEAD")
         git("clean", "-qfdx")
@@ -55,6 +55,14 @@ def path(*parts):
 
 def problems():
     return json.load(open(os.path.join(MAIN_DIR, "site", "problems.json")))
+
+
+def ledgers():
+    """The ledgers of all problems that have one."""
+    for p in problems():
+        led = path("problems", p["id"], "ledger.json")
+        if os.path.exists(led):
+            yield json.load(open(led))
 
 
 def ledger_tool(*args):

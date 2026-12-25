@@ -24,6 +24,7 @@ scripts/ci/submissions.py calls it for each pull request it looks at.
 """
 
 import json
+import re
 import subprocess
 import sys
 
@@ -103,19 +104,21 @@ def signed_at(result):
 
 
 def attestations(file, head_repo, head_sha):
-    """Results that pass GitHub's own checks, newest first, or None if there are none."""
+    """Results that pass GitHub's own checks, oldest first, or None if there are none."""
     try:
         out = subprocess.run(["gh", "attestation", "verify", file, "--repo", head_repo,
                               "--cert-identity", SIGNER_URI, "--source-digest", head_sha,
                               "--deny-self-hosted-runners", "--predicate-type", TYPE,
-                              "--format", "json"], capture_output=True, text=True, timeout=40)
+                              "--format", "json"], capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired:
-        print("gh attestation verify took too long", file=sys.stderr)
-        return None
+        raise RuntimeError("gh attestation verify took too long") from None
     if out.returncode != 0:
         print(out.stderr[-2000:], file=sys.stderr)
+        # that GitHub did not answer does not mean that there is no result
+        if re.search(r"HTTP (403|429|5\d\d)|rate limit|time.?out|timed out|dial tcp|\bconnection\b|\bTLS\b|\bEOF\b", out.stderr, re.I):
+            raise RuntimeError("GitHub did not answer")
         return None
-    return sorted(json.loads(out.stdout), key=signed_at, reverse=True)
+    return sorted(json.loads(out.stdout), key=signed_at)
 
 
 MISSING = ("No signed check result was found for this pull request's latest commit yet. The check runs "
@@ -126,16 +129,18 @@ MISSING = ("No signed check result was found for this pull request's latest comm
 
 
 def decide(results, pr, digest, same_checker):
-    """(state, statement, when it was signed, reason) for the newest result that fits, or
-    the state and the reason when none does. The states are accepted, rejected, missing
-    and invalid."""
+    """(state, statement, when it was signed, reason) for the first accepted result that
+    fits, or else the last rejected one, or the state and the reason when none fits. The
+    states are accepted, rejected, missing and invalid."""
     if not results:
         return "missing", None, "", MISSING
-    reasons = []
+    reasons, rejected = [], None
     for r in results:
         try:
             p = judge(r, pr, digest, same_checker)
-            return ("accepted" if p["verdict"]["accepted"] else "rejected"), p, signed_at(r), ""
+            if p["verdict"]["accepted"]:
+                return "accepted", p, signed_at(r), ""
+            rejected = "rejected", p, signed_at(r), ""
         except Bad as e:
-            reasons.append(str(e))
-    return "invalid", None, "", "The signed check result cannot be used: " + reasons[0] + "."
+            reasons.insert(0, str(e))
+    return rejected or ("invalid", None, "", "The signed check result cannot be used: " + reasons[0] + ".")

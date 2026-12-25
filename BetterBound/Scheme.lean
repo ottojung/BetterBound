@@ -346,8 +346,9 @@ def Program.test (p : Program) : Test → String
   | .eq a b => s!"(= {p.var a} {p.var b})"
   | .ne a b => s!"(not (= {p.var a} {p.var b}))"
 
-/-- A new line indented by `n` spaces. -/
-def pad (n : Nat) : String := "\n" ++ "".pushn ' ' n
+/-- A new line indented by `n` spaces, and by no more than 40, so that deeply nested
+code does not turn into a text of spaces. -/
+def pad (n : Nat) : String := "\n" ++ "".pushn ' ' (min n 40)
 
 /-- A form as R5RS text. Inside a `begin` (or a procedure body), `items` is true:
 each form then starts on its own line, indented by `ind`, and a chain of `seq`

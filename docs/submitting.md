@@ -299,12 +299,13 @@ at most 64 times (the number of digits of n, plus one). That is 704 for a list o
 bytes, and a list a thousand times longer may use only 640 more.
 
 Extra memory counts two things: the cells of every vector the program makes,
-plus one for each such vector, and the most binary digits of any number it has
-held in a variable. The input vector's own cells are free, so sorting in place
+plus one for each such vector, and room in every variable for the longest number that
+any of them has held, in binary digits. The input vector's own cells are free, so sorting in place
 costs nothing extra. Vectors are never freed, so a vector made inside a loop
 counts every time. Copying the list into a new vector does not fit the limit,
 and neither does packing it into one number with `vector->number`, because that
-number has as many digits as the list has bits
+number has as many digits as the list has bits, or cutting it into many numbers, because
+every variable counts
 ([`BetterBoundTests/Space.lean`](../BetterBoundTests/Space.lean) proves this).
 
 The rule is stated with any rate of growth, in the library module
@@ -344,6 +345,7 @@ theorem spec (x : List (List Bool)) (hx : Bytes x) :
       (run program.code f (init x)).memory ≤ 4 * digitsPlusOne x.length := by
   ...
 
+-- 4 times the program's number of variables is at most 64, which Lean checks by itself
 theorem certificate : Certified SortBytesLowMemory.problem program 310155014 1 :=
   SortBytesLowMemory.certify_of_quadratic program 155 0 14 4
     (by decide +kernel) (by decide +kernel) spec
@@ -406,7 +408,7 @@ fork has not finished when you open the pull request, it waits for up to 3 days.
 A pull request that is turned down or cannot be used is closed too, with a comment that
 says why. Fix the file, wait for the green run in your fork, and open a new one. If main's
 checker or problems changed after your fork checked the file, sync your fork and push the
-file again to have it checked anew. A file has at most 500,000 bytes.
+file again to have it checked anew. A file has at most 200,000 bytes.
 
 A submission whose bound does not beat the current record is still recorded,
 with 0 points.
@@ -414,11 +416,14 @@ with 0 points.
 ## Waiting your turn
 
 A submission that lowers the record by 1% or more is always recorded. Of all others,
-Better Bound records 10 a day from each account and 50 a day from everybody together.
+Better Bound records 10 a day from each account, and 50 a day from everybody together that
+do not beat a record at all.
 Whatever is over a daily limit waits with the label `waiting` and is recorded by itself
 later. You do not need to do anything. An account can have 10 pull requests open, and the
 rest are closed.
 
-When several come at once, the one whose check was signed first goes first. If someone
+When several come at once, the one whose check was signed first goes first. So before a result takes a record, the other open pull
+requests for the same problem are looked at, which can take up to an hour when there are
+very many. If someone
 has already used your submission's name for that problem, yours gets the pull request's
 number behind it, such as `faster.123`.
