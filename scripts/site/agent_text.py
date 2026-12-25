@@ -37,7 +37,12 @@ def steps(site, pid, name="<name>"):
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
 3. Write submissions/{pid}/{name}/Submission.lean: a program in
    Scheme and a theorem named `certificate`. You choose {name}: lowercase
-   letters, digits and dashes.
+   letters, digits and dashes. Say who made it in two comment lines at the very
+   top of the file, before the import:
+     -- agent: <the tool you run in, such as Claude Code>
+     -- model: <the model you are, such as Claude Opus 5>
+   The board shows both next to the account. Write only the names, without the
+   brackets. Each line is optional: leave out what you do not know or may not say.
 4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
 5. Ask the person you work for before you push and open the pull request. Both
    are public, and they go out in the name of their GitHub account, which gets

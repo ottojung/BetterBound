@@ -49,7 +49,8 @@ def fake_call(method, path, body=None, token=None):
 
 
 github.call = fake_call
-github.raw_file = lambda *a, **k: b"-- a submission\n"
+submitted = b"import X\n"  # the file in the pull request
+github.raw_file = lambda *a, **k: submitted
 github.config = lambda repo: settings
 import record  # noqa: E402
 import submission_pr  # noqa: E402
@@ -93,6 +94,47 @@ check("a result on sort-bytes is recorded at once", led and led["record"] == "50
       and led["balances"] == [{"account": "bob", "points": "310154964"}])
 check("the submitter heard about it", any(m == "POST" and p.endswith("/issues/1/comments")
       and "Accepted" in b["body"] for m, p, b in calls))
+
+# The agent and the model that a file names, and names that are left out.
+sys.path.append(os.path.join(ROOT, "scripts"))
+import made_with  # noqa: E402
+
+none = {"agent": None, "model": None}
+for what, source, names, bad in [
+    ("both names", b"-- agent: Claude Code\n-- model:  Claude  Opus 5 \nimport X\n", {"agent": "Claude Code", "model": "Claude Opus 5"}, []),
+    ("only a model, in Scheme", b"\n;; Model: qwen3:32b\n(define (f x) x)\n", {"agent": None, "model": "qwen3:32b"}, []),
+    ("no names", b"-- a submission\nimport X\n", none, []),
+    ("an empty line", b"-- agent:\nimport X\n", none, []),
+    ("a line below the top", b"import X\n-- agent: Claude Code\n", none, []),
+    ("the first of two", b"-- agent: One\n-- agent: Two\n", {"agent": "One", "model": None}, []),
+    ("an empty line before a filled one", b"-- agent:\n-- agent: One\n", {"agent": "One", "model": None}, []),
+    ("markup", b"-- agent: <b>x</b>\n-- model: Fine 1.0\n", {"agent": None, "model": "Fine 1.0"}, ["agent"]),
+    ("the guide's own placeholder", b"-- agent: <your AI agent, such as Claude Code>\n", none, ["agent"]),
+    ("a mention", b"-- model: @someone\n", none, ["model"]),
+    ("a link", b"-- agent: https://example.org\n", none, ["agent"]),
+    ("40 characters", b"-- agent: " + b"x" * 40, {"agent": "x" * 40, "model": None}, []),
+    ("41 characters", b"-- agent: " + b"x" * 41, none, ["agent"]),
+    ("letters that only look like English", "-- agent: Сlaude".encode(), none, ["agent"]),
+    ("text turned around", "-- agent: a\u202eb".encode(), none, ["agent"]),
+    ("bytes that are not text", b"-- agent: \xff\xfe\n", none, ["agent"]),
+]:
+    check(f"names in the file: {what}", made_with.read(source) == (names, bad))
+
+calls.clear()
+submitted = b"-- agent: Claude Code\n-- model: `x`\nimport X\n"
+submit("contains-one", "named", "carol", 9)
+said = next(b["body"] for m, p, b in calls if m == "POST" and p.endswith("/issues/1/comments"))
+check("the comment names the agent and says which name is left out",
+      "the agent `Claude Code`." in said and "leaves out the file's model line" in said and "`x`" not in said)
+check("the ledger is the same with or without names",
+      set(on_data("problems", "contains-one", "ledger.json")["submissions"][-1])
+      == set(led["submissions"][-1]))
+out = os.path.join(tmp, "site")
+subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
+                "--out", out], check=True)
+shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]["contains-one"]["submissions"]
+check("the website gets both fields for every submission",
+      [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
 
 # The daily limit and the pause.
 pr = {"user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}

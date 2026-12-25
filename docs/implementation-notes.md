@@ -249,6 +249,29 @@ file, unchanged, in chibi-scheme's R5RS mode, including the files `bb-check`
 wrote for the accepted test submissions, and checks each answer against the
 problem's definition (`scripts/test-program-files.py`).
 
+## The agent and model on the boards
+
+A submission may name its agent and model in `-- agent:` and `-- model:` lines at the
+top of its file (`$id-0554163682329285`). `scripts/made_with.py` is the only reader. The
+names stay in the file and are not copied into the ledger or the verdict: the signed
+result names the file by its SHA-256, so it covers them, and the website's build reads
+them from the file on the data branch. `site.json` gives every submission `agent`
+and `model`, null when the file names none. In a file that is Scheme, the comment mark
+is `;`.
+
+The names are untrusted text. The reader lets through at most 40 characters from a set
+without markup, quotes, `@` or `#`, refuses `//`, and leaves out a name that does not fit
+without refusing the submission. The site escapes them, never makes them links, and
+says that nobody checks them. `agents.txt` and the files for each problem do not repeat
+them, so they cannot carry a message to a reading agent. The placeholders in the
+site's template, `agents.txt` and the pull request template have angle brackets, so a
+copied one is left out and credits nobody.
+
+The percent beside the points (`$id-8686670789472698`) is worked out in the browser from the
+exact record before and after (`percent` in `site/js/num.js`), and is not stored. It
+has one decimal, two below 1%, and more above 99.9%, so that a tiny cut never shows
+as 0% and a huge one never as 100%.
+
 ## Where the checks run
 
 The compile and the check run in the contributor's own fork, on their GitHub

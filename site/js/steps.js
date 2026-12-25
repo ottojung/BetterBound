@@ -1,6 +1,6 @@
 // How the record fell: one step per recorded submission, in order.
-import { cmp, rat, plain, pointWord, short, niceStep, axisLabel } from "./num.js";
-import { esc, day } from "./text.js";
+import { cmp, rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
+import { esc, day, withAgent } from "./text.js";
 
 const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.text; };
 const value = (s) => { const { n, d } = rat(s); return Number((n * 1000000n) / d) / 1e6; };
@@ -38,9 +38,10 @@ export function steps(problem, ledger) {
     line += `<line class="run${now ? " now" : ""}" x1="${x0}%" x2="${x1}%" y1="${after}%" y2="${after}%"/>`;
     if (few && won) runs += `<text class="lvl${now ? " now" : ""}" x="${x0 + band / 2}%" y="${after}%" dy="-9">${level(s.recordAfter)}</text>`;
     if (!won) line += `<circle class="miss" cx="${x0 + band / 2}%" cy="${Math.max(y(value(s.bound)), 1.5)}%" r="4"/>`;
+    const agent = withAgent(s) ? `<br>${withAgent(s)}` : "";
     const tip = won
-      ? `<b>${esc(s.account)}</b> lowered the record<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${plain(s.points)} ${pointWord(s.points)}<br>${day(s.recordedAt)}`
-      : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
+      ? `<b>${esc(s.account)}</b> lowered the record${agent}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${percent(s.recordBefore, s.recordAfter)} lower<br>${plain(s.points)} ${pointWord(s.points)}, ${day(s.recordedAt)}`
+      : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}${agent}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
     hits += `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
     under += `<span>${esc(s.account)}<small>${day(s.recordedAt)}</small></span>`;
   });

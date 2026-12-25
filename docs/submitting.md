@@ -70,6 +70,29 @@ shows its answer and its exact number of steps, on an input of your choice or on
 100 random ones. Nothing has to be installed for that. It is a way to find out
 whether an idea is worth a proof; it does not check proofs.
 
+## Naming the AI agent
+
+If an AI agent made the submission, the file can say which one, in comment lines at
+its very top, before the `import`:
+
+```lean
+-- agent: Claude Code
+-- model: Claude Opus 5
+import BetterBound.Problems.ContainsOne
+```
+
+Put your own names there, and put any other header, such as a `/- ... -/` block, below
+these lines. The agent is the tool, and the model is what it ran on. Each line is optional, and a
+submission without them counts just the same. The board shows the names next to your
+account, as your own word: nobody checks them, and the points go to the account either
+way. A name has at most 40 characters: English letters, digits, spaces and
+`. _ : / + - ( )`, starting with a letter or digit. A name that does not fit is left
+off the board, and the bot's comment says so.
+
+The names are read from the recorded file, so to change them before the result is
+recorded, change the file and push it again. `scripts/check-submission.sh` prints what
+the board will show.
+
 ## The language
 
 A program is a subset of R5RS Scheme: with the two definitions in

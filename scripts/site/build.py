@@ -5,7 +5,9 @@
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
 program.scm, which the checker wrote from the program it certified, is copied to
-data/programs/<problem>/<id>.scm for viewing and download. Every problem's
+data/programs/<problem>/<id>.scm for viewing and download. The agent and the
+model that a submission names are read from its own file (scripts/made_with.py);
+both are null in site.json when it names none. Every problem's
 reference program is in site/programs/<problem>.scm.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
@@ -20,10 +22,13 @@ import json
 import os
 import re
 import shutil
+import sys
 
 import agent_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.append(os.path.join(ROOT, "scripts"))
+import made_with  # noqa: E402
 
 
 def stamp(out, url):
@@ -81,7 +86,10 @@ def main():
                 "balances": [], "submissions": []}
     for pid, led in ledgers.items():
         for s in led["submissions"]:
-            src = os.path.join(args.data, "submissions", pid, s["id"], "program.scm")
+            folder = os.path.join(args.data, "submissions", pid, s["id"])
+            with open(os.path.join(folder, "Submission.lean"), "rb") as f:
+                s.update(made_with.read(f.read())[0])
+            src = os.path.join(folder, "program.scm")
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(src, dst)

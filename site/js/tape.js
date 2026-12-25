@@ -2,8 +2,8 @@
 // problem's first record, and every accepted improvement cut a piece off
 // the end. A piece's length is the points it earned. While a problem has no
 // program at all, the tape is only an outline.
-import { cmp, sub, ratio, rat, num, plain, pointWord, niceStep, axisLabel } from "./num.js";
-import { esc, day, mark } from "./text.js";
+import { cmp, sub, ratio, rat, num, plain, percent, pointWord, niceStep, axisLabel } from "./num.js";
+import { esc, day, mark, withAgent } from "./text.js";
 
 const SMALLEST = 0.7; // percent of the tape; shorter neighbours are drawn as one
 
@@ -48,7 +48,7 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
     const pts = many ? sub(p.list[p.list.length - 1].recordBefore, s.recordAfter) : s.points;
     const tip = labels ? labels[s.id] : many
       ? `<b>${p.list.length} small cuts</b><br>${plain(pts)} ${pointWord(pts)} in all`
-      : `<b>${esc(s.account)}</b> cut ${plain(s.points)} ${pointWord(s.points)}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${day(s.recordedAt)}`;
+      : `<b>${esc(s.account)}</b> cut ${plain(s.points)} ${pointWord(s.points)}${withAgent(s) ? `<br>${withAgent(s)}` : ""}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${percent(s.recordBefore, s.recordAfter)} lower${s.recordedAt ? `<br>${day(s.recordedAt)}` : ""}`;
     const cls = `piece${focus && p.list.some((x) => x.id === focus) ? " focus" : focus ? " dim" : ""}`;
     const body = `<rect class="${cls}" style="--gap:${(gap * (i + 1)).toFixed(2)}px" x="${p.from}%" width="${Math.max(p.to - p.from, 0.15)}%" y="0" height="100%" data-tip="${esc(tip)}"/>`;
     return link && !many
