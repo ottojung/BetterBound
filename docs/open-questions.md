@@ -139,6 +139,5 @@ Checks run in the contributor's own fork, on their account (see the
 was tested on this repository, and signed results were checked live, but no pull
 request from another account's fork has been seen yet, because no second account
 was at hand. The first outside submission is that test. Things to watch then:
-that GitHub's approval for a new account is given, that the fork's Submit run
-finds the reusable `check.yml` and signs, and that `submission.yml` reads the
-fork's attestation and records the result.
+that the fork's Submit run finds the reusable `check.yml` and signs, and that
+`submissions.yml` reads the fork's attestation and records the result.

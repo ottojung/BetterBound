@@ -71,9 +71,9 @@ function submitProgram(site, gh, p) {
       <p>In your fork, choose <b>Add file</b>, then <b>Create new file</b>. Type this as its name, with a folder name of your own: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
       <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent made it, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.</p></div></section>
-    <section><h2>Wait for the check, then send it</h2><div>
+    <section><h2>Send it</h2><div>
       <p>The <b>Submit</b> run in your fork's Actions tab starts by itself and takes a few minutes. If it turns red, its page names the input that went wrong. Fix the file on the same branch and it runs again.</p>
-      <p>When it is green, open a pull request from that branch. Better Bound records your program and your points and closes the pull request, and this site shows them a few minutes later.</p>
+      <p>Open a pull request from that branch at once, without waiting for the check: the file is public now, and an open pull request keeps your place while its check runs, in case somebody copies it. Once the check is green, Better Bound records your program and your points and closes the pull request, and this site shows them a few minutes later.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
   </div>` };
@@ -126,7 +126,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}
       <p>A proof may take Lean up to ${big(p.budget * 1000)} heartbeats, its measure of work, and has to be complete: no <code>sorry</code>, no <code>native_decide</code>, no new axioms.</p></div></section>
     <section><h2>Send it in</h2><div>
       <p>Push the file to a new branch of your fork. The <b>Submit</b> run in your fork's Actions tab checks it in about eight minutes. If it turns red, its page says why. Fix the file on the same branch and it runs again.</p>
-      <p>When it is green, open a pull request from that branch. Better Bound records your file and your points and closes the pull request, and this site shows them a few minutes later.</p>
+      <p>Open a pull request from that branch at once, without waiting for the check: the file is public now, and an open pull request keeps your place while its check runs, in case somebody copies it. Once the check is green, Better Bound records your file and your points and closes the pull request, and this site shows them a few minutes later.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
   </div>` };

@@ -11,6 +11,11 @@ on:
     paths-ignore: ['submissions/**']
   workflow_dispatch:
 
+# A new push to a pull request ends the run for the one before.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   attestations: read
@@ -25,7 +30,7 @@ jobs:
           persist-credentials: false
       - name: Install elan
         run: |
-          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Fetch Mathlib's prebuilt files

@@ -33,8 +33,8 @@ new problem versions.
 | `Tools/Prove.lean`, `Tools/ProveMain.lean` | `bb-prove`, which writes the certificate for a program that comes without a proof. Not trusted: `bb-check` checks what it writes. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that the recording job runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
-| `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submission-received.yml` (on the pull request, runs nothing), `submission.yml` (from main: checks the signature and records), `submission-queue.yml` (tries waiting submissions again), `pages.yml` (website). |
-| `config/submissions.json` | The pause switch, the daily limit per account and how many waiting submissions one sweep tries again. Read from main at the moment of each check. |
+| `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submissions.yml` (from main, every few minutes: checks the signatures and records), `pages.yml` (website). |
+| `config/submissions.json` | The pause switch and the limits on taking in submissions; see [Taking in submissions](#taking-in-submissions). |
 | `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
 
 ## Machine details chosen while building
@@ -193,27 +193,36 @@ choices keep that from ending a board:
 `repeated-number-in-place` is `repeated-number` for programs that make no vector
 (`MakesNoVector`). A limit on how memory grows, as `sort-bytes-low-memory` has,
 would not do here: a table with one bit for each of the 65,536 numbers has a
-fixed size, so it stays within any growing limit.
+fixed size, so a growing limit has to allow it for long enough lists.
 
 ## Memory limits
 
 `BetterBound.Space` measures a run's extra memory as `State.made`, the cells of
 every vector the run has made plus one for each vector, added to `State.widest`,
-the most binary digits of any number put in a register. These choices:
+the most binary digits of any number put in a register, once for each register. These
+choices:
 
 * **The input is free.** The vectors and numbers a problem puts in the machine
   before the run do not count, and writing to the input's cells costs nothing.
 * **Vectors are never freed,** as on the machine, so a vector made and dropped
   still counts. A vector counts one more than its cells, so making many empty
   vectors is not free either.
-* **The widest number, not the sum.** A program has a fixed number of registers,
-  so the widest number times that count bounds the total, and a rate of growth
-  with its own constant cannot tell the two apart. A number's sign is ignored. A
-  reference to a vector counts nothing in the register; its vector is in `made`.
+* **Every register counts, at the width of the widest number.** Following each register
+  by itself would make proofs long, and one count of the widest number says enough when it
+  is multiplied by the number of registers (`registers`, `memoryOf`). Counting it only once
+  would not: a program can have hundreds of registers, so 23 numbers of 350 digits could
+  hold a copy of a list of 1,000 bytes, and 256 counters could stand in for a table. A number's sign is ignored. A reference to a vector counts
+  nothing in the register; its vector is in `made`.
 * **Both counts only grow,** so bounding them where a run halts bounds the whole
   run (`memoryWithin_of_halted`). The machine updates them in `exec` through
   `widen`, which is kept opaque to `simp` so that proofs about steps do not slow
   down.
+* **The problem names the constant.** `sort-bytes-low-memory` allows 64 for each digit.
+  Its limit used to let the program choose. Then a program could sort every list of up to
+  32,767 bytes with a full copy and only longer ones in place, call the size of that copy
+  its constant, and hold the board with a program that uses a lot of memory on
+  practically every list. 64 is far below the 8,000 bits of a list of 1,000 bytes and far
+  above the 4 that the starting program needs.
 * **Logarithmic means the digits of the size, plus one** (`digitsPlusOne`), so an
   empty list or a list of one byte may still use a fixed amount of memory.
 * **Packing is refused.** A program that turns its input into one number holds
@@ -224,8 +233,10 @@ the most binary digits of any number put in a register. These choices:
 
 The budget is counted in kernel heartbeats, Lean's deterministic count of the
 kernel's memory allocations, in units of one thousand, as Lean's own
-`maxHeartbeats` option is. `bb-check` gives every declaration to the kernel with
-the heartbeats left in the budget, so checking stops once the budget is spent.
+`maxHeartbeats` option is. `bb-check` stops once the budget is spent. The count does not
+see arithmetic on huge numbers, which costs time and few small allocations. What stops a
+proof that lives on that is the 40 minutes that the check may take, so a problem's inputs
+have to be out of reach of a machine that runs for that long, and not only of the budget.
 `contains-one` sets 100,000 (thousand); the faster test submission needs about 170.
 `sort-bytes` sets 2,000,000, because a sorting proof is much longer. Heartbeat counts can change between
 Lean versions, which is one more reason each semantics version pins its
@@ -290,12 +301,14 @@ can change nothing inside it: it takes no inputs, and each job sets its own
 permissions, which a caller can only narrow.
 
 - **Identify** reads that commit from GitHub's signed OIDC token
-  (`job_workflow_sha`), so the next two jobs check out exactly the code that
-  will sign. It also finds the one file under `submissions/`.
+  (`job_workflow_sha`) and finds the one file under `submissions/`, for the
+  compile.
 - **Compile** runs the submission's Lean code with `contents: read` only. It has
   no `id-token` permission, so nothing it does can be signed. It is skipped only when
   Identify found a `Submission.scm`, which has no Lean code.
-- **Check and sign** runs on another machine, builds the trusted library and
+- **Check and sign** runs on another machine and does what Identify did again for
+  itself. Another job of the same run could be on a machine that the caller owns, so
+  nothing that another job says is trusted. It builds the trusted library and
   `bb-check` at that commit, reads only the compiled text, and signs a statement
   with `actions/attest` (predicate type
   `https://ottojung.github.io/BetterBound/attestations/check/v1`) whose subject is
@@ -304,40 +317,29 @@ permissions, which a caller can only narrow.
   commit, Lean and Mathlib versions, the compiled text's SHA-256 and the run.
   No job uses a cache that the caller's repository could fill.
 
-Since December 2, 2026, GitHub blocks `pull_request_target` on public
-repositories unless the owner re-allows it. So `submission-received.yml` runs
-on the pull request and does nothing, and `submission.yml` starts after it
-through `workflow_run`, which always runs main's copy. It finds the pull request
-through GitHub's API and runs `scripts/ci/verify.py`, which asks
-`gh attestation verify` for GitHub's part (signature, signer workflow, a
-GitHub-hosted machine, the pull request's head commit in its head repository)
-and then accepts a result only if the head repository belongs to the account
-that opened the pull request (by numeric ids, so a renamed account or a result
-from someone else's fork does not pass), the signed file is byte for byte the
-pull request's at the same path, problem and id, the statement names the commit
-that signed it, and at that commit everything that decides a verdict
-(`BetterBound/`, `Tools/`, the Lake files, `lean-toolchain`, `check.yml`,
-`predicate.py`) is exactly as on main now. Then it records the verdict with the
-ledger tool, the only Lean it builds. A pull request opened before its fork's
-check has finished waits in the queue and is looked at again on every sweep.
-`scripts/test-verify.py` feeds `verify.py` 17 forged, borrowed, replayed and
-out-of-date results, and `scripts/test-check-workflow.py` checks `check.yml`'s
-permissions, checkouts and jobs; both run in CI.
+`submissions.yml` records the results (see
+[Taking in submissions](#taking-in-submissions)). For each pull request it runs
+`scripts/ci/verify.py`, which asks `gh attestation verify` for GitHub's part
+(signature, a GitHub-hosted machine, the pull request's head commit in its head
+repository, and the signer) and then accepts a result only if:
 
-A pull request from a fork works as follows. Its `submission-received.yml` run
-gets a read-only token, which does not matter because it does nothing. GitHub
-asks the repository's owner to approve it once for an account new to the
-repository, and until then nothing happens on the pull request. `submission.yml`
-runs in Better Bound with its own token and finds the pull request by the run's
-head commit and head repository. The attestation lives in the fork, and
-`gh attestation verify --repo <fork>` reads it there; a public repository's
-attestations can be read with any token, which CI checks against another public
-repository's attestations. A new fork has Actions turned off until its owner
-turns them on, and a fork made before `submit.yml` existed has no Submit
-workflow; the comment for a missing result says what to do in both cases. A
-fork owned by an organization is refused, because the result must come from a
-repository owned by the account that opened the pull request. No pull request
-from a real fork on another account has been seen yet (see the open questions).
+- the signer is `check.yml` at `refs/heads/main` of ottojung/BetterBound, and nothing
+  else. The same file name at another branch, tag, commit or pull request is not the
+  check, because everything around it can be different there;
+- the head repository belongs to the account that opened the pull request, by numeric
+  ids, so a renamed account or a result from someone else's fork does not pass. A fork
+  owned by an organization is refused for the same reason;
+- the signed file is byte for byte the pull request's, at the same path, problem and id;
+- the statement names the commit that signed it, and at that commit everything that
+  decides a verdict (`BetterBound/`, `Tools/`, the Lake files, `lean-toolchain`,
+  `check.yml`, `predicate.py`) is exactly as on main now.
+
+`scripts/test-verify.py` feeds `verify.py` forged, borrowed, replayed and out-of-date
+results, and `scripts/test-check-workflow.py` checks the workflows' triggers,
+permissions, checkouts and jobs. Both run in CI. The attestation lives in the fork, and
+a public repository's attestations can be read with any token, which CI checks against
+another public repository's. No pull request from a real fork on another account has
+been seen yet (see the open questions).
 
 What this cannot show is that the compiled text came from the submitted file,
 for the same reason as before (see Known limits): the compile ran the
@@ -362,14 +364,21 @@ loads a compiled file from the submission. `bb-check PROBLEM SUBMISSION.json`:
 3. requires a theorem `BetterBoundSubmission.certificate` whose statement is
    exactly `BetterBound.Certified P program NUM DEN` with NUM and DEN written as
    numbers, and checks that `Certified` and `P` come from the trusted library,
-   not from the submission;
+   not from the submission, and from the very modules that define them. This only reads what
+   the statement seems to say. The bound's denominator has to divide a million times the
+   problem's own denominators, so that the numbers in a ledger stay short;
 4. sends every declaration to Lean's kernel under the budget, using a copy of
    Lean's own replay code. A declaration the kernel does not accept, or that
    reuses a name the trusted library already has, rejects the submission;
-5. collects every axiom the certificate depends on and accepts only `propext`,
+5. writes the statement again in its own words, from the registered problem, the
+   program it will publish and plain numerals, and has the kernel confirm that the
+   certificate proves it. This is the statement that counts. In Lean, `7` is notation
+   that a file can give another meaning, so a certificate could otherwise show one
+   number and prove another;
+6. collects every axiom that this statement depends on and accepts only `propext`,
    `Classical.choice` and `Quot.sound`. `sorry` and `native_decide` show up as
    the axioms `sorryAx` and `Lean.ofReduceBool` and are rejected;
-6. hands the certificate and everything it mentions to a second kernel,
+7. hands this statement and everything it mentions to a second kernel,
    con-ron (`Tools/Second.lean`, `$id-3569953765213771`). con-ron is a Rust port
    of con-leche, the verified Lean kernel, and is written separately from Lean's
    own C++ kernel. It ships in the bin folder of the pinned Lean toolchain, so
@@ -451,11 +460,10 @@ problem with endlessly many inputs.
   `scripts/reproduce.sh` compiles a recorded source again and compares.
 - **Deeply nested terms.** The kernel checks terms recursively, so a term nested
   millions of levels deep could exhaust the checker's stack and crash it. A crash
-  gives no verdict, so the bot reports that the checker could not finish.
+  gives no verdict, so nothing is signed and nothing is recorded.
 - **Names in comments.** A rejection quotes the checker's reason, which can contain names from the submission, inside a code block, so a name such as `@someone` notifies nobody.
-- **Crowds.** Anyone can open pull requests. GitHub asks the owner to approve
-  the first workflow runs of accounts that are new to GitHub (the repository's
-  setting since Dec 24, 2026). Beyond that, see "The queue" below.
+- **Crowds.** Anyone can open pull requests. What that can and cannot do is in
+  [attacks](attacks.md).
 - **One file per submission.** A submission is one file. Larger proofs need
   to fit in it.
 - **Lean and Mathlib versions.** Lean v4.37.0, the newest stable release on
@@ -464,32 +472,67 @@ problem with endlessly many inputs.
   very large input could cause a use-after-free in the kernel. Moving to a newer
   version restarts the boards (`$id-3920471865526147`).
 
-## The queue
+## Taking in submissions
 
-`scripts/ci/submission_pr.py`, in the Submission workflow, decides whether a
-submission is checked now or waits. It waits while `paused` is true in
-`config/submissions.json` on main, and while its author has already opened
-`perAccountPerDay` pull requests (10) in the last 24 hours, counted with GitHub's
-search. The repository's owner has no daily limit. A waiting pull request gets
-the label `queued` and one comment, which says why and names the workflow run to
-try again; the comment is edited, not repeated.
+The Submissions workflow (`submissions.yml`, `scripts/ci/submissions.py`) starts every
+few minutes by the clock, and when `config/submissions.json` changes on main. No pull
+request, comment or other act of a stranger starts it, so nobody has to approve a run,
+and only one run goes at a time. GitHub starts such runs late when it is busy, so a
+submission is usually recorded within a quarter of an hour.
 
-Every 15 minutes, and whenever `config/submissions.json` changes on main, the
-Submission queue workflow (`scripts/ci/submission_queue.py sweep`) goes through
-the waiting pull requests oldest first and runs the Submission workflow again for
-up to `checksPerSweep` (10) of those that may go now. It writes `queue.json` on
-the data branch, with the pause, the limit and each waiting submission's pull
-request, account, problem, id, opening time and what it waits for, so that the
-website can show the queue. GitHub keeps a run's build for 90 days and lets a run
-be repeated for 30; a submission that waited longer is asked to push again.
+One run does a fixed amount of work, however many pull requests there are. It asks
+GitHub for the open ones, a hundred per request: the oldest thousand, and if there are more
+the newest thousand and all that wait. It leaves alone those that touch nothing under
+`submissions/`. Then it looks at `looksPerSweep` of the others, for ten minutes at most. New
+ones and ones that wait take turns, so neither kind can crowd out the other. Among each
+kind, every account's first comes before any account's second. Otherwise the order is
+random, because a pull request's number or date would be something to collect. The list is
+read without the files, and then the files of those that change at most a hundred, so that
+one monstrous pull request cannot hide the others. A look reads the file and its signed
+result. Every pull request ends, with a comment, recorded or turned
+down, and closed. Only these stay open and wait:
 
-To pause submissions, set `paused` to true in `config/submissions.json` on main.
-Nothing is lost: pull requests that come in wait, and are checked in order once
-it is false again.
+| Waits for | Until |
+|---|---|
+| Its check | The fork's check has a signed result. It is told once what to do, gets the label `waiting`, and is closed after `waitDays` days. |
+| The daily limit | A submission that lowers the record by 1% or more is always recorded. Of all others, an account gets `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat the record. Accounts are counted by GitHub's number for them, so a new name does not help. The repository's owner has no limit. |
+| The others | A result that takes a record waits while another open pull request for that problem was not looked at yet, or was pushed in the last three hours and has its check still running. This ends an hour after the result was signed. `queue.json` remembers such results for three hours, and the one that was started first goes first. |
+| The pause | `paused` is true in `config/submissions.json` on main. Nothing is looked at, and nothing is lost. |
 
-Every call to GitHub's API in `scripts/ci/github.py` waits and tries again when
-GitHub answers that a request limit is reached, for up to 15 minutes in all,
-using the time GitHub says to come back.
+An account can have `openPerAccount` submissions open, and the rest are closed. A file has
+at most `maxFileBytes` bytes. When several accepted ones come together, the one whose check
+was started first is recorded first, by the time at which GitHub created the run. A run
+belongs to one commit, so that is the time of the push, and a faster check gains nothing. A
+run that was started again later, or held up, could fetch its content only then, so one that
+took more than three hours counts from its signature. A submission's name can be taken only once per problem; a later one with the
+same name is stored as `name.PR`, so nobody can block a name. Boards show logins, and a
+login can change hands. An account whose login was on a board under another account's number
+gets a line of its own, `login#number`.
+
+The run keeps `queue.json` on the data branch for the website, with the first hundred that
+wait. A run that stops halfway is finished by the next one: recording the same pull request
+twice changes nothing. A pull request that causes an error goes behind the others, is tried
+again, and is closed after three times `waitDays` days. The run turns red only when an
+accepted submission cannot be recorded, so nobody can send the owner a mail every five
+minutes. Each run also renews its own schedule, which GitHub turns off in a repository that
+saw no change for 60 days. When GitHub says that a
+limit is reached for longer than a minute, the run stops and the next one goes on, and a run
+that has few requests left in the hour does less. Before anything is pushed, the records are
+checked as in the next section. `scripts/test-ci.py` plays all of this against a stand-in
+for GitHub, with a crowd of 800 pull requests among others.
+
+## When the records are damaged
+
+Every change to the records is a commit on the `data` branch, and a ruleset forbids
+deleting the branch or rewriting it, so every earlier state is still there. Before the
+website is built, `scripts/ci/check_data.py` plays every ledger again from its starting
+record and compares it with the files. If something does not add up, the build stops and
+the site that is already published stays.
+
+To bring good records back, run `python3 scripts/ci/check_data.py DIR` on a checkout of
+`data` to see what is wrong, `git revert` the commits that caused it, push, and start the
+Website workflow by hand. A submission that such a revert takes out can be recorded again:
+reopen its pull request, and the next run finds its signed result.
 
 ## Trying a program in the browser
 

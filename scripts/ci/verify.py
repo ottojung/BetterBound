@@ -84,9 +84,10 @@ def judge(result, pr, digest, same_checker):
 
 def same_checker_as_main(main_dir):
     def same(commit):
-        if subprocess.run(["git", "-C", main_dir, "fetch", "-q", "--depth=1", "origin", commit],
-                          capture_output=True, timeout=60).returncode != 0:
-            return False
+        # The commit is one of main's, since check.yml there signed it, so this only fails
+        # when GitHub does.
+        subprocess.run(["git", "-C", main_dir, "fetch", "-q", "--depth=1", "origin", commit],
+                       capture_output=True, timeout=60, check=True)
         for path in CHECKER_PATHS:
             a = subprocess.run(["git", "-C", main_dir, "rev-parse", f"{commit}:{path}"],
                                capture_output=True, text=True)
@@ -109,8 +110,7 @@ NONE = "no attestations found|HTTP 404|no matching CertificateIdentity|(Policy|S
 
 
 def run_number(statement):
-    """The number of the run that made a statement. GitHub counts all runs of all
-    repositories up, and a run is about one commit, so the lower number is the earlier push."""
+    """The number of the run that made a statement."""
     return int(re.fullmatch(r"https://github\.com/[^/]+/[^/]+/actions/runs/([0-9]+)", statement["run"]).group(1))
 
 

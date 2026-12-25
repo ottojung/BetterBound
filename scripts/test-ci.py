@@ -30,6 +30,7 @@ calls = []
 settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerAccount": 3,
             "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
+broken = {}  # {"errors": …} when GitHub answers only in part
 left = 1000  # requests to GitHub left in this hour
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
 
@@ -39,7 +40,7 @@ def run_at(stamp):
     return int(datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
 
 
-def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signed="2026-12-25T10:00:00Z",
+def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True, signed="2026-12-25T10:00:00Z",
          opened=None, pushed=None, **changes):
     """Open a pull request, with a signed result if num is given. The check of its file was
     started when it was pushed, by default just before it was signed."""
@@ -54,7 +55,7 @@ def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signe
     if num is not None:
         _, problem, sid, _ = path.split("/")
         v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
-             "num": num, "den": 1, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "num": num, "den": den, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
         digest = hashlib.sha256(source).hexdigest()
         results[f"{number:040x}"] = [{"verificationResult": {
@@ -77,18 +78,24 @@ def fake_call(method, path, body=None, token=None, **patience):
             rows = [pulls[int(i)] for i in ask["ids"]]
             if any(p.get("monstrous") for p in rows):
                 return {"data": None, "errors": [{"message": "timeout"}]}
-            return {"data": {"nodes": [{"id": str(p["number"]), "files": p["files"]} for p in rows]}}
+            return {"data": {"nodes": [{"id": str(p["number"]), "files": p["files"], "commits": {"nodes": [
+                {"commit": {"committedDate": p.get("committed", p["createdAt"])}}]}} for p in rows]}}
         rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")
                 if not ask["labels"] or any(x["name"] in ask["labels"] for x in pulls[n]["labels"]["nodes"])]
         at = int(ask["after"] or 0)
         to = at + ask["size"]
         rows, more = rows[at:to], to < len(rows)
-        return {"data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
+        if broken:
+            rows = [{**p, "headRepository": None, "author": None, "labels": None} for p in rows]
+        return {**broken, "data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
             {k: v for k, v in p.items() if k != "files"} | {"id": str(p["number"])} for p in rows]}}}}
     if path == "/rate_limit":
         return {"resources": {"core": {"remaining": left}}}
     if method == "PATCH" and body == {"state": "closed"}:
         del pulls[int(path.rsplit("/", 1)[1])]
+    if "/actions/runs/" in path:
+        return {"created_at": datetime.datetime.fromtimestamp(int(path.rsplit("/", 1)[1]), datetime.timezone.utc)
+                .strftime("%Y-%m-%dT%H:%M:%SZ")}
     if path.endswith("/enable"):
         assert (method, path) == ("PUT", "/repos/owner/repo/actions/workflows/submissions.yml/enable")
     if path.endswith("/labels"):
@@ -236,7 +243,7 @@ for what, want, args, changes in [
     ("a deleted fork", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "headRepository": None}),
     ("an unknown problem", "no problem called", ("submissions/nothing/w/Submission.lean",), {"num": 5}),
     ("a huge file", "larger than 1,000 bytes", (C1 + "w/Submission.lean", b"x" * 1001), {"num": 5}),
-    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {}),
+    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {"opened": late}),
     ("somebody else's result", "does not belong to the account", (C1 + "w/Submission.lean",),
      {"num": 5, "author": {"login": "mallory", "databaseId": 666}}),
     ("no result after days", "in 3 days", (C1 + "w/Submission.lean",), {"opened": late}),
@@ -285,7 +292,7 @@ check("a copy sent in under an older pull request gets nothing", [b["account"] f
 
 def flood(problem, first, labels=()):
     for n in range(first, first + 60):
-        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(90),
+        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(200),
              labels={"nodes": [{"name": name} for name in labels]})
 
 
@@ -334,10 +341,76 @@ pull(1, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(0), pushed
 sweep()
 check("the one that was pushed first has the record",
       [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
-pull(3, "idle", P + "nothing/Submission.lean", opened=minutes_ago(70))
-pull(2, "honest", P + "better/Submission.lean", num=4, signed=minutes_ago(1))
+pull(1, "slow", P + "again/Submission.lean", opened=minutes_ago(600), committed=minutes_ago(20))
+pull(2, "thief", P + "copy2/Submission.lean", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
+del results[f"{1:040x}"]
 sweep()
-check("a pull request that has had no check for an hour keeps nobody waiting", sorted(pulls) == [3])
+check("also while the check of a new push to an old pull request is running", 2 in pulls)
+pulls.clear()
+pull(1, "thief", P + "shell/Submission.lean", num=4, signed=minutes_ago(61), pushed=minutes_ago(60 * 24 * 20))
+pull(2, "slow", P + "again/Submission.lean", num=4, signed=minutes_ago(65), pushed=minutes_ago(75))
+sweep()
+check("a run from weeks ago that was started again is not the first",
+      on_data("problems", "palindrome", "ledger.json")["submissions"][1]["account"] == "slow")
+pulls.clear()
+pull(77, "idle", P + "nothing/Submission.lean", opened=minutes_ago(200))
+pull(2, "honest", P + "better/Submission.lean", num=3, signed=minutes_ago(1))
+sweep()
+check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [77])
+pulls.clear()
+
+# Tricks to get ahead of a result that everybody can see waiting.
+P = "submissions/josephus/"
+results.clear()
+pull(1, "thief", P + "idle/Submission.lean")
+pull(2, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(5), pushed=minutes_ago(20))
+sweep()
+pull(3, "thief", P + "copy/Submission.lean", num=5, signed=minutes_ago(1), pushed=minutes_ago(4))
+sweep()
+check("a copy waits behind the one that waits", {2, 3} <= set(pulls))
+pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
+sweep()
+check("a commit from the future holds nobody up", [b["account"] for b in on_data("problems", "josephus", "ledger.json")["balances"]] == ["slow"])
+pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
+pull(2, "honest", P + "next/Submission.lean", num=4, signed=minutes_ago(1))
+check("nor does a date that is none", "Accepted" in sweep()[2])
+pulls.clear()
+settings["perAccountPerDay"] = 0
+pull(1, "slow", P + "bit/Submission.lean", num=399, den=100, signed=minutes_ago(9))
+sweep()
+check("a small step over the daily limit waits", 1 in pulls)
+settings["perAccountPerDay"] = 1
+ledgers = submissions.recorded_today
+submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: 1}, 0)
+pull(2, "thief", P + "bitcopy/Submission.lean", num=399, den=100, signed=minutes_ago(3))
+sweep()
+submissions.recorded_today = ledgers
+settings["perAccountPerDay"] = 3
+check("but not until a copy has the record",
+      [s["account"] for s in on_data("problems", "josephus", "ledger.json")["submissions"]][2] == "slow")
+pulls.clear()
+real_record, tries = submissions.record.record, []
+
+
+def fails_once(repo, sub, source):
+    tries.append(sub["pr"])
+    if len(tries) == 1:
+        raise OSError("GitHub had a hiccup")
+    return real_record(repo, sub, source)
+
+
+submissions.record.record = fails_once
+pull(1, "slow", P + "three/Submission.lean", num=3, signed=minutes_ago(9))
+pull(2, "thief", P + "threecopy/Submission.lean", num=3, signed=minutes_ago(3))
+try:
+    sweep()
+except SystemExit:
+    pass
+check("when the first cannot be recorded, a copy is not recorded either", tries == [1] and {1, 2} <= set(pulls))
+sweep()
+submissions.record.record = real_record
+check("and the first is next time", tries[1] == 1 and 1 not in pulls and [s["account"] for s in
+      on_data("problems", "josephus", "ledger.json")["submissions"] if s["bound"] == "3"][0] == "slow")
 pulls.clear()
 
 # A result that waits and can then not be read any more, as when its signature was deleted.
@@ -444,6 +517,18 @@ for _ in range(6):
 check("pull requests that nobody can comment on are closed all the same", not pulls)
 github.call = real_call
 
+# GitHub answers only in part.
+pull(1, "nora", "submissions/sort-four/part/Submission.lean", num=6)
+broken["errors"] = [{"message": "Something went wrong"}]
+check("a partial answer closes nothing", not sweep() and 1 in pulls)
+broken.clear()
+check("and the next run goes on", "Accepted" in sweep()[1])
+
+# A pull request that was recorded, opened again with another file.
+pull(1, "nora", "submissions/sort-four/part/Submission.lean", source=b"import Y\n", num=5)
+check("a recorded pull request does not take another file", "Open a new one" in sweep()[1] and not pulls
+      and on_data("problems", "sort-four", "ledger.json")["record"] == "6")
+
 # When GitHub says to stop, the run stops and nothing is lost.
 
 
@@ -468,8 +553,9 @@ pull(1, "jane", R + "first/Submission.lean", num=1000)
 sweep()
 settings["openPerAccount"] = 9
 settings["othersPerDay"] = submissions.recorded_today()[1]
-for n in range(2, 7):
-    pull(n, "jane" if n < 6 else "owner", f"{R}j{n}/Submission.lean", num=1000 - n)
+for n in range(2, 6):
+    pull(n, "jane", f"{R}j{n}/Submission.lean", num=1000 - n)
+pull(6, "owner", "submissions/count-ones/own/Submission.lean", num=10 ** 6)
 told = sweep()
 check("an account over its daily limit waits, the owner does not",
       sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
