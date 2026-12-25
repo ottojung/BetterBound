@@ -18,12 +18,13 @@ def main():
         v = json.loads(base64.b64decode(os.environ["VERDICT_B64"]))
         # The reason can quote names from the submission, so it goes in a code
         # block, where a name like @someone does not notify anyone.
-        axioms = ", ".join(v.get("axioms") or []) or "none"
-        text = f"{v['reason']}\n\nAxioms used: {axioms}".replace("~~~", "~ ~ ~")
-        body = (f"Rejected:\n\n~~~\n{text}\n~~~\n\n"
-                f"Proof checking used {v.get('heartbeats', 0)} of the budget of "
-                f"{v.get('budget', 0)} thousand kernel heartbeats.\n\n"
-                "Push a fix to this pull request to check it again.")
+        text = v["reason"]
+        used = ""
+        if v["budget"]:  # 0 when a program was turned away before there was a proof to check
+            text += "\n\nAxioms used: " + (", ".join(v["axioms"]) or "none")
+            used = f"Proof checking used {v['heartbeats']} of the budget of {v['budget']} thousand kernel heartbeats.\n\n"
+        text = text.replace("~~~", "~ ~ ~")
+        body = f"Rejected:\n\n~~~\n{text}\n~~~\n\n{used}Push a fix to this pull request to check it again."
     else:
         body = sys.argv[1]
     github.call("POST", f"/repos/{os.environ['REPO']}/issues/{os.environ['PR']}/comments",

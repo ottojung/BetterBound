@@ -149,6 +149,19 @@ check("the website says which kind of file each submission is",
       and shown["contains-one"]["submissions"][0]["file"] == "Submission.lean"
       and shown["count-ones"]["submissions"][0]["agent"] == "Claude Code")
 
+# What a turned down submission is told.
+import comment  # noqa: E402
+
+for what, verdict, has, lacks in [
+    ("a wrong program", {"reason": "On the input 3, ~~~", "budget": 0, "heartbeats": 0, "axioms": []}, "On the input 3, ~ ~ ~", "Axioms"),
+    ("a proof with an axiom", {"reason": "an axiom", "budget": 9, "heartbeats": 5, "axioms": ["sorryAx"]}, "Axioms used: sorryAx", "none"),
+]:
+    calls.clear()
+    os.environ["VERDICT_B64"] = base64.b64encode(json.dumps(verdict).encode()).decode()
+    sys.argv[1:] = ["--verdict"]
+    comment.main()
+    check(f"the comment on {what}", has in calls[0][2]["body"] and lacks not in calls[0][2]["body"])
+
 # The daily limit and the pause.
 pr = {"user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}
 earlier[:] = [("2026-12-24T09:00:00Z", "carol")]
