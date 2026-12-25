@@ -7,7 +7,8 @@
 #   scripts/reproduce.sh data contains-one tonum
 #
 # It writes the recorded file's text form as the check did (from Submission.lean, or
-# from the program Submission.scm if it came without a proof), compares the SHA-256 with the one in verdict.json, and runs the checker on it.
+# from the program Submission.scm if it came without a proof), compares the SHA-256
+# with the one in verdict.json, and runs the checker on it.
 set -euo pipefail
 data="$1"; problem="$2"; id="$3"
 dir="$data/submissions/$problem/$id"

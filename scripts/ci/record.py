@@ -34,7 +34,8 @@ def write_files(subdir, name, source, program):
 def apply(problem, sid, name, source, program, verdict, author, pr, checked_by, now):
     """Put one accepted submission on the board, in the current copy of the data
     branch, with the submitted file under its own name: Submission.lean, or
-    Submission.scm for a program without a proof. Returns the ledger entry, or False if the id is already taken."""
+    Submission.scm for a program without a proof. Returns the ledger entry, or False
+    if the id is already taken."""
     if os.path.exists(data.path("submissions", problem, sid)):
         return False
     subdir = data.path("submissions", problem, sid)
