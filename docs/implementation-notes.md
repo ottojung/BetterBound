@@ -25,6 +25,7 @@ new problem versions.
 | `BetterBound/Problems/` | One file per problem version, with its reference program and its certificate. A problem's folder holds `Task.lean`, what the problem asks, and `Reference.lean`, the program and its proof of correctness and steps, both without Mathlib; the file beside the folder adds the distribution and the score. `Certify.lean` turns a bound on the steps into a certificate, and `Rows.lean` has the lemmas about numbers written one after another in a vector. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes those programs as R5RS files with the machine's answers, and with `--references` every problem's reference program as `site/programs/<id>.scm`. |
+| `Tools/StepsMain.lean` | `bb-steps`, which runs given programs on the machine, so that CI can compare the website's own step counter with it; see [Trying a program in the browser](#trying-a-program-in-the-browser). |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
 | `Tools/Check.lean` | `bb-check`, the trusted checker that the Check job runs. |
 | `Tools/Second.lean` | The second kernel check with con-ron, which `bb-check` runs after Lean's kernel accepts. `scripts/test-second-checker.lean` shows in CI that it rejects a false theorem that skipped Lean's kernel. |
@@ -440,6 +441,33 @@ it is false again.
 Every call to GitHub's API in `scripts/ci/github.py` waits and tries again when
 GitHub answers that a request limit is reached, for up to 15 minutes in all,
 using the time GitHub says to come back.
+
+## Trying a program in the browser
+
+Every problem's page has a box with a program, an input and a Run button
+(`$id-7430915528640917`). The program runs in the visitor's browser and nothing is
+sent anywhere. What it shows is one run, or the average of 100 random inputs, and
+the page says so: only a certificate about all inputs can change a record.
+
+| File in `site/js/` | What it does |
+|---|---|
+| `scheme.js` | Reads the Scheme text by the rules of `SchemeSyntax.lean` and `Scheme.lean`, with the same error messages, and translates it into statements as `Lang.lean` does. |
+| `machine.js` | Turns the statements into JavaScript that does what `Machine.lean` says and adds up the same prices, steps and extra memory. This runs about a billion steps a second. |
+| `inputs.js` | For every problem: how a visitor writes an input, how one is drawn from the problem's distribution, and what the right answer is. |
+| `attempt.js`, `worker.js` | One press of Run, in a worker of its own, so that the page keeps working and can end the run. It ends by itself after a minute. |
+| `tryit.js` | The part of the page. |
+
+The Lean files decide, and `scripts/site/steps.mjs` keeps the JavaScript in step
+with them. In CI it takes every reference program, the test submissions and
+thousands of programs and damaged texts made at random, runs them on both
+machines, and fails unless every answer, step count, memory use, code size and
+error agrees. It also runs every problem's proved reference program on inputs
+drawn at random and checks that `inputs.js` calls the answers right.
+
+A new problem needs an entry in `inputs.js`; `scripts/site/test.mjs` fails
+without one. Two limits exist only in the browser: a vector may have at most 2^25
+cells, and for a few very large inputs the page says that it cannot work out the
+right answer.
 
 ## The website's catalog
 

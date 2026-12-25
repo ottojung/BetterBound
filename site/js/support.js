@@ -30,7 +30,7 @@ export function support(site, gh) {
     <section><h2>More to work on</h2><div>
       ${goals([
         ["New problems.", "Each one needs an exact statement, a starting program with its proof, and somebody who tries hard to cheat it before it goes live."],
-        ["An easier start.", `Writing and running a program right here in the browser. Today a newcomer first installs ${site.setupGB} GB.`],
+        ["An easier start.", `Writing and checking a proof right here in the browser. Programs run there already, but a newcomer with a proof first installs ${site.setupGB} GB.`],
         ["Shared proofs.", "A library of proved facts about what loops and other common steps cost, so that every new proof gets shorter."],
         ["A review of the checker.", "Outside experts who look for holes in the part that everything else rests on."],
       ])}</div></section>

@@ -33,7 +33,7 @@ export function how(site, gh) {
     <div><h3>Right every time</h3><p>A program must give the correct answer on every possible input, even the very unlikely ones. One wrong answer and the submission is rejected.</p></div>
     <div><h3>Proved, not measured</h3><p>There is no benchmark run. The number of steps is worked out in a proof, and a computer checks every line of it.</p></div>
     <div><h3>Averages follow the odds</h3><p>Each problem says how likely each input is. If half of all inputs are empty lists, one step saved on the empty list lowers the average by half a step.</p></div>
-    <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps.</p></div>
+    <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps. Every problem's page runs programs in your browser and counts their steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
     <div><h3>Problems do not change</h3><p>A change to a problem's inputs, limits or prices makes a new problem, with its own record and its own board.</p></div></div>
   </div>
@@ -66,6 +66,8 @@ export function submit(site, gh, id) {
     ${picker(site, "submit", p.id)}
     <p class="story">Would you rather have an AI agent do it? <a href="#/agents/${esc(p.id)}">Copy one line for your agent</a>.</p></div></section>
   <div class="wrap block guide">
+    <section><h2>Try your program</h2><div>
+      <p>Before you prove anything, run your program on <a href="#/problem/${esc(p.id)}">the problem's page</a>. It counts the exact steps in your browser, on one input or on 100 random ones, with nothing to install.</p></div></section>
     <section><h2>Write one file</h2><div>
       <p>Fork <a href="${gh("")}">${esc(site.repository)}</a>, turn on Actions in your fork's Actions tab, and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}

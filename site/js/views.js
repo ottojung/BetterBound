@@ -6,6 +6,7 @@ import { entries, rows, sample, topics, address, newIssue, FEW, WINS } from "./c
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
+import { tryIt } from "./tryit.js";
 
 const examples = (w) => w.examples.map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
@@ -68,6 +69,7 @@ export function home(site) {
   <section class="wrap block"><h2>${many ? `${list.length.toLocaleString("en-US")} problems` : "The problems"}</h2>
     ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, n]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${n}</small></a>`).join("")}</nav>` : ""}
+    <p class="lede">You can run a program on any problem's page, right in your browser, and see how many steps it takes.</p>
     ${rows(many ? sample(list, 6) : list)}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">Search all ${list.length.toLocaleString("en-US")} problems</a></p>` : ""}</section>
   <section class="band inset"><div class="wrap"><h2>An honest target for AI agents</h2>
@@ -109,9 +111,9 @@ export function problem(site, gh, id) {
   <div class="wrap page">
     <div class="main">
       <section><h2>Leaderboard</h2>${board(l)}</section>
+      ${tryIt(site, gh, e)}
       <section class="hint"><h2>What could lower it</h2><p><b>${WINS[e.win]}.</b> ${esc(w.hint)}</p></section>
       <section class="hint"><h2>Where the starting record comes from</h2><p>${esc(w.start)}</p></section>
-      ${programs(e)}
     </div>
     <aside class="facts">
       ${handoff(site, p)}
@@ -129,21 +131,11 @@ export function problem(site, gh, id) {
   </div>` };
 }
 
-// The program to beat: the record holder's, and every problem's reference program.
-function programs({ p, king }) {
-  const ref = [`programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`];
-  if (king) {
-    return scheme(`data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`,
-      `The program that holds the record: <a href="#/submission/${esc(p.id)}/${esc(king.id)}">${esc(king.id)}</a> by ${esc(king.account)}.`, ref);
-  }
-  return scheme(...ref, "The problem's reference program.");
-}
-
 // A program as R5RS Scheme: fetched and shown on request, with a link to download the file.
-function scheme(href, name, intro, also = null) {
+function scheme(href, name, intro) {
   return `<section class="full scheme"><h2>The program in Scheme</h2>
     <p>${intro} It runs in any R5RS Scheme.</p>
-    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a>${also ? `<a class="btn quiet" href="${esc(also[0])}" download="${esc(also[1])}">Download the reference program</a>` : ""}</p>
+    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
     <details data-src="${esc(href)}"><summary>View the code</summary><div></div></details></section>`;
 }
 
