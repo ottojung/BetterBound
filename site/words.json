@@ -641,7 +641,7 @@
     "likely": "Numbers are about a million million on average, far more than any proof can check one by one. Checking a range in a proof earns only the share of inputs in that range.",
     "start": "The reference program checks every even number in turn, trying every split into two numbers and testing both by trial division. It is proved to take at most 12m⁴ + 14m³ + 20m² + 10m + 26 steps, which set the starting record.",
     "rules": [],
-    "hint": "Every even number anyone has tried is a sum of two primes. A proof of Goldbach's conjecture would let a program answer 1 at once.",
+    "hint": "Every even number anyone has tried is a sum of two primes. A proof of Goldbach's conjecture would let a program answer yes at once.",
     "example": {
       "path": "goldbach/reference",
       "text": "the starting program with its own proof"
@@ -715,7 +715,7 @@
     "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
     "start": "The reference program takes 3 away again and again until the number is 0, 1 or 2, as a child counts. It is proved to take at most (7n + 33)/3 steps, which set the starting record of 7,033/3, about 2,344.",
     "rules": [],
-    "hint": "Counting down takes a step for every unit of the number. The machine can also turn a number into its binary digits, and there is an old trick for 3 that looks at digits.",
+    "hint": "Counting down takes a step for every unit of the number. A program can also turn a number into its binary digits, and there is an old trick for 3 that looks at digits.",
     "example": {
       "path": "divisible-by-three/reference",
       "text": "the starting program with its own proof"
@@ -730,12 +730,12 @@
     "plain": "Multiply two whole numbers, given in binary.",
     "examples": [
       [
-        "110 times 101 (6 times 5)",
-        "30"
+        "110 times 101",
+        "30, because they are 6 and 5"
       ]
     ],
     "likely": "Numbers have 100 binary digits on average, so the method matters: the school method's work grows with the square of the number of digits.",
-    "start": "The reference program multiplies the school way, in binary: for every 1 digit of a, it adds b, shifted along, into the result, digit by digit with a carry. It is proved to take at most 21w² + 24w + 20 steps on w digits, which set the starting record.",
+    "start": "The reference program multiplies the school way, in binary: for every digit 1 of the first number, it adds the second one, shifted along, to the result, digit by digit with a carry. It is proved to take at most 21w² + 24w + 20 steps on two numbers of w digits, which set the starting record.",
     "rules": [],
     "hint": "The school method is not the fastest way to multiply. Karatsuba found in 1960 that three half-size products are enough where the school method needs four.",
     "example": {
@@ -778,8 +778,12 @@
     "plain": "Say whether a word of 16 bits appears somewhere in a text of bits.",
     "examples": [
       [
-        "word 1 0, text 0 1 0 0",
-        "yes (shortened to 2 bits here)"
+        "1 0 in 0 1 0 0",
+        "yes (a real word has 16 bits)"
+      ],
+      [
+        "1 1 in 0 1 0 0",
+        "no"
       ]
     ],
     "likely": "Texts have 1,000 bits on average and are random, so a random 16-bit word usually does not appear, and the program has to look through the whole text.",
@@ -800,12 +804,16 @@
     "plain": "Given towns and one-way roads between them, say whether you can drive from the first town to the last.",
     "examples": [
       [
-        "roads 0 → 1 and 1 → 2, three towns",
-        "yes"
+        "roads 0 to 1, 1 to 2",
+        "yes, from town 0 to town 2"
+      ],
+      [
+        "roads 0 to 1, 2 to 1",
+        "no"
       ]
     ],
     "likely": "Maps have 16 towns on average, and each road is there with probability 1/8, so a town has about two roads out of it.",
-    "start": "The reference program marks the first town, then goes over every road v times, marking the end of each road that starts at a marked town. It is proved to take at most 8v³ + 6v² + 13v + 25 steps, which set the starting record.",
+    "start": "The reference program marks the first town, then goes over all the roads once for each town, marking the end of each road that starts at a marked town. It is proved to take at most 8v³ + 6v² + 13v + 25 steps on v towns, which set the starting record.",
     "rules": [],
     "hint": "Most of the sweeps change nothing. A search that follows the roads out of each newly reached town looks at each road only once.",
     "example": {
@@ -831,7 +839,7 @@
       ]
     ],
     "likely": "Numbers are about 1,000 on average. Each number is a little less likely than the one before it.",
-    "start": "The reference program tries every a up to n and every b up to 2n², and checks by counting whether a whole number c completes the sum; then it writes the answer. It is proved to take at most a polynomial of degree 7 in n steps, which set the starting record.",
+    "start": "The reference program tries every a up to n and every b up to 2n², and checks by counting whether a whole number c completes the sum; then it writes the answer. The number of steps it is proved to take grows with the seventh power of n, which set the starting record.",
     "rules": [],
     "hint": "Erdős and Straus conjectured in 1948 that an answer exists for every n of at least 2. For most n, known formulas give a, b and c at once; proving that a formula is right is the way to a fast program.",
     "example": {
@@ -848,14 +856,14 @@
     "plain": "Multiply two square grids of 0s and 1s, adding with no carry, so that 1 + 1 = 0.",
     "examples": [
       [
-        "[[1,1],[0,1]] times [[1,0],[1,1]]",
-        "[[0,1],[1,1]]"
+        "1 1 / 0 1 × 1 0 / 1 1",
+        "0 1 / 1 1"
       ]
     ],
     "likely": "Grids have size 16 on average, and their cells are random.",
-    "start": "The reference program works out each cell of the product from a row of the first grid and a column of the second, walking down the column one step at a time. It is proved to take at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps, which set the starting record.",
+    "start": "The reference program works out each cell of the product from a row of the first grid and a column of the second, walking down the column one step at a time. It is proved to take at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps on grids of k by k, which set the starting record.",
     "rules": [],
-    "hint": "Walking down a column costs a step for every cell skipped. Rows are cheap to walk along. Strassen showed in 1969 that grids can be multiplied with fewer than k³ products.",
+    "hint": "Walking down a column costs a step for every cell skipped. Rows are cheap to walk along. Strassen showed in 1969 that two grids of k by k can be multiplied with fewer than k³ products.",
     "example": {
       "path": "grid-product/reference",
       "text": "the starting program with its own proof"
@@ -896,7 +904,11 @@
     "plain": "Given conditions such as \"x1 or not x5 or x7\" on 12 unknowns, say whether some choice of true and false makes them all hold.",
     "examples": [
       [
-        "x0 or x0 or x0, and not x0 or not x0 or not x0",
+        "x1 or x2 or not x3",
+        "yes, with x1 true"
+      ],
+      [
+        "x1 true, and x1 false",
         "no"
       ]
     ],

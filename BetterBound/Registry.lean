@@ -41,7 +41,7 @@ def problems : List ProblemInfo := [
     summary := "The program takes a vector of bits and returns 1 if some bit is \
       1, and 0 otherwise. A vector of length n has probability 1/2^(2n+1): its \
       length is n with probability 1/2^(n+1), and all vectors of one length \
-      are equally likely. This toy problem exists to test the whole pipeline."
+      are equally likely."
     problemConst := "BetterBound.Problems.ContainsOne.problem"
     module := "BetterBound.Problems.ContainsOne"
     b0num := 13

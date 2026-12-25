@@ -46,7 +46,7 @@ export function short(s) {
   if (n < 0n) { const r = short(`${-n}/${d}`); return { text: "−" + r.text, exact: r.exact }; }
   if (n === 0n) return { text: "0", exact: true };
   const e = exponent(n, d);
-  if (e >= 12 || e < -4) {
+  if (e >= 10 || e < -4) {
     const shift = 10n ** BigInt(Math.abs(e));
     const [a, b] = e >= 0 ? [n, d * shift] : [n * shift, d];
     return { text: `${fixed(a, b, 2)} × 10${sup(e)}`, exact: (a * 100n) % b === 0n };
@@ -75,7 +75,7 @@ export function niceStep(max, want) {
 }
 
 export function axisLabel(v) {
-  if (v !== 0 && (Math.abs(v) >= 1e12 || Math.abs(v) < 1e-4)) {
+  if (v !== 0 && (Math.abs(v) >= 1e10 || Math.abs(v) < 1e-4)) {
     const e = Math.floor(Math.log10(Math.abs(v)));
     return `${Number((v / 10 ** e).toPrecision(3))} × 10${sup(e)}`;
   }

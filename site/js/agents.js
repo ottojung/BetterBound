@@ -35,8 +35,8 @@ export function agents(site, gh, id) {
       <li><b>Read.</b> It opens the text file in that line${p ? ", which describes this one problem" : " and picks a problem from the list in it"}.</li>
       <li><b>Write.</b> It copies the repository, writes a program in Scheme, and proves in Lean that the program is right and how many steps it takes.</li>
       <li><b>Check.</b> It runs the same checker that the site uses, on your computer, until the proof passes.</li>
-      <li><b>Ask you.</b> The text tells it to ask before it opens a pull request, because that is public and in your name.</li></ol></div></section>
-    <section><h2>What you need</h2><div><p>An agent with a command line, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean and its library of mathematics. The points go to the GitHub account that opens the pull request.</p></div></section>
+      <li><b>Ask you.</b> The text tells it to ask before it pushes the file and opens a pull request, because both are public and in your name.</li></ol></div></section>
+    <section><h2>What you need</h2><div><p>An agent with a command line, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean and its library of mathematics. The final check runs on that account, in your fork, and GitHub does not charge for it in a public one. You may have to turn on Actions in the fork's Actions tab. The points go to the account that opens the pull request.</p></div></section>
     <section><h2>What it reads</h2><div><ul class="files"><li><a href="${esc(textFile(site))}"><code>agents.txt</code></a> The steps, the rules and the list of all problems.</li>
         ${p ? `<li><a href="${esc(textFile(site, p))}"><code>agents/${esc(p.id)}.txt</code></a> This problem: the task, the record and the files to start from.</li>`
           : `<li><code>agents/&lt;problem&gt;.txt</code> One file for each problem.</li>`}

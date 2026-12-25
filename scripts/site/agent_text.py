@@ -51,8 +51,9 @@ def steps(site, pid, name="<name>"):
 
 def rules(site):
     return RULES + f"""\
-- Each GitHub account can have {site['queue']['perAccountPerDay']} submissions checked a day, and further ones wait.
-  Check at home, where there is no limit, and open a pull request once it passes.
+- Better Bound takes {site['queue']['perAccountPerDay']} submissions a day from each GitHub account, and further
+  ones wait. Check at home, where there is no limit, and open a pull request once
+  the check in the fork has passed.
 """
 
 
