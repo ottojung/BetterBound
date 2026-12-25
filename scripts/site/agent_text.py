@@ -74,42 +74,50 @@ def sending(site, pid, ext="lean", name="<name>"):
     repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
     file = f"submissions/{pid}/{name}/Submission.{ext}"
     return f"""\
-First ask the person you work for, in words like these:
+Run `gh auth status`. If GitHub's command line is there and signed in, take way A,
+and otherwise way B. Both start with a question to the person you work for. If
+they told you to publish before, that is a yes, and you just tell them the same
+facts.
+
+A. With gh. Ask:
   "May I publish this under your GitHub account? The file will be public for
   good, under the license AGPL-3.0-only, and your account gets the points. For
   that, your account gets its own copy of the project on GitHub, and a check runs
   there. Please answer yes or no. There is nothing to click."
-Wait for the yes. If they told you to publish before, that is a yes. Then just
-tell them the same facts.
-
-With GitHub's command line (`gh auth status` shows the account), one command
-does the rest. It makes the fork or uses the one that is there, turns on Actions
-in it, pushes the file, opens the pull request, waits, prints the result and says
-when the website shows it. It is safe to run again, and goes on where it was:
+After the yes, one command does the rest. It makes the copy (the fork) or uses the
+one that is there, turns on Actions in it, pushes the file, opens the pull
+request, waits, prints the result and says when the website shows it. It is safe
+to run again, and goes on where it was:
 
   scripts/submit.sh --yes {pid} {file}
 
-Without gh, in this order. The person can do 1, 2 and 4 in a browser, where
-<account> is their account:
-1. Open {repo}/fork and press "Create fork".
-2. Open {copy}/actions and press the green
-   button "I understand my workflows, go ahead and enable them".
-3. Push the file, and only that file, to a new branch of the fork:
+B. Without gh. The person does what needs a browser. Ask:
+  "May I publish this under your GitHub account? The file will be public for
+  good, under the license AGPL-3.0-only, and your account gets the points. If
+  yes, please do two things in your browser, signed in to GitHub:
+  1. Open {repo}/fork and press "Create fork".
+  2. Open {copy}/actions and press the green
+     button "I understand my workflows, go ahead and enable them".
+  Then tell me. There is one more click after that."
+After the yes, push the file, and only that file, to a new branch of the fork:
      git remote add fork {copy}.git
      git switch -c {pid}-{name}
      git add {file}
      git commit -m "Submit {name} for {pid}"
      git push fork {pid}-{name}
-4. At once, without waiting for the check, open this and press "Create pull
-   request":
-   {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
+At once, without waiting for the check, ask the person to open this, press
+"Create pull request" and tell you its number:
+  {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
+If git may not push, give them the file and ask them to open this, paste the
+file, press "Commit changes", choose "Create a new branch", and then create the
+pull request that GitHub offers:
+  {copy}/new/main?filename={file}
 
 What happens then, by itself:
 - The check in the fork takes about two minutes, or longer for a long proof.
-- A few minutes later a bot comments on the pull request and closes it. To read
-  it without gh, ask the person what the last comment says, or once a minute run
+- A few minutes later a bot comments on the pull request and closes it. Without
+  gh, read it by running this once a minute, with the pull request's number:
     curl -s https://api.github.com/repos/{site['repository']}/issues/NUMBER/comments
-  where NUMBER is at the end of the pull request's address.
   "Accepted" and closed is success. Submissions are never merged.
 - "Turned down" comes with the reason. Fix the file and send it in again, with a
   new pull request.

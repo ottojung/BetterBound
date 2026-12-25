@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time as real_time
 import urllib.error
 import urllib.parse
 
@@ -35,7 +36,7 @@ fork_runs = {}  # the runs in a fork for a commit; without an entry one is runni
 told_before = {}  # what the bot said in each pull request
 site_builds = []  # the builds of the website
 broken = {}  # {"errors": …} when GitHub answers only in part
-left = 1000  # requests to GitHub left in this hour
+left, rest = 1000, 0  # requests to GitHub left in this hour, and how many seconds are left of it
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
 
 
@@ -99,7 +100,7 @@ def fake_call(method, path, body=None, token=None, **patience):
         return {**broken, "data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
             {k: v for k, v in p.items() if k != "files"} | {"id": str(p["number"])} for p in rows]}}}}
     if path == "/rate_limit":
-        return {"resources": {"core": {"remaining": left}}}
+        return {"resources": {"core": {"remaining": left, "reset": real_time.time() + rest}}}
     if method == "PATCH" and body == {"state": "closed"}:
         del pulls[int(path.rsplit("/", 1)[1])]
         told_before.pop(int(path.rsplit("/", 1)[1]), None)
@@ -564,6 +565,22 @@ sweep()
 check(f"many that never start a check cost {len(calls)} requests a run", len(calls) <= 35 and len(pulls) == 20)
 pull(1, "honest", "submissions/sort-four/busy/Submission.lean", num=19)
 check("and keep nobody waiting", "Accepted" in sweep()[1])
+fork_runs.clear()
+pulls.clear()
+# The same, but their checks are kept from ending, and an hour in which the clock never misses.
+for n in range(100, 120):
+    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}/Submission.lean", opened=minutes_ago(60))
+real_att, asked = verify.attestations, [0]
+verify.attestations = lambda *a: (asked.append(1), real_att(*a))[1]
+for run in range(24):
+    rest = 3600 - 150 * run
+    asked.clear()
+    sweep()
+    left -= len(asked) + sum(p not in ("/graphql", "/rate_limit") for _, p, _ in calls)
+pull(1, "honest", "submissions/sort-four/busier/Submission.lean", num=18)
+said = [sweep().get(1, "") for _ in range(2)]
+check(f"nor can they use up an hour's requests, of which {left} are left", left > submissions.SPARE and "Accepted" in "".join(said))
+verify.attestations, left, rest = real_att, 1000, 0
 settings["looksPerSweep"], settings["openPerAccount"] = 5, 3
 fork_runs.clear()
 pulls.clear()
@@ -712,7 +729,7 @@ def a_whole_run(*acts):
 clock, events, submissions.main_moved = [0.0], [], lambda: len(slept) in moves
 moves = []
 results.clear()
-real_time, submissions.time = submissions.time, type("Clock", (), {"monotonic": staticmethod(lambda: clock[0]), "sleep": staticmethod(sleep)})
+submissions.time = type("Clock", (), {"monotonic": staticmethod(lambda: clock[0]), "sleep": staticmethod(sleep)})
 pull(1, "owner", C1 + "stay/Submission.lean", opened=minutes_ago(2))
 
 
@@ -747,6 +764,11 @@ left = 1000
 moves.append(3)
 a_whole_run((3, ended(400)))
 check("it leaves when main has changed, for instance to pause", len(slept) == 3 and 1 in pulls)
+moves[:] = [0]
+check("and then records nothing that the old checker accepted", not a_whole_run() and 1 in pulls
+      and on_data("queue.json")["waiting"][0]["waitingFor"] == "its turn")
+moves.clear()
+check("which the next run does", "Accepted" in a_whole_run()[0])
 submissions.time = real_time
 pulls.clear()
 

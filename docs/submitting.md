@@ -241,8 +241,8 @@ What each form costs, beyond the forms inside it:
 
 In the table `x`, `y`, `v`, `n`, `i`, `a` and `b` are variables, and only `k` and a literal such
 as `5` are numbers. So `(vector-ref row 3)` and `(= a 0)` are refused: store the number in a
-variable first, for one step. A parameter of an inner procedure is a variable that costs nothing
-until something is stored in it. An `if` can leave out its else part. A call copies the
+variable first, for one step. Every call stores all of a procedure's
+parameters, so a parameter costs its steps at the call. An `if` can leave out its else part. A call copies the
 procedure's code to where it stands, which costs no steps but counts toward the size of the program.
 
 A branch that ends by calling itself does not pay for the jump past the other
@@ -401,12 +401,12 @@ answer. It can be stopped and run again at any time, and goes on where it was.
 3. Push the one file to a new branch of your fork:
 
        git remote add fork https://github.com/YOU/BetterBound.git
-       git switch -c my-branch
-       git add submissions
-       git commit -m "Submit"
-       git push fork my-branch
+       git switch -c <problem>-<id>
+       git add submissions/<problem>/<id>/Submission.lean
+       git commit -m "Submit <id> for <problem>"
+       git push fork <problem>-<id>
 
-4. Open `https://github.com/ottojung/BetterBound/compare/main...YOU:BetterBound:my-branch?expand=1`
+4. Open `https://github.com/ottojung/BetterBound/compare/main...YOU:BetterBound:<problem>-<id>?expand=1`
    and press **Create pull request**. Do it at once and not only when the check is done: the
    file is public as soon as you push it, and an open pull request keeps your place.
 

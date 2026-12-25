@@ -104,9 +104,11 @@ def graphql(query, **variables):
     return answer.get("data")
 
 
-def requests_left():
-    """How many REST requests this workflow has left in this hour. Asking is free."""
-    return call("GET", "/rate_limit")["resources"]["core"]["remaining"]
+def requests():
+    """How many REST requests this workflow has left in this hour, and how many seconds the
+    hour still has. Asking is free."""
+    core = call("GET", "/rate_limit")["resources"]["core"]
+    return core["remaining"], max(0, core["reset"] - time.time())
 
 
 def raw_file(repo, path, ref, token=None, limit=None):

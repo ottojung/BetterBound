@@ -71,6 +71,9 @@ SHOWN = 100
 # Requests to GitHub that one look or one answer takes at most, and how many to leave
 # alone of the thousand an hour that the workflow has.
 COST, SPARE = 7, 100
+# How many looks every run gets while there are requests at all, and how far apart in seconds the
+# runs are when the clock is quick.
+LEAST, BETWEEN = 4, 300
 # How long one run looks, and how long it reads one list of pull requests, in seconds.
 LOOKING, LISTING = 600, 120
 # How many pages of pull requests it reads from each end.
@@ -443,6 +446,14 @@ def started_at(sub):
     return run["created_at"] if age(run["created_at"]) - age(sub["signedAt"]) <= REMEMBER else sub["signedAt"]
 
 
+def room_for_looks():
+    """How many looks this run's share of the requests is enough for. What is left of this hour's is
+    shared among the runs to come in it, so that no crowd can use up the end of the hour."""
+    left, seconds = github.requests()
+    looks = max(0, left - SPARE) // COST
+    return min(looks, max(LEAST, int(looks / max(1, seconds / BETWEEN))))
+
+
 def look():
     """Decide what can be decided now, and write down the rest for `record` and `finish`."""
     repo, cfg = E["REPO"], config()
@@ -456,7 +467,7 @@ def look():
     if cfg["paused"]:
         state["waiting"] = [{**s, "for": "pause"} for s in subs]
         return save(state)
-    room = min(cfg["looksPerSweep"], max(0, github.requests_left() - SPARE) // COST)
+    room = min(cfg["looksPerSweep"], room_for_looks())
     until = time.monotonic() + LOOKING
     mine, same_checker = {}, verify.same_checker_as_main(data.MAIN_DIR)
     for s in subs:
@@ -680,7 +691,7 @@ def news(until, least):
         return False
     watched, asked = random.sample(watched, min(WATCH, len(watched))), time.monotonic()
     print(f"Staying for the checks of {', '.join('#' + str(s['pr']) for s in watched)}")
-    while time.monotonic() < until and github.requests_left() > least:
+    while time.monotonic() < until and github.requests()[0] > least:
         time.sleep(ASK)
         if main_moved():
             return False
@@ -703,13 +714,13 @@ def run():
     for _ in range(AGAINS):
         look()
         try:
-            if load()["accepted"]:
+            if load()["accepted"] and not main_moved():
                 record_all()
             finish()
         except SystemExit as err:  # what failed is tried again, and the others go on
             failed = err
         if least is None:
-            least = max(RESERVE, github.requests_left() - EXTRA)
+            least = max(RESERVE, github.requests()[0] - EXTRA)
         try:
             if not news(until, least):
                 break

@@ -108,8 +108,8 @@ job, = record["jobs"].values()
 for step in job["steps"]:
     if step.get("uses", "").startswith("actions/checkout"):
         w = step.get("with", {})
-        want("ref" not in w and "repository" not in w and w.get("persist-credentials") is False,
-             "recording checks out main only, and keeps no token")
+        want(w.get("ref") == "main" and "repository" not in w and w.get("persist-credentials") is False,
+             "recording checks out main as it is now, and keeps no token")
     want("github.event" not in str(step), "recording uses nothing from the event that started it")
 want("attestations" in job["permissions"] and "id-token" not in job["permissions"],
      "recording can read signatures but cannot sign")

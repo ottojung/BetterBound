@@ -48,6 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: main
+          ref: main # as it is now. A run that waited for the one before it was made for an older commit
           persist-credentials: false
       # The tool that adds a record needs Lean to build. Its program file does not need
       # Lean to run, so it is built once for each version and kept. Only runs on main can
