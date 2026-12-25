@@ -8,6 +8,8 @@ import BetterBound.Space
 import BetterBound.Semantics
 import BetterBound.Ledger
 import BetterBound.Registry
+import BetterBound.EveryInput
+import BetterBound.Listings
 import BetterBound.Exec
 import BetterBound.ExecTactic
 import BetterBound.Distributions
@@ -47,3 +49,7 @@ import BetterBound.Problems.ErdosStraus
 import BetterBound.Problems.GridProduct
 import BetterBound.Problems.EditDistance
 import BetterBound.Problems.ThreeSat
+import BetterBound.Problems.CountOnes
+import BetterBound.Problems.AddTwo
+import BetterBound.Problems.LeapYear
+import BetterBound.Problems.MiddleOfThree

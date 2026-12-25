@@ -1,5 +1,4 @@
 import BetterBound.SchemeSyntax
-import BetterBound.Encoding
 import BetterBound.Problems.SortFour.Task
 
 /-!
@@ -10,10 +9,6 @@ then (0, 1), (1, 2), then (0, 1). Each step compares two neighbouring numbers by
 their upper bits, and by their lower bits when the upper bits are equal, and
 swaps them bit by bit if the first is larger. It never stops early. This file
 uses only Lean's core library.
-
-There are only 256 inputs, so the proof simply runs the program on every one of
-them: the kernel checks that each run halts with the right answer, and adds up
-the steps.
 -/
 
 namespace BetterBound.Problems.SortFour
@@ -61,35 +56,5 @@ def reference : Scheme.Program := scheme! "
   (exchange 2)
   (exchange 0)
   row)"
-
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-/-- Fuel enough for every run. -/
-def fuel : Nat := 300
-
-/-- The steps the reference program takes on input `x`. -/
-def cost (x : Nat) : Nat := (run reference.code fuel (init x)).steps
-
-/-- Whether the run on `x` halts with the right answer. -/
-def good (x : Nat) : Bool :=
-  (run reference.code fuel (init x)).status == .halted &&
-    answerRow (run reference.code fuel (init x)) == some (row (sort (nums x)))
-
-theorem good_all : ∀ x, x < 256 → good x = true := by decide +kernel
-
-/-- The steps over all 256 inputs, added up. -/
-theorem total_cost : ((List.range 256).map cost).sum = 35420 := by decide +kernel
-
-/-- On every input below 256 the reference program halts with the right answer
-after `cost x` steps. -/
-theorem reference_spec (x : Nat) (hx : x < 256) :
-    (run reference.code fuel (init x)).status = .halted ∧
-      (run reference.code fuel (init x)).steps = cost x ∧
-      Correct x (run reference.code fuel (init x)) := by
-  have h := good_all x hx
-  simp only [good, Bool.and_eq_true, beq_iff_eq] at h
-  exact ⟨h.1, rfl, h.2⟩
 
 end BetterBound.Problems.SortFour

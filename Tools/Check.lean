@@ -4,6 +4,7 @@ import Tools.Replay
 import Tools.Export
 import Tools.Decode
 import Tools.Second
+import Tools.Verdict
 
 /-!
 # `bb-check`: the trusted submission checker
@@ -11,6 +12,9 @@ import Tools.Second
 Usage, run through `lake env` so that the trusted library is on the search path:
 
     lake env .lake/build/bin/bb-check PROBLEM-ID SUBMISSION.json
+
+A submission that is a program without a proof gets its text form from `bb-prove`
+(`Tools.ProveMain`) instead, and is checked here in the same way.
 
 It never runs code from the submission and never loads a compiled file from it.
 It reads the submission's declarations in the text form of `Tools.Export`, which
@@ -79,28 +83,6 @@ def readStatement (ty : Expr) : Except String Statement := do
   let some den := natLit? args[3]! | throw "the bound's denominator must be a literal"
   if den == 0 then throw "the bound's denominator must not be 0"
   return { problem, program := args[1]!, num, den }
-
-structure Verdict where
-  accepted : Bool
-  reason : String
-  problem : String
-  num : Nat := 0
-  den : Nat := 1
-  axioms : List String := []
-  heartbeats : Nat := 0
-  budget : Nat := 0
-  /-- The certified program as a file for an ordinary R5RS Scheme. -/
-  r5rs : Option String := none
-  /-- The proof checkers that accepted the submission, in the order they ran. -/
-  checkers : List String := []
-
-def Verdict.toJson (v : Verdict) : Json :=
-  Json.mkObj [
-    ("accepted", v.accepted), ("reason", v.reason), ("problem", v.problem),
-    ("num", v.num), ("den", v.den), ("axioms", Json.arr (v.axioms.toArray.map Json.str)),
-    ("heartbeats", v.heartbeats), ("budget", v.budget),
-    ("checkers", Json.arr (v.checkers.toArray.map Json.str))] |>.mergeObj
-    (match v.r5rs with | some t => Json.mkObj [("r5rs", t)] | none => Json.mkObj [])
 
 def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : Option Nat := none) :
     IO Verdict := do

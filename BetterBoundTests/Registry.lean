@@ -35,6 +35,11 @@ import BetterBound.Problems.LookUp
 import BetterBound.Problems.RepeatedNumber
 import BetterBound.Problems.RepeatedNumberInPlace
 import BetterBound.Problems.CountInversions
+import BetterBound.Listings
+import BetterBound.Problems.CountOnes
+import BetterBound.Problems.AddTwo
+import BetterBound.Problems.LeapYear
+import BetterBound.Problems.MiddleOfThree
 
 /-!
 # The registry agrees with the problems
@@ -430,5 +435,61 @@ example : problems.map (·.id) = ["contains-one", "sort-bytes", "sort-bytes-low-
   "repeated-number-in-place", "count-inversions", "goldbach", "sort-four", "sort-bits",
   "divisible-by-three", "multiply", "prime", "find-word", "reach", "erdos-straus",
   "grid-product", "edit-distance", "three-sat"] := by decide +kernel
+
+/-- The registry entry for `count-ones`. -/
+def countOnes : ProblemInfo := (findProblem? "count-ones").get (by decide +kernel)
+
+example : countOnes.problemConst = "BetterBound.Problems.CountOnes.problem" := by decide
+example : countOnes.module = "BetterBound.Problems.CountOnes" := by decide
+example : countOnes.sizeCap = Problems.CountOnes.problem.sizeCap := rfl
+example : Certified Problems.CountOnes.problem Problems.CountOnes.reference
+    countOnes.b0num countOnes.b0den :=
+  Problems.CountOnes.reference_certified
+
+/-- The registry entry for `add-two`. -/
+def addTwo : ProblemInfo := (findProblem? "add-two").get (by decide +kernel)
+
+example : addTwo.problemConst = "BetterBound.Problems.AddTwo.problem" := by decide
+example : addTwo.module = "BetterBound.Problems.AddTwo" := by decide
+example : addTwo.sizeCap = Problems.AddTwo.problem.sizeCap := rfl
+example : Certified Problems.AddTwo.problem Problems.AddTwo.reference
+    addTwo.b0num addTwo.b0den :=
+  Problems.AddTwo.reference_certified
+
+/-- The registry entry for `leap-year`. -/
+def leapYear : ProblemInfo := (findProblem? "leap-year").get (by decide +kernel)
+
+example : leapYear.problemConst = "BetterBound.Problems.LeapYear.problem" := by decide
+example : leapYear.module = "BetterBound.Problems.LeapYear" := by decide
+example : leapYear.sizeCap = Problems.LeapYear.problem.sizeCap := rfl
+example : Certified Problems.LeapYear.problem Problems.LeapYear.reference
+    leapYear.b0num leapYear.b0den :=
+  Problems.LeapYear.reference_certified
+
+/-- The registry entry for `middle-of-three`. -/
+def middleOfThree : ProblemInfo := (findProblem? "middle-of-three").get (by decide +kernel)
+
+example : middleOfThree.problemConst = "BetterBound.Problems.MiddleOfThree.problem" := by decide
+example : middleOfThree.module = "BetterBound.Problems.MiddleOfThree" := by decide
+example : middleOfThree.sizeCap = Problems.MiddleOfThree.problem.sizeCap := rfl
+example : Certified Problems.MiddleOfThree.problem Problems.MiddleOfThree.reference
+    middleOfThree.b0num middleOfThree.b0den :=
+  Problems.MiddleOfThree.reference_certified
+
+/-! ## Problems that take a program without a proof
+
+The registry's number of inputs is that of the listing the checker runs, and the
+listing covers the problem under the name that `bb-prove` uses. -/
+
+example : problems.filterMap (fun p => if p.inputsRun = 0 then none else some (p.id, p.inputsRun))
+    = listings.map (fun l => (l.1, l.2.count)) := by decide +kernel
+
+example : Problems.ThreeInARow.listing.Covers Problems.ThreeInARow.problem := Problems.ThreeInARow.everyInput
+example : Problems.RepairBit.listing.Covers Problems.RepairBit.problem := Problems.RepairBit.everyInput
+example : Problems.SortFour.listing.Covers Problems.SortFour.problem := Problems.SortFour.everyInput
+example : Problems.CountOnes.listing.Covers Problems.CountOnes.problem := Problems.CountOnes.everyInput
+example : Problems.AddTwo.listing.Covers Problems.AddTwo.problem := Problems.AddTwo.everyInput
+example : Problems.LeapYear.listing.Covers Problems.LeapYear.problem := Problems.LeapYear.everyInput
+example : Problems.MiddleOfThree.listing.Covers Problems.MiddleOfThree.problem := Problems.MiddleOfThree.everyInput
 
 end BetterBoundTests.Registry

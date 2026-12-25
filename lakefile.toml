@@ -1,6 +1,6 @@
 name = "BetterBound"
 version = "0.1.0"
-defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-ledger", "bb-r5rs"]
+defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-prove", "bb-ledger", "bb-r5rs"]
 
 [leanOptions]
 autoImplicit = false
@@ -18,7 +18,7 @@ name = "BetterBoundTests"
 
 [[lean_lib]]
 name = "Tools"
-roots = ["Tools.Replay", "Tools.Export", "Tools.Decode", "Tools.Second"]
+roots = ["Tools.Replay", "Tools.Export", "Tools.Decode", "Tools.Second", "Tools.Verdict", "Tools.Prove"]
 
 [[lean_exe]]
 name = "bb-check"
@@ -27,6 +27,10 @@ root = "Tools.Check"
 [[lean_exe]]
 name = "bb-export"
 root = "Tools.ExportMain"
+
+[[lean_exe]]
+name = "bb-prove"
+root = "Tools.ProveMain"
 
 [[lean_exe]]
 name = "bb-ledger"
