@@ -28,7 +28,7 @@ export function board(ledger) {
     const tag = king && king.account === r.account ? `<span class="tag">Holds the record</span>` : "";
     return `<tr class="${r.rank === 1 && cmp(r.points, "0") > 0 ? "first" : ""}" data-name="${esc(r.account.toLowerCase())}"${i >= SHOWN ? " data-extra hidden" : ""}>
       <td class="rank">${cmp(r.points, "0") > 0 ? r.rank : "–"}</td>
-      <td class="who"><div>${person(r.account)}${tag}</div><small>${r.cuts ? `${count(r.cuts, "cut")}, last` : "No points yet, last try"} ${r.last ? time(r.last.recordedAt) : ""}${r.cuts ? `, ${percent(r.last.recordBefore, r.last.recordAfter)} lower` : ""}</small>${r.last && withAgent(r.last) ? `<small>${withAgent(r.last)}</small>` : ""}</td>
+      <td class="who"><div>${person(r.account)}${tag}</div><small>${r.cuts ? `${count(r.cuts, "cut")}, ${r.cuts > 1 ? "the last one " : ""}${percent(r.last.recordBefore, r.last.recordAfter)} lower,` : "No points yet, last try"} ${r.last ? time(r.last.recordedAt) : ""}</small>${r.last && withAgent(r.last) ? `<small>${withAgent(r.last)}</small>` : ""}</td>
       <td class="share wide"><span class="bar" title="${share.toFixed(1)}% of the points won so far">${share ? `<i style="width:${share}%"></i>` : ""}</span></td>
       <td class="n pts${plain(r.points).length > 7 ? " long" : ""}">${num(r.points)}</td></tr>`;
   }).join("");

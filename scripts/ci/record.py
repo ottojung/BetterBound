@@ -71,7 +71,7 @@ def credit(source):
     said = " and ".join(f"{field} `{name}`" for field, name in names.items() if name)
     text = f"\n\nAs the file says, the board names the {said}." if said else ""
     if bad:
-        text += (f"\n\nThe board leaves out the file's {' and '.join(bad)} line: {made_with.ALLOWED}. "
+        text += (f"\n\nThe board leaves out the file's {' and '.join(bad)} {'line' if len(bad) == 1 else 'lines'}: {made_with.ALLOWED}. "
                  "This changes nothing about the result.")
     return text
 

@@ -3,8 +3,8 @@ Lowering a record? Add exactly one file and nothing else:
   submissions/<problem>/<your-folder-name>/Submission.lean
 Check it first: scripts/check-submission.sh <problem> <your file>
 If an AI agent made it, name it at the very top of the file, and the board shows it:
-  -- agent: Your Agent
-  -- model: Your Model
+  -- agent: <your AI agent>
+  -- model: <the model it ran on>
 Push it to a branch of your fork first, with Actions turned on there: the Submit
 workflow in your fork checks it and signs the result. Then open this pull request
 from that branch. A bot comments with the result. If it is accepted, the bot saves it and closes the

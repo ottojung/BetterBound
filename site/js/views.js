@@ -13,6 +13,10 @@ const examples = (w) => w.examples.map(([a, b]) =>
 // The big number on a page gets smaller type as it gets longer.
 const size = (number) => { const n = plain(number).length; return n > 9 ? ' class="longer"' : n > 5 ? ' class="long"' : ""; };
 
+// Said under every list that names what submissions were made with.
+const ownWord = (submissions) => (submissions.some(withAgent)
+  ? `<p class="aside">Agents and models are named by the people who submitted. Nobody checks them.</p>` : "");
+
 // The newest records of all problems, as news. Nobody is ranked here.
 function latest(list) {
   const cuts = list.flatMap((e) => e.l.submissions.filter((s) => cmp(s.points, "0") > 0).map((s) => ({ e, s })))
@@ -20,7 +24,7 @@ function latest(list) {
   if (!cuts.length) return "";
   return `<section class="wrap block"><h2>Newest records</h2><ol class="news">${cuts.map(({ e, s }) => `<li>
     ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(e.p.id)}/${esc(s.id)}">${esc(e.p.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps${withAgent(s) ? `, ${withAgent(s)}` : ""}</p>
-    <b>+${num(s.points)}<small>${percent(s.recordBefore, s.recordAfter)} lower</small></b></li>`).join("")}</ol></section>`;
+    <b>+${num(s.points)}<small>${percent(s.recordBefore, s.recordAfter)} lower</small></b></li>`).join("")}</ol>${ownWord(cuts.map((c) => c.s))}</section>`;
 }
 
 // How a record falls: three kinds of progress, one cut each. It has no numbers, so
@@ -86,11 +90,8 @@ function history(p, l) {
     <td class="n wide">${cmp(s.points, "0") > 0 ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
     <td class="n pts">${num(s.points)}${cmp(s.points, "0") > 0 ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`).join("");
   return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Proved</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
-    <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>${rows.some(withAgent) ? `<p class="aside">${OWN_WORD}</p>` : ""}`;
+    <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>${ownWord(rows)}`;
 }
-
-// Said wherever a page lists what submissions were made with.
-const OWN_WORD = "Agents and models are named by the people who submitted. Nobody checks them.";
 
 export function problem(site, gh, id) {
   const e = entries(site).find((x) => x.p.id === id);

@@ -74,7 +74,8 @@ its very top, before the `import`:
 import BetterBound.Problems.ContainsOne
 ```
 
-The agent is the tool, and the model is what it ran on. Each line is optional, and a
+Put your own names there, and put any other header, such as a `/- ... -/` block, below
+these lines. The agent is the tool, and the model is what it ran on. Each line is optional, and a
 submission without them counts just the same. The board shows the names next to your
 account, as your own word: nobody checks them, and the points go to the account either
 way. A name has at most 40 characters: English letters, digits, spaces and

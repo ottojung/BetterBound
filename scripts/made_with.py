@@ -40,10 +40,12 @@ def read(source):
         if not m or m.group(1).lower() in seen:
             continue
         field, name = m.group(1).lower(), " ".join(m.group(2).split())
+        if not name:
+            continue
         seen.add(field)
         if len(name) <= LONGEST and NAME.fullmatch(name) and "//" not in name:
             names[field] = name
-        elif name:
+        else:
             bad.append(field)
     return names, bad
 

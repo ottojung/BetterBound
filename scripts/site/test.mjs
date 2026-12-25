@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { cmp, sub, ratio, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
+import { steps } from "../../site/js/steps.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
 import { support } from "../../site/js/support.js";
@@ -52,17 +53,21 @@ assert.equal(holder(ledger).id, "e");
 assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, { account: "y", points: "2/4" }, { account: "z", points: "1/4" }] })
   .map((r) => r.rank).join(), "1,1,3");
 
-// Names are data, never markup.
+// Names are data, never markup. A tooltip's text is escaped once more as an
+// attribute, and the page puts the decoded text into the tooltip as HTML.
+const tips = (html) => [...html.matchAll(/data-tip="([^"]*)"/g)].map(([, t]) =>
+  t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")).join("\n");
+const drawn = (l) => { const p = { id: "p", title: "t" }, html = board(l) + tape(p, l) + steps(p, l); return html + tips(html); };
 const evil = { ...ledger, balances: [{ account: "<img>", points: "1" }], submissions: [s("a", "<img>", "10", "9", "1")] };
-assert.ok(!(board(evil) + tape({ id: "p", title: "t" }, evil)).includes("<img>"));
+assert.ok(!drawn(evil).includes("<img>") && tips(tape({ id: "p", title: "t" }, evil)).includes("&lt;img&gt;"));
 
 const evilAgent = { ...evil, submissions: [{ ...evil.submissions[0], agent: "<img>", model: "<img>" }] };
-assert.ok(!(board(evilAgent) + tape({ id: "p", title: "t" }, evilAgent)).includes("<img>"));
+assert.ok(!drawn(evilAgent).includes("<img>"));
 
 // The board shows the agent, the model and the percent of an account's last cut.
 const named = { ...ledger, submissions: ledger.submissions.map((x) => (x.id === "e" ? { ...x, agent: "Claude Code", model: "Claude Opus 5" } : { ...x, agent: null, model: null })) };
 assert.equal(board(named).match(/with Claude Code, Claude Opus 5</g).length, 1);
-assert.ok(board(named).includes(", 14.3% lower") && !board(ledger).includes("with "));
+assert.ok(board(named).includes("2 cuts, the last one 14.3% lower, <time") && !board(ledger).includes("with "));
 
 // Every problem is represented the same way: the registry gives each the same
 // fields, and the hand-written words give each the same fields, every one filled.

@@ -107,6 +107,7 @@ for what, source, names, bad in [
     ("an empty line", b"-- agent:\nimport X\n", none, []),
     ("a line below the top", b"import X\n-- agent: Claude Code\n", none, []),
     ("the first of two", b"-- agent: One\n-- agent: Two\n", {"agent": "One", "model": None}, []),
+    ("an empty line before a filled one", b"-- agent:\n-- agent: One\n", {"agent": "One", "model": None}, []),
     ("markup", b"-- agent: <b>x</b>\n-- model: Fine 1.0\n", {"agent": None, "model": "Fine 1.0"}, ["agent"]),
     ("the guide's own placeholder", b"-- agent: <your AI agent, such as Claude Code>\n", none, ["agent"]),
     ("a mention", b"-- model: @someone\n", none, ["model"]),

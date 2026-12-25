@@ -262,8 +262,9 @@ The names are untrusted text. The reader lets through at most 40 characters from
 without markup, quotes, `@` or `#`, refuses `//`, and leaves out a name that does not fit
 without refusing the submission. The site escapes them, never makes them links, and
 says that nobody checks them. `agents.txt` and the files for each problem do not repeat
-them, so they cannot carry a message to a reading agent. The placeholders in the guides
-have angle brackets, so a copied one is left out and credits nobody.
+them, so they cannot carry a message to a reading agent. The placeholders in the
+site's template, `agents.txt` and the pull request template have angle brackets, so a
+copied one is left out and credits nobody.
 
 The percent beside the points (`$id-8686670789472698`) is worked out in the browser from the
 exact record before and after (`percent` in `site/js/num.js`), and is not stored. It
