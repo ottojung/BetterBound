@@ -37,8 +37,9 @@ def program_steps(site, pid, name="<name>"):
     """What to do on a problem that takes a program without a proof."""
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Clone {repo} and read docs/submitting.md for
-   the language and the price of every operation. You need no Lean and no proof.
+1. Run `git clone {repo}`. In docs/submitting.md read
+   "A program without a proof" and "The language", which has the price of every
+   operation. You need nothing else from there, no Lean and no proof.
 2. Write submissions/{pid}/{name}/Submission.scm: one program in Scheme and
    nothing else. You choose {name}: lowercase letters, digits and dashes.
    Say who made it in two comment lines at the very top of the file:
@@ -46,27 +47,15 @@ def program_steps(site, pid, name="<name>"):
 3. Run `node scripts/try-program.mjs {pid} <your file>`. It runs the program
    on every input, names an input that goes wrong, and prints the exact average.
    This is the number that the checker will find.
-{SEND.format(repo=repo, step=4)}"""
-
-
-SEND = """\
-{step}. Show the person you work for what you have, and ask before you put it on
-   GitHub. It will be public, in the name of their account, which gets the points.
-   Then fork {repo} into their account, turn on Actions in the fork (its Actions
-   tab; the person may have to do this) and push the file to a new branch of the
-   fork. The fork's Submit workflow checks it and signs the result. Open a pull
-   request from that branch to {repo} at once: the file is public now, and
-   an open pull request keeps its place while the check runs. It adds that one file
-   and nothing else. What is in it comes in under the repository's license,
-   AGPL-3.0-only (see CONTRIBUTING.md).
+4. Send it in, as the next section says.
 """
 
 
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Clone {repo} and read docs/submitting.md. It
-   has the rules, the language with the price of every operation, and worked
+1. Run `git clone {repo}` and read docs/submitting.md.
+   It has the rules, the language with the price of every operation, and worked
    examples.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
@@ -76,7 +65,56 @@ def steps(site, pid, name="<name>"):
    top of the file, before the import:
 {CREDIT.format(c="--")}
 4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
-{SEND.format(repo=repo, step=5)}"""
+5. Send it in, as the next section says.
+"""
+
+
+def sending(site, pid, ext="lean", name="<name>"):
+    """From a finished file to the record on the board."""
+    repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
+    file = f"submissions/{pid}/{name}/Submission.{ext}"
+    return f"""\
+First get a yes from the person you work for, unless they already told you to
+publish it. Say this: the file will be public on GitHub for good, in the name of
+their account, which gets the points, and under the license AGPL-3.0-only. For
+that, their account gets its own copy (a fork) of the repository, and the check
+runs there.
+
+With GitHub's command line (`gh auth status` shows the account), one command
+does the rest. It makes the fork, turns on Actions there, pushes the file, opens
+the pull request, waits, and prints the result. It is safe to run again, and
+goes on where it was:
+
+  scripts/submit.sh --yes {pid} {file}
+
+Without gh, in this order. The person can do 1, 2 and 4 in a browser, where
+<account> is their account:
+1. Open {repo}/fork and press "Create fork".
+2. Open {copy}/actions and press the green
+   button "I understand my workflows, go ahead and enable them".
+3. Push the file, and only that file, to a new branch of the fork:
+     git remote add fork {copy}.git
+     git switch -c {pid}-{name}
+     git add {file}
+     git commit -m "Submit {name} for {pid}"
+     git push fork {pid}-{name}
+4. At once, without waiting for the check, open this and press "Create pull
+   request":
+   {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
+
+What happens then, by itself:
+- The check in the fork takes about two minutes, or longer for a long proof.
+- A few minutes later a bot comments on the pull request and closes it.
+  "Accepted" and closed is success. Submissions are never merged.
+- "Turned down" comes with the reason. Fix the file and send it in again, with a
+  new pull request.
+- No comment means that the check is still running or that it waits its turn.
+  There is nothing to do. A comment on a pull request that stays open says what
+  is missing.
+- Within about ten more minutes the website has it. This file then names the
+  submission under "The record is held by":
+  {site['url']}agents/{pid}.txt
+"""
 
 
 def rules(site, proof=True):
@@ -127,6 +165,9 @@ WHAT TO DO
 RULES
 
 {rules(site)}
+SENDING IT IN
+
+{sending(site, '<problem>')}
 PROBLEMS ({len(rows)})
 
 {chr(10).join(r + chr(10) for r in rows)}"""
@@ -136,7 +177,7 @@ def problem(site, p):
     pid, repo = p["id"], f"https://github.com/{site['repository']}"
     w, led = site["words"][pid], site["ledgers"][pid]
     best, alone = holder(led), p["inputsRun"] > 0
-    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nGet below: {shown(led['record'])} steps on average"]
+    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}#/problem/{pid}\nGet below: {shown(led['record'])} steps on average"]
 
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))
@@ -162,6 +203,7 @@ def problem(site, p):
                 fill("A Lean file with your own proof is accepted too; docs/submitting.md has the rules."))
     else:
         section("WHAT TO DO", steps(site, pid).rstrip())
+    section("SENDING IT IN", sending(site, pid, "scm" if alone else "lean").rstrip())
     section("RULES", rules(site, proof=not alone).rstrip())
     parts.append(f"All problems: {site['url']}agents.txt")
     return "\n\n".join(parts) + "\n"

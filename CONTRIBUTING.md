@@ -17,8 +17,7 @@ you send a Scheme program without a proof, and the checker runs it on every inpu
 For every other problem you also write a proof. You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
 
-1. Fork this repository and clone your fork. In your fork on GitHub, open the
-   **Actions** tab and turn workflows on. The check runs there, on your account.
+1. Clone this repository.
 2. [Install Lean](https://lean-lang.org/install/), then run this in the repository:
 
        lake exe cache get
@@ -34,20 +33,18 @@ disk space for Lean and Mathlib, its library of mathematics.
 
        scripts/check-submission.sh <problem> submissions/<problem>/<your-folder-name>/Submission.lean
 
-6. Push it to a new branch of your fork. The **Submit** workflow in your fork's Actions
-   tab compiles it, checks it with both proof checkers and signs the result. It takes a
-   few minutes.
-7. Open a pull request from that branch that adds that one file and nothing else. You do
-   not have to wait for the check. Your file is public once you push it, and an open pull
-   request keeps your place while its check runs, in case somebody copies it.
+6. [Send it in](docs/submitting.md#sending-it-in). With GitHub's command line, `gh`, one command does
+   it, from making your own copy of the repository to the answer:
 
-Better Bound checks the signature on your fork's result and does not run your code
-again. It looks at open pull requests every few minutes. If the check in your fork has not
-finished yet, the pull request waits. A bot comments with the result. If the submission is accepted, the bot saves it on the
-[`data` branch](https://github.com/ottojung/BetterBound/tree/data) and closes the pull
-request. A closed pull request is a success here: submissions are never merged into
-`main`. The site shows your points a few minutes later. If the submission is turned down,
-the comment says why. Fix the file and open a new pull request.
+       scripts/submit.sh --yes <problem> submissions/<problem>/<your-folder-name>/Submission.lean
+
+   Without `gh` it takes a fork with Actions turned on, a push and a pull request with that one file.
+
+The check runs in your fork, on your account, and takes about two minutes, or longer for a long proof. A few
+minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success:
+submissions are saved on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data) and
+never merged into `main`. The site shows your points within about ten minutes. If the submission is
+turned down, the comment says why. Fix the file and send it in again.
 
 [docs/submitting.md](docs/submitting.md) is the full guide, with the language, the price
 of every operation and worked proofs.

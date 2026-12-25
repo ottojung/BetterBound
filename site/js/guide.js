@@ -48,7 +48,7 @@ export function how(site, gh) {
       <li><small>Actions, on your account</small><h3>It is checked</h3><p>Two separate checkers go through the whole proof.</p></li>
       <li><small>Pull request</small><h3>You send it in</h3><p>Your GitHub account becomes the name on the board.</p></li>
       <li><small>Data branch</small><h3>It is recorded</h3><p>Your program, your proof and your points are saved as plain files.</p></li>
-      <li><small>Pages</small><h3>The site is redrawn</h3><p>All of this usually takes less than half an hour.</p></li>
+      <li><small>Pages</small><h3>The site is redrawn</h3><p>All of this usually takes about ten minutes.</p></li>
     </ol>
     <p>You can look at all of it: <a href="${gh("tree/main/.github/workflows")}">what each machine does</a>, <a href="${gh("actions")}">every run</a>, <a href="${gh("tree/data")}">the records</a> and <a href="${gh("blob/main/docs/specification.md")}">the design</a>.</p>
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
@@ -66,14 +66,14 @@ function submitProgram(site, gh, p) {
     <section><h2>Write a program</h2><div>
       <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the same average that the checker will find. The number to get below is ${num(l.record)}. The language is <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of Scheme</a>.</p></div></section>
     <section><h2>Make your own copy</h2><div>
-      <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub, then open the <b>Actions</b> tab of your fork and turn workflows on. The check will run there.</p></div></section>
+      <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub, then open the <b>Actions</b> tab of your fork and press the green button that turns workflows on. The check will run there.</p></div></section>
     <section><h2>Add one file</h2><div>
       <p>In your fork, choose <b>Add file</b>, then <b>Create new file</b>. Type this as its name, with a folder name of your own: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
       <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent made it, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.</p></div></section>
     <section><h2>Send it</h2><div>
-      <p>The <b>Submit</b> run in your fork's Actions tab starts by itself and takes a few minutes. If it turns red, its page names the input that went wrong. Fix the file on the same branch and it runs again.</p>
-      <p>Open a pull request from that branch at once, without waiting for the check: the file is public now, and an open pull request keeps your place while its check runs, in case somebody copies it. Once the check is green, Better Bound records your program and your points and closes the pull request, and this site shows them a few minutes later.</p>
+      <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes about two minutes. Your file is public now, and an open pull request keeps your place while the check runs.</p>
+      <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer names the input that failed.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
   </div>` };
@@ -96,7 +96,7 @@ export function submit(site, gh, id) {
       <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which counts its steps on any input you like. The number to get below is ${num(l.record)}. A better proof about a program that is already there counts just as much.</p>
       <p>The language is <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of Scheme</a>.</p></div></section>
     <section><h2>Write the file</h2><div>
-      <p>Fork <a href="${gh("")}">${esc(site.repository)}</a>, turn on Actions in your fork's Actions tab, and add this file, with a folder name of your own: lowercase letters, digits and dashes.</p>
+      <p>Clone <a href="${gh("")}">${esc(site.repository)}</a> and add this file, with a folder name of your own: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}
       <p>It holds your program and one theorem named <code>certificate</code>. The two numbers at the end of the theorem are the average you prove, as the top and bottom of a fraction.</p>
       ${code(`-- agent: <your AI agent, such as Claude Code>
@@ -125,8 +125,10 @@ lake build
 scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}
       <p>A proof may take Lean up to ${big(p.budget * 1000)} heartbeats, its measure of work, and has to be complete: no <code>sorry</code>, no <code>native_decide</code>, no new axioms.</p></div></section>
     <section><h2>Send it in</h2><div>
-      <p>Push the file to a new branch of your fork. The <b>Submit</b> run in your fork's Actions tab checks it in about eight minutes. If it turns red, its page says why. Fix the file on the same branch and it runs again.</p>
-      <p>Open a pull request from that branch at once, without waiting for the check: the file is public now, and an open pull request keeps your place while its check runs, in case somebody copies it. Once the check is green, Better Bound records your file and your points and closes the pull request, and this site shows them a few minutes later.</p>
+      <p>With <a href="https://cli.github.com">GitHub's command line</a>, one command makes your own copy of the repository, sends the file and waits for the answer. Without <code>--yes</code> it only says what it would do.</p>
+      ${code(`scripts/submit.sh --yes ${p.id} path/to/Submission.lean your-folder-name`)}
+      <p>Or <a href="${gh("fork")}">fork the repository</a>, press the green button in your fork's <b>Actions</b> tab, push the file to a new branch and open a pull request from it at once. The check runs in your fork and takes about two minutes, or longer for a long proof.</p>
+      <p>A few minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success, and this site shows your points within about ten minutes. Otherwise the answer says what is wrong.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
   </div>` };
