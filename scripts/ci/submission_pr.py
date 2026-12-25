@@ -25,7 +25,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 import github  # noqa: E402
 
-PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)$")
+PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
 
 
 def find_pull_request(repo, head_sha, head_repo):
@@ -93,7 +93,7 @@ def main():
                   f"This pull request changes {len(files)} files.")
     else:
         f = files[0]
-        m = PATTERN.match(f["filename"])
+        m = PATTERN.fullmatch(f["filename"])
         if not m:
             reason = ("The file is not at submissions/<problem>/<id>/Submission.lean (or Submission.scm), "
                       "where <problem> and <id> use lowercase letters, digits and dashes.")

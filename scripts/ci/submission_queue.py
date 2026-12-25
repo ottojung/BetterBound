@@ -94,7 +94,7 @@ def sweep():
     for issue in waiting(repo):
         pr = github.call("GET", f"/repos/{repo}/pulls/{issue['number']}")
         files = github.call("GET", f"/repos/{repo}/pulls/{issue['number']}/files?per_page=5")
-        m = submission_pr.PATTERN.match(files[0]["filename"]) if len(files) == 1 else None
+        m = submission_pr.PATTERN.fullmatch(files[0]["filename"]) if len(files) == 1 else None
         why = submission_pr.queue_reason(repo, pr)
         item = {"pr": pr["number"], "account": pr["user"]["login"], "openedAt": pr["created_at"],
                 "problem": m.group(1) if m else None, "id": m.group(2) if m else None,

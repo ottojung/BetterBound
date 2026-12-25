@@ -49,8 +49,12 @@ cert, pred = ["signature", "certificate"], ["statement", "predicate"]
 same = lambda c: c == SIGNER_SHA
 cases = [
     ("a result of another kind", change(["statement", "predicateType"], "https://slsa.dev/provenance/v1"), "not a Better Bound check result"),
-    ("signed by the submitter's own workflow", change(cert + ["buildSignerURI"], "https://github.com/alice/BetterBound/.github/workflows/check.yml@refs/heads/main"), "not signed by Better Bound"),
-    ("signed by a look-alike repository", change(cert + ["buildSignerURI"], "https://github.com/ottojung/BetterBound-evil/.github/workflows/check.yml@x"), "not signed by Better Bound"),
+    ("signed by the submitter's own workflow", change(cert + ["buildSignerURI"], "https://github.com/alice/BetterBound/.github/workflows/check.yml@refs/heads/main"), "not signed by the check workflow"),
+    ("signed by a look-alike repository", change(cert + ["buildSignerURI"], "https://github.com/ottojung/BetterBound-evil/.github/workflows/check.yml@x"), "not signed by the check workflow"),
+    ("signed by our file at a commit of the submitter's", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@" + SIGNER_SHA), "not signed by the check workflow"),
+    ("signed by our file in a pull request", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/pull/9/merge"), "not signed by the check workflow"),
+    ("signed by our file on another branch", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/heads/main2"), "not signed by the check workflow"),
+    ("signed by our file at a tag called main", change(cert + ["buildSignerURI"], f"https://github.com/{verify.SIGNER}@refs/tags/main"), "not signed by the check workflow"),
     ("made on the submitter's own machine", change(cert + ["runnerEnvironment"], "self-hosted"), "GitHub's own machines"),
     ("made in another repository", change(cert + ["sourceRepositoryURI"], "https://github.com/bob/BetterBound"), "another repository"),
     ("a repository renamed to look the same", change(cert + ["sourceRepositoryIdentifier"], "778"), "another repository"),
@@ -93,7 +97,7 @@ print(("ok  " if state == "accepted" and p["verdict"]["num"] == 9 else "FAIL") +
 fail |= not (state == "accepted" and p["verdict"]["num"] == 9)
 # GitHub's part is asked of gh with every flag that matters.
 src = open(verify.__file__).read()
-for flag in ["--signer-workflow", "--source-digest", "--deny-self-hosted-runners", "--predicate-type", "--repo"]:
+for flag in ["--cert-identity\", SIGNER_URI", "--source-digest", "--deny-self-hosted-runners", "--predicate-type", "--repo"]:
     ok = flag in src
     print(("ok  " if ok else "FAIL") + f" gh attestation verify is called with {flag}")
     fail |= not ok

@@ -49,7 +49,8 @@ for name, job in jobs.items():
             w = step.get("with", {})
             want(w.get("persist-credentials") is False, f"{name}: checkout keeps no token")
             if w.get("repository"):
-                want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ needs.identify.outputs.sha }}",
+                own = "steps.id" if name == "check" else "needs.identify"
+                want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ %s.outputs.sha }}" % own,
                      f"{name}: Better Bound's code at the signed commit")
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
 want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/submission",
@@ -59,6 +60,13 @@ want(last[0] is sign[0] and last[1]["name"] == "Accepted or turned down",
      "a refusal is signed first, and then turns the run red")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
 want("lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
+# Another job of the same run can be on a machine that the caller owns, so what it
+# says is not trusted: the signing job works out the commit and the file by itself.
+want("needs.identify" not in str(jobs["check"]["steps"]) and "needs.compile" not in str(jobs["check"]["steps"]),
+     "the signing job takes no value from another job")
+want([s.get("id") for s in jobs["check"]["steps"]][1] == "id"
+     and jobs["check"]["steps"][:2] == jobs["identify"]["steps"],
+     "the signing job identifies the submission first, in the same way")
 idrun = jobs["identify"]["steps"][-1]["run"]
 want("job_workflow_sha" in idrun and "ottojung/BetterBound/.github/workflows/check.yml@" in idrun,
      "the commit comes from GitHub's signed token")

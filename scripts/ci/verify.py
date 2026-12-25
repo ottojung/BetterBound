@@ -6,7 +6,7 @@ statement with GitHub's attestations. This script, in the recording workflow on
 ottojung/BetterBound, accepts a result only if all of these hold:
 
 - GitHub's signature is valid (`gh attestation verify`), the signer is
-  ottojung/BetterBound/.github/workflows/check.yml, it ran on a machine of
+  ottojung/BetterBound/.github/workflows/check.yml on main, it ran on a machine of
   GitHub's own, and it ran on the exact commit that the pull request proposes,
   in the repository that the pull request comes from;
 - that repository belongs to the account that opened the pull request (by
@@ -37,10 +37,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 import github  # noqa: E402
 
 SIGNER = "ottojung/BetterBound/.github/workflows/check.yml"
+# The signer exactly: that file as it is on Better Bound's own main branch. The same
+# file name at any other branch, tag, pull request or commit is not the check.
+SIGNER_URI = f"https://github.com/{SIGNER}@refs/heads/main"
 TYPE = "https://ottojung.github.io/BetterBound/attestations/check/v1"
 # What decides a verdict. A result signed by a commit where any of these differs
 # from main is out of date.
-CHECKER_PATHS = ["BetterBound", "Tools", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
+CHECKER_PATHS = ["BetterBound", "BetterBound.lean", "Tools", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
                  ".github/workflows/check.yml", "scripts/ci/predicate.py"]
 
 
@@ -56,8 +59,8 @@ def judge(result, pr, digest, same_checker):
     p = st.get("predicate") or {}
     if st.get("predicateType") != TYPE:
         raise Bad("it is not a Better Bound check result")
-    if not cert.get("buildSignerURI", "").startswith(f"https://github.com/{SIGNER}@"):
-        raise Bad("it was not signed by Better Bound's check workflow")
+    if cert.get("buildSignerURI") != SIGNER_URI:
+        raise Bad("it was not signed by the check workflow on Better Bound's main branch")
     if cert.get("runnerEnvironment") != "github-hosted":
         raise Bad("it was not made on one of GitHub's own machines")
     if cert.get("sourceRepositoryURI") != f"https://github.com/{pr['head_repo']}" \
@@ -104,7 +107,7 @@ def same_checker_as_main(main_dir):
 def attestations(file, head_repo, head_sha):
     """Results that pass GitHub's own checks, newest first, or None if there are none."""
     out = subprocess.run(["gh", "attestation", "verify", file, "--repo", head_repo,
-                          "--signer-workflow", SIGNER, "--source-digest", head_sha,
+                          "--cert-identity", SIGNER_URI, "--source-digest", head_sha,
                           "--deny-self-hosted-runners", "--predicate-type", TYPE,
                           "--format", "json"], capture_output=True, text=True)
     if out.returncode != 0:
