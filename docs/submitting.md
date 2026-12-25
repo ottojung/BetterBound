@@ -198,7 +198,9 @@ and every parameter of an inner procedure, is one more register, in the order
 they first appear. At the end the answer is copied into register 0, where the
 problem reads it, for one step, unless the answer is the input itself.
 
-Numbers are whole numbers and can go below 0. A literal is a number 0 or more.
+Numbers are whole numbers and can go below 0. A literal is a number 0 or more. In
+`vector->number` and `number->vector`, cell 0 holds the lowest binary digit, so 6 becomes the
+cells 0, 1, 1.
 
 The rules, each one there to keep the program valid R5RS:
 

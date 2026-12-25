@@ -99,12 +99,13 @@ B. Without gh. The person does what needs a browser. Ask:
   2. Open {copy}/actions and press the green
      button "I understand my workflows, go ahead and enable them".
   Then tell me. There is one more click after that."
-After the yes, push the file, and only that file, to a new branch of the fork:
+When they have done it, which is a yes, push the file, and only that file, to a new branch of the fork:
      git remote add fork {copy}.git
      git switch -c {pid}-{name}
      git add {file}
      git commit -m "Submit {name} for {pid}"
      git push fork {pid}-{name}
+(The commit makes the name and the email address in git's settings public.)
 At once, without waiting for the check, ask the person to open this, press
 "Create pull request" and tell you its number:
   {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
@@ -124,8 +125,8 @@ What happens then, by itself:
 - No comment means that the check is still running or that it waits its turn.
   There is nothing to do. A comment on a pull request that stays open says what
   is missing.
-- Within about ten more minutes the website has it. This file then names the
-  submission under "The record is held by":
+- Within about ten more minutes the website has it. A submission that lowers the
+  record is then named here, as "The record is held by submission {name}.":
   {site['url']}agents/{pid}.txt
 """
 
