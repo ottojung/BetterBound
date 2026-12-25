@@ -12,16 +12,21 @@ stranger does starts it, and no pull request can make it do more than a fixed am
 work in one go (config/submissions.json):
 
 - it asks for the open pull requests in one request per hundred, the oldest and the newest
-  first, so that a pile of them has two ends to hide behind and covers neither;
+  first, so that a pile of them has two ends to hide behind and covers neither. It also asks
+  for those that wait, and stops asking after a few minutes;
 - it looks at `looksPerSweep` of them. Half of those looks go to pull requests that it has
   not looked at yet, one from each account before a second from any. The other half go to
-  those that wait, in random order. It stops looking after ten minutes;
-- before a result takes a record, it looks at the older pull requests for that problem, so
-  that a copy cannot overtake the original;
+  those that wait. Among equals the order is random, so nobody can stand in front. It stops
+  looking after ten minutes;
+- whoever started the check first goes first. A file is public once it is pushed, so before
+  a result takes a record, the script looks at the other pull requests for that problem.
+  If there are too many for one run, or a new one's check is still running, the result
+  waits for up to an hour, and queue.json remembers it;
 - a file has at most `maxFileBytes` bytes;
 - an account has at most `openPerAccount` submissions open. A submission that lowers the
   record by a hundredth or more is always recorded. Of all others, an account gets
-  `perAccountPerDay` a day and all accounts together get `othersPerDay`;
+  `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat
+  the record;
 - every pull request ends: it is recorded, answered and closed, or closed after
   `waitDays` days without a check result.
 
@@ -58,24 +63,33 @@ SHOWN = 100
 # Requests to GitHub that one look or one answer takes at most, and how many to leave
 # alone of the thousand an hour that the workflow has.
 COST, SPARE = 5, 100
-# How long one run looks, in seconds, and how many pages of pull requests it reads from
-# each end.
-LOOKING, PAGES = 600, 10
+# How long one run looks, and how long it reads one list of pull requests, in seconds.
+LOOKING, LISTING = 600, 120
+# How many pages of pull requests it reads from each end.
+PAGES = 10
+# How long a result that takes a record can be kept waiting for the others, and how long
+# the queue remembers it, which leaves a few runs to look at the first one again.
+HOLD, REMEMBER = datetime.timedelta(hours=1), datetime.timedelta(hours=3)
 
-QUERY = """query($owner: String!, $name: String!, $after: String, $size: Int!, $from: OrderDirection!, $files: Boolean!) {
+LIST = """query($owner: String!, $name: String!, $after: String, $size: Int!, $from: OrderDirection!, $labels: [String!]) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: OPEN, first: $size, after: $after, orderBy: {field: CREATED_AT, direction: $from}) {
+    pullRequests(states: OPEN, labels: $labels, first: $size, after: $after, orderBy: {field: CREATED_AT, direction: $from}) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number createdAt baseRefName headRefOid changedFiles
+        id number createdAt baseRefName headRefOid changedFiles
         author { login ... on User { databaseId } }
         headRepository { databaseId nameWithOwner }
-        files(first: 2) @include(if: $files) { nodes { path changeType } }
         labels(first: 5) { nodes { name } }
       }
     }
   }
 }"""
+FILES = """query($ids: [ID!]!) {
+  nodes(ids: $ids) { ... on PullRequest { id files(first: 2) { nodes { path changeType } } } }
+}"""
+# A pull request that changes more files than this is not taken for a submission that went
+# wrong, and is left alone.
+MOST_FILES = 100
 
 
 def config():
@@ -90,31 +104,44 @@ def age(stamp):
     return now() - datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00"))
 
 
-def pages(repo, direction):
-    """The open pull requests from one end, up to PAGES hundred of them, and whether that
-    was all. When GitHub fails on a request, the rest is asked for in smaller pieces, and at
-    last without the files, so that one monstrous pull request cannot hide the others."""
+def pages(repo, direction, labels=None):
+    """The open pull requests from one end, up to PAGES hundred of them, without their files,
+    and whether that was all."""
     owner, name = repo.split("/")
-    ways = [(100, True), (20, True), (5, True), (5, False)]
-    out, after, asked = [], None, 0
-    while asked < 100 * PAGES:
-        size, files = ways[0]
-        answer = github.graphql(QUERY, owner=owner, name=name, after=after, size=size,
-                                files=files, **{"from": direction})
+    out, after, size = [], None, 100
+    until = time.monotonic() + LISTING
+    while len(out) < 100 * PAGES and time.monotonic() < until:
+        answer = github.graphql(LIST, owner=owner, name=name, after=after, size=size,
+                                labels=labels, **{"from": direction})
         page = ((answer or {}).get("repository") or {}).get("pullRequests")
-        if not page:
-            ways.pop(0)
-            if not ways:
-                raise RuntimeError("GitHub does not list the pull requests")
+        if not page:  # ask for fewer at a time
+            if size == 1:
+                break
+            size //= 10
             continue
+        size = min(100, 10 * size)
         out += [p for p in page["nodes"] if p]
-        asked += size
         after = page["pageInfo"]["endCursor"]
-        if not files:  # past the one that did not work, try with the files again
-            ways.insert(0, (5, True))
         if not page["pageInfo"]["hasNextPage"]:
             return out, True
     return out, False
+
+
+def read_files(found):
+    """The first two files of each pull request, by its id. When GitHub fails on some of
+    them together, they are asked for in halves, so that one cannot hide the others."""
+    ids = [p["id"] for p in found if p["changedFiles"] <= MOST_FILES]
+    groups, out = [ids[i:i + 100] for i in range(0, len(ids), 100)], {}
+    until = time.monotonic() + LISTING
+    while groups and time.monotonic() < until:
+        group = groups.pop(0)
+        answer = github.graphql(FILES, ids=group)
+        if answer is None and len(group) > 1:
+            groups += [group[:len(group) // 2], group[len(group) // 2:]]
+        for p in (answer or {}).get("nodes") or []:
+            if p and p.get("files"):
+                out[p["id"]] = [f for f in p["files"]["nodes"] or [] if f]
+    return out
 
 
 def open_submissions(repo):
@@ -122,10 +149,14 @@ def open_submissions(repo):
     found, complete = pages(repo, "ASC")
     if not complete:
         print("::warning::There are too many open pull requests to read them all.")
-        found += pages(repo, "DESC")[0]
+        found += pages(repo, "DESC")[0] + pages(repo, "ASC", [LABEL])[0]
+        if not found:
+            raise RuntimeError("GitHub does not list the pull requests")
+        found = list({p["id"]: p for p in found}.values())
+    file_lists = read_files(random.sample(found, len(found)))
     out = {}
     for p in found:
-        files = [f for f in ((p.get("files") or {}).get("nodes") or []) if f]
+        files = file_lists.get(p["id"], [])
         if not any(f["path"].startswith("submissions/") for f in files):
             continue
         m = PATTERN.fullmatch(files[0]["path"])
@@ -165,24 +196,17 @@ def is_owner(repo, sub):
 
 def in_turns(subs):
     """The order to look in. New ones and ones that wait take turns. Among the new ones,
-    every account's first one comes before any account's second one. Those that wait come in
-    random order."""
+    every account's first one comes before any account's second one. Otherwise the order is
+    random: a number or a date to go by would be something to collect."""
+    subs = random.sample(subs, len(subs))
     seen, turn = {}, {}
     for s in subs:
         turn[s["pr"]] = seen[s["author_id"]] = seen.get(s["author_id"], -1) + 1
-    new = sorted((s for s in subs if not s["waited"]), key=lambda s: (turn[s["pr"]], s["pr"]))
+    new = sorted((s for s in subs if not s["waited"]), key=lambda s: turn[s["pr"]])
     old = [s for s in subs if s["waited"]]
-    random.shuffle(old)
     pairs = [x for pair in zip(new, old) for x in pair]
     n = len(pairs) // 2
     return pairs + new[n:] + old[n:]
-
-
-def ledgers():
-    for p in data.problems():
-        path = data.path("problems", p["id"], "ledger.json")
-        if os.path.exists(path):
-            yield json.load(open(path))
 
 
 def lowers(record, bound):
@@ -191,16 +215,18 @@ def lowers(record, bound):
 
 
 def recorded_today():
-    """How many submissions each account had recorded in the last day, and how many all
-    accounts had, leaving out those that lowered a record by a hundredth or more."""
-    accounts, total = {}, 0
-    for led in ledgers():
+    """How many submissions each account had recorded in the last day, leaving out those
+    that lowered a record by a hundredth or more, and how many of all accounts did not beat
+    a record."""
+    accounts, others = {}, 0
+    for led in data.ledgers():
         for s in led["submissions"]:
-            if age(s["recordedAt"]) < datetime.timedelta(days=1) \
-                    and not lowers(fractions.Fraction(s["recordBefore"]), fractions.Fraction(s["bound"])):
-                accounts[s["accountId"]] = accounts.get(s["accountId"], 0) + 1
-                total += 1
-    return accounts, total
+            if age(s["recordedAt"]) < datetime.timedelta(days=1):
+                before, bound = fractions.Fraction(s["recordBefore"]), fractions.Fraction(s["bound"])
+                if not lowers(before, bound):
+                    accounts[s["accountId"]] = accounts.get(s["accountId"], 0) + 1
+                others += bound >= before
+    return accounts, others
 
 
 def record_of(problem):
@@ -281,7 +307,7 @@ def look_at(repo, sub, cfg, same_checker):
     elif state == "rejected":
         close(repo, sub, rejection(statement["verdict"]) + AGAIN)
     else:
-        sub.update(statement=statement, signedAt=signed_at)
+        sub.update(statement=statement, signedAt=signed_at, run=verify.run_number(statement))
         return "its turn"
     return None
 
@@ -290,18 +316,27 @@ def look():
     """Decide what can be decided now, and write down the rest for `record` and `finish`."""
     repo, cfg = E["REPO"], config()
     subs = open_submissions(repo)
-    state = {"paused": bool(cfg["paused"]), "accepted": [], "waiting": [], "errors": 0}
+    data.fetch()
+    held = {pr: h for pr, h in read_queue().get("held", {}).items()
+            if age(h["signedAt"]) < REMEMBER and any((str(s["pr"]), s["head_sha"]) == (pr, h["head"]) for s in subs)}
+    state = {"paused": bool(cfg["paused"]), "accepted": [], "waiting": [], "held": held, "errors": 0}
     if cfg["paused"]:
         state["waiting"] = [{**s, "for": "pause"} for s in subs]
         return save(state)
-    data.fetch()
     room = min(cfg["looksPerSweep"], max(0, github.requests_left() - SPARE) // COST)
     until = time.monotonic() + LOOKING
     mine, same_checker = {}, verify.same_checker_as_main(data.MAIN_DIR)
     for s in subs:
         n = mine[s["author_id"]] = mine.get(s["author_id"], 0) + 1
         s["over"] = n > cfg["openPerAccount"] and not is_owner(repo, s)
-    queue, extra = in_turns(subs), cfg["looksPerSweep"]
+        s["held"] = held.get(str(s["pr"]), {}).get("run")
+    # Of the results that earlier runs kept waiting, the first one of each problem. They
+    # get a quarter of the looks at most.
+    first = {}
+    for s in sorted((s for s in subs if s["held"]), key=lambda s: s["held"]):
+        first.setdefault(s["problem"], s)
+    first = random.sample(list(first.values()), len(first))[:cfg["looksPerSweep"] // 4]
+    queue, extra = [*first, *in_turns(subs)], cfg["looksPerSweep"]
     while queue:
         s = queue.pop(0)
         if "for" in s:
@@ -321,28 +356,61 @@ def look():
                 if s["for"]:
                     state["accepted" if s.get("statement") else "waiting"].append(s)
                 if s.get("statement") and bound(s) < record_of(s["problem"]):
-                    older = [o for o in subs if "for" not in o and o["problem"] == s["problem"] and o["pr"] < s["pr"]
-                             and o["author_id"] != s["author_id"] and not o["bad"] and not o["over"]][:extra]
-                    queue, room, extra = older + queue, room + len(older), extra - len(older)
+                    others = unseen(subs, s)[:extra]
+                    queue, room, extra = others + queue, room + len(others), extra - len(others)
+            s["seen"] = True
         except github.Busy:  # GitHub wants us to stop for now
             room = 0
             state["waiting"].append(s)
         except Exception:  # one pull request never stops the others, and goes behind them
             traceback.print_exc()
-            state["errors"] += 1
+            print(f"::warning::#{s['pr']} could not be looked at. It is tried again.")
             state["waiting"].append(s)
             put_behind(repo, s, cfg)
-    # The first to have a signed result goes first, whoever opened a pull request first.
-    state["accepted"].sort(key=lambda s: (s["signedAt"], s["pr"]))
+        if s.get("seen"):
+            held.pop(str(s["pr"]), None)
+    ready = []
+    for s in state["accepted"]:
+        if must_wait(subs, s):
+            s["for"] = "a look at the others"
+            held[str(s["pr"])] = {"head": s["head_sha"], "run": s["run"], "signedAt": s["signedAt"]}
+            state["waiting"].append(s)
+        else:
+            ready.append(s)
+    state["accepted"] = ready
+    # The first whose check was started goes first, whoever opened a pull request first.
+    state["accepted"].sort(key=lambda s: (s["run"], s["pr"]))
     github.set_output("accepted", "true" if state["accepted"] else "false")
     save(state)
 
 
+def unseen(subs, sub):
+    """The other pull requests for the same problem that this run has not looked at, in
+    random order. One of them can be the original of this one."""
+    left = [o for o in subs if not o.get("seen") and o["problem"] == sub["problem"]
+            and o["author_id"] != sub["author_id"] and not o["bad"] and not o["over"]]
+    return random.sample(left, len(left))
+
+
+def must_wait(subs, sub):
+    """Whether a result that takes a record has to wait, because it may be a copy of another
+    pull request's file. The original can be one that was not looked at, or one whose check
+    is still running. It waits until it is an hour old, or longer for one that is known to
+    be the earlier of the two."""
+    if bound(sub) >= record_of(sub["problem"]):
+        return False
+    left = unseen(subs, sub)
+    running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
+               and o["author_id"] != sub["author_id"] and age(o["openedAt"]) < HOLD]
+    return any(o["held"] and o["held"] < sub["run"] for o in left) \
+        or bool(left or running) and age(sub["signedAt"]) < HOLD
+
+
 def put_behind(repo, sub, cfg):
     """After an error: the label puts a pull request among those that wait, and one that
-    fails for days is closed."""
+    fails for longer than any other can wait for its check is closed."""
     try:
-        if age(sub["openedAt"]) > datetime.timedelta(days=cfg["waitDays"]):
+        if age(sub["openedAt"]) > datetime.timedelta(days=3 * cfg["waitDays"]):
             close(repo, sub, "Better Bound could not read this submission." + AGAIN)
         elif not sub["waited"]:
             github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [LABEL]})
@@ -358,10 +426,11 @@ def record_all():
         s = accepted.pop(0)
         try:
             data.fetch()
-            accounts, total = recorded_today()
-            if not lowers(record_of(s["problem"]), bound(s)) and not record.done(s) \
-                    and (accounts.get(s["author_id"], 0) >= cfg["perAccountPerDay"] or total >= cfg["othersPerDay"]) \
-                    and not is_owner(repo, s):
+            accounts, others = recorded_today()
+            before = record_of(s["problem"])
+            full = accounts.get(s["author_id"], 0) >= cfg["perAccountPerDay"] \
+                or bound(s) >= before and others >= cfg["othersPerDay"]
+            if full and not lowers(before, bound(s)) and not record.done(s) and not is_owner(repo, s):
                 s["for"] = "daily limit"
                 state["waiting"].append(s)
                 wait(repo, s, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
@@ -382,21 +451,24 @@ def record_all():
         save({**state, "accepted": accepted})
 
 
+def read_queue():
+    path = data.path("queue.json")
+    return json.load(open(path)) if os.path.exists(path) else {}
+
+
 def finish():
     """Write the queue for the website, and rebuild the website if the data changed."""
     state = load()
     waiting = sorted(state["waiting"] + state["accepted"], key=lambda s: s["pr"])
-    status = {"paused": state["paused"], "count": len(waiting), "waiting": [
+    status = {"paused": state["paused"], "count": len(waiting), "held": state["held"], "waiting": [
         {"pr": s["pr"], "account": s["author"], "openedAt": s["openedAt"], "problem": s["problem"],
          "id": s["id"], "waitingFor": s["for"]} for s in waiting[:SHOWN]]}
     stamp = now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
     def change():
         data.build_index()  # main may have a new problem since the last record
-        p = data.path("queue.json")
-        old = json.load(open(p)) if os.path.exists(p) else {}
-        if {k: v for k, v in old.items() if k != "changedAt"} != status:
-            with open(p, "w") as f:
+        if {k: v for k, v in read_queue().items() if k != "changedAt"} != status:
+            with open(data.path("queue.json"), "w") as f:
                 json.dump({**status, "changedAt": stamp}, f, indent=2)
                 f.write("\n")
         return True
@@ -404,8 +476,13 @@ def finish():
     _, sha = data.commit_and_push(change, "Update the submission queue")
     if sha or state.get("changed"):
         github.call("POST", f"/repos/{E['REPO']}/actions/workflows/pages.yml/dispatches", {"ref": "main"})
+    # GitHub turns the clock off in a repository that saw no change for 60 days.
+    try:
+        github.call("PUT", f"/repos/{E['REPO']}/actions/workflows/submissions.yml/enable")
+    except urllib.error.HTTPError as err:
+        print(f"::warning::could not renew the schedule: {err.code}")
     if state["errors"]:
-        sys.exit(f"{state['errors']} pull requests could not be handled. They are tried again next time.")
+        sys.exit(f"{state['errors']} accepted submissions could not be recorded. They are tried again next time.")
 
 
 def save(state):

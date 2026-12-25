@@ -89,10 +89,15 @@ def var (scope : List Var) (s : String) : M Var := do
 def lit (s : String) : M Nat :=
   if isNum s then return s.toNat! else throw s!"'{s}' should be a number written with digits"
 
+/-- The number that an addition or subtraction moves by. -/
+def move (s : String) : M Nat := do
+  let k ← lit s
+  if k = 0 then throw s!"adding or subtracting {s} does nothing, so leave it out" else return k
+
 def expr (scope : List Var) : SExp → M Expr
   | .atom s => if isNum s then return .lit s.toNat! else return .var (← var scope s)
-  | .list [.atom "+", .atom x, .atom k] => return .add (← var scope x) (← lit k)
-  | .list [.atom "-", .atom x, .atom k] => return .sub (← var scope x) (← lit k)
+  | .list [.atom "+", .atom x, .atom k] => return .add (← var scope x) (← move k)
+  | .list [.atom "-", .atom x, .atom k] => return .sub (← var scope x) (← move k)
   | .list [.atom "make-vector", .atom n, .atom "0"] => return .makeVector (← var scope n)
   | .list [.atom "vector-ref", .atom v, .atom i] => return .vectorRef (← var scope v) (← var scope i)
   | .list [.atom "vector-length", .atom v] => return .vectorLength (← var scope v)

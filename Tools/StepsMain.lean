@@ -57,7 +57,7 @@ def runCase (c : Json) : Except String Json := do
     let runs ← (← c.getObjValAs? (Array Json) "runs").mapM fun r => do
       let s := runFlat p.code p.vars.length (← r.getObjValAs? Nat "fuel") (← start (← r.getObjVal? "input"))
       return Json.mkObj [("status", .str (status s.status)), ("steps", s.steps),
-        ("memory", s.memory), ("answer", answer s)]
+        ("memory", memoryOf p.code s), ("answer", answer s)]
     return .mkObj [("bytes", p.code.byteSize), ("runs", .arr runs)]
 
 def main (args : List String) : IO UInt32 := do

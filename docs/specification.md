@@ -29,7 +29,7 @@ Increment, decrement and copying raise a number by at most one per step, and a c
 
 Time on an input x, written T_A(x), is the number of elementary machine instructions program A executes on x, including any work needed to implement high-level operations, including lookup-table access or other preprocessing performed during execution. Nothing may be computed before the measured execution without being represented in the bounded submitted program or the formally specified, shared initial state.
 
-A program's extra memory is the cells of all vectors it creates, plus the binary digits of the longest number it holds; the input is free. Since making a vector of n cells costs 1 + 2n steps, those cells always number less than half its time. Memory is not limited unless a problem asks for it, as `sort-bytes-low-memory` does; see [implementation notes](implementation-notes.md#memory-limits).
+A program's extra memory is the cells of all vectors it creates, plus room in each of its variables for the longest number that any of them has held, in binary digits; the input is free. Since making a vector of n cells costs 1 + 2n steps, those cells always number less than half its time. Memory is not limited unless a problem asks for it, as `sort-bytes-low-memory` does; see [implementation notes](implementation-notes.md#memory-limits).
 
 ### Scheme-like programming interface
 

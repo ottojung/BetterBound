@@ -358,7 +358,9 @@ def checkShapes (cs : Std.HashMap Name ConstantInfo) : R Unit := do
         unless cs[c]? matches some (.ctorInfo _) do
           throw s!"{n} lists the constructor {c}, which is not a constructor here"
 
-/-- A module name as the library's own files have them: parts of letters, digits and `_`. -/
+/-- A module name as the library's own files have them: parts of letters, digits and `_`.
+Lean makes a file's path out of the parts as they are, so a part such as `..` or one with
+a slash in it would load a file from anywhere on the machine. -/
 def plainModule : Name → Bool
   | .str p s => (p.isAnonymous || plainModule p) && !s.isEmpty &&
       s.all fun c => c.isAlphanum || c == '_'

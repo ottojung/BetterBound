@@ -305,6 +305,20 @@ call of itself never needs a stack. -/
 def Fn.ok (fns : List Fn) (scope : List Var) (self : Nat) (f : Fn) : Bool :=
   f.body.tailOk fns (scope ++ f.params) self
 
+/-- An expression adds or subtracts at least 1. The machine does nothing for `(+ x 0)`,
+also when `x` holds a vector, where R5RS stops with an error. -/
+def Expr.moves : Expr → Bool
+  | .add _ k | .sub _ k => k != 0
+  | _ => true
+
+/-- Every expression in a form adds or subtracts at least 1, if it does so at all. -/
+def Form.moves : Form → Bool
+  | .set _ e => e.moves
+  | .vectorSet .. => true
+  | .seq a b | .ite _ a b => a.moves && b.moves
+  | .ifThen _ t => t.moves
+  | .call _ args => args.all Expr.moves
+
 /-- Every rule that keeps the program valid R5RS that runs as the machine code
 does. -/
 def Program.valid (p : Program) : Bool :=
@@ -324,6 +338,7 @@ def Program.valid (p : Program) : Bool :=
     | some f => f.ok p.fns scope i
     | none => false) &&
   p.body.all (·.ok p.fns scope (fun f => decide (f < p.fns.length))) &&
+  p.defs.all (·.2.moves) && p.fns.all (·.body.moves) && p.body.all Form.moves &&
   scope.contains p.result
 
 /-! ## Printing as R5RS -/
@@ -346,8 +361,9 @@ def Program.test (p : Program) : Test → String
   | .eq a b => s!"(= {p.var a} {p.var b})"
   | .ne a b => s!"(not (= {p.var a} {p.var b}))"
 
-/-- A new line indented by `n` spaces. -/
-def pad (n : Nat) : String := "\n" ++ "".pushn ' ' n
+/-- A new line indented by `n` spaces, and by no more than 40, so that deeply nested
+code does not turn into a text of spaces. -/
+def pad (n : Nat) : String := "\n" ++ "".pushn ' ' (min n 40)
 
 /-- A form as R5RS text. Inside a `begin` (or a procedure body), `items` is true:
 each form then starts on its own line, indented by `ind`, and a chain of `seq`

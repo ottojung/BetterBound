@@ -89,6 +89,7 @@ const help = {
 // the straight stretch being written, added to s only where the stretch ends.
 export function javascript(main, registers) {
   const out = [];
+  let top = 1; // how many registers the program names, as `registers` in BetterBound/Space.lean
   let due = 0, loops = 0;
   const now = () => (due ? `s + ${due}` : "s");
   const settle = () => { if (due) out.push(`s += ${due};`); due = 0; };
@@ -96,6 +97,7 @@ export function javascript(main, registers) {
   const put = (d, x, known) => out.push(`r${d} = ${x};`, known ? `if (r${d} > w) w = r${d};` : `if (typeof r${d} !== "object") { ${widest(`r${d}`)} }`);
 
   const write = (x, loop) => {
+    if (x.s !== "bump" || Number(x.k)) for (const r of [x.d, x.a, x.i, x.b]) if (typeof r === "number") top = Math.max(top, r + 1);
     switch (x.s) {
       case "block": for (const y of x.list) write(y, loop); return;
       case "const": put(x.d, typeof canonical(x.n) === "bigint" ? `${x.n}n` : `${x.n}`, true); due += 1; return;
@@ -158,17 +160,17 @@ export function javascript(main, registers) {
   settle();
   return `"use strict"; let s = 0, w = 0, m = 0, t = null, next = tick(0)${Array.from({ length: registers - 1 }, (_, i) => `, r${i + 1} = 0`).join("")};
 ${out.join("\n")}
-return { answer: r0, steps: s, widest: w, made: m };`;
+return { answer: r0, steps: s, widest: w, made: m, registers: ${top} };`;
 }
 
 // A program ready to run: prepare(...)(input, tick) gives its answer, its steps
-// and its extra memory (State.memory in BetterBound/Space.lean). It throws a
+// and its extra memory (memoryOf in BetterBound/Space.lean). It throws a
 // Fault or TooLarge. In every round of a loop where the steps have reached what
 // tick last returned, it calls tick(steps), which may throw to end the run.
 export function prepare(main, registers) {
   const run = new Function("h", "r0", "tick", javascript(main, registers));
   return (input, tick = () => Infinity) => {
-    const { answer, steps, widest, made } = run(help, isVector(input) ? input.slice() : canonical(input), tick);
-    return { answer, steps, memory: made + digits(widest) };
+    const { answer, steps, widest, made, registers: r } = run(help, isVector(input) ? input.slice() : canonical(input), tick);
+    return { answer, steps, memory: made + r * digits(widest) };
   };
 }

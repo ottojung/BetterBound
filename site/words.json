@@ -65,7 +65,7 @@
     "rules": [
       {
         "name": "Little extra memory",
-        "text": "Room for 704 bits besides the list when it has 1,000 numbers, and 64 more each time it is twice as long. Rearranging the list where it is costs nothing. A copy of the list, or the whole list packed into one number, is too much."
+        "text": "Room for 704 bits besides the list when it has 1,000 numbers, and 64 more each time it is twice as long. Rearranging the list where it is costs nothing. Every variable counts as much as the longest number that any of them holds, so a copy of the list is too much, also when it is cut up into numbers."
       }
     ],
     "hint": "Insertion sort and heapsort both work inside the list with a few counters. Radix sort can do it too, if it splits the list in place one bit at a time.",
@@ -574,7 +574,7 @@
     "by": "ottojung",
     "topic": "Searching",
     "win": "program",
-    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, without making a second list or a table.",
+    "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, without making a second list.",
     "examples": [
       [
         "7, 5, 9, 5",

@@ -76,7 +76,7 @@ jobs:
           TRUSTED = "ottojung/BetterBound/.github/workflows/check.yml@"
           PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
 
-          MOST = 500000  # bytes, as maxFileBytes in config/submissions.json
+          MOST = 200000  # bytes, as maxFileBytes in config/submissions.json
 
 
           def claims():

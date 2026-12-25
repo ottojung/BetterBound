@@ -34,9 +34,15 @@ left = 1000  # requests to GitHub left in this hour
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
 
 
+def run_at(stamp):
+    """Runs have numbers that count up. Here they are the time in seconds."""
+    return int(datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
+
+
 def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signed="2026-12-25T10:00:00Z",
-         opened=None, **changes):
-    """Open a pull request, with a signed result if num is given."""
+         opened=None, pushed=None, **changes):
+    """Open a pull request, with a signed result if num is given. The check of its file was
+    started when it was pushed, by default just before it was signed."""
     uid = ACCOUNTS.setdefault(who, 100 + len(ACCOUNTS))
     stamp = opened or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     pulls[number] = {
@@ -59,27 +65,32 @@ def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signe
             "verifiedTimestamps": [{"timestamp": signed}],
             "statement": {"predicateType": verify.TYPE, "subject": [{"digest": {"sha256": digest}}], "predicate": {
                 "problem": problem, "id": sid, "path": path, "submissionSha256": digest, "checkerCommit": "1" * 40,
-                "lean": "Lean 4", "mathlib": "m", "exportSha256": "00", "run": "https://github.com/x", "verdict": v}}}}]
+                "lean": "Lean 4", "mathlib": "m", "exportSha256": "00", "run": f"https://github.com/{who}/fork/actions/runs/{run_at(pushed or signed)}", "verdict": v}}}}]
 
 
-def fake_call(method, path, body=None, token=None):
+def fake_call(method, path, body=None, token=None, **patience):
     calls.append((method, path, body))
     if path == "/graphql":
         ask = body["variables"]
-        rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")]
+        if "ids" in ask:
+            assert len(ask["ids"]) <= 100
+            rows = [pulls[int(i)] for i in ask["ids"]]
+            if any(p.get("monstrous") for p in rows):
+                return {"data": None, "errors": [{"message": "timeout"}]}
+            return {"data": {"nodes": [{"id": str(p["number"]), "files": p["files"]} for p in rows]}}
+        rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")
+                if not ask["labels"] or any(x["name"] in ask["labels"] for x in pulls[n]["labels"]["nodes"])]
         at = int(ask["after"] or 0)
         to = at + ask["size"]
         rows, more = rows[at:to], to < len(rows)
-        if ask["files"] and any(p.get("monstrous") for p in rows):
-            return {"data": None, "errors": [{"message": "timeout"}]}
-        if not ask["files"]:
-            rows = [{k: v for k, v in p.items() if k != "files"} for p in rows]
-        return {"data": {"repository": {"pullRequests": {
-            "pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": rows}}}}
+        return {"data": {"repository": {"pullRequests": {"pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": [
+            {k: v for k, v in p.items() if k != "files"} | {"id": str(p["number"])} for p in rows]}}}}
     if path == "/rate_limit":
         return {"resources": {"core": {"remaining": left}}}
     if method == "PATCH" and body == {"state": "closed"}:
         del pulls[int(path.rsplit("/", 1)[1])]
+    if path.endswith("/enable"):
+        assert (method, path) == ("PUT", "/repos/owner/repo/actions/workflows/submissions.yml/enable")
     if path.endswith("/labels"):
         pulls[int(path.split("/")[-2])]["labels"]["nodes"].append({"name": body["labels"][0]})
     return None
@@ -102,7 +113,15 @@ import check_data  # noqa: E402
 submissions.config = lambda: settings
 submissions.STATE = os.path.join(tmp, "sweep.json")
 os.environ["GITHUB_OUTPUT"] = os.path.join(tmp, "output")
-verify.attestations = lambda file, repo, sha: results.get(sha)
+
+
+def fake_attestations(file, repo, sha):
+    if isinstance(results.get(sha), Exception):
+        raise results[sha]
+    return results.get(sha)
+
+
+verify.attestations = fake_attestations
 verify.same_checker_as_main = lambda main: lambda commit: commit == "1" * 40
 
 fail = 0
@@ -260,28 +279,87 @@ sweep()
 led = on_data("problems", "add-two", "ledger.json")
 check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
 
-# A copy cannot overtake an original that waits, however many new ones come in.
-pull(20, "slow", "submissions/leap-year/orig/Submission.lean")
-sweep()
-pull(20, "slow", "submissions/leap-year/orig/Submission.lean", num=5, signed="2026-12-25T09:00:00Z", labels=pulls[20]["labels"])
-settings["looksPerSweep"] = 2
-for n in range(21, 40):
-    pull(n, f"junk{n}", "submissions/nothing/x/Submission.lean")
-    pull(n + 100, f"wait{n}", "submissions/add-two/x/Submission.lean", labels={"nodes": [{"name": "waiting"}]})
-real_shuffle, submissions.random.shuffle = submissions.random.shuffle, lambda x: x.reverse()
-pull(5, "copycat", "submissions/leap-year/copy/Submission.lean", num=5, signed="2026-12-25T11:00:00Z")
-pulls[41] = {**pulls.pop(5), "number": 41}
-pulls[41]["author"]["login"] = "copycat"
-for n in range(21, 40):
-    pulls[n]["number"] = n
-sweep_until = 0
-while 41 in pulls and sweep_until < 30:
+# A copy cannot overtake an original that waits, however many others there are and
+# whatever their numbers. The copy is signed an hour later, and sent in under an old number.
+
+
+def flood(problem, first, labels=()):
+    for n in range(first, first + 60):
+        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(90),
+             labels={"nodes": [{"name": name} for name in labels]})
+
+
+def minutes_ago(n):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=n)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+settings["openPerAccount"] = 5
+settings["looksPerSweep"] = 4
+flood("leap-year", 100)
+flood("leap-year", 200, ["waiting"])
+pull(20, "thief", "submissions/leap-year/copy/Submission.lean", num=5, signed=minutes_ago(1))
+pull(300, "slow", "submissions/leap-year/orig/Submission.lean", num=5, signed=minutes_ago(20),
+     labels={"nodes": [{"name": "waiting"}]})
+rounds = 0
+while not {"20", "300"} <= set(on_data("queue.json").get("held", {})) and rounds < 200:
     sweep()
-    sweep_until += 1
-led = on_data("problems", "leap-year", "ledger.json")
-check("a copy does not overtake an original that waits", [b["account"] for b in led["balances"]] == ["slow"])
-submissions.random.shuffle = real_shuffle
-settings["looksPerSweep"] = 10
+    rounds += 1
+check("with many others for the same problem both wait", rounds > 1 and {20, 300} <= set(pulls)
+      and on_data("problems", "leap-year", "ledger.json") is None)
+real_hold, submissions.HOLD = submissions.HOLD, datetime.timedelta(0)
+sweep()
+submissions.HOLD = real_hold
+check("an hour later the original has the record",
+      [b["account"] for b in on_data("problems", "leap-year", "ledger.json")["balances"]] == ["slow"])
+check("and nothing is remembered about it", "300" not in on_data("queue.json")["held"])
+pulls.clear()
+settings["looksPerSweep"] = 40
+flood("prime", 100)
+pull(20, "thief", "submissions/prime/copy/Submission.lean", num=5, signed=minutes_ago(1))
+pull(300, "slow", "submissions/prime/orig/Submission.lean", num=5, signed=minutes_ago(20))
+sweep()
+check("when one run can see all of them, the original has the record at once",
+      [b["account"] for b in on_data("problems", "prime", "ledger.json")["balances"]] == ["slow"])
+pulls.clear()
+
+# A copy whose check is faster than the original's.
+P = "submissions/palindrome/"
+pull(1, "slow", P + "orig/Submission.lean")
+sweep()
+pull(2, "thief", P + "copy/Submission.lean", num=5, signed=minutes_ago(1), pushed=minutes_ago(10))
+sweep()
+check("a result waits while another one's check is running", 2 in pulls
+      and [w["waitingFor"] for w in on_data("queue.json")["waiting"]] == ["their check", "a look at the others"])
+pull(1, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(0), pushed=minutes_ago(11))
+sweep()
+check("the one that was pushed first has the record",
+      [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
+pull(3, "idle", P + "nothing/Submission.lean", opened=minutes_ago(70))
+pull(2, "honest", P + "better/Submission.lean", num=4, signed=minutes_ago(1))
+sweep()
+check("a pull request that has had no check for an hour keeps nobody waiting", sorted(pulls) == [3])
+pulls.clear()
+
+# A result that waits and can then not be read any more, as when its signature was deleted.
+flood("rule-30", 100)
+settings["looksPerSweep"] = 4
+pull(1, "gone", "submissions/rule-30/gone/Submission.lean", num=5, signed=minutes_ago(100), labels={"nodes": [{"name": "waiting"}]})
+rounds, real_hold, submissions.HOLD = 0, submissions.HOLD, datetime.timedelta(hours=2)
+while "1" not in on_data("queue.json")["held"] and rounds < 200:
+    sweep()
+    rounds += 1
+submissions.HOLD = real_hold
+for n in range(100, 160):
+    del pulls[n]
+results[pulls[1]["headRefOid"]] = RuntimeError("the signed results could not be read")
+pull(2, "honest", "submissions/rule-30/real/Submission.lean", num=6, signed=minutes_ago(70))
+sweep()
+check("the earlier one of two is waited for", 2 in pulls and "1" in on_data("queue.json")["held"])
+real_remember, submissions.REMEMBER = submissions.REMEMBER, datetime.timedelta(minutes=90)
+sweep()
+submissions.REMEMBER = real_remember
+check("but not for ever", 2 not in pulls and 1 in pulls)
+settings.update(looksPerSweep=10, openPerAccount=3)
 pulls.clear()
 
 # A run that stops between the record and the answer is finished by the next one.
@@ -292,7 +370,7 @@ try:
     sweep()
     check("a run with a failure is red", False)
 except SystemExit as err:
-    check("a run with a failure is red", "1 pull requests" in str(err))
+    check("a run with a failure is red", "1 accepted submissions" in str(err))
 submissions.close = real
 mid = on_data("problems", "contains-one", "ledger.json")
 check("it goes behind the others", pulls[12]["labels"]["nodes"])
@@ -335,10 +413,13 @@ for n in range(1000, 4000):
 pull(4000, "honest", "submissions/sort-four/late/Submission.lean", num=10)
 sweep()
 check("a new one is seen behind 3,000 others", 4000 not in pulls)
+pull(2500, "honest", "submissions/sort-four/hidden/Submission.lean", num=9, labels={"nodes": [{"name": "waiting"}]})
+sweep()
+check("and one that waits is seen in the middle of them", 2500 not in pulls)
 pulls.clear()
 for n in range(1, 60):
     pull(n, f"x{n}", "README.md", monstrous=n == 30)
-pull(60, "honest", "submissions/sort-four/later/Submission.lean", num=9)
+pull(60, "honest", "submissions/sort-four/later/Submission.lean", num=8)
 sweep()
 check("one that GitHub cannot list does not hide the others", 60 not in pulls)
 pulls.clear()
@@ -348,16 +429,16 @@ settings["looksPerSweep"] = 2
 real_call = github.call
 
 
-def no_comments(method, path, body=None, token=None):
+def no_comments(method, path, body=None, token=None, **patience):
     if method == "POST" and path.endswith("/comments") and int(path.split("/")[-2]) < 10:
         raise urllib.error.HTTPError("", 403, "", {}, None)
-    return real_call(method, path, body, token)
+    return real_call(method, path, body, token, **patience)
 
 
 github.call = no_comments
 for n in range(1, 9):
     pull(n, f"y{n}", "submissions/nothing/x/Submission.lean")
-pull(20, "honest", "submissions/sort-four/latest/Submission.lean", num=8)
+pull(20, "honest", "submissions/sort-four/latest/Submission.lean", num=7)
 for _ in range(6):
     sweep()
 check("pull requests that nobody can comment on are closed all the same", not pulls)
@@ -386,9 +467,9 @@ R = "submissions/sort-bits/"
 pull(1, "jane", R + "first/Submission.lean", num=1000)
 sweep()
 settings["openPerAccount"] = 9
+settings["othersPerDay"] = submissions.recorded_today()[1]
 for n in range(2, 7):
     pull(n, "jane" if n < 6 else "owner", f"{R}j{n}/Submission.lean", num=1000 - n)
-settings["othersPerDay"] = 1000
 told = sweep()
 check("an account over its daily limit waits, the owner does not",
       sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
@@ -398,13 +479,30 @@ check("another name for the same account does not help", not sweep() and 5 in pu
 pull(7, "jane", R + "leap/Submission.lean", num=900)
 check("a real step is always recorded", "Accepted" in sweep()[7])
 pulls.clear()
-settings["othersPerDay"] = submissions.recorded_today()[1]
-pull(1, "kim", R + "k1/Submission.lean", num=899)
-pull(2, "lee", R + "k2/Submission.lean", num=3)
+pull(1, "kim", R + "k1/Submission.lean", num=900)
+pull(2, "lee", R + "k2/Submission.lean", num=899)
 told = sweep()
-check("a day's worth of small steps: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
-check("and a real step still goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "3")
+check("a day's worth of results that beat nothing: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
+check("and the smallest step still goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "899")
 pulls.clear()
+
+# An account that takes over a name does not take over its points.
+ACCOUNTS["lee"] = 9999
+pull(1, "Lee", R + "k3/Submission.lean", num=880)
+pulls[1]["author"]["databaseId"], pulls[1]["headRepository"]["databaseId"] = 9999, 99990
+cert = results[pulls[1]["headRefOid"]][0]["verificationResult"]["signature"]["certificate"]
+cert.update(sourceRepositoryIdentifier="99990", sourceRepositoryOwnerIdentifier="9999")
+sweep()
+check("a name that changed hands gets its own line",
+      {"lee", "Lee#9999"} <= {b["account"] for b in on_data("problems", "sort-bits", "ledger.json")["balances"]})
+
+# GitHub does not answer about a result: that is not "no result", however old it is.
+pull(1, "mia", R + "m/Submission.lean", num=870, opened=late)
+real_att, verify.attestations = verify.attestations, lambda *a: (_ for _ in ()).throw(RuntimeError("GitHub did not answer"))
+sweep()
+check("GitHub does not answer: nothing is closed", 1 in pulls)
+verify.attestations = real_att
+check("and it is recorded once GitHub does", "Accepted" in sweep()[1])
 
 # The pause.
 settings["paused"] = True
