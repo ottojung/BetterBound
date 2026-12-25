@@ -3,7 +3,7 @@
     "id": "contains-one",
     "record": "13",
     "issued": "0",
-    "submissions": 2
+    "submissions": 0
   },
   {
     "id": "sort-bytes",
@@ -219,7 +219,7 @@
     "id": "count-ones",
     "record": "56",
     "issued": "0",
-    "submissions": 1
+    "submissions": 0
   },
   {
     "id": "add-two",
