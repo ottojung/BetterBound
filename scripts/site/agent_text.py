@@ -114,7 +114,7 @@ pull request that GitHub offers:
   {copy}/new/main?filename={file}
 
 What happens then, by itself:
-- The check in the fork takes about two minutes, or longer for a long proof.
+- The check in the fork takes two or three minutes, or longer for a long proof.
 - A few minutes later a bot comments on the pull request and closes it. Without
   gh, read it by running this once a minute, with the pull request's number:
     curl -s https://api.github.com/repos/{site['repository']}/issues/NUMBER/comments

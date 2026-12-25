@@ -170,7 +170,7 @@ while true; do
 - If something else went wrong and the file is fine: gh run rerun $id -R $fork, then run this again.
 TEXT
       exit 1 ;;
-    *) now="The check is running: ${run##* }  It takes about 2 minutes, or longer for a long proof" ;;
+    *) now="The check is running: ${run##* }  It takes 2 or 3 minutes, or longer for a long proof" ;;
   esac
   [ "$now" = "$said" ] || { echo "$now"; said=$now; }
   if [ $((SECONDS - started)) -gt 1500 ]; then

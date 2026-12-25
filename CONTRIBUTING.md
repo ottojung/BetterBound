@@ -40,7 +40,7 @@ disk space for Lean and Mathlib, its library of mathematics.
 
    Without `gh` it takes a fork with Actions turned on, a push and a pull request with that one file.
 
-The check runs in your fork, on your account, and takes about two minutes, or longer for a long proof. A few
+The check runs in your fork, on your account, and takes two or three minutes, or longer for a long proof. A few
 minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success:
 submissions are saved on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data) and
 never merged into `main`. The site shows your points within about ten minutes. If the submission is

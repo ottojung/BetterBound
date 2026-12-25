@@ -72,7 +72,7 @@ function submitProgram(site, gh, p) {
       ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
       <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent made it, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.</p></div></section>
     <section><h2>Send it</h2><div>
-      <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes about two minutes. Your file is public now, and an open pull request keeps your place while the check runs.</p>
+      <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes two or three minutes. Your file is public now, and an open pull request keeps your place while the check runs.</p>
       <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer names the input that failed.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
@@ -127,7 +127,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}
     <section><h2>Send it in</h2><div>
       <p>With <a href="https://cli.github.com">GitHub's command line</a>, one command makes your own copy of the repository, sends the file and waits for the answer. Without <code>--yes</code> it only says what it would do.</p>
       ${code(`scripts/submit.sh --yes ${p.id} path/to/Submission.lean your-folder-name`)}
-      <p>Or <a href="${gh("fork")}">fork the repository</a>, press the green button in your fork's <b>Actions</b> tab, push the file to a new branch and open a pull request from it at once. The check runs in your fork and takes about two minutes, or longer for a long proof.</p>
+      <p>Or <a href="${gh("fork")}">fork the repository</a>, press the green button in your fork's <b>Actions</b> tab, push the file to a new branch and open a pull request from it at once. The check runs in your fork and takes two or three minutes, or longer for a long proof.</p>
       <p>A few minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success, and this site shows your points within about ten minutes. Otherwise the answer says what is wrong.</p>
       ${queueLine(site)}
       <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>

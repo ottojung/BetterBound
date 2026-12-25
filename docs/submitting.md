@@ -415,7 +415,7 @@ the Actions tab, press **Run workflow** and pick your branch.
 
 ### What happens then
 
-The **Submit** run in your fork takes about two minutes, or longer for a long proof. A few minutes later
+The **Submit** run in your fork takes two or three minutes, or longer for a long proof. A few minutes later
 a bot answers in the pull request and closes it:
 
 - **"Accepted"** and closed is success. Submissions are never merged. Your file and your
