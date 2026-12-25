@@ -7,6 +7,7 @@ import { agents } from "./agents.js";
 import { queue } from "./queue.js";
 import { support } from "./support.js";
 import { scheme } from "./paint.js";
+import * as meter from "./meter.js";
 import * as tryit from "./tryit.js";
 import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
@@ -41,6 +42,7 @@ function route() {
   }
   if (!first) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
   first = false;
+  meter.start(app);
   tryit.start(app);
 }
 

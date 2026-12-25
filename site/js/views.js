@@ -4,6 +4,7 @@ import { esc, time, person, madeBy, withAgent } from "./text.js";
 import { handoff } from "./agents.js";
 import { entries, rows, sample, topics, address, FEW, noProof } from "./catalog.js";
 import { tape } from "./tape.js";
+import { meter } from "./meter.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
 import { tryIt } from "./tryit.js";
@@ -24,20 +25,8 @@ function latest(list) {
     <b>+${num(s.points)}<small>${percent(s.recordBefore, s.recordAfter)} lower</small></b></li>`).join("")}</ol></section>`;
 }
 
-// How a record falls: three kinds of progress, one cut each. It has no numbers, so
-// nobody takes it for a real record.
-const IDEAS = [["A cleverer program", "100", "61"], ["A sharper proof", "61", "46"], ["A new theorem", "46", "24"]];
-function idea() {
-  const labels = {}, submissions = IDEAS.map(([label, recordBefore, recordAfter], i) => {
-    labels[`idea-${i}`] = label;
-    return { id: `idea-${i}`, account: "", recordBefore, recordAfter, points: String(recordBefore - recordAfter), recordedAt: "" };
-  });
-  return `${tape({ id: "", title: "any problem" }, { initialRecord: "100", record: "24", submissions }, { link: false, labels, numbers: false })}
-    <ol class="key">${IDEAS.toReversed().map(([label]) => `<li>${label}</li>`).join("")}</ol>`;
-}
-
-// The three kinds of progress on the drawing above, each on one problem.
-const KINDS = [["A cleverer program", "sort-bytes"], ["A sharper proof", "three-sat"], ["A new theorem", "goldbach"]];
+// Two of the ideas on the drawing above, each on one problem.
+const KINDS = [["A cleverer algorithm", "sort-bytes"], ["A new theorem", "goldbach"]];
 
 export function home(site) {
   const list = entries(site), many = list.length > FEW, open = list.filter((e) => e.state === "start").length;
@@ -51,11 +40,11 @@ export function home(site) {
   return { title: "", html: `
   <section class="band hero"><div class="wrap">
     <h1>Find a faster algorithm <span>and set the record.</span></h1>
-    <p class="intro">Better Bound is an open record book for algorithms. A record is the fewest steps, on average, that a program is proved to take. There are ${n}, from sorting a list to Goldbach's conjecture${open ? `, and <b>${open.toLocaleString("en-US")} still ${open === 1 ? "stands" : "stand"} where ${open === 1 ? "it" : "they"} started</b>` : ""}.</p>
+    <p class="intro">Better Bound is an open record book for algorithms. A record is the fewest steps that anyone has needed to solve a problem. There are ${n}, from sorting a list to Goldbach's conjecture${open ? `, and <b>${open.toLocaleString("en-US")} still ${open === 1 ? "stands" : "stand"} where ${open === 1 ? "it" : "they"} started</b>` : ""}.</p>
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a><a class="btn quiet" href="#/agents">Send your AI agent</a></p>
-    ${idea()}
+    ${meter()}
   </div></section>
-  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols kinds-of">${kinds}</div>
+  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
     <p>A step is one small operation, such as reading a bit or adding 1. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
     <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
