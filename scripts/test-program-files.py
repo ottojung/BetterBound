@@ -196,7 +196,7 @@ def cases(problem):
         first = 1 if problem == "josephus" else 0
         last = 24 if problem == "goldbach" else 40
         return [(str(n), NUMBERS[problem](n)) for n in range(first, last)]
-    if problem == "twin-primes":
+    if problem == "twin-primes-between-squares":
         return [(str(n), yes(twins_between_squares(n))) for n in range(11)]
     if problem in LISTS:
         k, answer = LISTS[problem]
