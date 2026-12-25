@@ -1,15 +1,19 @@
 """Take in submission pull requests: look for each one's signed check result, record the
 accepted ones and close every pull request that is decided.
 
-    submissions.py look     goes through the open pull requests, answers those that are
-                            turned down or cannot be used, and notes the accepted ones
-    submissions.py record   puts the accepted ones on the boards
-    submissions.py finish   writes queue.json for the website, and rebuilds the website
-                            if anything on the data branch changed
+    submissions.py
 
-The Submissions workflow runs all three every few minutes, from main. Nothing that a
-stranger does starts it, and no pull request can make it do more than a fixed amount of
-work in one go (config/submissions.json):
+The Submissions workflow runs this every few minutes, from main. One run
+- looks: it goes through the open pull requests, answers those that are turned down or
+  cannot be used, and notes the accepted ones;
+- records the accepted ones on the boards;
+- finishes: it writes queue.json for the website, and rebuilds the website if that shows
+  less than the data branch has;
+- and if somebody's check is running just then, stays for a few minutes and does it again
+  as soon as that check has ended, so that nobody waits for the clock.
+
+Nothing that a stranger does starts it, and no pull request can make it do more than a
+fixed amount of work in one go (config/submissions.json):
 
 - it asks for the open pull requests in one request per hundred, the oldest and the newest
   first, so that a pile of them has two ends to hide behind and covers neither. It also asks
@@ -20,8 +24,8 @@ work in one go (config/submissions.json):
   looking after ten minutes;
 - whoever started the check first goes first. A file is public once it is pushed, so before
   a result takes a record, the script looks at the other pull requests for that problem.
-  If there are too many for one run, or a new one's check is still running, the result
-  waits for up to an hour, and queue.json remembers it;
+  If there are too many for one run, or one's check was started earlier and is still
+  running, the result waits for up to an hour, and queue.json remembers it;
 - a file has at most `maxFileBytes` bytes;
 - an account has at most `openPerAccount` submissions open. A submission that lowers the
   record by a hundredth or more is always recorded. Of all others, an account gets
@@ -47,6 +51,7 @@ import tempfile
 import time
 import traceback
 import urllib.error
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(__file__))
 import databranch as data  # noqa: E402
@@ -56,13 +61,15 @@ import verify  # noqa: E402
 
 E = os.environ
 PATTERN = re.compile(r"submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
-LABEL, FULL = "waiting", "daily limit"
+# The labels say what a pull request waits for. NO_CHECK and FULL also remember that it was told.
+LABEL, NO_CHECK, FULL = "waiting", "check needed", "daily limit"
+LABELS = (LABEL, NO_CHECK, FULL)
 STATE = os.path.join(E.get("RUNNER_TEMP", tempfile.gettempdir()), "sweep.json")
 # How many entries of the queue the website shows.
 SHOWN = 100
 # Requests to GitHub that one look or one answer takes at most, and how many to leave
 # alone of the thousand an hour that the workflow has.
-COST, SPARE = 6, 100
+COST, SPARE = 7, 100
 # How long one run looks, and how long it reads one list of pull requests, in seconds.
 LOOKING, LISTING = 600, 120
 # How many pages of pull requests it reads from each end.
@@ -70,6 +77,13 @@ PAGES = 10
 # How long a result that takes a record can be kept waiting for the others, and how long
 # the queue remembers it, which leaves a few runs to look at the first one again.
 HOLD, REMEMBER = datetime.timedelta(hours=1), datetime.timedelta(hours=3)
+# GitHub can take this long to show a run that was just started, or the result of one that
+# just ended.
+LAG = datetime.timedelta(minutes=5)
+# How long a run stays when checks are running, how often it asks about them, in seconds,
+# how many it asks about, how old they can be, and how often it looks again at most. It
+# leaves this many requests to the runs after it.
+STAY, ASK, WATCH, YOUNG, AGAINS, RESERVE = 600, 20, 5, datetime.timedelta(minutes=30), 8, 400
 
 LIST = """query($owner: String!, $name: String!, $after: String, $size: Int!, $from: OrderDirection!, $labels: [String!]) {
   repository(owner: $owner, name: $name) {
@@ -171,7 +185,7 @@ def open_submissions(repo):
     found, complete = pages(repo, "ASC")
     if not complete:
         print("::warning::There are too many open pull requests to read them all.")
-        found += pages(repo, "DESC")[0] + pages(repo, "ASC", [LABEL, FULL])[0]
+        found += pages(repo, "DESC")[0] + pages(repo, "ASC", list(LABELS))[0]
         if not found:
             raise RuntimeError("GitHub does not list the pull requests")
         found = list({p["id"]: p for p in found}.values())
@@ -189,7 +203,7 @@ def open_submissions(repo):
             "head_repo": head.get("nameWithOwner"), "head_repo_id": head.get("databaseId"),
             "path": files[0]["path"], "problem": m and m.group(1), "id": m and m.group(2),
             "pushedAt": pushed_at(p, committed),
-            "labels": [l["name"] for l in p["labels"]["nodes"] if l["name"] in (LABEL, FULL)],
+            "labels": [l["name"] for l in p["labels"]["nodes"] if l["name"] in LABELS],
             "bad": malformed(p, files, m)}
     return [out[n] for n in sorted(out)]
 
@@ -284,11 +298,52 @@ def close(repo, sub, body):
 AGAIN = "\n\nThis pull request is closed. Open a new one when you want to try again."
 
 
-def wait(repo, sub, body, label=LABEL):
-    """Say once why a pull request waits. The label remembers that it was said."""
+def wait(repo, sub, label=LABEL, body=None):
+    """Mark what a pull request waits for, and say it if there is something to say. The
+    label remembers that it was said."""
     if label not in sub["labels"]:
-        comment(repo, sub, body)
+        if body:
+            comment(repo, sub, body)
         github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [label]})
+
+
+STAYS = (" This pull request stays open and is looked at again every few minutes, for {days} days. "
+         "There is no need to open another one.")
+NOT_STARTED = (
+    "No check has started in your fork for this pull request's latest commit. GitHub turns Actions off in "
+    "new forks. Open https://github.com/{fork}/actions, press the green button that turns workflows on, and then "
+    "start **Submit** there with **Run workflow** on this pull request's branch. With GitHub's command line it is\n\n"
+    "~~~\ngh api -X PUT repos/{fork}/actions/permissions -F enabled=true -f allowed_actions=all\n"
+    "gh workflow run submit.yml -R {fork} --ref YOUR-BRANCH\n~~~\n\n"
+    "If your fork has no Submit workflow, press **Sync fork** on its front page first." + STAYS)
+NO_RESULT = (
+    "The check in your fork ended without a result: {url}\n\nThat page says why. If the file has a mistake, such as "
+    "a proof that does not compile, push the corrected file to the same branch. If something else "
+    "went wrong, press **Re-run all jobs** there." + STAYS)
+
+CHECK_AGAIN = (
+    "Better Bound's checker or one of its problems changed after your fork checked this file, so the file has to be "
+    "checked once more. Open {url} and press **Re-run all jobs**." + STAYS)
+
+
+def check_run(sub):
+    """How the check of a pull request's latest commit is getting on in its author's fork:
+    `running`, `ended` without a result that counts, `none`, or `unclear` while GitHub may
+    still be behind. With it come the time when it was started, and its page."""
+    try:
+        runs = github.call("GET", f"/repos/{sub['head_repo']}/actions/runs?head_sha={sub['head_sha']}&per_page=20")
+    except urllib.error.HTTPError as err:
+        if err.code not in (403, 404):
+            raise
+        return "unclear", None, None
+    runs = sorted((runs or {}).get("workflow_runs") or [], key=lambda r: r["created_at"])
+    going = [r for r in runs if r["status"] != "completed"]
+    if going:
+        return "running", going[0]["created_at"], going[0]["html_url"]
+    if runs:
+        last = max(runs, key=lambda r: r["updated_at"])
+        return "unclear" if age(last["updated_at"]) < LAG else "ended", runs[0]["created_at"], last["html_url"]
+    return "unclear" if age(sub["pushedAt"]) < LAG else "none", None, None
 
 
 def rejection(v):
@@ -324,11 +379,19 @@ def look_at(repo, sub, cfg, same_checker):
         f.flush()
         results = verify.attestations(f.name, sub["head_repo"], sub["head_sha"])
     state, statement, signed_at, reason = verify.decide(results, sub, digest, same_checker)
-    if state == "missing":
+    if state in ("missing", "old"):
         if age(sub["pushedAt"]) > datetime.timedelta(days=cfg["waitDays"]):
             close(repo, sub, f"No signed check result came in {cfg['waitDays']} days." + AGAIN)
             return None
-        wait(repo, sub, reason)
+        sub["check"], sub["checkedSince"], url = check_run(sub)
+        wait(repo, sub)
+        if state == "old" and sub["check"] == "unclear":
+            sub["check"] = "ended"
+        if sub["check"] in ("none", "ended"):
+            text = NOT_STARTED if sub["check"] == "none" else NO_RESULT if state == "missing" else CHECK_AGAIN
+            wait(repo, sub, NO_CHECK, text.format(fork=sub["head_repo"], url=url, days=cfg["waitDays"]))
+        elif sub["check"] == "running" and NO_CHECK in sub["labels"]:  # so that it is told again if this one fails too
+            github.call("DELETE", f"/repos/{repo}/issues/{sub['pr']}/labels/{urllib.parse.quote(NO_CHECK)}")
         return "their check"
     if state == "invalid":
         close(repo, sub, reason + AGAIN)
@@ -356,11 +419,13 @@ def started_at(sub):
 def look():
     """Decide what can be decided now, and write down the rest for `record` and `finish`."""
     repo, cfg = E["REPO"], config()
+    last = newest(repo)
     subs = open_submissions(repo)
     data.fetch()
     held = {pr: h for pr, h in read_queue().get("held", {}).items()
             if age(h["signedAt"]) < REMEMBER and any((str(s["pr"]), s["head_sha"]) == (pr, h["head"]) for s in subs)}
-    state = {"paused": bool(cfg["paused"]), "accepted": [], "waiting": [], "held": held, "errors": 0}
+    state = {"paused": bool(cfg["paused"]), "accepted": [], "waiting": [], "held": held, "errors": 0,
+             "newest": last}
     if cfg["paused"]:
         state["waiting"] = [{**s, "for": "pause"} for s in subs]
         return save(state)
@@ -424,7 +489,6 @@ def look():
         else:
             ready.append(s)
     state["accepted"] = ready
-    github.set_output("accepted", "true" if state["accepted"] else "false")
     save(state)
 
 
@@ -444,8 +508,11 @@ def must_wait(subs, sub, behind):
     if bound(sub) >= record_of(sub["problem"]) or age(sub["signedAt"]) > REMEMBER:
         return False
     left = unseen(subs, sub)
+    # Only a check that was started before this one's can be the original's.
     running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
-               and o["author_id"] != sub["author_id"] and age(o["pushedAt"]) < REMEMBER]
+               and o["author_id"] != sub["author_id"] and age(o["pushedAt"]) < REMEMBER
+               and o.get("check", "unclear") in ("running", "unclear")
+               and not (o.get("checkedSince") and age(o["checkedSince"]) < age(sub["started"]))]
     return behind or any(o["held"] and o["held"] < sub["started"] for o in left) \
         or bool(left or running) and age(sub["signedAt"]) < HOLD
 
@@ -490,8 +557,8 @@ def record_all():
             if full(s) and not rival and not record.done(s):
                 s["for"] = "daily limit"
                 state["waiting"].append(s)
-                wait(repo, s, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
-                     "so this one waits. It is recorded by itself, and there is nothing you have to do.", FULL)
+                wait(repo, s, FULL, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
+                     "so this one waits. It is recorded by itself, and there is nothing you have to do.")
                 save({**state, "accepted": accepted})
                 continue
             source = github.raw_file(s["head_repo"], s["path"], s["head_sha"], limit=cfg["maxFileBytes"])
@@ -515,6 +582,19 @@ def read_queue():
     return json.load(open(path)) if os.path.exists(path) else {}
 
 
+def website_behind():
+    """Whether no build of the website that was started after the newest change on the data
+    branch worked or is still at it. GitHub can lose the request for one, or fail in it."""
+    changed = data.git("log", "-1", "--format=%cI", capture=True).stdout.strip()
+    try:
+        runs = github.call("GET", f"/repos/{E['REPO']}/actions/workflows/pages.yml/runs?per_page=10&branch=main")
+    except urllib.error.HTTPError as err:
+        print(f"::warning::could not ask about the website: {err.code}")
+        return False
+    return not any(age(r["created_at"]) <= age(changed) and r["conclusion"] in (None, "success")
+                   for r in runs["workflow_runs"])
+
+
 def finish():
     """Write the queue for the website, and rebuild the website if the data changed."""
     state = load()
@@ -533,15 +613,60 @@ def finish():
         return True
 
     _, sha = data.commit_and_push(change, "Update the submission queue")
-    if sha or state.get("changed"):
+    if sha or state.get("changed") or website_behind():
         github.call("POST", f"/repos/{E['REPO']}/actions/workflows/pages.yml/dispatches", {"ref": "main"})
     # GitHub turns the clock off in a repository that saw no change for 60 days.
     try:
-        github.call("PUT", f"/repos/{E['REPO']}/actions/workflows/submissions.yml/enable")
+        for name in ("submissions.yml", "pages.yml"):
+            github.call("PUT", f"/repos/{E['REPO']}/actions/workflows/{name}/enable")
     except urllib.error.HTTPError as err:
         print(f"::warning::could not renew the schedule: {err.code}")
     if state["errors"]:
         sys.exit(f"{state['errors']} accepted submissions could not be recorded. They are tried again next time.")
+
+
+def news(until):
+    """Stay while checks are running. Says yes as soon as one of them has ended or a new pull
+    request came in, and no when it is time to go."""
+    state = load()
+    watched = [s for s in state["waiting"] if s["for"] == "their check" and s.get("check") in ("running", "unclear")
+               and age(s.get("checkedSince") or s["pushedAt"]) < YOUNG]
+    # With more to do than fits in one look, another look now would only use up the
+    # requests that the next runs need.
+    if state["paused"] or not watched or any(s["for"] == "its turn" for s in state["waiting"]):
+        return False
+    watched, asked = random.sample(watched, min(WATCH, len(watched))), time.monotonic()
+    print(f"Staying for the checks of {', '.join('#' + str(s['pr']) for s in watched)}")
+    while time.monotonic() < until and github.requests_left() > RESERVE:
+        time.sleep(ASK)
+        if any(check_run(s)[0] != s["check"] for s in watched) or newest(E["REPO"]) > state["newest"]:
+            return True
+        if any(s["check"] == "unclear" for s in watched) and time.monotonic() - asked > 3 * ASK:
+            return True
+    return False
+
+
+def newest(repo):
+    """The number of the newest pull request."""
+    last = github.call("GET", f"/repos/{repo}/pulls?state=all&sort=created&direction=desc&per_page=1")
+    return last[0]["number"] if last else 0
+
+
+def run():
+    """Look, record and finish, and again when there is news while this run stays."""
+    until, failed = time.monotonic() + STAY, None
+    for _ in range(AGAINS):
+        look()
+        try:
+            if load()["accepted"]:
+                record_all()
+            finish()
+        except SystemExit as err:  # what failed is tried again, and the others go on
+            failed = err
+        if not news(until):
+            break
+    if failed:
+        raise failed
 
 
 def save(state):
@@ -554,4 +679,4 @@ def load():
 
 
 if __name__ == "__main__":
-    {"look": look, "record": record_all, "finish": finish}[sys.argv[1]]()
+    run()

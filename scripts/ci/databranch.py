@@ -66,7 +66,7 @@ def ledgers():
 
 
 def ledger_tool(*args):
-    # LEDGER_TOOL replaces `lake exe bb-ledger` only in local tests.
+    # LEDGER_TOOL names a built one, which runs without Lean.
     cmd = shlex.split(E["LEDGER_TOOL"]) if E.get("LEDGER_TOOL") else ["lake", "exe", "bb-ledger"]
     out = subprocess.run([*cmd, *args], cwd=MAIN_DIR,
                          check=True, capture_output=True, text=True)

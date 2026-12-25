@@ -83,9 +83,10 @@ print(("ok  " if state == "rejected" else "FAIL") + " a rejected verdict is pass
 fail |= state != "rejected"
 # An old checker version, signed by itself: refused because the checker changed on main.
 r = change(cert + ["buildSignerDigest"], "3" * 40); r["verificationResult"]["statement"]["predicate"]["checkerCommit"] = "3" * 40
-state, _, _, why = verify.decide([r], PR, DIGEST, same)
-print(("ok  " if state == "invalid" and "older version" in why else "FAIL") + f" an out-of-date checker: {why[:90]}")
-fail |= not (state == "invalid" and "older version" in why)
+for results, want in [([r], "old"), ([r, good()], "accepted"), ([cases[1][1], r], "old")]:
+    state, p, _, _ = verify.decide(results, PR, DIGEST, same)
+    print(("ok  " if state == want else "FAIL") + f" an out-of-date checker: {state}")
+    fail |= state != want
 for name, result, want in cases:
     state, _, _, why = verify.decide([result], PR, DIGEST, same)
     ok = state == "invalid" and want in why

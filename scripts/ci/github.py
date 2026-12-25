@@ -117,9 +117,3 @@ def raw_file(repo, path, ref, token=None, limit=None):
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     return _open(req, limit)
-
-
-def set_output(name, value):
-    """Set a step output. A value never spans lines, so it cannot set another one."""
-    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
-        f.write(f"{name}={' '.join(str(value).split())}\n")

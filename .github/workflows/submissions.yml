@@ -2,7 +2,7 @@ name: Submissions
 
 # Records submissions. A submission is compiled, checked and signed in the submitter's
 # own fork, on their own account (submit.yml there calls check.yml here). Every few
-# minutes this workflow goes through the open pull requests, checks GitHub's signature on
+# minutes, and for a while longer when a check is running, this workflow goes through the open pull requests, checks GitHub's signature on
 # each one's result and that it is about exactly that pull request's file
 # (scripts/ci/verify.py), and records the accepted ones on the data branch.
 #
@@ -12,7 +12,10 @@ name: Submissions
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    # GitHub starts a clock's runs late and leaves some out, most of all on the hour. Two
+    # clocks that are never on it make the gaps shorter.
+    - cron: "2-59/5 * * * *"
+    - cron: "4-59/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -45,22 +48,26 @@ jobs:
         with:
           path: main
           persist-credentials: false
-      - name: Look at the open submissions
-        id: look
-        run: python3 main/scripts/ci/submissions.py look
-      - name: Install elan
-        if: steps.look.outputs.accepted == 'true'
+      # The tool that adds a record needs Lean to build. Its program file does not need
+      # Lean to run, so it is built once for each version and kept. Only runs on main can
+      # put something in main's cache.
+      - name: Find the ledger tool
+        id: tool
+        uses: actions/cache@v4
+        with:
+          path: main/.lake/build/bin/bb-ledger
+          key: bb-ledger-${{ hashFiles('main/BetterBound/Ledger.lean', 'main/BetterBound/Registry.lean', 'main/Tools/LedgerMain.lean', 'main/lakefile.toml', 'main/lake-manifest.json', 'main/lean-toolchain') }}
+      - name: Build the ledger tool
+        if: steps.tool.outputs.cache-hit != 'true'
+        continue-on-error: true # answers do not need it
+        timeout-minutes: 10
+        working-directory: main
         run: |
           curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build the ledger tool
-        if: steps.look.outputs.accepted == 'true'
-        working-directory: main
-        run: lake build bb-ledger
-      - name: Record the accepted ones
-        if: steps.look.outputs.accepted == 'true'
-        run: python3 main/scripts/ci/submissions.py record
-      - name: Bring the queue and the website up to date
-        if: ${{ !cancelled() && steps.look.outcome == 'success' }}
-        run: python3 main/scripts/ci/submissions.py finish
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake build bb-ledger || { sleep 30; lake build bb-ledger; }
+      - name: Look, answer and record
+        run: python3 main/scripts/ci/submissions.py
+        env:
+          LEDGER_TOOL: ${{ github.workspace }}/main/.lake/build/bin/bb-ledger

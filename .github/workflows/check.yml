@@ -12,7 +12,8 @@ name: Check a submission
 #    cannot get a signing token, so whatever it does cannot be signed. A submission
 #    that is a Scheme program without a proof has no Lean code, so it skips this job.
 # 3. "Check and sign", on another machine, finds the commit and the file again for
-#    itself, because it trusts nothing that another job says. It reads only the
+#    itself, because it trusts nothing that another job says. It gets ready while the
+#    compile runs, and waits for it. It reads only the
 #    compiled text, checks it with both kernels, and signs a statement that ties
 #    together the exact submission file, its problem and id, the verdict and this
 #    commit. For a program without a proof, Better Bound's own tool (bb-prove) first
@@ -140,16 +141,34 @@ jobs:
           path: main
           persist-credentials: false
       - *checkout_submission
-      - name: Install elan
+      # Whatever comes over the network is tried three times. One hiccup somewhere should not
+      # cost the submitter a new start.
+      - &lean
+        name: Install Lean
+        working-directory: main
         run: |
           curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Build the library
+          export PATH="$HOME/.elan/bin:$PATH"
+          cat > "$HOME/.elan/bin/thrice" <<'SHELL'
+          #!/usr/bin/env bash
+          for pause in 20 60 0; do "$@" && exit 0; sleep "$pause"; done
+          exit 1
+          SHELL
+          chmod +x "$HOME/.elan/bin/thrice"
+          thrice lean --version
+          thrice lake env true
+      - name: Build what the submission needs of the library
         working-directory: main
+        env:
+          PROBLEM: ${{ needs.identify.outputs.problem }}
+          SUB: ${{ needs.identify.outputs.path }}
         run: |
-          lake exe cache get
-          lake build BetterBound bb-export
+          lake build bb-export
+          mapfile -t modules < <(python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$SUB")
+          thrice lake exe cache get "${modules[@]}"
+          lake build "${modules[@]}"
       - name: Compile the submission
         working-directory: main
         env:
@@ -172,12 +191,9 @@ jobs:
 
   check:
     name: "3. Check and sign"
-    needs: [identify, compile]
-    if: >-
-      !cancelled() && needs.identify.result == 'success' &&
-      (needs.compile.result == 'success' || needs.identify.outputs.kind == 'program')
+    needs: identify # and not the compile, so that this job gets ready while that one runs
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       id-token: write
@@ -193,11 +209,7 @@ jobs:
           ref: ${{ steps.id.outputs.sha }}
           path: main
           persist-credentials: false
-      - name: Install elan
-        run: |
-          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - *lean
       - name: Run a program without a proof on every input
         id: prove
         if: steps.id.outputs.kind == 'program'
@@ -214,12 +226,37 @@ jobs:
           # 3 means that the program was turned away, and verdict.json says why
           [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
           echo "refused=$([ "$code" = 3 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
-      - name: Build the trusted library and checker
+      - name: Build the checker and what it needs of the trusted library
         if: steps.prove.outputs.refused != 'yes'
         working-directory: main
+        env:
+          PROBLEM: ${{ steps.id.outputs.problem }}
+          FILE: ${{ steps.id.outputs.kind == 'proof' && format('../pr/{0}', steps.id.outputs.path) || '../untrusted/submission.json' }}
         run: |
-          lake exe cache get
-          lake build BetterBound bb-check
+          lake build bb-check
+          mapfile -t modules < <(python3 -I scripts/ci/modules.py "$PROBLEM" "$FILE")
+          thrice lake exe cache get "${modules[@]}"
+          lake build "${modules[@]}"
+          printf '%s\n' "${modules[@]}" > ../built.txt
+      - name: Wait for the compile
+        if: steps.id.outputs.kind == 'proof'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
+        run: |
+          # This only says when to go on. What the compile made is trusted no more for it.
+          missing=0
+          while true; do
+            state="$(gh api "$JOBS" --jq '[.jobs[] | select(.name | endswith("2. Compile (untrusted)")) | .conclusion // "running"] | first // "missing"')" || state=unknown
+            case "$state" in
+              success) break ;;
+              running|unknown) ;;
+              # when only this job is run again, the compile can be missing from the list
+              missing) missing=$((missing + 1)); [ "$missing" -lt 12 ] || break ;;
+              *) echo "::error::The file does not compile. The job \"2. Compile\" says why."; exit 1 ;;
+            esac
+            sleep 5
+          done
       - name: Fetch the compiled text
         if: steps.id.outputs.kind == 'proof'
         uses: actions/download-artifact@v4
@@ -234,6 +271,17 @@ jobs:
           mkdir untrusted
           mv download/submission.json untrusted/submission.json
           rm -r download
+      - name: Build what else the compiled text names
+        if: steps.id.outputs.kind == 'proof'
+        working-directory: main
+        env:
+          PROBLEM: ${{ steps.id.outputs.problem }}
+        run: |
+          # Hardly ever anything. If this fails, the checker says which module is missing.
+          mapfile -t modules < <(python3 -I scripts/ci/modules.py "$PROBLEM" ../untrusted/submission.json | grep -vxFf ../built.txt)
+          if [ "${#modules[@]}" != 0 ]; then
+            timeout 20m bash -c 'thrice lake exe cache get "$@" && lake build "$@"' - "${modules[@]}" || true
+          fi
       - name: Check with both kernels
         if: steps.prove.outputs.refused != 'yes'
         working-directory: main
@@ -253,12 +301,29 @@ jobs:
           lake env python3 -I scripts/ci/predicate.py ../verdict.json ../signed/submission \
             ../untrusted/submission.json ../statement.json
       - name: Sign the result
+        id: sign
+        continue-on-error: true
         uses: actions/attest@v4
-        with:
+        with: &statement
           subject-path: signed/submission
           predicate-type: https://ottojung.github.io/BetterBound/attestations/check/v1
           predicate-path: statement.json
+      - name: Give the signing service a minute
+        if: steps.sign.outcome == 'failure'
+        run: sleep 60
+      - name: Sign the result, second try
+        if: steps.sign.outcome == 'failure'
+        uses: actions/attest@v4
+        with: *statement
       # Last, once the refusal is signed too: a green run means an accepted submission.
       - name: Accepted or turned down
         run: |
-          python3 -I -c 'import json, sys; v = json.load(open("verdict.json")); print(v["reason"]); sys.exit(not v["accepted"])'
+          python3 -I - <<'PYTHON'
+          import json, sys
+          v = json.load(open("verdict.json"))
+          text = "Accepted. The result is signed, and Better Bound records it from the open pull request."
+          if not v["accepted"]:
+              text = "Turned down: " + v["reason"][:3000]
+          print(("::notice::" if v["accepted"] else "::error::") + text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))
+          sys.exit(not v["accepted"])
+          PYTHON

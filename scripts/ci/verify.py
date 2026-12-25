@@ -43,6 +43,10 @@ class Bad(Exception):
     pass
 
 
+class Old(Bad):
+    """A good result from before the checker or the problems changed."""
+
+
 def judge(result, pr, digest, same_checker):
     """Check one verified attestation against the pull request. Returns the
     statement, or raises Bad with the reason."""
@@ -74,8 +78,7 @@ def judge(result, pr, digest, same_checker):
     if p.get("checkerCommit") != signer:
         raise Bad("its statement names another checker than the one that signed it")
     if not same_checker(signer):
-        raise Bad("it was checked by an older version of the checker or the problems; "
-                  "sync your fork with Better Bound's main and push the file again to have it checked anew")
+        raise Old("it was checked by an older version of the checker or the problems")
     v = p.get("verdict") or {}
     if v.get("problem") != pr["problem"] or not isinstance(v.get("accepted"), bool):
         raise Bad("its verdict is malformed")
@@ -132,26 +135,22 @@ def attestations(file, head_repo, head_sha):
     return sorted(json.loads(out.stdout), key=signed_at)
 
 
-MISSING = ("No signed check result was found for this pull request's latest commit yet. The check runs "
-           "in your own fork, on your account. GitHub turns Actions off in new forks: turn them on in the "
-           "fork's Actions tab and push the commit again. If your fork has no Submit workflow, sync it with "
-           "Better Bound's main first. If its Submit run failed, open it to see why. Once the run has "
-           "passed, this pull request is recorded by itself.")
-
-
 def decide(results, pr, digest, same_checker):
     """(state, statement, when it was signed, reason) for the first accepted result that
     fits, or else the last rejected one, or the state and the reason when none fits. The
-    states are accepted, rejected, missing and invalid."""
+    states are accepted, rejected, old, missing and invalid. `old` means that the file has to
+    be checked once more, because the checker changed."""
     if not results:
-        return "missing", None, "", MISSING
-    reasons, rejected = [], None
+        return "missing", None, "", ""
+    reasons, rejected, old = [], None, None
     for r in results:
         try:
             p = judge(r, pr, digest, same_checker)
             if p["verdict"]["accepted"]:
                 return "accepted", p, signed_at(r), ""
             rejected = "rejected", p, signed_at(r), ""
+        except Old:
+            old = "old", None, "", ""
         except Bad as e:
             reasons.insert(0, str(e))
-    return rejected or ("invalid", None, "", "The signed check result cannot be used: " + reasons[0] + ".")
+    return rejected or old or ("invalid", None, "", "The signed check result cannot be used: " + reasons[0] + ".")
