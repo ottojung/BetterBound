@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { cmp, sub, ratio, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
+import { at, meter, DONE, EVENTS, LENGTH } from "../../site/js/meter.js";
 import { steps } from "../../site/js/steps.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
@@ -260,4 +261,18 @@ assert.deepEqual([found("state=start").length, found("state=beaten")], [59, ["p9
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");
 assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words");
+// The front page's drawing: it starts full, every event lowers the record to its
+// own number, and the end of a round is the start of the next.
+{
+  const full = at(0), last = at(LENGTH);
+  assert.equal(full.record, 1000);
+  assert.equal(last.record, 1000);
+  const gone = (x) => Math.abs(x) < 1e-9;
+  assert.ok(full.events.every((e) => !e.cut && gone(e.named)) && last.events.every((e) => gone(e.named) && gone(e.loose)));
+  assert.equal(at(DONE).record, EVENTS.at(-1)[1]);
+  assert.ok(EVENTS.every(([name], i) => name && at(DONE).events[i].named === 1));
+  for (let t = 0, before = 1000; t < DONE; t += .05) { const { record } = at(t); assert.ok(record <= before); before = record; }
+  assert.ok(EVENTS.every(([name]) => meter().includes(name)));
+}
+
 console.log("website checks passed");

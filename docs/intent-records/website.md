@@ -231,3 +231,23 @@ kind: requirement
 
 Small things in the text must not give "AI vibes": no stock phrases, and no
 sentence repeated in the same form from problem to problem.
+
+$id-7340926158813402
+title: The front page's meter is an animation
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+The big meter on the front page lowers the record while the visitor looks,
+"by like having like events that are like a cleverer proof, a sharp or a
+cleverer algorithm, a sharper proof, a new theorem or something like that".
+
+$id-1859473620075531
+title: The front page does not have to be precise
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+"We don't have to be super precise on the landing page." The ways to beat a
+record leave out the sharper proof, because it is "kind of not clear what
+that means", although "it is true technically".
