@@ -1,4 +1,4 @@
-; Right on 255 of the 256 inputs: it calls eight 1s seven.
+; Right on 255 of the 256 inputs: it calls eight 1s seven. A live test.
 (define (count-ones row)
   (define end 8)
   (define one 1)
