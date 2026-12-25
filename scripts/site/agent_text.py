@@ -54,8 +54,9 @@ SEND = """\
    GitHub. It will be public, in the name of their account, which gets the points.
    Then fork {repo} into their account, turn on Actions in the fork (its Actions
    tab; the person may have to do this) and push the file to a new branch of the
-   fork. The fork's Submit workflow checks it and signs the result. When it has
-   passed, open a pull request from that branch to {repo}. It adds that one file
+   fork. The fork's Submit workflow checks it and signs the result. Open a pull
+   request from that branch to {repo} at once: the file is public now, and
+   an open pull request keeps its place while the check runs. It adds that one file
    and nothing else. What is in it comes in under the repository's license,
    AGPL-3.0-only (see CONTRIBUTING.md).
 """
@@ -81,8 +82,8 @@ def steps(site, pid, name="<name>"):
 def rules(site, proof=True):
     return RULES + (PROOF_RULES if proof else "") + f"""\
 - A submission that lowers the record by less than 1% counts toward a limit of
-  {site['queue']['perAccountPerDay']} a day for each GitHub account, and further ones wait. Check at home, where there is no limit, and open a pull request once
-  the check in the fork has passed.
+  {site['queue']['perAccountPerDay']} a day for each GitHub account, and further ones wait. Check at home,
+  where there is no limit, before you push.
 """
 
 

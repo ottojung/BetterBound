@@ -79,7 +79,7 @@ def problems : List ProblemInfo := [
       vector, which may be the input vector itself, holding the same bytes \
       from the smallest value to the largest. On a list of n bytes it uses at \
       most 64 * (d + 1) of extra memory, where d is the number of binary digits \
-      of n: 704 for a list of 1,000 bytes. The vectors it makes count, and so does \
+      of n: 704 for a list of 1,000 bytes. The vectors it makes count, with one more for each vector, and so does \
       room in each of its variables for the longest number that any of them holds. The \
       input vector's own cells do not. \
       Lists have 1,000 bytes on average: the length is n with probability \

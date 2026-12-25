@@ -18,9 +18,10 @@ work in one go (config/submissions.json):
   not looked at yet, one from each account before a second from any. The other half go to
   those that wait. Among equals the order is random, so nobody can stand in front. It stops
   looking after ten minutes;
-- before a result takes a record, it looks at the other pull requests for that problem, so
-  that a copy cannot overtake the original. If there are too many for one run, the result
-  waits for up to an hour, and queue.json remembers when it was signed;
+- whoever started the check first goes first. A file is public once it is pushed, so before
+  a result takes a record, the script looks at the other pull requests for that problem.
+  If there are too many for one run, or a new one's check is still running, the result
+  waits for up to an hour, and queue.json remembers it;
 - a file has at most `maxFileBytes` bytes;
 - an account has at most `openPerAccount` submissions open. A submission that lowers the
   record by a hundredth or more is always recorded. Of all others, an account gets
@@ -66,23 +67,29 @@ COST, SPARE = 5, 100
 LOOKING, LISTING = 600, 120
 # How many pages of pull requests it reads from each end.
 PAGES = 10
-# How long a result that takes a record can be kept waiting for a look at the others.
-HOLD = datetime.timedelta(hours=1)
+# How long a result that takes a record can be kept waiting for the others, and how long
+# the queue remembers it, which leaves a few runs to look at the first one again.
+HOLD, REMEMBER = datetime.timedelta(hours=1), datetime.timedelta(hours=3)
 
-QUERY = """query($owner: String!, $name: String!, $after: String, $size: Int!, $from: OrderDirection!, $files: Boolean!, $labels: [String!]) {
+LIST = """query($owner: String!, $name: String!, $after: String, $size: Int!, $from: OrderDirection!, $labels: [String!]) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: OPEN, labels: $labels, first: $size, after: $after, orderBy: {field: CREATED_AT, direction: $from}) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number createdAt baseRefName headRefOid changedFiles
+        id number createdAt baseRefName headRefOid changedFiles
         author { login ... on User { databaseId } }
         headRepository { databaseId nameWithOwner }
-        files(first: 2) @include(if: $files) { nodes { path changeType } }
         labels(first: 5) { nodes { name } }
       }
     }
   }
 }"""
+FILES = """query($ids: [ID!]!) {
+  nodes(ids: $ids) { ... on PullRequest { id files(first: 2) { nodes { path changeType } } } }
+}"""
+# A pull request that changes more files than this is not taken for a submission that went
+# wrong, and is left alone.
+MOST_FILES = 100
 
 
 def config():
@@ -98,33 +105,43 @@ def age(stamp):
 
 
 def pages(repo, direction, labels=None):
-    """The open pull requests from one end, up to PAGES hundred of them, and whether that
-    was all. When GitHub fails on a request, it is asked for fewer at a time, and in the end
-    for a single one without its files, so that one monstrous pull request cannot hide the
-    others."""
+    """The open pull requests from one end, up to PAGES hundred of them, without their files,
+    and whether that was all."""
     owner, name = repo.split("/")
-    ways = [(100, True), (10, True), (1, True), (1, False)]
-    out, after, asked, way, small = [], None, 0, 0, 0
+    out, after, size = [], None, 100
     until = time.monotonic() + LISTING
-    while asked < 100 * PAGES and time.monotonic() < until:
-        size, files = ways[way]
-        answer = github.graphql(QUERY, owner=owner, name=name, after=after, size=size,
-                                files=files, labels=labels, **{"from": direction})
+    while len(out) < 100 * PAGES and time.monotonic() < until:
+        answer = github.graphql(LIST, owner=owner, name=name, after=after, size=size,
+                                labels=labels, **{"from": direction})
         page = ((answer or {}).get("repository") or {}).get("pullRequests")
-        if not page:
-            way, small = way + 1, 0
-            if way == len(ways):
+        if not page:  # ask for fewer at a time
+            if size == 1:
                 break
+            size //= 10
             continue
+        size = min(100, 10 * size)
         out += [p for p in page["nodes"] if p]
-        asked += size
         after = page["pageInfo"]["endCursor"]
-        small += 1
-        if not files or small == 10:  # past the one that did not work
-            way, small = 0, 0
         if not page["pageInfo"]["hasNextPage"]:
             return out, True
     return out, False
+
+
+def read_files(found):
+    """The first two files of each pull request, by its id. When GitHub fails on some of
+    them together, they are asked for in halves, so that one cannot hide the others."""
+    ids = [p["id"] for p in found if p["changedFiles"] <= MOST_FILES]
+    groups, out = [ids[i:i + 100] for i in range(0, len(ids), 100)], {}
+    until = time.monotonic() + LISTING
+    while groups and time.monotonic() < until:
+        group = groups.pop(0)
+        answer = github.graphql(FILES, ids=group)
+        if answer is None and len(group) > 1:
+            groups += [group[:len(group) // 2], group[len(group) // 2:]]
+        for p in (answer or {}).get("nodes") or []:
+            if p and p.get("files"):
+                out[p["id"]] = [f for f in p["files"]["nodes"] or [] if f]
+    return out
 
 
 def open_submissions(repo):
@@ -135,9 +152,11 @@ def open_submissions(repo):
         found += pages(repo, "DESC")[0] + pages(repo, "ASC", [LABEL])[0]
         if not found:
             raise RuntimeError("GitHub does not list the pull requests")
+        found = list({p["id"]: p for p in found}.values())
+    file_lists = read_files(random.sample(found, len(found)))
     out = {}
     for p in found:
-        files = [f for f in ((p.get("files") or {}).get("nodes") or []) if f]
+        files = file_lists.get(p["id"], [])
         if not any(f["path"].startswith("submissions/") for f in files):
             continue
         m = PATTERN.fullmatch(files[0]["path"])
@@ -288,7 +307,7 @@ def look_at(repo, sub, cfg, same_checker):
     elif state == "rejected":
         close(repo, sub, rejection(statement["verdict"]) + AGAIN)
     else:
-        sub.update(statement=statement, signedAt=signed_at)
+        sub.update(statement=statement, signedAt=signed_at, run=verify.run_number(statement))
         return "its turn"
     return None
 
@@ -299,7 +318,7 @@ def look():
     subs = open_submissions(repo)
     data.fetch()
     held = {pr: h for pr, h in read_queue().get("held", {}).items()
-            if any((str(s["pr"]), s["head_sha"]) == (pr, h["head"]) for s in subs)}
+            if age(h["signedAt"]) < REMEMBER and any((str(s["pr"]), s["head_sha"]) == (pr, h["head"]) for s in subs)}
     state = {"paused": bool(cfg["paused"]), "accepted": [], "waiting": [], "held": held, "errors": 0}
     if cfg["paused"]:
         state["waiting"] = [{**s, "for": "pause"} for s in subs]
@@ -310,12 +329,14 @@ def look():
     for s in subs:
         n = mine[s["author_id"]] = mine.get(s["author_id"], 0) + 1
         s["over"] = n > cfg["openPerAccount"] and not is_owner(repo, s)
-        s["held"] = held.get(str(s["pr"]), {}).get("signedAt")
-    # Of the results that earlier runs kept waiting, the first one of each problem.
+        s["held"] = held.get(str(s["pr"]), {}).get("run")
+    # Of the results that earlier runs kept waiting, the first one of each problem. They
+    # get a quarter of the looks at most.
     first = {}
     for s in sorted((s for s in subs if s["held"]), key=lambda s: s["held"]):
         first.setdefault(s["problem"], s)
-    queue, extra = [*first.values(), *in_turns(subs)], cfg["looksPerSweep"]
+    first = random.sample(list(first.values()), len(first))[:cfg["looksPerSweep"] // 4]
+    queue, extra = [*first, *in_turns(subs)], cfg["looksPerSweep"]
     while queue:
         s = queue.pop(0)
         if "for" in s:
@@ -352,13 +373,13 @@ def look():
     for s in state["accepted"]:
         if must_wait(subs, s):
             s["for"] = "a look at the others"
-            held[str(s["pr"])] = {"head": s["head_sha"], "signedAt": s["signedAt"]}
+            held[str(s["pr"])] = {"head": s["head_sha"], "run": s["run"], "signedAt": s["signedAt"]}
             state["waiting"].append(s)
         else:
             ready.append(s)
     state["accepted"] = ready
-    # The first to have a signed result goes first, whoever opened a pull request first.
-    state["accepted"].sort(key=lambda s: (s["signedAt"], s["pr"]))
+    # The first whose check was started goes first, whoever opened a pull request first.
+    state["accepted"].sort(key=lambda s: (s["run"], s["pr"]))
     github.set_output("accepted", "true" if state["accepted"] else "false")
     save(state)
 
@@ -372,11 +393,17 @@ def unseen(subs, sub):
 
 
 def must_wait(subs, sub):
-    """Whether a result that takes a record has to wait, because the original of it may be
-    among the pull requests that were not looked at. It waits for one that is known to be
-    signed earlier, and otherwise until it is an hour old."""
-    left = unseen(subs, sub) if bound(sub) < record_of(sub["problem"]) else []
-    return any(o["held"] and o["held"] < sub["signedAt"] for o in left) or bool(left) and age(sub["signedAt"]) < HOLD
+    """Whether a result that takes a record has to wait, because it may be a copy of another
+    pull request's file. The original can be one that was not looked at, or one whose check
+    is still running. It waits until it is an hour old, or longer for one that is known to
+    be the earlier of the two."""
+    if bound(sub) >= record_of(sub["problem"]):
+        return False
+    left = unseen(subs, sub)
+    running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
+               and o["author_id"] != sub["author_id"] and age(o["openedAt"]) < HOLD]
+    return any(o["held"] and o["held"] < sub["run"] for o in left) \
+        or bool(left or running) and age(sub["signedAt"]) < HOLD
 
 
 def put_behind(repo, sub, cfg):

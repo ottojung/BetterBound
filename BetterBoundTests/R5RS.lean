@@ -103,9 +103,15 @@ def swapArgs : Scheme.Program := scheme! "
   (define limit 3)
   (define (go a b)
     (if (not (= a limit))
-        (begin (set! out (+ b 0)) (go (+ a 1) (+ b 10)))))
+        (begin (set! out b) (go (+ a 1) (+ b 10)))))
   (go 0 x)
   out)"
+
+/-- `(+ x 0)` is no expression of the language: on a vector the machine does nothing where
+R5RS stops. -/
+example : swapArgs.valid = true ∧
+    { swapArgs with body := .set 1 (.add 0 0) :: swapArgs.body }.valid = false ∧
+    { swapArgs with body := .set 1 (.add 0 1) :: swapArgs.body }.valid = true := by decide +kernel
 
 def storeFive : Scheme.Program := scheme! "
 (define (store-five x)

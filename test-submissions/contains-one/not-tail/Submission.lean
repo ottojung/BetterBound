@@ -18,7 +18,7 @@ def program : Scheme.Program := scheme! "
         (begin
           (set! pos (+ pos 1))
           (scan)
-          (set! pos (+ pos 0)))))
+          (set! pos (+ pos 2)))))
   (scan)
   pos)"
 

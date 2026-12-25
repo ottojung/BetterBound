@@ -34,7 +34,7 @@ export function queue(site, gh) {
     <p class="intro">${q.paused ? "Send yours anyway. It keeps its place here and is recorded when recording starts again."
       : "Most submissions are recorded within a quarter of an hour. Some have to wait their turn."}</p></div></section>
   <div class="wrap block">
-    ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
+    ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account || "ghost"), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
       : `<div class="empty"><p><b>Nobody is waiting.</b></p></div>`}
     ${q.count > q.waiting.length ? `<p class="aside after">And ${count(q.count - q.waiting.length, "more", "more")}.</p>` : ""}
     <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>

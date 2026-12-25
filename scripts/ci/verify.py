@@ -103,6 +103,17 @@ def signed_at(result):
                default="")
 
 
+# What gh says when there is no result, or none that check.yml on main has signed. A
+# repository's name can be part of the message, but it has no spaces.
+NONE = "no attestations found|HTTP 404|no matching CertificateIdentity|(Policy|Sigstore) verification failed"
+
+
+def run_number(statement):
+    """The number of the run that made a statement. GitHub counts all runs of all
+    repositories up, and a run is about one commit, so the lower number is the earlier push."""
+    return int(re.fullmatch(r"https://github\.com/[^/]+/[^/]+/actions/runs/([0-9]+)", statement["run"]).group(1))
+
+
 def attestations(file, head_repo, head_sha):
     """Results that pass GitHub's own checks, oldest first, or None if there are none."""
     try:
@@ -114,9 +125,9 @@ def attestations(file, head_repo, head_sha):
         raise RuntimeError("gh attestation verify took too long") from None
     if out.returncode != 0:
         print(out.stderr[-2000:], file=sys.stderr)
-        # that GitHub did not answer does not mean that there is no result
-        if re.search(r"HTTP (403|429|5\d\d)|rate limit|time.?out|timed out|dial tcp|\bconnection\b|\bTLS\b|\bEOF\b", out.stderr, re.I):
-            raise RuntimeError("GitHub did not answer")
+        # Anything else that went wrong does not mean that there is no result.
+        if not re.search(NONE, out.stderr, re.I):
+            raise RuntimeError("the signed results could not be read")
         return None
     return sorted(json.loads(out.stdout), key=signed_at)
 

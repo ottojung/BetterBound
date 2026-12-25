@@ -220,7 +220,7 @@ What each form costs, beyond the forms inside it:
 |---|---|
 | `(define x e)`, `(set! x e)` | what storing `e` costs: |
 | `5`, `y` | 1 |
-| `(+ x k)`, `(- x k)` into `x` itself | k |
+| `(+ x k)`, `(- x k)` into `x` itself, for k of at least 1 | k |
 | `(+ y k)`, `(- y k)` into another variable | k + 1 |
 | `(make-vector n 0)` | 1 + 2n |
 | `(vector-ref v i)`, `(vector-length v)` | 1 |
@@ -422,8 +422,9 @@ Whatever is over a daily limit waits with the label `waiting` and is recorded by
 later. You do not need to do anything. An account can have 10 pull requests open, and the
 rest are closed.
 
-When several come at once, the one whose check was signed first goes first. So before a result takes a record, the other open pull
-requests for the same problem are looked at, which can take up to an hour when there are
-very many. If someone
+When several come at once, the one whose check was started first goes first, which is the one that was pushed first. A file is
+public once you push it, so open the pull request at once and not only when the check is
+done. Then a copy cannot get ahead of you: a result that takes a record waits, for up to an
+hour, while another new pull request for the same problem still has its check running. If someone
 has already used your submission's name for that problem, yours gets the pull request's
 number behind it, such as `faster.123`.

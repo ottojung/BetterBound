@@ -37,7 +37,9 @@ disk space for Lean and Mathlib, its library of mathematics.
 6. Push it to a new branch of your fork. The **Submit** workflow in your fork's Actions
    tab compiles it, checks it with both proof checkers and signs the result. It takes a
    few minutes.
-7. Open a pull request from that branch that adds that one file and nothing else.
+7. Open a pull request from that branch that adds that one file and nothing else. You do
+   not have to wait for the check. Your file is public once you push it, and an open pull
+   request keeps your place if somebody copies it.
 
 Better Bound checks the signature on your fork's result and does not run your code
 again. It looks at open pull requests every few minutes. If the check in your fork has not

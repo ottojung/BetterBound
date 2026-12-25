@@ -69,11 +69,17 @@ function literal(s) {
   return BigInt(s);
 }
 
+function move(s) {
+  const k = literal(s);
+  if (!k) refuse(`adding or subtracting ${s} does nothing, so leave it out`);
+  return k;
+}
+
 function expr(p, scope, x) {
   const v = (s) => variable(p, scope, s);
   if (typeof x === "string") return isNum(x) ? { e: "lit", n: literal(x), reads: [] } : { e: "var", x: v(x) };
-  if (isList(x, "+", 3)) return { e: "add", x: v(x[1]), k: literal(x[2]) };
-  if (isList(x, "-", 3)) return { e: "sub", x: v(x[1]), k: literal(x[2]) };
+  if (isList(x, "+", 3)) return { e: "add", x: v(x[1]), k: move(x[2]) };
+  if (isList(x, "-", 3)) return { e: "sub", x: v(x[1]), k: move(x[2]) };
   if (isList(x, "make-vector", 3) && x[2] === "0") return { e: "mkvec", x: v(x[1]) };
   if (isList(x, "vector-ref", 3)) return { e: "read", x: v(x[1]), i: v(x[2]) };
   if (isList(x, "vector-length", 2)) return { e: "len", x: v(x[1]) };
