@@ -99,7 +99,8 @@ function collect() {
   for (const source of [...references.map(([, s]) => s), ...others]) add(source, ODD, 10000);
 
   const made = many(1500, madeUp);
-  for (const source of made) add(source, many(6, () => pick(ODD)), 3000);
+  // Mostly inputs of the kind the program expects: its input is n0, a number, or v0, a vector.
+  for (const source of made) add(source, many(8, () => pick(random() < 0.1 ? ODD : ODD.filter((x) => (typeof x === "object") === source.startsWith("(define (made v")))), 3000);
   for (const source of [...many(1500, () => pick(made)), ...many(500, () => pick(references)[1])]) add(damaged(source), [pick(ODD)], 3000);
 }
 
@@ -117,7 +118,10 @@ function madeUp() {
       () => `(vector-ref ${of(scope, "v")} ${of(scope, "n")})`, () => `(vector-length ${of(scope, "v")})`, () => `(vector->number ${of(scope, "v")})`])()
     : pick([() => of(scope, "v"), () => `(make-vector ${of(scope, "n")} 0)`, () => `(number->vector ${of(scope, "n")})`])());
   const defined = many(2 + below(4), () => name(pick(["n", "n", "v"])));
-  const defs = defined.map((x) => `(define ${x} ${value([input], x[0])})`);
+  // A definition may use only the input, so a number to start from is often a literal.
+  const first = (kind) => (input[0] === "n" ? (kind === "n" && random() < 0.5 ? small() : value([input], kind))
+    : kind === "v" ? input : pick([small(), small(), `(vector-length ${input})`, `(vector->number ${input})`]));
+  const defs = defined.map((x) => `(define ${x} ${first(x[0])})`);
   const globals = [input, ...defined], fns = [];
   const test = (scope) => { const t = `(= ${of(scope, "n")} ${of(scope, "n")})`; return random() < 0.5 ? t : `(not ${t})`; };
   const call = (scope, f) => `(${[f.name, ...f.params.map((x) => value(scope.filter((y) => !f.params.includes(y)), x[0]))].join(" ")})`;
@@ -174,7 +178,7 @@ function check(cases, results) {
       if (mine.status === "halted") assert.deepEqual([mine.answer, mine.memory], [theirs.answer, theirs.memory], what(k));
     });
   });
-  for (const [status, n] of Object.entries(seen)) assert.ok(n > 100, `too few cases: ${status} ${n}`);
+  for (const [status, n] of Object.entries(seen)) assert.ok(n > 200, `too few cases: ${status} ${n}`);
   console.log(`the website and the official machine agree on ${cases.length} programs: ${seen.halted} runs with an answer, `
     + `${seen.faulted} with an error, ${seen.running} cut off, ${seen.refused} texts refused; ${steps.toLocaleString("en-US")} steps in all`);
 }
