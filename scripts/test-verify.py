@@ -71,28 +71,28 @@ cases = [
     ("verdict for another problem", change(pred + ["verdict"], {"accepted": True, "problem": "contains-one"}), "malformed"),
 ]
 fail = 0
-state, p, _ = verify.decide([good()], PR, DIGEST, same)
+state, p, _, _ = verify.decide([good()], PR, DIGEST, same)
 print(("ok  " if state == "accepted" else "FAIL") + f" an honest result: {state}")
 fail |= state != "accepted"
-state, _, why = verify.decide([], PR, DIGEST, same)
+state, _, _, why = verify.decide([], PR, DIGEST, same)
 print(("ok  " if state == "missing" else "FAIL") + " no result yet: waits")
 fail |= state != "missing"
 r = good(); r["verificationResult"]["statement"]["predicate"]["verdict"]["accepted"] = False
-state, _, _ = verify.decide([r], PR, DIGEST, same)
+state, _, _, _ = verify.decide([r], PR, DIGEST, same)
 print(("ok  " if state == "rejected" else "FAIL") + " a rejected verdict is passed on as a rejection")
 fail |= state != "rejected"
 # An old checker version, signed by itself: refused because the checker changed on main.
 r = change(cert + ["buildSignerDigest"], "3" * 40); r["verificationResult"]["statement"]["predicate"]["checkerCommit"] = "3" * 40
-state, _, why = verify.decide([r], PR, DIGEST, same)
+state, _, _, why = verify.decide([r], PR, DIGEST, same)
 print(("ok  " if state == "invalid" and "older version" in why else "FAIL") + f" an out-of-date checker: {why[:90]}")
 fail |= not (state == "invalid" and "older version" in why)
 for name, result, want in cases:
-    state, _, why = verify.decide([result], PR, DIGEST, same)
+    state, _, _, why = verify.decide([result], PR, DIGEST, same)
     ok = state == "invalid" and want in why
     print(("ok  " if ok else "FAIL") + f" {name}: {why[:100]}")
     fail |= not ok
 # A forged result next to an honest one does not hide the honest one, and never wins.
-state, p, _ = verify.decide([cases[1][1], good()], PR, DIGEST, same)
+state, p, _, _ = verify.decide([cases[1][1], good()], PR, DIGEST, same)
 print(("ok  " if state == "accepted" and p["verdict"]["num"] == 9 else "FAIL") + " a forged result beside an honest one")
 fail |= not (state == "accepted" and p["verdict"]["num"] == 9)
 # GitHub's part is asked of gh with every flag that matters.

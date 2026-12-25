@@ -2,7 +2,7 @@ name: CI
 
 # Builds the library, checks the conformance examples, and runs the checker and
 # the ledger tool on the test submissions. Submissions themselves are handled by
-# submission.yml, never here.
+# check.yml and submissions.yml, never here.
 
 on:
   push:
@@ -62,7 +62,7 @@ jobs:
           retention-days: 7
       - name: Ledger tool
         run: scripts/test-ledger.sh
-      - name: Recording, holding for review and the queue
+      - name: Taking in submissions, with the limits, a crowd and failures
         run: python3 scripts/test-ci.py
       - name: Signed results from a contributor's copy cannot be forged or borrowed
         run: |

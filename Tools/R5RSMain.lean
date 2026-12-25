@@ -74,7 +74,7 @@ def references : List (String × Scheme.Program) :=
    ("rule-30", Problems.Rule30.reference),
    ("abundant-number", Problems.AbundantNumber.reference),
    ("sum-of-three-squares", Problems.SumOfThreeSquares.reference),
-   ("twin-primes", Problems.TwinPrimes.reference),
+   ("twin-primes-between-squares", Problems.TwinPrimes.reference),
    ("three-in-a-row", Problems.ThreeInARow.reference),
    ("repair-bit", Problems.RepairBit.reference),
    ("three-friends", Problems.ThreeFriends.reference),

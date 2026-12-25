@@ -2,7 +2,7 @@ import BetterBound.ExecTactic
 import BetterBound.Problems.TwinPrimes.Task
 
 /-!
-# The reference program for `twin-primes`
+# The reference program for `twin-primes-between-squares`
 
 It tests every number x between the two squares, one after another, and remembers
 whether the two numbers before x were prime. A number between n · n and

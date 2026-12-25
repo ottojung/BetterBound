@@ -76,6 +76,8 @@ jobs:
           TRUSTED = "ottojung/BetterBound/.github/workflows/check.yml@"
           PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
 
+          MOST = 1000000  # bytes, as maxFileBytes in config/submissions.json
+
 
           def claims():
               url = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] + "&audience=betterbound-identify"
@@ -107,6 +109,8 @@ jobs:
               if not ref.startswith(TRUSTED) or not re.fullmatch(r"[0-9a-f]{40}", sha):
                   sys.exit(f"::error::this job is not running in Better Bound's check workflow ({ref})")
               path = submission(sys.argv[1])
+              if os.path.getsize(os.path.join(sys.argv[1], path)) > MOST:
+                  sys.exit(f"::error::A submission has at most {MOST:,} bytes.")
               m = PATTERN.fullmatch(path)
               with open(os.environ["GITHUB_OUTPUT"], "a") as f:
                   for k, v in [("sha", sha), ("problem", m.group(1)), ("id", m.group(2)), ("path", path),

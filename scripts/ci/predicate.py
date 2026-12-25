@@ -28,6 +28,8 @@ def main():
     verdict_path, source, export, out = sys.argv[1:5]
     E = os.environ
     verdict = json.load(open(verdict_path))
+    # A kernel's message can quote terms of any size, and a statement has a size limit.
+    verdict["reason"] = verdict["reason"][:4000]
     manifest = json.load(open("lake-manifest.json"))
     statement = {
         "problem": E["PROBLEM"], "id": E["ID"], "path": E["PATH_IN_REPO"],

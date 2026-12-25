@@ -65,7 +65,7 @@
     "rules": [
       {
         "name": "Little extra memory",
-        "text": "Extra memory may grow only with the number of digits in the list's length: a list ten times longer gets a fixed amount more. Rearranging the list where it is costs no memory. A copy of the list, or the whole list packed into one number, is too much."
+        "text": "Room for 704 bits besides the list when it has 1,000 numbers, and 64 more each time it is twice as long. Rearranging the list where it is costs nothing. A copy of the list, or the whole list packed into one number, is too much."
       }
     ],
     "hint": "Insertion sort and heapsort both work inside the list with a few counters. Radix sort can do it too, if it splits the list in place one bit at a time.",
@@ -599,7 +599,7 @@
       "text": "the starting program with its proof"
     }
   },
-  "twin-primes": {
+  "twin-primes-between-squares": {
     "featured": false,
     "first": false,
     "by": "ottojung",
@@ -616,12 +616,12 @@
         "no, there are none between 81 and 100"
       ]
     ],
-    "likely": "Numbers of 100,000 on average, so the primes to look for are around ten billion.",
+    "likely": "Numbers of a billion on average, so the primes to look for have around 18 digits.",
     "start": "It tests every number between the two squares, dividing by 2, 3 and so on up to n: at most 14n⁴ + 14n³ + 13n + 20 steps.",
     "rules": [],
     "hint": "The answer seems to be yes for every number above 122. Prove that and a few steps are enough, and you have also proved that there are infinitely many twin primes, which nobody has managed. Short of that, finding primes faster and stopping at the first pair would already take off a lot.",
     "example": {
-      "path": "twin-primes/reference/Submission.lean",
+      "path": "twin-primes-between-squares/reference/Submission.lean",
       "text": "the starting program with its proof"
     }
   },
@@ -886,7 +886,7 @@
         "2"
       ]
     ],
-    "likely": "A strand of 100 letters on average, and a copy of it with a change in about one place in five.",
+    "likely": "A strand of 100 letters on average, and always a copy of it with a change in about one place in five.",
     "start": "It fills in the whole table of distances, row by row, taking the least of three neighbours each time: at most 5N³ + 43N² + 26N + 36 steps, where N counts the letters of both strands.",
     "rules": [],
     "hint": "The two strands are close relatives, so only a narrow band along the diagonal of the table matters. The proof has room as well: in test runs the starting program took less than a twentieth of the steps in its record.",

@@ -137,7 +137,10 @@ upTo("square-root", 800, (i) => Math.floor(Math.sqrt(i)));
 upTo("josephus", 200, (i) => { let ring = Array.from({ length: i }, (_, k) => k + 1); while (ring.length > 1) ring = [...ring.slice(2), ring[0]]; return ring[0]; });
 const prime = (n) => n > 1 && !Array.from({ length: Math.max(n - 2, 0) }, (_, i) => i + 2).some((d) => n % d === 0);
 upTo("prime", 200, prime);
-upTo("twin-primes", 13, (n) => Array.from({ length: 2 * n }, (_, i) => n * n + i + 1).some((q) => q + 2 < (n + 1) ** 2 && prime(q) && prime(q + 2)));
+upTo("twin-primes-between-squares", 13, (n) => Array.from({ length: 2 * n }, (_, i) => n * n + i + 1).some((q) => q + 2 < (n + 1) ** 2 && prime(q) && prime(q + 2)));
+// Large ones are looked for in another way. 1,000,007 squared is 1,000,014,000,049.
+assert.equal(INPUTS["twin-primes-between-squares"].answer(1000007), 1);
+assert.equal(INPUTS["twin-primes-between-squares"].answer(987654321), 1);
 
 // What a visitor sees after a run, in every case.
 const tried = (problem, program, input, extra = {}) => outcome(attempt({ problem, sizeCap: 10240, program, input, draws: 20, ...extra }, () => {}), { id: problem, cap: 10240, record: "27/2" });
@@ -189,7 +192,7 @@ const site = (withSubmission) => ({
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
-  queue: { paused: false, perAccountPerDay: 10, waiting: [] },
+  queue: { paused: false, perAccountPerDay: 10, waitDays: 3, count: 0, waiting: [] },
   setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
@@ -234,10 +237,10 @@ for (const p of problems) {
 }
 
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.
-const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
+const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "their check", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
 for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
-  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waiting: open } };
+  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waitDays: 3, count: open.length * 300, waiting: open } };
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }

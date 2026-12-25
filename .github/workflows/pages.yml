@@ -1,8 +1,8 @@
 name: Website
 
 # Builds the GitHub Pages site from main's site source and the records on the
-# data branch, and publishes it. The recording job starts this workflow after
-# each recorded submission.
+# data branch, and publishes it. The Submissions workflow starts it after the
+# records or the queue changed.
 
 on:
   push:
@@ -16,7 +16,9 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # The newest build waits for the one that runs, so that many in a row cannot keep the
+  # site from ever being published.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -26,16 +28,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      # If the records cannot be fetched or do not add up, this stops here and the site
+      # that is already published stays.
       - name: Fetch the data branch
         run: |
-          if git ls-remote --exit-code origin data > /dev/null; then
-            git fetch --depth 1 origin data
-            git worktree add --detach data FETCH_HEAD
-          else
-            mkdir data
-          fi
+          git fetch --depth 1 origin data
+          git worktree add --detach data FETCH_HEAD
+      - name: The records add up
+        run: python3 scripts/ci/check_data.py data
       - name: Build the site
-        run: python3 scripts/site/build.py --data data --out _site --data-commit "$(git -C data rev-parse HEAD 2>/dev/null || true)"
+        run: python3 scripts/site/build.py --data data --out _site --data-commit "$(git -C data rev-parse HEAD)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
@@ -43,6 +45,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

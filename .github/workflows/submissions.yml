@@ -1,0 +1,66 @@
+name: Submissions
+
+# Records submissions. A submission is compiled, checked and signed in the submitter's
+# own fork, on their own account (submit.yml there calls check.yml here). Every few
+# minutes this workflow goes through the open pull requests, checks GitHub's signature on
+# each one's result and that it is about exactly that pull request's file
+# (scripts/ci/verify.py), and records the accepted ones on the data branch.
+#
+# No pull request, comment or other act of a stranger starts it, it always runs as it is
+# on main, one run at a time, and each run does a fixed amount of work however many pull
+# requests there are (scripts/ci/submissions.py). It runs no code from a submission.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['config/submissions.json']
+
+permissions: {}
+
+concurrency:
+  group: submissions
+  cancel-in-progress: false
+
+jobs:
+  submissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+      attestations: read
+    env:
+      REPO: ${{ github.repository }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      MAIN_DIR: ${{ github.workspace }}/main
+      DATA_DIR: ${{ github.workspace }}/data
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+          persist-credentials: false
+      - name: Look at the open submissions
+        id: look
+        run: python3 main/scripts/ci/submissions.py look
+      - name: Install elan
+        if: steps.look.outputs.accepted == 'true'
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the ledger tool
+        if: steps.look.outputs.accepted == 'true'
+        working-directory: main
+        run: lake build bb-ledger
+      - name: Record the accepted ones
+        if: steps.look.outputs.accepted == 'true'
+        run: python3 main/scripts/ci/submissions.py record
+      - name: Bring the queue and the website up to date
+        if: ${{ !cancelled() && steps.look.outcome == 'success' }}
+        run: python3 main/scripts/ci/submissions.py finish

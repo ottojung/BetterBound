@@ -1,5 +1,9 @@
 {
   "paused": false,
   "perAccountPerDay": 10,
-  "checksPerSweep": 10
+  "othersPerDay": 50,
+  "openPerAccount": 10,
+  "looksPerSweep": 20,
+  "waitDays": 3,
+  "maxFileBytes": 1000000
 }

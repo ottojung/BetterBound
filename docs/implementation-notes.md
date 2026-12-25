@@ -176,10 +176,12 @@ choices keep that from ending a board:
   or many at once with operations on huge numbers, and leave the rest to a slow
   search. A range that covers the likely inputs has to be too long for that, or
   nobody would need the theorem.
-* `twin-primes` asks about the numbers between n · n and (n + 1) · (n + 1), not
+* `twin-primes-between-squares` asks about the numbers between n · n and (n + 1) · (n + 1), not
   between n and 2 n, because one known pair answers the second question for every
-  n from half of it up. Between squares each n needs its own pair, and with mean
-  100,000 the pairs for all likely inputs are too many to check in a proof.
+  n from half of it up. Between squares each n needs its own pair. A proof can
+  still check many pairs at once, with one identity about a product of all of them:
+  131,072 values of n took about 4 % of the budget. So the mean is 1,000,000,000,
+  where a million pairs settle one input in a thousand.
 * A problem that asked for perfect numbers was dropped, because comparing the
   input with 6, 28, 496 and 8,128 settles every input that matters.
 * Half the rows of `palindrome` are made to be palindromes. In a random row the

@@ -77,9 +77,10 @@ def problems : List ProblemInfo := [
     summary := "The program takes a vector holding a list of bytes, one after \
       another, each 8 bits with the least significant bit first. It returns a \
       vector, which may be the input vector itself, holding the same bytes \
-      from the smallest value to the largest. Its extra memory may grow only as \
-      fast as the number of digits in the list's length: the vectors it makes \
-      and the numbers it holds count, and the input vector's own cells do not. \
+      from the smallest value to the largest. On a list of n bytes it uses at \
+      most 64 * (d + 1) of extra memory, where d is the number of binary digits \
+      of n: 704 for a list of 1,000 bytes. The vectors it makes and the numbers \
+      it holds count, and the input vector's own cells do not. \
       Lists have 1,000 bytes on average: the length is n with probability \
       (1/1001) * (1000/1001)^n, and every list of that length is equally likely."
     problemConst := "BetterBound.Problems.SortBytesLowMemory.problem"
@@ -265,15 +266,16 @@ def problems : List ProblemInfo := [
     inputsRun := 0
     sampleInput := "14"
     sampleAnswer := "1" },
-  { id := "twin-primes"
+  { id := "twin-primes-between-squares"
     title := "Are there twin primes between these squares?"
     summary := "Two prime numbers are twins if one is 2 more than the other, such as 11 \
       and 13. The program takes a whole number n, 0 or more, and returns 1 if there are \
       primes p and p + 2 with n * n < p and p + 2 < (n + 1) * (n + 1), and 0 otherwise. \
-      The mean of n is 100,000: n has probability (1/100001) * (100000/100001)^n."
+      Nobody knows whether the answer is 1 for every n above 122. The mean of n is \
+      1,000,000,000: n has probability (1/1000000001) * (1000000000/1000000001)^n."
     problemConst := "BetterBound.Problems.TwinPrimes.problem"
     module := "BetterBound.Problems.TwinPrimes"
-    b0num := 33601428022680160900453
+    b0num := 336000001428000002268000001609000000453
     b0den := 1
     sizeCap := 10240
     budget := 2000000
@@ -602,9 +604,10 @@ def problems : List ProblemInfo := [
       second, where a change puts in, takes out or replaces one letter. The \
       first strand has 100 letters on average: its length is n with \
       probability (1/101) * (100/101)^n, and its letters are random. The \
-      second is the first with a few random changes: each letter is kept with \
+      second is always the first with a few random changes: each letter is kept with \
       probability 13/16, and otherwise, with probability 1/16 each, replaced \
-      by a random letter, taken out, or followed by a random letter put in."
+      by a random letter, taken out, or followed by a random letter put in. Two strands \
+      that this cannot give, such as AC and TTTTT, never come up."
     problemConst := "BetterBound.Problems.EditDistance.problem"
     module := "BetterBound.Problems.EditDistance"
     b0num := 842447298
