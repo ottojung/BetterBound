@@ -75,7 +75,7 @@ if path.startswith(f"repos/{FORK}"):
     if p.startswith("/git/ref/heads/"): done({"object": {"sha": "c0c0"}}) if d["branch"] == "refs/heads/" + p[15:] else done(no, 1)
     done(no, 1)
 if path == f"repos/{UP}/pulls" and method == "POST":
-    d["prs"].append({"number": 5 + len(d["prs"]), "state": "open", "said": [], **fields}); done(d["prs"][-1])
+    d["prs"].append({"number": 5 + len(d["prs"]), "state": "open", "said": [], "new": True, **fields}); done(d["prs"][-1])
 if path == f"repos/{UP}/pulls":
     done([p for p in reversed(d["prs"]) if f"state={p['state']}" in query and f"head={p['head']}" in query])
 m = re.fullmatch(f"repos/{UP}/(pulls|issues)/([0-9]+)(/comments)?", path)
@@ -83,7 +83,7 @@ if m:
     p = next(p for p in d["prs"] if p["number"] == int(m[2]))
     if d["looks"] > 1 and p["state"] == "open" and d["answers"]:
         p["state"] = "closed"
-    elif p["state"] == "closed" and d["answers"] and m[3]:
+    elif p["state"] == "closed" and p.get("new") and d["answers"] and m[3]:
         p["said"].append(d["answers"].pop(0))
     done([{"user": {"login": "github-actions[bot]"}, "body": b} for b in p["said"]] if m[3] else p)
 done(no, 1)
