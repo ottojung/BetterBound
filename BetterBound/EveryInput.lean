@@ -62,6 +62,12 @@ def Datum.isAnswer : Datum → State → Prop
   | .num n, s => s.regs 0 = .num n
   | .row bits, s => Problems.answerRow s = some bits
 
+/-- The answer to a yes-or-no question, listed as 1 or 0. -/
+theorem Datum.answers {q : Prop} [Decidable q] {s : State}
+    (h : (Datum.num (if q then 1 else 0)).isAnswer s) : Problems.answers q s := by
+  rw [Problems.answers_iff_of_decide]
+  by_cases hq : q <;> simpa [Datum.isAnswer, hq] using h
+
 /-- All of a problem's inputs, each with its one right answer. -/
 structure Listing where
   /-- How many inputs there are. They are numbered from 0. -/

@@ -35,7 +35,7 @@ noncomputable def problem : Problem where
 own. -/
 theorem everyInput : listing.Covers problem where
   inputs := ⟨Equiv.refl _, fun x => ⟨(uniform_apply (Fin 512) x).trans (by rw [Fintype.card_fin]; rfl),
-    rfl, fun _ h => answers_iff_of_decide.mpr h⟩⟩
+    rfl, fun _ h => Datum.answers h⟩⟩
   behaves _ := trivial
 
 /-- The reference program's certificate: its score is at most 33,280/512 = 65 = B₀. -/

@@ -423,7 +423,7 @@ that failed, and that refusal is signed like any other. A mistake in `bb-prove` 
 turn a right program away, or write a certificate that the kernels then refuse. It
 cannot get a wrong program accepted.
 
-One step costs each kernel about 0.1 ms and about 900 of the budget's heartbeats, so
+One step costs each kernel about 0.1 ms and 500 to 900 heartbeats, so
 `bb-prove` stops at 1,500,000 steps over all inputs together, which is some minutes of
 checking. That is room for a few thousand inputs with short runs, not for tens of
 thousands. The kernels' run holds a number in 64 bits, so a program that reaches a number of more than

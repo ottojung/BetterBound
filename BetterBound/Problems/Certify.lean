@@ -1,3 +1,4 @@
+import BetterBound.EveryInput
 import BetterBound.Expectations
 
 /-!
@@ -146,6 +147,7 @@ theorem Listing.Covers.certify {l : Listing} {P : Problem} (hl : l.Covers P) (p 
         congr 1
         apply List.ext_getElem <;> simp
       rw [hs]
+    change (∑' x, P.dist x * (cost (e x) : ℝ≥0∞)) ≤ _
     rw [hN]
     rcases Nat.eq_zero_or_pos l.count with h0 | h0
     · simp [h0]
