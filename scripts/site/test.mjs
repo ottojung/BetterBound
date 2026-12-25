@@ -77,7 +77,7 @@ assert.ok(board(named).includes("2 cuts, the last one 14.3% lower, <time") && !b
 // Only the front page's choice of examples (featured, first) singles problems out.
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
-const FIELDS = ["budget", "id", "initialRecord", "module", "problemConst", "sizeCap", "summary", "title"];
+const FIELDS = ["budget", "id", "initialRecord", "inputsRun", "module", "problemConst", "sizeCap", "summary", "title"];
 const WORDS = ["by", "example", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
 for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
 assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
@@ -87,14 +87,14 @@ for (const [id, w] of Object.entries(words)) {
   for (const k of ["by", "topic", "plain", "likely", "start", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
   assert.ok(w.win in WINS && typeof w.featured === "boolean" && typeof w.first === "boolean", id);
   assert.ok(w.examples.length && w.rules.every((r) => r.name && r.text), id);
-  assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)) && w.example.text, id);
+  assert.ok(existsSync(new URL(`test-submissions/${w.example.path}`, root)) && w.example.text, id);
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
 // Every problem can be tried out: it has the same fields, its inputs can be
 // written and read back, and inputs drawn at random have the size they should.
 assert.deepEqual(Object.keys(INPUTS).sort(), problems.map((p) => p.id).sort(), "site/js/inputs.js has exactly the registry's problems");
-const TRY = ["answer", "cells", "draw", "forbids", "how", "read", "right", "sample", "say", "write"];
+const TRY = ["answer", "cells", "draw", "every", "forbids", "how", "read", "right", "sample", "say", "write"];
 for (const [id, entry] of Object.entries(INPUTS)) {
   assert.deepEqual(Object.keys(entry).sort(), TRY, `${id}: the fields of its inputs`);
   assert.throws(() => entry.read("?"), Misread, id);
@@ -102,6 +102,15 @@ for (const [id, entry] of Object.entries(INPUTS)) {
     const x = i ? entry.draw(Math.random, i < 100 ? 0.01 : 0.1) : entry.read(entry.sample);
     assert.deepEqual(entry.read(entry.write(x)), x, `${id}: ${entry.write(x)}`);
   }
+}
+// Where the checker runs every input, the page runs the same ones: the proved
+// reference program is right on them all, and its average is the starting record.
+for (const p of problems) {
+  const { every, write } = INPUTS[p.id];
+  assert.equal(every ? new Set(every().map(write)).size : 0, p.inputsRun, `${p.id}: the inputs that are run`);
+  if (!every) continue;
+  const r = attempt({ problem: p.id, sizeCap: p.sizeCap, program: read(`site/programs/${p.id}.scm`), input: null }, () => {});
+  assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, p.initialRecord) === 0, `${p.id}: ${JSON.stringify(r)}`);
 }
 const mean = (id, measure) => { let sum = 0; for (let i = 0; i < 20000; i++) sum += measure(INPUTS[id].draw(Math.random)); return sum / 20000; };
 for (const [id, measure, expected] of [["contains-one", (x) => x.length, 1], ["repeated-number", (x) => x.length, 100], ["palindrome", (x) => x.length, 1000],
@@ -134,6 +143,9 @@ const reference = (id) => read(`site/programs/${id}.scm`);
 for (const [html, expected] of [
   [tried("sort-bytes", reference("sort-bytes"), "200, 3, 77"), /<strong>421<\/strong> steps on this input.*Right.*3, 77, 200.*one run on one input.*13\.5/s],
   [tried("contains-one", reference("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*only a proof/s],
+  [tried("count-ones", reference("count-ones"), null), /<strong>56<\/strong> steps on average over all 256 inputs.*on all 256.*exact average.*record is 13\.5.*below that.*send a program/s],
+  [outcome({ done: 256, steps: 256 * 13, exact: true, bytes: 9 }, { id: "count-ones", cap: 99, record: "27/2" }), /<strong>13<.*beats the record/s],
+  [tried("count-ones", reference("count-ones"), "1 0 1 1 0 0 0 0"), /one run on one input.*other Run button/s],
   [tried("contains-one", "(define (f x) (define y 0) y)", "0 1"), /<strong>3<\/strong> steps.*Wrong.*0, which means no.*The right answer is 1, which means yes/s],
   [tried("three-in-a-row", "(define (f x) (define y 2) y)", null), /A wrong answer.*data-use/s],
   [tried("contains-one", "(define (f x) (define y (vector->number x)) (set! x (vector-ref x y)) y)", "0 1"), /stopped with an error<\/b> after 5 steps\. It looks for cell 2 of a vector with 2 cells/],
@@ -161,7 +173,7 @@ const site = (withSubmission) => ({
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
-        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null, pr: "1", checkedBy: "abc",
+        submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null, file: p.inputsRun ? "Submission.scm" : "Submission.lean", pr: "1", checkedBy: "abc",
           verdict: { lean: "Lean (version 4.37.0)", checkers: ["Lean 4.37.0 kernel", "con-ron (shipped with Lean 4.37.0)"], mathlib: "abc", heartbeats: 1, budget: 2,
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
@@ -198,6 +210,18 @@ for (const full of [false, true]) {
   }
 }
 
+// Problems whose every input is run take a program alone, and their pages say how.
+const alone = problems.filter((p) => p.inputsRun > 0);
+assert.ok(alone.length && alone.length < problems.length);
+for (const p of problems) {
+  const guide = submit(site(false), gh, p.id).html, page = problem(site(false), gh, p.id).html, one = submission(site(true), gh, p.id, "a").html;
+  const program = p.inputsRun > 0;
+  assert.equal(guide.includes(`submissions/${p.id}/your-folder-name/Submission.scm`), program, p.id);
+  assert.equal(guide.includes("lake build"), !program, p.id);
+  assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
+  assert.equal(one.includes("It came without a proof"), program, p.id);
+}
+
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.
 const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "the checker", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
@@ -216,6 +240,7 @@ const list = entries({ ...site(false), problems: Array.from({ length: 60 }, (_, 
   ledgers: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`p${i}`, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] }])) });
 const found = (query) => select(list, parse(query)).map((e) => e.p.id);
 assert.equal(list[0].p.id, "p7");
+assert.deepEqual(select(entries(site(false)), parse("proof=none")).map((e) => e.p.id).sort(), alone.map((p) => p.id).sort());
 assert.deepEqual(sample(list, 4).map((e) => e.p.id), ["p7", "p0", "p8", "p10"]);
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);

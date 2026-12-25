@@ -7,6 +7,8 @@
 //   write   writes an input the way `read` takes it
 //   draw    draws an input as the problem's distribution does; `random` gives
 //           numbers from 0 up to 1, and `share` makes sizes that much smaller
+//   every   lists all the inputs, where the checker runs a program on every one of
+//           them (a problem's `inputsRun`); null for the other problems
 //   cells   what the program gets: a number, or a vector of bits
 //   answer  the right answer to an input; null where this page cannot tell
 //   right   whether an answer is right; null where this page cannot tell
@@ -30,10 +32,15 @@ const flips = (random, n) => times(n, () => below(random, 2));
 // A size n with probability (1/(mean+1)) * (mean/(mean+1))^n.
 const geometric = (random, mean) => Math.floor(-Math.log1p(-random()) / Math.log1p(1 / mean));
 
+// The inputs number 0 to count - 1, each as likely as the others.
+const few = (count, input) => ({ every: () => times(count, input), draw: (random) => input(below(random, count)) });
+
 /* Bits and words */
 
 const binary = (n, width) => times(width, (i) => Math.floor(n / 2 ** i) % 2);
 const packed = (numbers, width) => Uint8Array.from(numbers.flatMap((n) => binary(n, width)));
+// Input number i of a problem whose inputs are n numbers of `width` bits.
+const fields = (i, n, width) => times(n, (k) => Math.floor(i / 2 ** (k * width)) % 2 ** width);
 const row = (bits) => (bits.length ? Array.from(bits).join(" ") : "an empty row");
 const words = (text) => text.split(/[\s,]+/).filter(Boolean);
 const plainly = (a) => (isRow(a) ? row(a) : a.toLocaleString("en-US"));
@@ -60,7 +67,7 @@ function halves(text, by, how) {
 const isRow = (a) => typeof a === "object";
 const same = (a, b) => (isRow(a) && isRow(b) ? a.length === b.length && a.every((bit, i) => bit === b[i]) : a === b);
 const problem = (entry, answer, say) => ({
-  forbids: [], ...entry, answer, say,
+  forbids: [], every: null, ...entry, answer, say,
   right: (x, a) => { const known = answer(x); return known === null ? null : same(a, known); },
 });
 
@@ -311,11 +318,12 @@ export const INPUTS = {
       return x.length === 9 ? x : misread("Write 9 squares, 3 rows of 3.");
     },
     write: (x) => times(3, (i) => x.slice(3 * i, 3 * i + 3).map((bit) => (bit ? "X" : ".")).join(" ")).join(" / "),
-    draw: (random) => flips(random, 9),
+    ...few(512, (i) => fields(i, 9, 1)),
     cells: (x) => Uint8Array.from(x),
   }, (x) => LINES.some((line) => line.every((i) => x[i]))),
   "repair-bit": returns({
-    ...bitRow("1 1 1 0 0 1 0", (random) => flips(random, 7)),
+    ...bitRow("1 1 1 0 0 1 0"),
+    ...few(128, (i) => fields(i, 7, 1)),
     how: "seven 0s and 1s",
     read: (text) => { const x = bitsOf(text); return x.length === 7 ? x : misread("Write seven 0s and 1s."); },
   }, repaired),
@@ -351,7 +359,7 @@ export const INPUTS = {
     ...list(2, 0, "3, 2, 1, 0"),
     how: "four numbers from 0 to 3, with commas between them",
     read: (text) => { const x = numbersOf(text, 3); return x.length === 4 ? x : misread("Write four numbers."); },
-    draw: (random) => times(4, () => below(random, 4)),
+    ...few(256, (i) => fields(i, 4, 2)),
   }, (x) => packed(ascending(x), 2), unpacked(2)),
   "sort-bits": returns(bitRow("1 0 1 0 0"), ascending),
   "divisible-by-three": decides(number(1000, "12"), (n) => BigInt(n) % 3n === 0n),
@@ -383,6 +391,7 @@ export const INPUTS = {
   // Checked by computer for every n from 2 up to 10^17 (Salez, 2014).
   "erdos-straus": {
     forbids: [],
+    every: null,
     ...number(1001, "5", 1),
     answer: () => null,
     right(x, a) {
@@ -425,4 +434,28 @@ export const INPUTS = {
     draw: (random, share = 1) => times(geometric(random, 51 * share), () => times(3, () => [below(random, 12), below(random, 2)])),
     cells: (x) => Uint8Array.from(x.flat().flatMap(([unknown, value]) => [...binary(unknown, 4), value])),
   }, possible),
+  "count-ones": counts({
+    ...bitRow("1 0 1 1 0 0 0 0"),
+    ...few(256, (i) => fields(i, 8, 1)),
+    how: "eight 0s and 1s",
+    read: (text) => { const x = bitsOf(text); return x.length === 8 ? x : misread("Write eight 0s and 1s."); },
+  }, (x) => x.filter(Boolean).length),
+  "add-two": counts({
+    ...list(4, 0, "10, 3"),
+    ...few(256, (i) => fields(i, 2, 4)),
+    how: "two whole numbers from 0 to 15, with a comma between them",
+    read: (text) => { const x = numbersOf(text, 15); return x.length === 2 ? x : misread("Write two whole numbers."); },
+  }, ([a, b]) => a + b),
+  "leap-year": decides({
+    ...number(0, "300", 1),
+    ...few(400, (i) => i + 1),
+    how: "a year from 1 to 400",
+    read(text) { const x = numbersOf(text, 400); return x.length === 1 && x[0] ? x[0] : misread("Write one year from 1 to 400."); },
+  }, (year) => year % 4 === 0 && (year % 100 !== 0 || year === 400)),
+  "middle-of-three": counts({
+    ...list(3, 0, "6, 1, 4"),
+    ...few(512, (i) => fields(i, 3, 3)),
+    how: "three numbers from 0 to 7, with commas between them",
+    read: (text) => { const x = numbersOf(text, 7); return x.length === 3 ? x : misread("Write three numbers."); },
+  }, (x) => ascending(x)[1]),
 };

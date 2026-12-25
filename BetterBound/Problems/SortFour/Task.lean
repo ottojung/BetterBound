@@ -1,4 +1,4 @@
-import BetterBound.Problems.Inputs
+import BetterBound.EveryInput
 
 /-!
 # The task of `sort-four`
@@ -42,5 +42,11 @@ def Correct (x : Nat) (s : State) : Prop := answerRow s = some (row (sort (nums 
 example : nums 0b00011011 = [3, 2, 1, 0] := rfl
 example : row (sort (nums 0b00011011)) = digits 8 0b11100100 := by decide
 example : sort [2, 0, 3, 0] = [0, 0, 2, 3] := rfl
+
+/-- Every input, with its answer: the checker can run a program on all of them. -/
+def listing : Listing where
+  count := 256
+  input x := .row (digits 8 x)
+  answer x := .row (row (sort (nums x)))
 
 end BetterBound.Problems.SortFour

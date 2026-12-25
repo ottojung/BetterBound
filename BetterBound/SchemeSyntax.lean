@@ -185,9 +185,9 @@ def program (sx : SExp) : M Program := do
     | _ => throw "the program must end with the name of the variable that holds the answer"
   | _ => throw "a program is one (define (name input) ...)"
 
-/-- Read and check a program from its text. -/
-def read (s : String) : Except String Program := do
-  let (sxs, rest) ← parse (tokens s)
+/-- Read and check a program from the tokens of its text. -/
+def readTokens (ts : List String) : Except String Program := do
+  let (sxs, rest) ← parse ts
   unless rest.isEmpty do throw "there is a ')' too many"
   let [sx] := sxs | throw "the text must hold exactly one (define (name input) ...)"
   let (p, _) ← (program sx).run {}
@@ -211,6 +211,16 @@ def read (s : String) : Except String Program := do
     throw "the body breaks a rule: a call gives one argument per parameter, where no \
       argument uses a parameter that the same call sets before it"
   return p
+
+/-- Read and check a program from its text. -/
+def read (s : String) : Except String Program := readTokens (tokens s)
+
+/-- Read and check a program from a file, which may start with the two definitions of
+`prelude`, as the files on the website do. -/
+def readFile (s : String) : Except String Program :=
+  let ts := tokens s
+  let pre := tokens prelude
+  readTokens (if pre.isPrefixOf ts then ts.drop pre.length else ts)
 
 deriving instance ToExpr for Expr
 deriving instance ToExpr for Test

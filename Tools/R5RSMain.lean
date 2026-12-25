@@ -1,6 +1,10 @@
 import BetterBoundTests.R5RS
 import BetterBound.Registry
 import BetterBound.Problems.ThreeSat.Reference
+import BetterBound.Problems.CountOnes.Reference
+import BetterBound.Problems.AddTwo.Reference
+import BetterBound.Problems.LeapYear.Reference
+import BetterBound.Problems.MiddleOfThree.Reference
 import BetterBound.Problems.EditDistance.Reference
 import BetterBound.Problems.GridProduct.Reference
 import BetterBound.Problems.ErdosStraus.Reference
@@ -91,7 +95,11 @@ def references : List (String × Scheme.Program) :=
    ("erdos-straus", Problems.ErdosStraus.reference),
    ("grid-product", Problems.GridProduct.reference),
    ("edit-distance", Problems.EditDistance.reference),
-   ("three-sat", Problems.ThreeSat.reference)]
+   ("three-sat", Problems.ThreeSat.reference),
+   ("count-ones", Problems.CountOnes.reference),
+   ("add-two", Problems.AddTwo.reference),
+   ("leap-year", Problems.LeapYear.reference),
+   ("middle-of-three", Problems.MiddleOfThree.reference)]
 
 def main (args : List String) : IO UInt32 := do
   if let ["--references", dir] := args then

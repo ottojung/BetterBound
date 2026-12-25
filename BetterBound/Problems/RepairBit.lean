@@ -31,25 +31,16 @@ noncomputable def problem : Problem where
   dist := uniform (Fin 128)
   sizeCap := 10240
 
-/-- If every run on input `x` halts correctly within `cost x` steps, and the costs
-add up to at most `total` over all 128 inputs, the program's score is at most
-`total / 128`. With so few inputs, `decide +kernel` can check both by running
-the program, as the reference program's proof does. -/
-theorem certify_of_runs (p : Scheme.Program) (cost : ℕ → ℕ) (total : ℕ)
-    (hvalid : p.valid = true) (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ x, x < 128 → ∃ f, (run p.code f (init x)).status = .halted ∧
-      (run p.code f (init x)).steps ≤ cost x ∧ Correct x (run p.code f (init x)))
-    (ht : ((List.range 128).map cost).sum ≤ total) : Certified problem p total 128 :=
-  certify_uniform (N := 128) (P := problem) (Equiv.refl _)
-    (fun x => (uniform_apply (Fin 128) x).trans (by rw [Fintype.card_fin]))
-    cost total hvalid hsize trivial (fun x => h x.val x.isLt) ht
+/-- The checker can run a program on every input, so a program needs no proof of its
+own. -/
+theorem everyInput : listing.Covers problem where
+  inputs := ⟨Equiv.refl _, fun x => ⟨(uniform_apply (Fin 128) x).trans (by rw [Fintype.card_fin]; rfl),
+    rfl, fun _ h => h⟩⟩
+  behaves _ := trivial
 
 /-- The reference program's certificate: its score is at most 10,184/128, which is
 1,273/16 = B₀. -/
 theorem reference_certified : Certified problem reference 1273 16 :=
-  (certify_of_runs reference cost 10184 reference_valid reference_size
-    (fun x hx => ⟨fuel, (reference_spec x hx).1, (reference_spec x hx).2.1.le,
-      (reference_spec x hx).2.2⟩) total_cost.le).rewrite _ _ (by norm_num) (by norm_num)
-    (by norm_num)
+  everyInput.certify reference 1 (by decide +kernel)
 
 end BetterBound.Problems.RepairBit

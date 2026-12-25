@@ -10,6 +10,7 @@ the problem's own definition, written here in Python. It also runs the example
 in the file's comment.
 """
 
+import calendar
 import itertools
 import math
 import random
@@ -291,6 +292,14 @@ def cases(problem):
         return runs
     if problem == "erdos-straus":
         return [(str(n), egyptian(n)) for n in range(1, 13)]
+    if problem == "count-ones":
+        return [(vec(b), str(sum(b))) for b in itertools.product([0, 1], repeat=8)]
+    if problem == "add-two":
+        return [(vec(bits_of(4, [a, b])), str(a + b)) for a in range(16) for b in range(16)]
+    if problem == "leap-year":
+        return [(str(y), yes(calendar.isleap(y))) for y in range(1, 401)]
+    if problem == "middle-of-three":
+        return [(vec(bits_of(3, x)), str(sorted(x)[1])) for x in itertools.product(range(8), repeat=3)]
     sys.exit(f"no test inputs for problem {problem}")
 
 

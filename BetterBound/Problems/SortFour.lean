@@ -1,4 +1,4 @@
-import BetterBound.Expectations
+import BetterBound.Problems.Certify
 import BetterBound.Problems.SortFour.Reference
 
 /-!
@@ -30,38 +30,16 @@ noncomputable def problem : Problem where
   dist := uniform (Fin 256)
   sizeCap := 10240
 
-/-- If every run on input `x` halts correctly within `c x` steps, and the costs
-add up to at most `total` over all 256 inputs, the program is correct and its
-score is at most `total / 256`. With only 256 inputs, `decide +kernel` can
-check both by running the program, as the reference program's proof does. -/
-theorem certify_of_runs (p : Scheme.Program) (c : Nat → Nat) (total : Nat)
-    (hvalid : p.valid = true) (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ x, x < 256 → ∃ f, (run p.code f (init x)).status = .halted ∧
-      (run p.code f (init x)).steps ≤ c x ∧ Correct x (run p.code f (init x)))
-    (ht : ((List.range 256).map c).sum ≤ total) :
-    Certified problem p total 256 := by
-  refine certify_of_bound problem p (fun x => (c x.val : ℝ≥0∞)) total 256 hvalid hsize trivial
-    (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h x.val x.isLt
-    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · change ∑' x : Fin 256, (uniform (Fin 256)) x * (c x.val : ℝ≥0∞) ≤ _
-    simp only [uniform_apply, Fintype.card_fin, tsum_fintype]
-    rw [← Finset.mul_sum, ENNReal.div_eq_inv_mul]
-    gcongr
-    have hs : ∑ x : Fin 256, c x.val = ((List.range 256).map c).sum := by
-      rw [Fin.sum_univ_eq_sum_range c 256]
-      simp only [Finset.sum_eq_multiset_sum, Finset.range_val, Multiset.range, Multiset.map_coe,
-        Multiset.sum_coe]
-    rw [← Nat.cast_sum, hs]
-    exact_mod_cast ht
+/-- The checker can run a program on every input, so a program needs no proof of its
+own. -/
+theorem everyInput : listing.Covers problem where
+  inputs := ⟨Equiv.refl _, fun x => ⟨(uniform_apply (Fin 256) x).trans (by rw [Fintype.card_fin]; rfl),
+    rfl, fun _ h => h⟩⟩
+  behaves _ := trivial
 
-/-- The reference program's certificate: its score is at most 35,420/256, which
-is 8,855/64 = B₀. -/
-theorem reference_certified : Certified problem reference 8855 64 := by
-  have h := certify_of_runs reference cost 35420 reference_valid reference_size
-    (fun x hx => ⟨fuel, (reference_spec x hx).1, le_of_eq (reference_spec x hx).2.1,
-      (reference_spec x hx).2.2⟩) (le_of_eq total_cost)
-  refine { h with score := le_trans h.score (le_of_eq ?_) }
-  rw [ENNReal.div_eq_div_iff] <;> norm_num
+/-- The reference program's certificate: its score is at most 35,420/256, which is
+8,855/64 = B₀. -/
+theorem reference_certified : Certified problem reference 8855 64 :=
+  everyInput.certify reference 1 (by decide +kernel)
 
 end BetterBound.Problems.SortFour

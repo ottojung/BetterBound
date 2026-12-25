@@ -1,4 +1,4 @@
-import BetterBound.Problems.Inputs
+import BetterBound.EveryInput
 
 /-!
 # The task of `three-in-a-row`
@@ -39,5 +39,11 @@ row, and 0 when not. -/
 def Correct (x : Nat) (s : State) : Prop := answers (Won (board x)) s
 
 example : Won [true, false, false, false, true, false, false, false, true] := by decide
+
+/-- Every board, with its answer: the checker can run a program on all of them. -/
+def listing : Listing where
+  count := 512
+  input x := .row (board x)
+  answer x := .num (if Won (board x) then 1 else 0)
 
 end BetterBound.Problems.ThreeInARow

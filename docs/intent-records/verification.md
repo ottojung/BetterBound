@@ -51,3 +51,16 @@ both accept it: Lean's own kernel and con-ron, the Rust port of the
 verified kernel con-leche, both from the pinned Lean toolchain. The
 verdict names both. A bug in one kernel then cannot by itself put a
 false result on a board.
+
+$id-3951478481921472
+title: Small problems take a program without a proof
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+"Problems without proof writing: for small problems, the checker simply runs
+every possible input." Proposed by Claude and accepted: "Build all three". Where a
+problem has few enough inputs, a submission can be a program alone. The checker establishes that it is right on every input and
+works out its exact average. The result is held to the same rules as any other:
+both kernels, the three standard axioms and the problem's budget. A submission
+with a proof of its own is accepted on these problems too.

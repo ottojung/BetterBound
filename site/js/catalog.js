@@ -6,6 +6,7 @@ import { holder } from "./board.js";
 
 export const WINS = { program: "A faster program", proof: "A mathematical proof", both: "A faster program or a proof" };
 export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
+const PROOFS = { none: "No proof to write", yours: "Needs a proof" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
 export const FEW = 8; // up to this many problems, a plain list needs no filters
@@ -18,23 +19,27 @@ export const newIssue = (site, form) => `https://github.com/${site.repository}/i
 
 export const words = (site, p) => site.words[p.id];
 
+// A problem with so few inputs that the checker runs a program on all of them, and
+// writes the proof itself.
+export const noProof = (p) => p.inputsRun > 0;
+
 // The short facts under a problem's name; the search finds them too.
 const FIRST = "Good first problem";
-const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...e.w.rules.map((r) => r.name), ...(e.w.first ? [FIRST] : [])];
+const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...e.w.rules.map((r) => r.name), ...(noProof(e.p) ? ["No proof to write"] : []), ...(e.w.first ? [FIRST] : [])];
 
 // What the list needs to know about each problem. The front page's examples come first.
 export function entries(site) {
   const all = site.problems.map((p) => {
     const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
     return { p, l, w, king, plain: w.plain, topic: w.topic, win: w.win,
-      state: king ? "beaten" : "start" };
+      state: king ? "beaten" : "start", proof: noProof(p) ? "none" : "yours" };
   });
   return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
 }
 
 export function parse(query) {
   const q = new URLSearchParams(query || "");
-  return { q: q.get("q") || "", topic: q.get("topic") || "", win: q.get("win") || "", state: q.get("state") || "", sort: q.get("sort") || "" };
+  return { q: q.get("q") || "", topic: q.get("topic") || "", win: q.get("win") || "", state: q.get("state") || "", proof: q.get("proof") || "", sort: q.get("sort") || "" };
 }
 
 export function address(f) {
@@ -47,7 +52,8 @@ export function select(list, f) {
   const out = list.filter((e) => {
     const text = `${e.p.id} ${e.p.title} ${e.plain} ${kinds(e).join(" ")}`.toLowerCase();
     return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
-      && (!f.win || helps(e, f.win)) && (!f.state || e.state === f.state);
+      && (!f.win || helps(e, f.win)) && (!f.state || e.state === f.state)
+      && (!f.proof || e.proof === f.proof);
   });
   const newest = (e) => (e.king ? e.king.recordedAt : "");
   if (f.sort === "newest") out.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
@@ -105,11 +111,12 @@ export function filters(list, f) {
   const wins = Object.entries(WINS).filter(([k]) => k !== "both" && list.some((e) => helps(e, k)));
   return group(list, f, "win", "What lowers it", wins)
     + group(list, f, "state", "Record", used("state", STATES))
+    + group(list, f, "proof", "Proof", used("proof", PROOFS))
     + group(list, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
 }
 
 export function results(list, f) {
-  const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state;
+  const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state || f.proof;
   const said = `<p class="found" role="status">${narrowed ? `${count(found.length, "problem")} of ${list.length.toLocaleString("en-US")}` : count(list.length, "problem")}
     ${narrowed ? `<a href="#/problems">Clear the filters</a>` : ""}</p>`;
   return said + (found.length ? rows(found)
@@ -121,7 +128,7 @@ export function catalog(site, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
-    <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}</p>
+    <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}${many && list.some((e) => e.proof === "none") ? ` or <a href="${esc(address({ proof: "none" }))}">problems with no proof to write</a>` : ""}</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>

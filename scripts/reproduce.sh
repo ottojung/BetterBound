@@ -6,15 +6,16 @@
 #   git worktree add data origin/data
 #   scripts/reproduce.sh data contains-one tonum
 #
-# It compiles the recorded Submission.lean, writes its text form with bb-export,
-# compares the SHA-256 with the one in verdict.json, and runs the checker on it.
+# It writes the recorded file's text form as the check did (from Submission.lean, or
+# from the program Submission.scm if it came without a proof), compares the SHA-256
+# with the one in verdict.json, and runs the checker on it.
 set -euo pipefail
 data="$1"; problem="$2"; id="$3"
 dir="$data/submissions/$problem/$id"
 want="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["verdict"]["exportSha256"])' "$dir/verdict.json")"
 out="$(mktemp -d)"
 trap 'rm -r -- "$out"' EXIT
-EXPORT_OUT="$out/submission.json" scripts/check-submission.sh "$problem" "$dir/Submission.lean"
+EXPORT_OUT="$out/submission.json" scripts/check-submission.sh "$problem" "$(ls "$dir"/Submission.*)"
 got="$(sha256sum "$out/submission.json" | cut -d' ' -f1)"
 echo "recorded text form: $want"
 echo "reproduced:         $got"

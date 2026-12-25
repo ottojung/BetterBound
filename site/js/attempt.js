@@ -1,15 +1,17 @@
 // One press of a Run button: the program is read, checked against the problem's
-// limits and run, on one input or on many drawn at random. Used by worker.js.
+// limits and run, on one input or on many: all of them, where a problem has few,
+// and otherwise some drawn at random. Used by worker.js and scripts/try-program.mjs.
 import { read, translate, size, uses, Refused } from "./scheme.js";
 import { prepare, Fault, TooLarge } from "./machine.js";
 import { INPUTS } from "./inputs.js";
 
-// `input` is what the visitor wrote, or null for `draws` random inputs. `report`
+// `input` is what the visitor wrote, or null for every input, or `draws`
+// random ones where there is no end to them. `report`
 // is told { steps, done } now and then. The result is one of
 //   { refused }                                  why the program cannot run
 //   { bytes, say, right, should, steps, memory } the run on one input
-//   { bytes, done, steps }                       the runs on all the random inputs, steps added up
-//   { input, say, should } or { input, fault }   the random input that went wrong
+//   { bytes, done, steps, exact }                the runs on all those inputs, steps added up; exact if they are all there are
+//   { input, say, should } or { input, fault }   the first of them that went wrong
 //   { fault, steps }                             the error that ended the one run
 export function attempt({ problem, sizeCap, program, input, draws }, report, random = Math.random) {
   const entry = INPUTS[problem];
@@ -47,10 +49,11 @@ export function attempt({ problem, sizeCap, program, input, draws }, report, ran
     const { answer, ...r } = once(entry.read(input));
     return { bytes, ...r };
   }
-  for (; done < draws; done++) {
-    const x = entry.draw(random), r = once(x);
+  const every = entry.every?.(), count = every ? every.length : draws;
+  for (; done < count; done++) {
+    const x = every ? every[done] : entry.draw(random), r = once(x);
     if (r.fault || r.right === false) return { input: entry.write(x), fault: r.fault, say: r.say, should: r.should };
     total += r.steps;
   }
-  return { bytes, done, steps: total };
+  return { bytes, done, steps: total, exact: Boolean(every) };
 }

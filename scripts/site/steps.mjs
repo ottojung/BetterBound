@@ -93,8 +93,8 @@ function collect() {
   }
 
   const inLean = (source) => [...source.matchAll(/scheme! "([^"]*)"/g)].map((m) => m[1]);
-  const submissions = readdirSync(new URL("test-submissions/", root), { recursive: true }).filter((f) => f.endsWith(".lean")).sort();
-  const others = [...submissions.map((f) => `test-submissions/${f}`), "BetterBoundTests/R5RS.lean"].flatMap((f) => inLean(text(f)));
+  const submissions = readdirSync(new URL("test-submissions/", root), { recursive: true }).map((f) => `test-submissions/${f}`).sort();
+  const others = [...submissions, "BetterBoundTests/R5RS.lean"].flatMap((f) => (f.endsWith(".lean") ? inLean(text(f)) : f.endsWith(".scm") ? [text(f)] : []));
   assert.ok(others.length > 15);
   for (const source of [...references.map(([, s]) => s), ...others]) add(source, ODD, 10000);
 

@@ -1,4 +1,4 @@
-import BetterBound.Problems.Inputs
+import BetterBound.EveryInput
 
 /-!
 # The task of `repair-bit`
@@ -47,5 +47,11 @@ def init (x : Nat) : State := rowInit (arrives x)
 
 /-- A final state is correct if register 0 refers to the 7 bits that were sent. -/
 def Correct (x : Nat) (s : State) : Prop := answerRow s = some (sent x)
+
+/-- Every input, with its answer: the checker can run a program on all of them. -/
+def listing : Listing where
+  count := 128
+  input x := .row (arrives x)
+  answer x := .row (sent x)
 
 end BetterBound.Problems.RepairBit

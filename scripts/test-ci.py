@@ -65,12 +65,12 @@ def check(what, ok):
     fail |= not ok
 
 
-def submit(problem, sid, author, num):
+def submit(problem, sid, author, num, name="Submission.lean"):
     v = {"accepted": True, "reason": "accepted", "problem": problem, "num": num, "den": 1,
          "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"]}
     os.environ.update({"PR": "1", "PROBLEM": problem, "ID": sid, "AUTHOR": author,
                        "VERDICT_B64": base64.b64encode(json.dumps(v).encode()).decode(),
-                       "HEAD_REPO": f"{author}/repo", "PATH_IN_PR": "x", "HEAD_SHA": "abc",
+                       "HEAD_REPO": f"{author}/repo", "PATH_IN_PR": f"submissions/{problem}/{sid}/{name}", "HEAD_SHA": "abc",
                        "CHECKED_BY": "def", "LEAN_VERSION": "Lean 4", "MATHLIB_REV": "m",
                        "EXPORT_SHA256": "00", "EXPORT_RUN": "https://github.com/x"})
     record.main()
@@ -135,6 +135,19 @@ subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"
 shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]["contains-one"]["submissions"]
 check("the website gets both fields for every submission",
       [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
+
+# A program without a proof is kept as the file that was sent.
+submitted = b"; agent: Claude Code\n(define (main x) 0)\n"
+submit("count-ones", "alone", "dave", 40, "Submission.scm")
+check("a program without a proof is recorded",
+      on_data("problems", "count-ones", "ledger.json")["record"] == "40")
+subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
+                "--out", out], check=True)
+shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]
+check("the website says which kind of file each submission is",
+      [s["file"] for s in shown["count-ones"]["submissions"]] == ["Submission.scm"]
+      and shown["contains-one"]["submissions"][0]["file"] == "Submission.lean"
+      and shown["count-ones"]["submissions"][0]["agent"] == "Claude Code")
 
 # The daily limit and the pause.
 pr = {"user": {"login": "carol"}, "created_at": "2026-12-24T10:00:00Z"}

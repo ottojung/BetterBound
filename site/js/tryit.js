@@ -1,53 +1,59 @@
 // The part of a problem's page where a visitor changes a program and runs it.
 // The running happens in worker.js.
-import { num } from "./num.js";
+import { num, cmp } from "./num.js";
 import { esc, big } from "./text.js";
 import { INPUTS, Misread } from "./inputs.js";
 import { alone } from "./scheme.js";
+import { noProof } from "./catalog.js";
 
 const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a run is stopped
+const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
 
 export function tryIt(site, gh, { p, l, king }) {
   const files = [["The reference program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`],
     ...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : [])];
-  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}"><h2>Try a program</h2>
+  const { runs, kind } = many(p);
+  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try a program</h2>
     <p>Change this program, run it, and see what it answers and how many steps it takes. It runs in your browser, with nothing to install.</p>
     <label for="try-program">Program</label>
     <textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off">Loading the reference program…</textarea>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(INPUTS[p.id].how)}</small></label>
     <textarea id="try-input" rows="2" placeholder="empty" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
-    <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${DRAWS} random inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
+    <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
-    <p class="aside">Random inputs are drawn with the odds that this problem gives them. Programs are written in <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of R5RS Scheme, with a price for every step</a>, and a downloaded file runs in any R5RS Scheme.</p></section>`;
+    <p class="aside">${noProof(p) ? "Every input is as likely as the others." : "Random inputs are drawn with the odds that this problem gives them."} Programs are written in <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of R5RS Scheme, with a price for every step</a>, and a downloaded file runs in any R5RS Scheme.</p></section>`;
 }
 
 /* What a run shows */
 
-const only = (record) => `The record, ${num(record)}, is an average over all inputs, and only a proof can beat it.`;
+const only = (record, all) => `The record, ${num(record)}, is an average over all inputs, and ${all ? "the other Run button works out yours" : "only a proof can beat it"}.`;
+// The average over all the inputs is what the checker will find, so it can be held against the record.
+const against = (average, record) => (cmp(average, record) < 0 ? `This is the exact average, and it <b class="good">beats the record</b>, ${num(record)}. The checker will find the same number, so you can send this program as it is.`
+  : `This is the exact average. The record is ${num(record)}, and only a program ${cmp(average, record) ? "below that" : "that takes fewer steps"} earns points.`);
 const answered = (r) => (r.right === null ? `<p><b>${esc(r.say)}</b><br>This page cannot work out whether that is right.</p>`
   : r.right ? `<p><b class="good">Right.</b> The answer is ${esc(r.say)}.</p>`
     : `<p><b class="bad">Wrong.</b> The program answers ${esc(r.say)}.${r.should ? ` The right answer is ${esc(r.should)}.` : ""}</p>`);
 
 export function outcome(r, { id, cap, record }) {
-  const more = `<a href="#/submit/${esc(id)}">How to send a proof</a>`;
+  const all = Boolean(INPUTS[id].every), more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the random inputs. ${esc(r.fault || `The program answers ${r.say}.${r.should ? ` The right answer is ${r.should}.` : ""}`)}</p>
+    return `<p><b class="bad">${r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${esc(r.fault || `The program answers ${r.say}.${r.should ? ` The right answer is ${r.should}.` : ""}`)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">The program stopped with an error</b>${r.steps === null ? "" : ` after ${count(r.steps)} steps`}. ${esc(r.fault)}</p>`;
   const small = (rest) => `<p class="aside">The program takes ${count(r.bytes)} of the ${count(cap)} bytes allowed${rest}.</p>`;
   if (r.done) {
     const average = r.steps / r.done;
-    return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over these ${r.done} random inputs</p>
+    return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
       <p><b class="good">Right</b> on all ${r.done}.</p>
-      <p>This is an estimate: another ${r.done} inputs would give another average, and one below the record does not beat it yet. ${only(record)} ${more}</p>${small("")}`;
+      <p>${r.exact ? against(`${r.steps}/${r.done}`, record) : `This is an estimate: another ${r.done} inputs would give another average, and one below the record does not beat it yet. ${only(record)}`} ${more}</p>${small("")}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r)}
-    ${r.right === false ? "<p>A program has to be right on every input.</p>" : `<p>This is one run on one input. ${only(record)} ${more}</p>`}${small(`, and this run used ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"} of extra memory`)}`;
+    ${r.right === false ? "<p>A program has to be right on every input.</p>" : `<p>This is one run on one input. ${only(record, all)} ${more}</p>`}${small(`, and this run used ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"} of extra memory`)}`;
 }
 
 /* The buttons */
@@ -86,7 +92,7 @@ async function load(box, href) {
 }
 
 function run(box, many) {
-  const { try: id, cap, record } = box.dataset, entry = INPUTS[id], input = box.querySelector("#try-input").value;
+  const { try: id, cap, record, runs } = box.dataset, entry = INPUTS[id], input = box.querySelector("#try-input").value;
   const show = (r) => {
     stop();
     box.querySelector(".outcome").innerHTML = outcome(r, { id, cap: Number(cap), record });
@@ -103,9 +109,9 @@ function run(box, many) {
   busy(box, true);
   let at = { steps: 0, done: 0 };
   const line = box.querySelector(".outcome");
-  const far = () => (many ? `${at.done} of ${DRAWS} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
+  const far = () => (many ? `${at.done} of ${runs} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
   const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. The usual inputs of this problem are too much for this program and a browser. Try a small input of your own.`
-    : many ? `${why}, with ${at.done} of ${DRAWS} inputs done. The slow ones are missing, so there is no fair average to show.`
+    : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no fair average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -115,7 +121,7 @@ function run(box, many) {
     line.firstElementChild.textContent = `Running… ${far()}`;
   };
   worker.onerror = (e) => { e.preventDefault(); show({ problem: "This run is too much for the browser, so it was stopped." }); };
-  worker.postMessage({ problem: id, sizeCap: Number(cap), program: box.querySelector("#try-program").value, input: many ? null : input, draws: DRAWS });
+  worker.postMessage({ problem: id, sizeCap: Number(cap), program: box.querySelector("#try-program").value, input: many ? null : input, draws: Number(runs) });
   clock = setTimeout(() => cut("Stopped after a minute"), LIMIT * 1000);
   box.querySelector("[data-stop]").onclick = () => cut("Stopped");
 }
