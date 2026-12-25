@@ -11,6 +11,9 @@ import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
+import { INPUTS, Misread } from "../../site/js/inputs.js";
+import { attempt } from "../../site/js/attempt.js";
+import { outcome } from "../../site/js/tryit.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -68,6 +71,59 @@ for (const [id, w] of Object.entries(words)) {
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
+// Every problem can be tried out: it has the same fields, its inputs can be
+// written and read back, and inputs drawn at random have the size they should.
+assert.deepEqual(Object.keys(INPUTS).sort(), problems.map((p) => p.id).sort(), "site/js/inputs.js has exactly the registry's problems");
+const TRY = ["answer", "cells", "draw", "forbids", "how", "read", "right", "sample", "say", "write"];
+for (const [id, entry] of Object.entries(INPUTS)) {
+  assert.deepEqual(Object.keys(entry).sort(), TRY, `${id}: the fields of its inputs`);
+  assert.throws(() => entry.read("?"), Misread, id);
+  for (let i = 0; i < 200; i++) {
+    const x = i ? entry.draw(Math.random, i < 100 ? 0.01 : 0.1) : entry.read(entry.sample);
+    assert.deepEqual(entry.read(entry.write(x)), x, `${id}: ${entry.write(x)}`);
+  }
+}
+const mean = (id, measure) => { let sum = 0; for (let i = 0; i < 20000; i++) sum += measure(INPUTS[id].draw(Math.random)); return sum / 20000; };
+for (const [id, measure, expected] of [["contains-one", (x) => x.length, 1], ["repeated-number", (x) => x.length, 100], ["palindrome", (x) => x.length, 1000],
+  ["josephus", (n) => n, 1000], ["goldbach", (n) => n, 1e12], ["erdos-straus", (n) => n, 1001], ["reach", (x) => x.size, 16], ["three-friends", (x) => x.size, 16],
+  ["edit-distance", ([s]) => s.length, 100], ["edit-distance", ([, t]) => t.length, 100], ["three-sat", (x) => x.length, 51]]) {
+  const found = mean(id, measure);
+  assert.ok(Math.abs(found / expected - 1) < 0.08, `${id}: ${found} on average, not ${expected}`);
+}
+
+// The right answers of the problems that use a shortcut, against the definition.
+const upTo = (id, n, yes) => { for (let i = INPUTS[id].sample && id === "josephus" ? 1 : 0; i < n; i++) assert.equal(INPUTS[id].answer(i), Number(yes(i)), `${id}: ${i}`); };
+const fib = [0, 1], wins = [], coins = [0], squares = new Set();
+for (let i = 2; i < 300; i++) fib.push((fib[i - 1] + fib[i - 2]) % 10);
+for (let i = 0; i < 300; i++) wins.push([1, 3, 4].some((m) => m <= i && !wins[i - m]));
+for (let i = 1; i < 300; i++) coins.push(1 + Math.min(...[1, 5, 10, 25].filter((c) => c <= i).map((c) => coins[i - c])));
+for (let a = 0; a < 30; a++) for (let b = 0; b < 30; b++) for (let c = 0; c < 30; c++) squares.add(a * a + b * b + c * c);
+upTo("fibonacci-last-digit", 300, (i) => fib[i]);
+upTo("take-away", 300, (i) => wins[i]);
+upTo("fewest-coins", 300, (i) => coins[i]);
+upTo("sum-of-three-squares", 800, (i) => squares.has(i));
+upTo("square-root", 800, (i) => Math.floor(Math.sqrt(i)));
+upTo("josephus", 200, (i) => { let ring = Array.from({ length: i }, (_, k) => k + 1); while (ring.length > 1) ring = [...ring.slice(2), ring[0]]; return ring[0]; });
+const prime = (n) => n > 1 && !Array.from({ length: Math.max(n - 2, 0) }, (_, i) => i + 2).some((d) => n % d === 0);
+upTo("prime", 200, prime);
+upTo("twin-primes", 13, (n) => Array.from({ length: 2 * n }, (_, i) => n * n + i + 1).some((q) => q + 2 < (n + 1) ** 2 && prime(q) && prime(q + 2)));
+
+// What a visitor sees after a run, in every case.
+const tried = (problem, program, input, extra = {}) => outcome(attempt({ problem, sizeCap: 10240, program, input, draws: 20, ...extra }, () => {}), { id: problem, cap: 10240, record: "27/2" });
+const reference = (id) => read(`site/programs/${id}.scm`);
+for (const [html, expected] of [
+  [tried("sort-bytes", reference("sort-bytes"), "200, 3, 77"), /<strong>421<\/strong> steps on this input.*Right.*3, 77, 200.*one run on one input.*13\.5/s],
+  [tried("contains-one", reference("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*only a proof/s],
+  [tried("contains-one", "(define (f x) (define y 0) y)", "0 1"), /<strong>3<\/strong> steps.*Wrong.*0, which means no.*The right answer is 1, which means yes/s],
+  [tried("three-in-a-row", "(define (f x) (define y 2) y)", null), /A wrong answer.*data-use/s],
+  [tried("contains-one", "(define (f x) (define y (vector->number x)) (set! x (vector-ref x y)) y)", "0 1"), /stopped with an error<\/b> after 5 steps\. It looks for cell 2 of a vector with 2 cells/],
+  [tried("prime", "(define (f x) (define v (make-vector x 0)) x)", "99999999999"), /stopped with an error<\/b>\. The program makes a vector that is too large for this page/],
+  [tried("contains-one", "(define (f x) <img>)", "0 1"), /cannot run:<\/b> not a|cannot run:<\/b> .*not/],
+  [tried("prime", reference("prime"), "97", { sizeCap: 50 }), /too long for this problem, which allows 50 bytes/],
+  [tried("repeated-number-in-place", "(define (f x) (define n 0) (define v (make-vector x 0)) n)", "1"), /does not allow make-vector or number-&gt;vector/],
+  [tried("goldbach", "(define (f x) (define y 1) y)", "9000000000000000000"), /cannot work out whether that is right/],
+]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
+
 // Every page ends with the license, also when the records do not load.
 assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
 
@@ -78,6 +134,7 @@ for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc)
 // Every page renders: with empty boards, and with a submission on each problem.
 const bare = { ...problems[0], id: "bare", title: "Another problem", initialRecord: "50" };
 const all = [...problems, bare];
+INPUTS.bare = INPUTS[problems[0].id];
 const allWords = { ...words, bare: { ...words[problems[0].id], featured: false } };
 const site = (withSubmission) => ({
   problems: all, words: allWords, url: "https://example.org/",

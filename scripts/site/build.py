@@ -39,7 +39,7 @@ def stamp(out, url):
         if path.endswith((".js", ".html")):
             with open(path, encoding="utf-8") as f:
                 text = f.read()
-            text = re.sub(r'(from "\./[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css)|"data/site\.json)"',
+            text = re.sub(r'((?:from |URL\()"\./[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css)|"data/site\.json)"',
                           rf'\1?v={version}"', text)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text.replace("{{url}}", url))

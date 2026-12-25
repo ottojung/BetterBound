@@ -318,6 +318,21 @@ th:last-child, td:last-child { padding-right: 0; }
 .scheme summary { cursor: pointer; font-weight: 620; padding: .35rem 0; }
 .scheme details[open] summary { margin-bottom: .8rem; }
 .scheme .code pre { white-space: pre; overflow-x: auto; font-size: .9rem; }
+.try > p:not(.acts), .outcome p { color: var(--ink-2); }
+.try label { display: block; font-weight: 640; margin: 1.3rem 0 .5rem; }
+.try label small { font-weight: 400; color: var(--ink-2); margin-left: .5rem; }
+.try textarea { display: block; width: 100%; font: .9rem/1.5 var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--ink-2); border-radius: 6px; padding: .8rem 1rem; resize: vertical; }
+.try .acts { margin-top: 1rem; }
+.from { list-style: none; margin: .7rem 0 0; padding: 0; color: var(--ink-2); }
+.from button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
+.from button { margin-inline: .3rem .9rem; }
+.from a { color: var(--ink); }
+.outcome { margin-top: 1.4rem; display: grid; gap: .7rem; }
+.outcome:not(:empty) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.3rem 1.5rem; }
+.outcome p { margin: 0; overflow-wrap: anywhere; }
+.outcome b { color: var(--ink); }
+.outcome .bad { color: var(--red-ink); }
+.steps-taken strong { font-stretch: var(--wide); font-weight: 780; font-size: 2.1rem; line-height: 1.1; letter-spacing: -.03em; color: var(--ink); margin-right: .3rem; }
 .goals { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .goals li { padding: .8rem 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
 .goals b { color: var(--ink); }
