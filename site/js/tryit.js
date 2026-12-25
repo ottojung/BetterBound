@@ -17,7 +17,7 @@ export function tryIt(site, gh, { p, l, king }) {
     <textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off">Loading the reference program…</textarea>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(INPUTS[p.id].how)}</small></label>
-    <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
+    <textarea id="try-input" rows="2" placeholder="empty" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${DRAWS} random inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
     <p class="aside">Random inputs are drawn with the odds that this problem gives them. Programs are written in <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of R5RS Scheme, with a price for every step</a>, and a downloaded file runs in any R5RS Scheme.</p></section>`;
@@ -128,7 +128,7 @@ export function click(target) {
   if (!box || !button) return;
   const input = box.querySelector("#try-input"), entry = INPUTS[box.dataset.try];
   if (button.dataset.run) run(box, button.dataset.run === "many");
-  if (button.dataset.load) load(box, button.dataset.load);
+  if (button.dataset.load && (recall(box.dataset.try) === null || confirm("Replace the program in the box? Your changes will be lost."))) load(box, button.dataset.load);
   if ("draw" in button.dataset) input.value = entry.write(entry.draw(Math.random));
   if ("use" in button.dataset) { input.value = button.dataset.use; input.focus(); }
 }

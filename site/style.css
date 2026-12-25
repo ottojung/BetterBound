@@ -310,9 +310,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .copy { position: absolute; top: .55rem; right: .55rem; font: inherit; font-size: .88rem; font-weight: 620; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 5px; padding: .25rem .65rem; cursor: pointer; }
 .copy:hover { border-color: var(--ink-2); }
 .scheme { margin-bottom: clamp(2rem, 5vw, 3rem); }
-.main .scheme { margin-bottom: 0; }
 .scheme h2 + p { margin-top: .9rem; }
-.main .scheme h2 + p { margin-top: 0; }
 .scheme .acts { margin-top: 1rem; }
 .scheme details { margin-top: 1.2rem; }
 .scheme summary { cursor: pointer; font-weight: 620; padding: .35rem 0; }
@@ -325,8 +323,8 @@ th:last-child, td:last-child { padding-right: 0; }
 .try .acts { margin-top: 1rem; }
 .from { list-style: none; margin: .7rem 0 0; padding: 0; color: var(--ink-2); }
 .from button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
-.from button { margin-inline: .3rem .9rem; }
-.from a { color: var(--ink); }
+.from a { color: var(--ink); white-space: nowrap; }
+.from button { white-space: nowrap; margin-right: .9rem; }
 .outcome { margin-top: 1.4rem; display: grid; gap: .7rem; }
 .outcome:not(:empty) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.3rem 1.5rem; }
 .outcome p { margin: 0; overflow-wrap: anywhere; }
@@ -364,8 +362,7 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
   .page .main { display: contents; }
   .page .main > * { margin-bottom: 0; }
   .page .facts { order: 1; }
-  .page .scheme { order: 2; }
-  .page > .full { order: 3; }
+  .page > .full { order: 2; }
   .catalog.many { grid-template-columns: minmax(0, 1fr); }
   .flag .cutter.idea { display: flex; bottom: -2.6rem; z-index: 1; }
   .cutter.idea b { display: none; }
