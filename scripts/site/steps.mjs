@@ -17,7 +17,7 @@ import { INPUTS } from "../../site/js/inputs.js";
 
 const root = new URL("../../", import.meta.url);
 const text = (path) => readFileSync(new URL(path, root), "utf8");
-const FUEL = 5000; // instructions the official machine gets for a run that does not end
+const FUEL = 5000; // instructions the official machine gets for a run that was cut off here
 
 // The same numbers on every run, so that a failure can be looked into.
 let seed = 20261225;
@@ -166,15 +166,17 @@ function check(cases, results) {
     assert.equal(expected.bytes, official.bytes, what());
     expected.runs.forEach((mine, k) => {
       const theirs = official.runs[k];
-      assert.equal(mine.status, theirs.status, what(k));
       seen[mine.status]++;
+      // A run that was cut off here goes on there, or ends later than it was cut off.
+      if (mine.status === "running") assert.ok(theirs.status === "running" || theirs.steps >= mine.steps, what(k));
+      else assert.equal(mine.status, theirs.status, what(k));
       if (mine.status !== "running") { assert.equal(mine.steps, theirs.steps, what(k)); steps += mine.steps; }
       if (mine.status === "halted") assert.deepEqual([mine.answer, mine.memory], [theirs.answer, theirs.memory], what(k));
     });
   });
   for (const [status, n] of Object.entries(seen)) assert.ok(n > 100, `too few cases: ${status} ${n}`);
   console.log(`the website and the official machine agree on ${cases.length} programs: ${seen.halted} runs with an answer, `
-    + `${seen.faulted} with an error, ${seen.running} without an end, ${seen.refused} texts refused; ${steps.toLocaleString("en-US")} steps in all`);
+    + `${seen.faulted} with an error, ${seen.running} cut off, ${seen.refused} texts refused; ${steps.toLocaleString("en-US")} steps in all`);
 }
 
 const [mode, casesFile, resultsFile] = process.argv.slice(2);
