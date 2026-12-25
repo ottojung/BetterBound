@@ -22,4 +22,4 @@ jobs:
       id-token: write
       attestations: write
       artifact-metadata: write
-    uses: ottojung/BetterBound/.github/workflows/check.yml@main
+    uses: ottojung/BetterBound/.github/workflows/check.yml@claude/faster
