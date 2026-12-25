@@ -1,6 +1,7 @@
 // The two pages of explanation: how it works, and how to submit.
 import { num, plain, rat } from "./num.js";
 import { esc, code } from "./text.js";
+import { lean } from "./paint.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
@@ -118,7 +119,7 @@ def program : Scheme.Program := scheme! "
 theorem certificate : Certified problem program ${below} := by
   ...
 
-end BetterBoundSubmission`)}
+end BetterBoundSubmission`, lean)}
       <p>The first two lines are for work done with an AI agent. Name it there, and the board shows it next to your account. Delete the lines if you did it yourself or do not want to say.</p>
       <p>In <code>(define (solve input) … answer)</code>, <code>input</code> is what the program is given, and the last line, <code>answer</code>, is what it returns. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a> and about ${site.setupGB} GB of free disk space, this gives the same verdict the site's checker will give.</p>

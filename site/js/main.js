@@ -6,6 +6,7 @@ import { how, submit } from "./guide.js";
 import { agents } from "./agents.js";
 import { queue } from "./queue.js";
 import { support } from "./support.js";
+import { scheme } from "./paint.js";
 import * as tryit from "./tryit.js";
 import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
@@ -84,7 +85,7 @@ document.addEventListener("toggle", async (e) => {
   try {
     const r = await fetch(e.target.dataset.src);
     if (!r.ok) throw new Error(r.status);
-    box.innerHTML = code(await r.text());
+    box.innerHTML = code(await r.text(), scheme);
   } catch { box.textContent = "The code did not load. The download above has the same text."; }
 }, true);
 
