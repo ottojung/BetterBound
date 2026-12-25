@@ -14,7 +14,7 @@ export const count = (n, one, many = one + "s") => `${n.toLocaleString("en-US")}
 
 // 2000000000 -> "2 billion"
 export function big(n) {
-  for (const [size, word] of [[1e9, "billion"], [1e6, "million"]]) {
+  for (const [size, word] of [[1e12, "trillion"], [1e9, "billion"], [1e6, "million"]]) {
     if (n >= size) return `${Number((n / size).toFixed(1))} ${word}`;
   }
   return n.toLocaleString("en-US");

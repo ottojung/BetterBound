@@ -41,12 +41,13 @@ export function outcome(r, { id, cap, record }) {
   if (r.fault) return `<p><b class="bad">The program stopped with an error</b>${r.steps === null ? "" : ` after ${count(r.steps)} steps`}. ${esc(r.fault)}</p>`;
   const small = (rest) => `<p class="aside">The program takes ${count(r.bytes)} of the ${count(cap)} bytes allowed${rest}.</p>`;
   if (r.done) {
-    return `<p class="steps-taken"><strong>${num(`${r.steps}/${r.done}`)}</strong> steps on average over these ${r.done} random inputs</p>
+    const average = r.steps / r.done;
+    return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over these ${r.done} random inputs</p>
       <p><b class="good">Right</b> on all ${r.done}.</p>
-      <p>This is an estimate: another ${r.done} inputs would give another average. ${only(record)} ${more}</p>${small("")}`;
+      <p>This is an estimate: another ${r.done} inputs would give another average, and one below the record does not beat it yet. ${only(record)} ${more}</p>${small("")}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r)}
-    <p>This is one run on one input. ${only(record)} ${more}</p>${small(`, and this run used ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"} of extra memory`)}`;
+    ${r.right === false ? "<p>A program has to be right on every input.</p>" : `<p>This is one run on one input. ${only(record)} ${more}</p>`}${small(`, and this run used ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"} of extra memory`)}`;
 }
 
 /* The buttons */
@@ -103,7 +104,8 @@ function run(box, many) {
   let at = { steps: 0, done: 0 };
   const line = box.querySelector(".outcome");
   const far = () => (many ? `${at.done} of ${DRAWS} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
-  const cut = (why) => show({ problem: many ? `${why}, with ${at.done} of ${DRAWS} inputs done. The slow ones are missing, so there is no fair average to show.`
+  const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. The usual inputs of this problem are too much for this program and a browser. Try a small input of your own.`
+    : many ? `${why}, with ${at.done} of ${DRAWS} inputs done. The slow ones are missing, so there is no fair average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
