@@ -214,5 +214,29 @@
     "record": "22073383",
     "issued": "0",
     "submissions": 0
+  },
+  {
+    "id": "count-ones",
+    "record": "56",
+    "issued": "0",
+    "submissions": 1
+  },
+  {
+    "id": "add-two",
+    "record": "48",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "leap-year",
+    "record": "469",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "middle-of-three",
+    "record": "6517/64",
+    "issued": "0",
+    "submissions": 0
   }
 ]
