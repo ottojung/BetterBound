@@ -192,3 +192,12 @@ source: @ottojung
 kind: requirement
 
 A problem's board shows how much a record fell in percent, beside the points.
+
+$id-4417730265918824
+title: Programs are shown in color
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+The website colors the parts of a program wherever it shows one ("syntax
+highlighting"), also in the box where a visitor changes it.

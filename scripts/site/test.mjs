@@ -15,6 +15,7 @@ import { esc } from "../../site/js/text.js";
 import { INPUTS, Misread } from "../../site/js/inputs.js";
 import { attempt } from "../../site/js/attempt.js";
 import { outcome } from "../../site/js/tryit.js";
+import { scheme, lean } from "../../site/js/paint.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -155,6 +156,15 @@ for (const [html, expected] of [
   [tried("repeated-number-in-place", "(define (f x) (define n 0) (define v (make-vector x 0)) n)", "1"), /does not allow make-vector or number-&gt;vector/],
   [tried("goldbach", "(define (f x) (define y 1) y)", "9000000000000000000"), /cannot work out whether that is right/],
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
+
+// Colors never change a program: without its tags, the painted text is the text.
+const unpainted = (html) => html.replace(/<\/?span[^>]*>/g, "");
+for (const p of problems) assert.equal(unpainted(scheme(reference(p.id))), esc(reference(p.id)), p.id);
+for (const text of ["", "(define (f x) \"<img>", "; <b>&\n)(\t12a -3 \"", "-- a\ndef x := scheme! \"(define (f x) 1)\" <-\n--"]) {
+  assert.equal(unpainted(scheme(text)), esc(text));
+  assert.equal(unpainted(lean(text)), esc(text));
+}
+assert.ok(scheme("(define (go n) (set! n 1))").includes('<span class="p-name">go</span>'));
 
 // Every page ends with the license, also when the records do not load.
 assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);

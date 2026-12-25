@@ -20,8 +20,10 @@ export function big(n) {
   return n.toLocaleString("en-US");
 }
 
-export const code = (text) =>
-  `<div class="code"><button type="button" class="copy" data-copy>Copy</button><pre><code>${esc(text).replace(/https:\S+/g, (url) => url.replace(/(?<![:/])\/(?!\/)/g, "/<wbr>"))}</code></pre></div>`;
+// Text to copy. `paint` (see paint.js) colors it when it is a program.
+const breakable = (text) => esc(text).replace(/https:\S+/g, (url) => url.replace(/(?<![:/])\/(?!\/)/g, "/<wbr>"));
+export const code = (text, paint = breakable) =>
+  `<div class="code"><button type="button" class="copy" data-copy>Copy</button><pre><code>${paint(text)}</code></pre></div>`;
 
 // Each account's own mark: four bars cut to lengths taken from its name.
 const TINTS = ["#ffd95a", "#9fd8c4", "#f7b2a0", "#b9c7f2", "#d9c3ee", "#c5dc9a"];

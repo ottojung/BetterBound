@@ -2,6 +2,7 @@
 // The running happens in worker.js.
 import { num, cmp } from "./num.js";
 import { esc, big } from "./text.js";
+import { scheme } from "./paint.js";
 import { INPUTS, Misread } from "./inputs.js";
 import { alone } from "./scheme.js";
 import { noProof } from "./catalog.js";
@@ -17,7 +18,7 @@ export function tryIt(site, gh, { p, l, king }) {
   return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try a program</h2>
     <p>Change this program, run it, and see what it answers and how many steps it takes. It runs in your browser, with nothing to install.</p>
     <label for="try-program">Program</label>
-    <textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off">Loading the reference program…</textarea>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the reference program…</textarea></div>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(INPUTS[p.id].how)}</small></label>
     <textarea id="try-input" rows="2" placeholder="empty" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
@@ -74,7 +75,17 @@ export async function start(app) {
   if (!box) return;
   const kept = recall(box.dataset.try);
   if (kept === null) await load(box, box.querySelector("[data-load]").dataset.load);
-  else box.querySelector("#try-program").value = kept;
+  else { box.querySelector("#try-program").value = kept; color(box); }
+}
+
+// The box's own text is see-through. The same text lies under it in color and
+// moves along when the box scrolls.
+function color(box) {
+  const area = box.querySelector("#try-program"), under = box.querySelector(".editor code");
+  under.innerHTML = scheme(area.value);
+  area.onscroll = () => { under.style.transform = `translate(${-area.scrollLeft}px, ${-area.scrollTop}px)`; };
+  area.onscroll();
+  box.querySelector(".editor").classList.add("colored");
 }
 
 const key = (id) => `program for ${id}`;
@@ -89,6 +100,7 @@ async function load(box, href) {
     area.value = alone(await r.text());
     keep(box.dataset.try, null);
   } catch { area.value = "; The program did not load. Reload the page to try again."; }
+  color(box);
 }
 
 function run(box, many) {
@@ -147,5 +159,8 @@ export function click(target) {
 }
 
 export function typed(target) {
-  if (target.id === "try-program") keep(target.closest("[data-try]").dataset.try, target.value);
+  if (target.id !== "try-program") return;
+  const box = target.closest("[data-try]");
+  keep(box.dataset.try, target.value);
+  color(box);
 }
