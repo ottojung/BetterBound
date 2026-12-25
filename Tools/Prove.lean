@@ -154,7 +154,9 @@ def prove (problemId text : String) : Except String (Json × String) := do
       mkConst (ns ++ `everyInput), program, mkNatLit longest, mkNatLit num, mkNatLit den,
       mkApp2 (mkConst ``Eq.refl [1]) (mkConst ``Bool) (mkConst ``Bool.true)] }
   let form ← Export.toText #[info.module.toName] #[certificate]
-  let average := if den = 1 then commas num else s!"{num}/{den}, about {(num * 100 / den).toFloat / 100}"
+  let average := if den = 1 then commas num else
+    let hundredths := toString (num * 100 / den % 100)
+    s!"{num}/{den}, about {commas (num / den)}.{if hundredths.length = 1 then "0" else ""}{hundredths}"
   return (form, s!"The program is right on all {l.count} inputs. It takes {commas total} steps on \
     them together, which is {average} on average.")
 

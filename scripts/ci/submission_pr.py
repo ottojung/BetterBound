@@ -2,7 +2,8 @@
 what it submits, from GitHub's own records rather than from the build.
 
 A submission pull request adds exactly one file,
-submissions/<problem>/<id>/Submission.lean, and changes nothing else.
+submissions/<problem>/<id>/Submission.lean, or Submission.scm for a program without a
+proof, and changes nothing else.
 Sets the outputs found, ok, reason, pr, author, author_id, head_repo,
 head_repo_id, head_sha, problem,
 id and path.
@@ -24,7 +25,7 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(__file__))
 import github  # noqa: E402
 
-PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.lean$")
+PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)$")
 
 
 def find_pull_request(repo, head_sha, head_repo):
@@ -88,13 +89,13 @@ def main():
     m = None
     if len(files) != 1:
         reason = ("A submission adds exactly one file, "
-                  "submissions/<problem>/<id>/Submission.lean, and nothing else. "
+                  "submissions/<problem>/<id>/Submission.lean (or Submission.scm), and nothing else. "
                   f"This pull request changes {len(files)} files.")
     else:
         f = files[0]
         m = PATTERN.match(f["filename"])
         if not m:
-            reason = ("The file is not at submissions/<problem>/<id>/Submission.lean, "
+            reason = ("The file is not at submissions/<problem>/<id>/Submission.lean (or Submission.scm), "
                       "where <problem> and <id> use lowercase letters, digits and dashes.")
         elif f["status"] != "added":
             reason = "A submission adds a new file; it does not change an existing one."

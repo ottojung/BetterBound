@@ -23,21 +23,22 @@ E = os.environ
 SERVER = E.get("GITHUB_SERVER_URL", "https://github.com")
 
 
-def write_files(subdir, source, program):
+def write_files(subdir, name, source, program):
     os.makedirs(subdir)
-    with open(os.path.join(subdir, "Submission.lean"), "wb") as f:
+    with open(os.path.join(subdir, name), "wb") as f:
         f.write(source)
     with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
         f.write(program)
 
 
-def apply(problem, sid, source, program, verdict, author, pr, checked_by, now):
+def apply(problem, sid, name, source, program, verdict, author, pr, checked_by, now):
     """Put one accepted submission on the board, in the current copy of the data
-    branch. Returns the ledger entry, or False if the id is already taken."""
+    branch, with the submitted file under its own name: Submission.lean, or
+    Submission.scm for a program without a proof. Returns the ledger entry, or False if the id is already taken."""
     if os.path.exists(data.path("submissions", problem, sid)):
         return False
     subdir = data.path("submissions", problem, sid)
-    write_files(subdir, source, program)
+    write_files(subdir, name, source, program)
     verdict_path = os.path.abspath("verdict-for-ledger.json")
     with open(verdict_path, "w") as f:
         json.dump(verdict, f)
@@ -90,10 +91,11 @@ def main():
             sys.exit(f"{name} is not set")
         verdict[key] = E[name]
     source = github.raw_file(E["HEAD_REPO"], E["PATH_IN_PR"], E["HEAD_SHA"])
+    name = os.path.basename(E["PATH_IN_PR"])
     author = E["AUTHOR"]
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     entry, sha = data.commit_and_push(
-        lambda: apply(problem, sid, source, program, verdict, author, pr, E["CHECKED_BY"], now),
+        lambda: apply(problem, sid, name, source, program, verdict, author, pr, E["CHECKED_BY"], now),
         lambda e: f"Record {problem}/{sid} by {author}, bound {e['bound']}",
         f"Pull request #{pr}, checked by main at {E['CHECKED_BY']}.")
     if entry is False:

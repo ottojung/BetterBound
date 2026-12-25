@@ -139,7 +139,7 @@ def decide(results, pr, digest, same_checker):
 
 def main():
     E = os.environ
-    file = os.path.abspath("Submission.lean")
+    file = os.path.abspath("submission")
     with open(file, "wb") as f:
         f.write(github.raw_file(E["HEAD_REPO"], E["PATH_IN_PR"], E["HEAD_SHA"]))
     digest = hashlib.sha256(open(file, "rb").read()).hexdigest()

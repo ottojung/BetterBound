@@ -2,7 +2,7 @@
 import { cmp, num, plain, pointWord, percent } from "./num.js";
 import { esc, big, time, person, madeBy, withAgent } from "./text.js";
 import { handoff } from "./agents.js";
-import { entries, rows, sample, topics, address, newIssue, FEW, WINS } from "./catalog.js";
+import { entries, rows, sample, topics, address, newIssue, FEW, WINS, noProof } from "./catalog.js";
 import { tape } from "./tape.js";
 import { steps } from "./steps.js";
 import { board, SHOWN } from "./board.js";
@@ -105,6 +105,8 @@ export function problem(site, gh, id) {
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false })}
+    <p class="story">${noProof(p) ? `<b>No proof to write.</b> Send a program, and the checker runs it on all ${p.inputsRun} possible inputs.`
+      : "A submission is a program and a proof about it."} <a href="#/submit/${esc(p.id)}">How to send one</a></p>
   </div></section>
   <div class="wrap page">
     <div class="main">
@@ -151,7 +153,7 @@ export function submission(site, gh, pid, sid) {
   const p = site.problems.find((x) => x.id === pid), l = site.ledgers[pid];
   const s = p && l.submissions.find((x) => x.id === sid);
   if (!s) return missing("submission");
-  const v = s.verdict || {}, file = `submissions/${pid}/${sid}/Submission.lean`, won = cmp(s.points, "0") > 0;
+  const v = s.verdict || {}, file = `submissions/${pid}/${sid}/${s.file}`, won = cmp(s.points, "0") > 0;
   const then = { ...l, record: s.recordAfter, submissions: l.submissions.slice(0, l.submissions.indexOf(s) + 1) };
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
@@ -169,7 +171,9 @@ export function submission(site, gh, pid, sid) {
       "Printed from the checked proof.")}
     <div class="cols two">
     <div><h2>Where it comes from</h2><dl class="rows">
-      ${row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">Submission.lean</a>`)}
+      ${s.file.endsWith(".scm")
+        ? row("Program", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a><small>It came without a proof. The checker ran it on all ${p.inputsRun} possible inputs and wrote the proof.</small>`)
+        : row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
       ${row("Recorded in", `<a href="${gh(`commits/data/${file}`)}">this commit</a>`)}
       ${row("Made with", madeBy(s) ? `${madeBy(s)}<small>Named by the submitter. Nobody checks it.</small>` : "No agent named")}</dl></div>

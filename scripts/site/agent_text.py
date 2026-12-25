@@ -122,7 +122,7 @@ def problem(site, p):
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
                      f"Its proof: {repo}/blob/data/submissions/{pid}/{best['id']}/Submission.lean")
     start.append(f"An example file, {w['example']['text']}:\n"
-                 f"test-submissions/{w['example']['path']}/Submission.lean")
+                 f"test-submissions/{w['example']['path']}")
     section("WHERE TO START", *start)
     section("WHAT COULD LOWER IT", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     section("WHAT TO DO", steps(site, pid).rstrip())

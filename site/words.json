@@ -21,7 +21,7 @@
     "rules": [],
     "hint": "The starting program reads one digit after another until it meets a 1. There are cheaper ways to look at a whole row at once.",
     "example": {
-      "path": "contains-one/tonum",
+      "path": "contains-one/tonum/Submission.lean",
       "text": "a faster program for this problem, proved at 9 steps"
     }
   },
@@ -43,7 +43,7 @@
     "rules": [],
     "hint": "Bubble sort, the starting program, goes through the whole list once for each number in it. Radix sort sorts digit by digit and needs only a few passes. A list has about 1,000 numbers, so one step less for each of them takes about 1,000 off the record.",
     "example": {
-      "path": "sort-bytes/reference",
+      "path": "sort-bytes/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -70,7 +70,7 @@
     ],
     "hint": "The same bubble sort starts both sorting problems, so the two boards show what the memory limit costs. Any method that sorts in place with a few counters qualifies.",
     "example": {
-      "path": "sort-bytes-low-memory/reference",
+      "path": "sort-bytes-low-memory/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -96,7 +96,7 @@
     "rules": [],
     "hint": "Each pair of digits needs to be compared only once, and a row with one wrong pair needs no further look.",
     "example": {
-      "path": "palindrome/reference",
+      "path": "palindrome/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -122,7 +122,7 @@
     "rules": [],
     "hint": "A closing bracket with nothing open settles the answer at once. In a random row that usually happens early.",
     "example": {
-      "path": "balanced-brackets/reference",
+      "path": "balanced-brackets/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -148,7 +148,7 @@
     "rules": [],
     "hint": "Trying every pair of days takes about a million steps. One walk through the days is enough if the program remembers the right two things on the way.",
     "example": {
-      "path": "best-trade/reference",
+      "path": "best-trade/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -174,7 +174,7 @@
     "rules": [],
     "hint": "The last digits come round again after a while. How often they do is a small theorem, and a program may use it once it is proved.",
     "example": {
-      "path": "fibonacci-last-digit/reference",
+      "path": "fibonacci-last-digit/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -200,7 +200,7 @@
     "rules": [],
     "hint": "Write down the answers for circles of 1 to 16 people and look at them in binary. A program may use the pattern as soon as it is proved.",
     "example": {
-      "path": "josephus/reference",
+      "path": "josephus/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -226,7 +226,7 @@
     "rules": [],
     "hint": "Work out who wins with 0 to 20 stones by hand. If a pattern repeats, a proof of it saves almost all the work.",
     "example": {
-      "path": "take-away/reference",
+      "path": "take-away/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -252,7 +252,7 @@
     "rules": [],
     "hint": "A square root of a number near a million has only about ten binary digits. A program can find them one by one instead of counting up to the number.",
     "example": {
-      "path": "square-root/reference",
+      "path": "square-root/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -278,7 +278,7 @@
     "rules": [],
     "hint": "Counting down 25 cents one by one is slow. Taking 25 away at once is a single step.",
     "example": {
-      "path": "fewest-coins/reference",
+      "path": "fewest-coins/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -304,7 +304,7 @@
     "rules": [],
     "hint": "Nobody knows a real shortcut, and Stephen Wolfram has asked whether there is one. But not every cell the reference program works out can still reach the middle.",
     "example": {
-      "path": "rule-30/reference",
+      "path": "rule-30/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -330,7 +330,7 @@
     "rules": [],
     "hint": "Numbers that divide n come in pairs, so finding the small one of each pair gives the large one too. Every multiple of an abundant number is abundant, which settles many inputs at once.",
     "example": {
-      "path": "abundant-number/reference",
+      "path": "abundant-number/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -356,13 +356,13 @@
     "rules": [],
     "hint": "Legendre proved in 1798 which numbers are left out: those of the form 4ᵃ(8b + 7). A program can check that in a few steps, but the proof has to be written for the computer to check, and it is not an easy one.",
     "example": {
-      "path": "sum-of-three-squares/reference",
+      "path": "sum-of-three-squares/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
   "three-in-a-row": {
     "featured": false,
-    "first": false,
+    "first": true,
     "by": "ottojung",
     "topic": "Puzzles",
     "win": "program",
@@ -378,11 +378,11 @@
       ]
     ],
     "likely": "All 512 ways to put stones on the board are equally likely.",
-    "start": "The reference program looks at all eight lines on every board. The proof runs it on all 512 boards: it takes 65 steps on average, which set the starting record.",
+    "start": "The reference program looks at all eight lines on every board. The checker runs it on all 512 boards: it takes 65 steps on average, which set the starting record.",
     "rules": [],
-    "hint": "There are only 512 inputs, so a proof can simply run a program on all of them. The question is which squares to look at first, and when to stop looking.",
+    "hint": "The question is which squares to look at first, and when to stop looking.",
     "example": {
-      "path": "three-in-a-row/reference",
+      "path": "three-in-a-row/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -404,11 +404,11 @@
       ]
     ],
     "likely": "All 16 messages are equally likely. So are the 8 things that can happen on the way: nothing, or one of the 7 bits flips.",
-    "start": "The reference program counts the 1s in the code's three groups of places and flips the bit they point to. The proof runs it on all 128 inputs: it takes 1273/16 steps on average, about 79.6, which set the starting record.",
+    "start": "The reference program counts the 1s in the code's three groups of places and flips the bit they point to. The checker runs it on all 128 inputs: it takes 1273/16 steps on average, about 79.6, which set the starting record.",
     "rules": [],
-    "hint": "There are only 128 inputs, so a proof can simply run a program on all of them. Most of the work is in adding up; a program that only compares bits may need less.",
+    "hint": "Most of the work is in adding up; a program that only compares bits may need less.",
     "example": {
-      "path": "repair-bit/reference",
+      "path": "repair-bit/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -434,7 +434,7 @@
     "rules": [],
     "hint": "Three people who are not in order are the same three people again, and two strangers need no third.",
     "example": {
-      "path": "three-friends/reference",
+      "path": "three-friends/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -460,7 +460,7 @@
     "rules": [],
     "hint": "This is Euclid's method from about 300 BC, done the slow way. The numbers have only 16 binary digits, so working on digits instead of counting saves nearly everything.",
     "example": {
-      "path": "greatest-common-divisor/reference",
+      "path": "greatest-common-divisor/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -486,7 +486,7 @@
     "rules": [],
     "hint": "Two numbers can be compared digit by digit, starting from the highest. And nothing in the list can be larger than 255.",
     "example": {
-      "path": "largest-number/reference",
+      "path": "largest-number/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -512,7 +512,7 @@
     "rules": [],
     "hint": "Since the list is in order, one look at the middle rules out half of it. Knowing how the numbers were drawn helps to guess even better where to look.",
     "example": {
-      "path": "look-up/reference",
+      "path": "look-up/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -538,7 +538,7 @@
     "rules": [],
     "hint": "Two different numbers usually differ within the first two digits. And a program that remembers what it has seen need not compare every pair.",
     "example": {
-      "path": "repeated-number/reference",
+      "path": "repeated-number/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -564,7 +564,7 @@
     "rules": [],
     "hint": "Merge sort can count these pairs while it sorts. There are only 256 different numbers, so counting how often each has come up works too.",
     "example": {
-      "path": "count-inversions/reference",
+      "path": "count-inversions/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -595,7 +595,7 @@
     ],
     "hint": "A program that may make vectors can tick off every number it has seen. Here it cannot, but it may put the list in order where it is, and then equal numbers stand side by side.",
     "example": {
-      "path": "repeated-number-in-place/reference",
+      "path": "repeated-number-in-place/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -621,7 +621,7 @@
     "rules": [],
     "hint": "The answer seems to be yes for every number above 122. Whoever proves that has a program that takes a few steps, and has also proved that there are infinitely many twin primes, which nobody has managed so far. Until then, finding primes faster and stopping at the first pair lower the record a lot.",
     "example": {
-      "path": "twin-primes/reference",
+      "path": "twin-primes/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -643,7 +643,7 @@
     "rules": [],
     "hint": "Every even number anyone has tried is a sum of two primes. A proof of Goldbach's conjecture would let a program answer yes at once.",
     "example": {
-      "path": "goldbach/reference",
+      "path": "goldbach/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -665,11 +665,11 @@
       ]
     ],
     "likely": "All 256 lists of four such numbers are equally likely, so every input counts the same.",
-    "start": "The reference program compares neighbours six times, like bubble sort, and swaps them bit by bit when they are out of order. The proof runs it on all 256 inputs: 35,420 steps in all, or about 138.4 on average, which set the starting record.",
+    "start": "The reference program compares neighbours six times, like bubble sort, and swaps them bit by bit when they are out of order. The checker runs it on all 256 inputs: 35,420 steps in all, or about 138.4 on average, which set the starting record.",
     "rules": [],
-    "hint": "With only 256 inputs, a program can know its answer after reading a few bits, and needs to write only the bits that change. The proof can again run the program on every input.",
+    "hint": "With only 256 inputs, a program can know its answer after reading a few bits, and needs to write only the bits that change.",
     "example": {
-      "path": "sort-four/reference",
+      "path": "sort-four/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -691,7 +691,7 @@
     "rules": [],
     "hint": "Bubble sort's work grows with the square of the row's length. There is only one kind of thing to move.",
     "example": {
-      "path": "sort-bits/reference",
+      "path": "sort-bits/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -717,7 +717,7 @@
     "rules": [],
     "hint": "Counting down takes a step for every unit of the number. A program can also turn a number into its binary digits, and there is an old trick for 3 that looks at digits.",
     "example": {
-      "path": "divisible-by-three/reference",
+      "path": "divisible-by-three/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -739,7 +739,7 @@
     "rules": [],
     "hint": "The school method is not the fastest way to multiply. Karatsuba found in 1960 that three half-size products are enough where the school method needs four.",
     "example": {
-      "path": "multiply/reference",
+      "path": "multiply/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -765,7 +765,7 @@
     "rules": [],
     "hint": "A divisor larger than the square root of n always comes with one smaller than it. Faster tests use number theory, and their proofs are where the work is.",
     "example": {
-      "path": "prime/reference",
+      "path": "prime/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -791,7 +791,7 @@
     "rules": [],
     "hint": "Most positions differ from the word in their first bit or two. Cleverer methods also learn from a mismatch how far they can move on.",
     "example": {
-      "path": "find-word/reference",
+      "path": "find-word/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -817,7 +817,7 @@
     "rules": [],
     "hint": "Most of the sweeps change nothing. A search that follows the roads out of each newly reached town looks at each road only once.",
     "example": {
-      "path": "reach/reference",
+      "path": "reach/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -843,7 +843,7 @@
     "rules": [],
     "hint": "Erdős and Straus conjectured in 1948 that an answer exists for every n of at least 2. For most n, known formulas give a, b and c at once; proving that a formula is right is the way to a fast program.",
     "example": {
-      "path": "erdos-straus/reference",
+      "path": "erdos-straus/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -865,7 +865,7 @@
     "rules": [],
     "hint": "Walking down a column costs a step for every cell skipped. Rows are cheap to walk along. Strassen showed in 1969 that two grids of k by k can be multiplied with fewer than k³ products.",
     "example": {
-      "path": "grid-product/reference",
+      "path": "grid-product/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -891,7 +891,7 @@
     "rules": [],
     "hint": "When the answer is small, the useful part of the table is a narrow band along its diagonal.",
     "example": {
-      "path": "edit-distance/reference",
+      "path": "edit-distance/reference/Submission.lean",
       "text": "the starting program with its own proof"
     }
   },
@@ -917,8 +917,116 @@
     "rules": [],
     "hint": "A choice that breaks a condition can be dropped together with every choice that agrees with it on that condition's three unknowns. Real solvers go much further.",
     "example": {
-      "path": "three-sat/reference",
+      "path": "three-sat/reference/Submission.lean",
       "text": "the starting program with its own proof"
+    }
+  },
+  "count-ones": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Count how many of 8 bits are 1.",
+    "examples": [
+      [
+        "1 0 1 1 0 0 0 0",
+        "3"
+      ],
+      [
+        "1 1 1 1 1 1 1 1",
+        "8"
+      ]
+    ],
+    "likely": "All 256 rows of 8 bits are equally likely.",
+    "start": "The reference program goes along the row, one bit after another, and adds 1 for each 1. It takes 56 steps on every row, which set the starting record.",
+    "rules": [],
+    "hint": "Most of the steps go to the loop: comparing the place with the end, moving on and jumping back. A program that writes out all 8 reads has none of that.",
+    "example": {
+      "path": "count-ones/reference/Submission.scm",
+      "text": "the starting program"
+    }
+  },
+  "add-two": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Add two numbers from 0 to 15, given in binary.",
+    "examples": [
+      [
+        "10, 3",
+        "13"
+      ],
+      [
+        "15, 15",
+        "30"
+      ]
+    ],
+    "likely": "All 256 pairs of numbers are equally likely.",
+    "start": "The reference program reads the 8 bits and adds what each 1 is worth: 1, 2, 4 or 8. It takes 48 steps on average, which set the starting record.",
+    "rules": [],
+    "hint": "Adding 8 to a number costs 8 steps, but setting a variable to 8 costs 1. The order in which the bits are read, and what is already known by then, decide how much is left to add.",
+    "example": {
+      "path": "add-two/reference/Submission.scm",
+      "text": "the starting program"
+    }
+  },
+  "leap-year": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Arithmetic",
+    "win": "program",
+    "plain": "Say whether a year from 1 to 400 is a leap year. Every fourth year is one, but of the years 100, 200, 300 and 400 only the last.",
+    "examples": [
+      [
+        "28",
+        "yes"
+      ],
+      [
+        "300",
+        "no"
+      ],
+      [
+        "400",
+        "yes"
+      ]
+    ],
+    "likely": "All 400 years are equally likely. After 400 years the calendar repeats, so they stand for all others.",
+    "start": "The reference program takes 4 away from the year again and again until less than 4 is left, and then looks for the years 100, 200 and 300. It takes 469 steps on average, which set the starting record.",
+    "rules": [],
+    "hint": "Counting down takes a step for every unit of the year. A program can also turn the year into its binary digits, and the two lowest ones say whether 4 divides it.",
+    "example": {
+      "path": "leap-year/reference/Submission.scm",
+      "text": "the starting program"
+    }
+  },
+  "middle-of-three": {
+    "featured": false,
+    "first": true,
+    "by": "ottojung",
+    "topic": "Sorting",
+    "win": "program",
+    "plain": "Take three numbers from 0 to 7 and give back the one in the middle.",
+    "examples": [
+      [
+        "6, 1, 4",
+        "4"
+      ],
+      [
+        "5, 2, 5",
+        "5"
+      ]
+    ],
+    "likely": "All 512 ways to pick three such numbers are equally likely.",
+    "start": "The reference program adds up the bits of each number, then counts up from 0 until it has met two of the three. It takes 6517/64 steps on average, about 101.8, which set the starting record.",
+    "rules": [],
+    "hint": "Adding up the bits takes most of the steps, and often it is not needed: the highest bits alone can already say which number is in the middle.",
+    "example": {
+      "path": "middle-of-three/reference/Submission.scm",
+      "text": "the starting program"
     }
   }
 }

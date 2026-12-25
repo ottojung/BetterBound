@@ -30,6 +30,16 @@ want("id-token" not in jobs["compile"]["permissions"] and "attestations" not in 
      and jobs["compile"]["permissions"] == {"contents": "read"},
      "the job that runs submission code can only read: it cannot get a signing token")
 want(jobs["check"]["needs"] == ["identify", "compile"], "signing runs on its own machine, after the compile")
+want(jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
+     and "needs.compile.result == 'success' || needs.identify.outputs.kind == 'program'" in jobs["check"]["if"]
+     and "needs.identify.result == 'success'" in jobs["check"]["if"],
+     "only a program without Lean code skips the compile")
+want([s["name"] for s in jobs["check"]["steps"] if "if" in s] == [
+    "Run a program without a proof on every input", "Build the trusted library and checker",
+    "Fetch the compiled text", "Check with both kernels"]
+     and all(s["if"] == "steps.prove.outputs.refused != 'yes'" for s in jobs["check"]["steps"]
+             if s.get("name") in ("Build the trusted library and checker", "Check with both kernels")),
+     "both kernels are skipped only for a program that is already turned down")
 for name, job in jobs.items():
     want(job["runs-on"] == "ubuntu-latest", f"{name} runs on GitHub's machines")
     for step in job["steps"]:
@@ -42,7 +52,7 @@ for name, job in jobs.items():
                 want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ needs.identify.outputs.sha }}",
                      f"{name}: Better Bound's code at the signed commit")
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
-want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/Submission.lean",
+want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/submission",
      "it signs the submission file that the signing job copied itself")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
 want("lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")

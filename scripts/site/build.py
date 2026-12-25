@@ -87,7 +87,10 @@ def main():
     for pid, led in ledgers.items():
         for s in led["submissions"]:
             folder = os.path.join(args.data, "submissions", pid, s["id"])
-            with open(os.path.join(folder, "Submission.lean"), "rb") as f:
+            # a file with a proof, or a program alone that the checker wrote the proof for
+            s["file"] = next(n for n in ("Submission.lean", "Submission.scm")
+                             if os.path.exists(os.path.join(folder, n)))
+            with open(os.path.join(folder, s["file"]), "rb") as f:
                 s.update(made_with.read(f.read())[0])
             src = os.path.join(folder, "program.scm")
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")

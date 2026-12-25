@@ -74,7 +74,7 @@ assert.ok(board(named).includes("2 cuts, the last one 14.3% lower, <time") && !b
 // Only the front page's choice of examples (featured, first) singles problems out.
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
-const FIELDS = ["budget", "id", "initialRecord", "module", "problemConst", "sizeCap", "summary", "title"];
+const FIELDS = ["budget", "id", "initialRecord", "inputsRun", "module", "problemConst", "sizeCap", "summary", "title"];
 const WORDS = ["by", "example", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
 for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
 assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
@@ -84,7 +84,7 @@ for (const [id, w] of Object.entries(words)) {
   for (const k of ["by", "topic", "plain", "likely", "start", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
   assert.ok(w.win in WINS && typeof w.featured === "boolean" && typeof w.first === "boolean", id);
   assert.ok(w.examples.length && w.rules.every((r) => r.name && r.text), id);
-  assert.ok(existsSync(new URL(`test-submissions/${w.example.path}/Submission.lean`, root)) && w.example.text, id);
+  assert.ok(existsSync(new URL(`test-submissions/${w.example.path}`, root)) && w.example.text, id);
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 

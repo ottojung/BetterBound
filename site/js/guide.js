@@ -4,7 +4,7 @@ import { esc, code } from "./text.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
-import { entries, words } from "./catalog.js";
+import { address, entries, noProof, words } from "./catalog.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -31,7 +31,7 @@ export function how(site, gh) {
     <p class="lede">In the end, Alice has 2 points, Dave 1.5 and Carol 0.5.</p></div>
   <div class="wrap block"><h2>The rules</h2><div class="cols">
     <div><h3>Right every time</h3><p>A program must give the correct answer on every possible input, even the very unlikely ones. One wrong answer and the submission is rejected.</p></div>
-    <div><h3>Proved, not measured</h3><p>There is no benchmark run. The number of steps is worked out in a proof, and a computer checks every line of it.</p></div>
+    <div><h3>Proved, not measured</h3><p>There is no benchmark run. The number of steps is worked out in a proof, and a computer checks every line of it. Where a problem has only a few hundred possible inputs, you can <a href="${esc(address({ proof: "none" }))}">send a program alone</a>: the checker runs it on all of them and writes the proof.</p></div>
     <div><h3>Averages follow the odds</h3><p>Each problem says how likely each input is. If half of all inputs are empty lists, one step saved on the empty list lowers the average by half a step.</p></div>
     <div><h3>Every step has a price</h3><p>Programs are written in a small part of R5RS Scheme. Adding 1, comparing two numbers, declaring a variable or reading one bit costs 1 step. Making a row of n bits costs 1 + 2n, and so does turning such a row into a number or back. An <code>if</code>, or one round of a loop, costs the jumps it makes, 1 or 2 steps.</p></div>
     <div><h3>One board per problem</h3><p>Points belong to the problem they were earned on and are never added up across problems. There is no overall ranking.</p></div>
@@ -54,8 +54,37 @@ export function how(site, gh) {
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
 }
 
+// Sending a program alone, on a problem whose every input the checker runs.
+function submitProgram(site, gh, p) {
+  const l = site.ledgers[p.id], ex = words(site, p).example, n = p.inputsRun;
+  return { title: "Submit", html: `
+  <section class="band"><div class="wrap"><h1>Beat a record</h1>
+    <p class="intro">This problem has only ${n} possible inputs, so you send a program and nothing else. The checker runs it on all ${n}, works out the exact average and writes the proof. You need a GitHub account and no software.</p>
+    ${picker(site, "submit", p.id)}
+    <p class="story">Would you rather have an AI agent do it? <a href="#/agents/${esc(p.id)}">Copy one line for your agent</a>.</p></div></section>
+  <div class="wrap block guide">
+    <section><h2>Write a program</h2><div>
+      <p>Start from <a href="programs/${encodeURIComponent(p.id)}.scm" download="${esc(p.id)}-reference.scm">the reference program</a> and make it take fewer steps. The average to get below is ${num(l.record)}. The program has to be right on every input.</p>
+      <p>The language is <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of R5RS Scheme, with a price for every operation</a>.</p></div></section>
+    <section><h2>Make your own copy</h2><div>
+      <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub. Then open the <b>Actions</b> tab of your fork and turn workflows on. You do this once. The check runs there, and GitHub does not charge for it in a public fork.</p></div></section>
+    <section><h2>Add one file</h2><div>
+      <p>In your fork, choose <b>Add file</b>, then <b>Create new file</b>. Type this as its name, with a folder name of your own: lowercase letters, digits and dashes.</p>
+      ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
+      <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent helped, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>.</p></div></section>
+    <section><h2>Wait for the check, then send it</h2><div>
+      <p>The <b>Submit</b> run in your fork's Actions tab starts by itself and takes a few minutes. If an answer is wrong, the run's page names the input. Change the file on the same branch and it is checked again.</p>
+      <p>When the run is done, open a pull request from that branch. Better Bound checks GitHub's signature on the result, saves your program and your points, and closes the pull request. This site shows them a few minutes later.</p>
+      ${queueLine(site)}
+      <p>What you submit is public, and it comes in under the repository's license, the AGPL version 3. <a href="${gh("blob/main/CONTRIBUTING.md#license")}">What that means</a></p></div></section>
+    <section><h2>If you have a proof</h2><div>
+      <p>A Lean file with a proof of your own is welcome here too, and earns the same. <a href="${gh("blob/main/docs/submitting.md")}">The full guide</a> says how to write one.</p></div></section>
+  </div>` };
+}
+
 export function submit(site, gh, id) {
   const p = site.problems.find((x) => x.id === id) || entries(site)[0].p;
+  if (noProof(p)) return submitProgram(site, gh, p);
   const l = site.ledgers[p.id], ns = p.problemConst.replace(/\.problem$/, "");
   const { n, d } = rat(l.record);
   const below = d === 1n && n > 0n ? `${n - 1n} 1` : "NUM DEN";
@@ -89,7 +118,7 @@ theorem certificate : Certified problem program ${below} := by
 
 end BetterBoundSubmission`)}
       <p>The first two lines are for work done with an AI agent. Name it there, and the board shows it next to your account. Delete the lines if you did it yourself or do not want to say.</p>
-      <p>In <code>(define (solve input) … answer)</code>, <code>input</code> is what the program is given, and the last line, <code>answer</code>, is what it returns. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
+      <p>In <code>(define (solve input) … answer)</code>, <code>input</code> is what the program is given, and the last line, <code>answer</code>, is what it returns. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a> and about ${site.setupGB} GB of free disk space, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get
 lake build
