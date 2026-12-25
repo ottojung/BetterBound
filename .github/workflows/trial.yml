@@ -1,0 +1,41 @@
+name: Speed trial
+on: {push: {branches: [claude/speed-trial]}}
+permissions: {contents: read}
+jobs:
+  narrow:
+    strategy: {matrix: {problem: [contains-one, sort-bytes]}}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Toolchain
+        run: lean --version
+      - name: Cache
+        run: |
+          mods=$(python3 -I scripts/ci/modules.py ${{ matrix.problem }} /dev/null)
+          lake exe cache get $mods 2>&1 | tail -3
+      - name: Tool
+        run: lake build bb-check bb-export | tail -2
+      - name: Problem
+        run: lake build $(python3 -I scripts/ci/modules.py ${{ matrix.problem }} /dev/null) | tail -2
+      - name: Whole Mathlib later
+        run: |
+          lake exe cache get Mathlib.Data.Real.Pi.Bounds 2>&1 | tail -2
+          lake build Mathlib.Data.Real.Pi.Bounds | tail -2
+  token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {contents: write, pull-requests: write, issues: write, actions: write, attestations: read}
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - run: gh api "repos/cli/cli/actions/runs?per_page=1&head_sha=$(gh api repos/cli/cli/commits/trunk --jq .sha)" --jq '.total_count, .workflow_runs[0].status, .workflow_runs[0].created_at, .workflow_runs[0].path'
+  readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" --jq '.jobs[]|[.name,.status,.conclusion]|@tsv'
