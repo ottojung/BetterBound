@@ -91,6 +91,7 @@ function run(box, many) {
     stop();
     box.querySelector(".outcome").innerHTML = outcome(r, { id, cap: Number(cap), record });
     busy(box, false);
+    see(box);
   };
   if (!many) {
     try { entry.read(input); } catch (e) {
@@ -108,6 +109,7 @@ function run(box, many) {
     : many ? `${why}, with ${at.done} of ${DRAWS} inputs done. The slow ones are missing, so there is no fair average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
+  see(box);
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }) => {
     if (data.result) { show(data.result); return; }
@@ -119,6 +121,9 @@ function run(box, many) {
   clock = setTimeout(() => cut("Stopped after a minute"), LIMIT * 1000);
   box.querySelector("[data-stop]").onclick = () => cut("Stopped");
 }
+
+// On a small screen the result would appear below the edge.
+const see = (box) => box.querySelector(".outcome").scrollIntoView({ block: "nearest" });
 
 function busy(box, on) {
   for (const b of box.querySelectorAll("[data-run], [data-draw]")) b.hidden = on;

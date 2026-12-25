@@ -329,7 +329,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .from button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
 .from a { color: var(--ink); white-space: nowrap; }
 .from button { white-space: nowrap; margin-right: .9rem; }
-.outcome { margin-top: 1.4rem; display: grid; gap: .7rem; }
+.outcome { scroll-margin-block: 1rem; margin-top: 1.4rem; display: grid; gap: .7rem; }
 .outcome:not(:empty) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.3rem 1.5rem; }
 .outcome p { margin: 0; overflow-wrap: anywhere; }
 .outcome b { color: var(--ink); }
