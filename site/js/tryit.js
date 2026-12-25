@@ -11,11 +11,11 @@ const count = (n) => n.toLocaleString("en-US");
 export function tryIt(site, gh, { p, l, king }) {
   const files = [["The reference program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`],
     ...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : [])];
-  return `<section class="full try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}"><h2>Try a program</h2>
+  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}"><h2>Try a program</h2>
     <p>Change this program, run it, and see what it answers and how many steps it takes. It runs in your browser, with nothing to install.</p>
     <label for="try-program">Program</label>
     <textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off">Loading the reference program…</textarea>
-    <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Put it in the box</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
+    <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(INPUTS[p.id].how)}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${DRAWS} random inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>

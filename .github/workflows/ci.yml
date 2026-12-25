@@ -83,6 +83,11 @@ jobs:
           echo "ok   read cli/cli's attestation"
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
+      - name: The website counts steps exactly as the official machine does
+        run: |
+          node scripts/site/steps.mjs write /tmp/cases.json
+          lake env .lake/build/bin/bb-steps /tmp/cases.json /tmp/results.json
+          node scripts/site/steps.mjs check /tmp/cases.json /tmp/results.json
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
 

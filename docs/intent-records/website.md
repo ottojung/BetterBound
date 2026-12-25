@@ -157,6 +157,15 @@ kind: requirement
 Every page of the website says at the bottom that Better Bound is under the
 AGPLv3.0.
 
+$id-7430915528640917
+title: Visitors try programs on the website
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+A visitor can paste a program on a problem's page, press run and see how many
+steps it takes, in the browser and with nothing to install.
+
 $id-2013712752810668
 title: The website has its own page for support
 date: 2026/12/24

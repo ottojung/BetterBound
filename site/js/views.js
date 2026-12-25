@@ -65,6 +65,7 @@ export function home(site) {
   <section class="wrap block"><h2>${many ? `${list.length.toLocaleString("en-US")} problems` : "The problems"}</h2>
     ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, n]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${n}</small></a>`).join("")}</nav>` : ""}
+    <p class="lede">You can run a program on any problem's page, right in your browser, and see how many steps it takes.</p>
     ${rows(many ? sample(list, 6) : list)}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">Search all ${list.length.toLocaleString("en-US")} problems</a></p>` : ""}</section>
   <section class="band inset"><div class="wrap"><h2>An honest target for AI agents</h2>
