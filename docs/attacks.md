@@ -23,7 +23,7 @@ workflow on one of GitHub's machines, and GitHub's signature that says so.
 | Rename an account and take over somebody's old name, with the points under it | The new owner of a name gets a line of its own. | `test-ci.py` |
 | Run part of the check on a machine of one's own and hand the signing job a false answer | Would have worked until December 25, 2026. The signing job finds everything out for itself and takes nothing from other jobs but the compiled text. | `test-check-workflow.py` |
 | Use a signed result again: for another file, problem, account, fork or commit, or from an older checker | Turned down. | `test-verify.py` |
-| Take somebody's file as soon as it is pushed, and hand it in as one's own | Whoever pushed first goes first, by the time GitHub's run was created, and not whoever was checked or looked at first. A run that was started again or held up for more than three hours counts from its signature. A result that takes a record waits, for an hour at most, while another new pull request for the problem is still being checked or was not looked at. This needs the author's pull request to be open, so the guides say to open it at once. | `test-ci.py` |
+| Take somebody's file as soon as it is pushed, and hand it in as one's own | Whoever pushed first goes first, by the time GitHub's run was created, and not whoever was checked or looked at first. A run that was started again or held up for more than three hours counts from its signature. A result that takes a record waits, for an hour at most, while another new pull request for the problem is still being checked or was not looked at, and later ones wait behind it. This needs the author's pull request to be open, so the guides say to open it at once. | `test-ci.py` |
 | Get a program certified whose Scheme text does something else | The checker reads the program back and proves the statement for it again. `(+ x 0)` was the one form that Scheme and the machine disagreed on, and is no longer part of the language. | `BetterBoundTests/R5RS.lean`, `test-r5rs.sh` |
 | Cheat the step count: work in parts of the machine that cost nothing | None found. Every instruction has a price, and the price of a conversion or a copy grows with the size of what it touches. The program's text is compared with the machine code in CI. | `scripts/site/steps.mjs`, the proofs in `BetterBound/` |
 | Choose the constant in a memory limit, so that the limit limits nothing | Possible until December 25, 2026, for `sort-bytes-low-memory`. The problem now names the constant. | `BetterBoundTests/Space.lean` |
@@ -66,7 +66,8 @@ No recorded submission used any of these. The three on the boards were checked a
   file then holds no proof, only code that fetches one, so anybody can see it, and the owner
   can take the record back.
 - **A new pull request without a result holds up a record** on its problem for up to an
-  hour. Somebody who opens new ones all day can cause that hour again and again.
+  hour. Somebody who opens or changes one every few hours can cause that hour again and
+  again.
 - **Somebody can use two accounts**, or copy a program that is on the boards and improve it
   a little. The second is allowed and welcome.
 - **A change to the checker or to any problem** turns down results that were made before it
@@ -79,7 +80,8 @@ No recorded submission used any of these. The three on the boards were checked a
   60 quiet days yet. Starting the Submissions workflow by hand gets it going again.
 - **Pull requests that use this repository's machines.** One that changes something outside
   `submissions/` starts the tests, and one can add a workflow of its own that runs for hours.
-  There are 20 machines at a time, so this can hold up the recording. GitHub can
+  There are 20 machines at a time, and a workflow can also push another one of the same
+  group aside, so one such pull request can hold up the recording. GitHub can
   ask for the owner's approval before anything from outside runs. The setting that does it
   for everybody, and not only for accounts new to GitHub, is under Settings, Actions,
   General: "Require approval for all external contributors". Submissions need no approval.

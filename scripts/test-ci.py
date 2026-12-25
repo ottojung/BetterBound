@@ -40,7 +40,7 @@ def run_at(stamp):
     return int(datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
 
 
-def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signed="2026-12-25T10:00:00Z",
+def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True, signed="2026-12-25T10:00:00Z",
          opened=None, pushed=None, **changes):
     """Open a pull request, with a signed result if num is given. The check of its file was
     started when it was pushed, by default just before it was signed."""
@@ -55,7 +55,7 @@ def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signe
     if num is not None:
         _, problem, sid, _ = path.split("/")
         v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
-             "num": num, "den": 1, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "num": num, "den": den, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
         digest = hashlib.sha256(source).hexdigest()
         results[f"{number:040x}"] = [{"verificationResult": {
@@ -359,6 +359,60 @@ sweep()
 check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [77])
 pulls.clear()
 
+# Tricks to get ahead of a result that everybody can see waiting.
+P = "submissions/josephus/"
+results.clear()
+pull(1, "thief", P + "idle/Submission.lean")
+pull(2, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(5), pushed=minutes_ago(20))
+sweep()
+pull(3, "thief", P + "copy/Submission.lean", num=5, signed=minutes_ago(1), pushed=minutes_ago(4))
+sweep()
+check("a copy waits behind the one that waits", {2, 3} <= set(pulls))
+pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
+sweep()
+check("a commit from the future holds nobody up", [b["account"] for b in on_data("problems", "josephus", "ledger.json")["balances"]] == ["slow"])
+pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
+pull(2, "honest", P + "next/Submission.lean", num=4, signed=minutes_ago(1))
+check("nor does a date that is none", "Accepted" in sweep()[2])
+pulls.clear()
+settings["perAccountPerDay"] = 0
+pull(1, "slow", P + "bit/Submission.lean", num=399, den=100, signed=minutes_ago(9))
+sweep()
+check("a small step over the daily limit waits", 1 in pulls)
+settings["perAccountPerDay"] = 1
+ledgers = submissions.recorded_today
+submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: 1}, 0)
+pull(2, "thief", P + "bitcopy/Submission.lean", num=399, den=100, signed=minutes_ago(3))
+sweep()
+submissions.recorded_today = ledgers
+settings["perAccountPerDay"] = 3
+check("but not until a copy has the record",
+      [s["account"] for s in on_data("problems", "josephus", "ledger.json")["submissions"]][2] == "slow")
+pulls.clear()
+real_record, tries = submissions.record.record, []
+
+
+def fails_once(repo, sub, source):
+    tries.append(sub["pr"])
+    if len(tries) == 1:
+        raise OSError("GitHub had a hiccup")
+    return real_record(repo, sub, source)
+
+
+submissions.record.record = fails_once
+pull(1, "slow", P + "three/Submission.lean", num=3, signed=minutes_ago(9))
+pull(2, "thief", P + "threecopy/Submission.lean", num=3, signed=minutes_ago(3))
+try:
+    sweep()
+except SystemExit:
+    pass
+check("when the first cannot be recorded, a copy is not recorded either", tries == [1] and {1, 2} <= set(pulls))
+sweep()
+submissions.record.record = real_record
+check("and the first is next time", tries[1] == 1 and 1 not in pulls and [s["account"] for s in
+      on_data("problems", "josephus", "ledger.json")["submissions"] if s["bound"] == "3"][0] == "slow")
+pulls.clear()
+
 # A result that waits and can then not be read any more, as when its signature was deleted.
 flood("rule-30", 100)
 settings["looksPerSweep"] = 4
@@ -499,8 +553,9 @@ pull(1, "jane", R + "first/Submission.lean", num=1000)
 sweep()
 settings["openPerAccount"] = 9
 settings["othersPerDay"] = submissions.recorded_today()[1]
-for n in range(2, 7):
-    pull(n, "jane" if n < 6 else "owner", f"{R}j{n}/Submission.lean", num=1000 - n)
+for n in range(2, 6):
+    pull(n, "jane", f"{R}j{n}/Submission.lean", num=1000 - n)
+pull(6, "owner", "submissions/count-ones/own/Submission.lean", num=10 ** 6)
 told = sweep()
 check("an account over its daily limit waits, the owner does not",
       sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")

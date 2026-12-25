@@ -134,8 +134,9 @@ def pages(repo, direction, labels=None):
 
 
 def read_files(found):
-    """The first two files of each pull request and the date of its last commit, by its id. When GitHub fails on some of
-    them together, they are asked for in halves, so that one cannot hide the others."""
+    """The first two files of each pull request and the date of its last commit, by its id.
+    When GitHub fails on some of them together, they are asked for in halves, so that one
+    cannot hide the others."""
     ids = [p["id"] for p in found if p["changedFiles"] <= MOST_FILES]
     groups, out = [ids[i:i + 100] for i in range(0, len(ids), 100)], {}
     until = time.monotonic() + LISTING
@@ -150,8 +151,19 @@ def read_files(found):
                 out[p["id"]] = ([f for f in p["files"]["nodes"] or [] if f],
                                 ((last[0] or {}).get("commit") or {}).get("committedDate"))
     if ids and not out:
-        raise RuntimeError("GitHub does not say which files the pull requests change")
+        print("::warning::GitHub does not say which files the pull requests change.")
     return out
+
+
+def pushed_at(p, committed):
+    """When a pull request was last pushed to. A commit's date is whatever its author wrote,
+    so it only counts when it is after the opening and not in the future."""
+    try:
+        if committed and datetime.timedelta(0) <= age(committed) < age(p["createdAt"]):
+            return committed
+    except ValueError:
+        pass
+    return p["createdAt"]
 
 
 def open_submissions(repo):
@@ -176,7 +188,7 @@ def open_submissions(repo):
             "author": author.get("login"), "author_id": author.get("databaseId"),
             "head_repo": head.get("nameWithOwner"), "head_repo_id": head.get("databaseId"),
             "path": files[0]["path"], "problem": m and m.group(1), "id": m and m.group(2),
-            "pushedAt": max(p["createdAt"], committed or ""),
+            "pushedAt": pushed_at(p, committed),
             "labels": [l["name"] for l in p["labels"]["nodes"] if l["name"] in (LABEL, FULL)],
             "bad": malformed(p, files, m)}
     return [out[n] for n in sorted(out)]
@@ -302,7 +314,7 @@ def look_at(repo, sub, cfg, same_checker):
     except urllib.error.HTTPError as err:
         if err.code != 404:
             raise
-        if age(sub["openedAt"]) <= datetime.timedelta(days=cfg["waitDays"]):
+        if age(sub["pushedAt"]) <= datetime.timedelta(days=cfg["waitDays"]):
             return "their check"  # GitHub can be behind a push
         close(repo, sub, "The file could not be read from your fork." + AGAIN)
         return None
@@ -313,7 +325,7 @@ def look_at(repo, sub, cfg, same_checker):
         results = verify.attestations(f.name, sub["head_repo"], sub["head_sha"])
     state, statement, signed_at, reason = verify.decide(results, sub, digest, same_checker)
     if state == "missing":
-        if age(sub["openedAt"]) > datetime.timedelta(days=cfg["waitDays"]):
+        if age(sub["pushedAt"]) > datetime.timedelta(days=cfg["waitDays"]):
             close(repo, sub, f"No signed check result came in {cfg['waitDays']} days." + AGAIN)
             return None
         wait(repo, sub, reason)
@@ -400,17 +412,18 @@ def look():
             put_behind(repo, s, cfg)
         if s.get("seen"):
             held.pop(str(s["pr"]), None)
-    ready = []
-    for s in state["accepted"]:
-        if must_wait(subs, s):
+    # The first whose check was started goes first, whoever opened a pull request first. When
+    # it has to wait, those behind it that would take the same record wait with it.
+    ready, kept = [], set()
+    for s in sorted(state["accepted"], key=lambda s: (s["started"], s["pr"])):
+        if must_wait(subs, s, s["problem"] in kept):
+            kept.add(s["problem"])
             s["for"] = "a look at the others"
             held[str(s["pr"])] = {"head": s["head_sha"], "started": s["started"], "signedAt": s["signedAt"]}
             state["waiting"].append(s)
         else:
             ready.append(s)
     state["accepted"] = ready
-    # The first whose check was started goes first, whoever opened a pull request first.
-    state["accepted"].sort(key=lambda s: (s["started"], s["pr"]))
     github.set_output("accepted", "true" if state["accepted"] else "false")
     save(state)
 
@@ -423,17 +436,17 @@ def unseen(subs, sub):
     return random.sample(left, len(left))
 
 
-def must_wait(subs, sub):
+def must_wait(subs, sub, behind):
     """Whether a result that takes a record has to wait, because it may be a copy of another
     pull request's file. The original can be one that was not looked at, or one whose check
     is still running. It waits until it is an hour old, or up to three hours for one that is
-    known to be the earlier of the two."""
+    known to be the earlier of the two, as is one that waits itself (`behind`)."""
     if bound(sub) >= record_of(sub["problem"]) or age(sub["signedAt"]) > REMEMBER:
         return False
     left = unseen(subs, sub)
     running = [o for o in subs if o["for"] == "their check" and o["problem"] == sub["problem"]
                and o["author_id"] != sub["author_id"] and age(o["pushedAt"]) < REMEMBER]
-    return any(o["held"] and o["held"] < sub["started"] for o in left) \
+    return behind or any(o["held"] and o["held"] < sub["started"] for o in left) \
         or bool(left or running) and age(sub["signedAt"]) < HOLD
 
 
@@ -441,7 +454,7 @@ def put_behind(repo, sub, cfg):
     """After an error: the label puts a pull request among those that wait, and one that
     fails for longer than any other can wait for its check is closed."""
     try:
-        if age(sub["openedAt"]) > datetime.timedelta(days=3 * cfg["waitDays"]):
+        if sub["labels"] and age(sub["pushedAt"]) > datetime.timedelta(days=3 * cfg["waitDays"]):
             close(repo, sub, "Better Bound could not read this submission." + AGAIN)
         elif not sub["labels"]:
             github.call("POST", f"/repos/{repo}/issues/{sub['pr']}/labels", {"labels": [LABEL]})
@@ -453,15 +466,28 @@ def record_all():
     """Record the accepted ones, in order, within the limits."""
     repo, cfg, state = E["REPO"], config(), load()
     accepted, state["accepted"] = state["accepted"], []
+    failed = set()  # the problems of those that could not be recorded
     while accepted:
         s = accepted.pop(0)
         try:
             data.fetch()
             accounts, others = recorded_today()
             before = record_of(s["problem"])
-            full = accounts.get(s["author_id"], 0) >= cfg["perAccountPerDay"] \
-                or bound(s) >= before and others >= cfg["othersPerDay"]
-            if full and not lowers(before, bound(s)) and not record.done(s) and not is_owner(repo, s):
+            if s["problem"] in failed and bound(s) < before:
+                s["for"] = "its turn"  # it can be a copy of the one that failed
+                state["waiting"].append(s)
+                save({**state, "accepted": accepted})
+                continue
+
+            def full(x):
+                return not lowers(before, bound(x)) and not is_owner(repo, x) and (
+                    accounts.get(x["author_id"], 0) >= cfg["perAccountPerDay"]
+                    or bound(x) >= before and others >= cfg["othersPerDay"])
+            # One that is over the limit does not wait while another account behind it takes the
+            # record, perhaps with a copy.
+            rival = bound(s) < before and any(o["problem"] == s["problem"] and o["author_id"] != s["author_id"]
+                                              and bound(o) < before and not full(o) for o in accepted)
+            if full(s) and not rival and not record.done(s):
                 s["for"] = "daily limit"
                 state["waiting"].append(s)
                 wait(repo, s, "This submission is accepted. Better Bound has recorded as many as it takes in a day, "
@@ -479,6 +505,7 @@ def record_all():
             traceback.print_exc()
             state["errors"] += 1
             state["waiting"].append(s)
+            failed.add(s["problem"])
             put_behind(repo, s, cfg)
         save({**state, "accepted": accepted})
 
