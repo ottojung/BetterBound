@@ -35,7 +35,7 @@ function route() {
   const [nav, { title, html }] = page(parts, query);
   tip.hidden = true;
   app.innerHTML = html;
-  document.title = title ? `${title} | Better Bound` : "Better Bound: make algorithms faster, prove every step";
+  document.title = title ? `${title} | Better Bound` : "Better Bound: find a faster algorithm and set the record";
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
@@ -127,7 +127,7 @@ try {
   if (!r.ok) throw new Error(`the server answered ${r.status}`);
   site = await r.json();
   document.getElementById("links").innerHTML = `
-    <p><b>Better Bound</b> Make algorithms faster. Prove every step.</p>
+    <p><b>Better Bound</b> An open record book for algorithms.</p>
     <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
     <p class="built">Updated ${day(site.builtAt.slice(0, 10))}, ${esc(site.builtAt.slice(11))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p>`;
   addEventListener("hashchange", route);

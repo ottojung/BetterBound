@@ -142,11 +142,11 @@ upTo("twin-primes", 13, (n) => Array.from({ length: 2 * n }, (_, i) => n * n + i
 const tried = (problem, program, input, extra = {}) => outcome(attempt({ problem, sizeCap: 10240, program, input, draws: 20, ...extra }, () => {}), { id: problem, cap: 10240, record: "27/2" });
 const reference = (id) => read(`site/programs/${id}.scm`);
 for (const [html, expected] of [
-  [tried("sort-bytes", reference("sort-bytes"), "200, 3, 77"), /<strong>421<\/strong> steps on this input.*Right.*3, 77, 200.*one run on one input.*13\.5/s],
-  [tried("contains-one", reference("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*only a proof/s],
-  [tried("count-ones", reference("count-ones"), null), /<strong>56<\/strong> steps on average over all 256 inputs.*on all 256.*exact average.*record is 13\.5.*below that.*send a program/s],
+  [tried("sort-bytes", reference("sort-bytes"), "200, 3, 77"), /<strong>421<\/strong> steps on this input.*Right.*3, 77, 200.*record, 13\.5, is an average.*How to send a proof/s],
+  [tried("contains-one", reference("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*an estimate from 20 inputs/s],
+  [tried("count-ones", reference("count-ones"), null), /<strong>56<\/strong> steps on average over all 256 inputs.*on all 256.*record is 13\.5.*send a program/s],
   [outcome({ done: 256, steps: 256 * 13, exact: true, bytes: 9 }, { id: "count-ones", cap: 99, record: "27/2" }), /<strong>13<.*beats the record/s],
-  [tried("count-ones", reference("count-ones"), "1 0 1 1 0 0 0 0"), /one run on one input.*other Run button/s],
+  [tried("count-ones", reference("count-ones"), "1 0 1 1 0 0 0 0"), /is an average.*other Run button/s],
   [tried("contains-one", "(define (f x) (define y 0) y)", "0 1"), /<strong>3<\/strong> steps.*Wrong.*0, which means no.*The right answer is 1, which means yes/s],
   [tried("three-in-a-row", "(define (f x) (define y 2) y)", null), /A wrong answer.*data-use/s],
   [tried("contains-one", "(define (f x) (define y (vector->number x)) (set! x (vector-ref x y)) y)", "0 1"), /stopped with an error<\/b> after 5 steps\. It looks for cell 2 of a vector with 2 cells/],
@@ -207,10 +207,10 @@ for (const full of [false, true]) {
     clean(agents(st, gh, p.id), p.id);
     if (full) {
       clean(submission(st, gh, p.id, "a"), p.id);
-      assert.ok(submission(st, gh, p.id, "a").html.includes("and again by con-ron"), p.id);
+      assert.ok(submission(st, gh, p.id, "a").html.includes("Lean 4.37.0 kernel and con-ron"), p.id);
       assert.ok(page.html.includes(`data/programs/${p.id}/a.scm`), p.id);
       for (const html of [page.html, submission(st, gh, p.id, "a").html]) {
-        assert.ok(html.includes("with Claude &lt;Code&gt;") && /Nobody checks/.test(html) && html.includes(`${percent(p.initialRecord, "1")} lower`), p.id);
+        assert.ok(html.includes("with Claude &lt;Code&gt;") && html.includes(`${percent(p.initialRecord, "1")} lower`), p.id);
       }
     }
   }
@@ -229,7 +229,7 @@ for (const p of problems) {
   assert.equal(guide.includes(`submissions/${p.id}/your-folder-name/Submission.scm`), program, p.id);
   assert.equal(guide.includes("lake build"), !program, p.id);
   assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
-  assert.equal(one.includes("It came without a proof"), program, p.id);
+  assert.equal(one.includes("Sent without a proof"), program, p.id);
 }
 
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.

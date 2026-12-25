@@ -21,7 +21,7 @@ export const SHOWN = 25;
 export function board(ledger) {
   const rows = standings(ledger), king = holder(ledger);
   if (!rows.length) {
-    return `<div class="empty"><p><b>This board is empty.</b> The first submission below ${num(ledger.record)} steps takes first place.</p></div>`;
+    return `<div class="empty"><p><b>First place is open.</b> Anything below ${num(ledger.record)} steps takes it.</p></div>`;
   }
   const body = rows.map((r, i) => {
     const share = 100 * ratio(r.points, ledger.issued);

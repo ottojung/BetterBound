@@ -12,27 +12,26 @@ const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { ru
 const count = (n) => n.toLocaleString("en-US");
 
 export function tryIt(site, gh, { p, l, king }) {
-  const files = [["The reference program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`],
-    ...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : [])];
+  const files = [...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : []),
+    ["The starting program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`]];
   const { runs, kind } = many(p);
-  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try a program</h2>
-    <p>Change this program, run it, and see what it answers and how many steps it takes. It runs in your browser, with nothing to install.</p>
+  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>
+    <p>This is ${king ? "the program that holds the record" : "the starting program"}. Change it, run it, and see how many steps it takes.${noProof(p) ? "" : " The record is the average that was proved, so a program may really take fewer steps. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
-    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the reference program…</textarea></div>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the program…</textarea></div>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(INPUTS[p.id].how)}</small></label>
     <textarea id="try-input" rows="2" placeholder="empty" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(INPUTS[p.id].sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
-    <p class="aside">${noProof(p) ? "Every input is as likely as the others." : "Random inputs are drawn with the odds that this problem gives them."} Programs are written in <a href="${gh("blob/main/docs/submitting.md#the-language")}">a small part of R5RS Scheme, with a price for every step</a>, and a downloaded file runs in any R5RS Scheme.</p></section>`;
+    <p class="aside">The language is a small part of R5RS Scheme, and a step is one small operation, such as reading a bit or adding 1. <a href="${gh("blob/main/docs/submitting.md#the-language")}">What you can write, and what it costs</a></p></section>`;
 }
 
 /* What a run shows */
 
-const only = (record, all) => `The record, ${num(record)}, is an average over all inputs, and ${all ? "the other Run button works out yours" : "only a proof can beat it"}.`;
 // The average over all the inputs is what the checker will find, so it can be held against the record.
-const against = (average, record) => (cmp(average, record) < 0 ? `This is the exact average, and it <b class="good">beats the record</b>, ${num(record)}. The checker will find the same number, so you can send this program as it is.`
-  : `This is the exact average. The record is ${num(record)}, and only a program ${cmp(average, record) ? "below that" : "that takes fewer steps"} earns points.`);
+const against = (average, record) => (cmp(average, record) < 0 ? `That <b class="good">beats the record</b>, ${num(record)}. You can send this program as it is.`
+  : `The record is ${num(record)}.`);
 const answered = (r) => (r.right === null ? `<p><b>${esc(r.say)}</b><br>This page cannot work out whether that is right.</p>`
   : r.right ? `<p><b class="good">Right.</b> The answer is ${esc(r.say)}.</p>`
     : `<p><b class="bad">Wrong.</b> The program answers ${esc(r.say)}.${r.should ? ` The right answer is ${esc(r.should)}.` : ""}</p>`);
@@ -46,15 +45,15 @@ export function outcome(r, { id, cap, record }) {
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">The program stopped with an error</b>${r.steps === null ? "" : ` after ${count(r.steps)} steps`}. ${esc(r.fault)}</p>`;
-  const small = (rest) => `<p class="aside">The program takes ${count(r.bytes)} of the ${count(cap)} bytes allowed${rest}.</p>`;
+  const small = (rest) => `<p class="aside">Size ${count(r.bytes)} of ${count(cap)} bytes${rest}</p>`;
   if (r.done) {
     const average = r.steps / r.done;
     return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
       <p><b class="good">Right</b> on all ${r.done}.</p>
-      <p>${r.exact ? against(`${r.steps}/${r.done}`, record) : `This is an estimate: another ${r.done} inputs would give another average, and one below the record does not beat it yet. ${only(record)}`} ${more}</p>${small("")}`;
+      <p>${r.exact ? against(`${r.steps}/${r.done}`, record) : `This is an estimate from ${r.done} inputs. The record is ${num(record)}, over all of them.`} ${more}</p>${small("")}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r)}
-    ${r.right === false ? "<p>A program has to be right on every input.</p>" : `<p>This is one run on one input. ${only(record, all)} ${more}</p>`}${small(`, and this run used ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"} of extra memory`)}`;
+    ${r.right === false ? "" : `<p>The record, ${num(record)}, is an average over all inputs. ${all ? "The other Run button works out yours." : more}</p>`}${small(`, extra memory ${count(r.memory)} ${r.memory === 1 ? "bit" : "bits"}`)}`;
 }
 
 /* The buttons */
@@ -123,8 +122,8 @@ function run(box, many) {
   let at = { steps: 0, done: 0 };
   const line = box.querySelector(".outcome");
   const far = () => (many ? `${at.done} of ${runs} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
-  const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. The usual inputs of this problem are too much for this program and a browser. Try a small input of your own.`
-    : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no fair average to show.`
+  const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
+    : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
   see(box);

@@ -152,13 +152,10 @@ main > :not(.band) .cut { stroke: var(--red-ink); }
 .facts .handoff b { color: var(--ink); font-size: 1.1rem; font-weight: 700; }
 .facts .code pre { padding: .8rem .9rem 4rem; font-size: .9rem; }
 .facts .copy { top: auto; bottom: .7rem; left: .7rem; right: .7rem; background: var(--tape); border-color: var(--tape); color: var(--print); font-size: 1rem; font-weight: 680; padding: .5rem; }
-.files { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
-.files li { padding: .7rem 0; border-bottom: 1px solid var(--line); color: var(--ink-2); display: grid; grid-template-columns: 15rem 1fr; gap: .2rem 1.5rem; }
-.files a, .files code { color: var(--ink); }
 
 /* The front page's examples and its band for agents */
-.cols.pair { row-gap: 0; margin-top: 1.6rem; }
-.kind { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.cols.kinds-of { row-gap: 0; column-gap: 1.6rem; margin-top: 1.6rem; }
+.kind { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .kind h3 { font-size: 1.35rem; }
 .case { display: grid; grid-template-rows: auto 1fr auto; gap: .3rem; margin-top: 1.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: clamp(1.2rem, 2.5vw, 1.7rem); }
 .case h4 { font-size: 1.1rem; font-weight: 680; }
@@ -202,6 +199,7 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 .kinds span::before { content: "·"; display: inline-block; width: 1.2rem; text-align: center; }
 .now b { display: block; font-stretch: var(--wide); font-weight: 760; font-size: 1.22rem; letter-spacing: -.03em; line-height: 1.4; }
 .now small, .gauge small { color: var(--ink-2); }
+@media (min-width: 46.01rem) { .unit { display: none; } }
 .gauge { display: grid; gap: .35rem; }
 .gauge > span { height: 20px; border: 1px solid var(--under); border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--under) 0 1.5px, transparent 1.5px 6px); }
 .gauge i { display: block; height: 100%; background: var(--tape); border-right: 3px solid var(--red-ink); }
@@ -263,13 +261,10 @@ th:last-child, td:last-child { padding-right: 0; }
 .lede + .listing, .lede + .empty { margin-top: 1.4rem; }
 .after { margin-top: 1.2rem; }
 .facts { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; display: grid; gap: 1.1rem; }
-.facts dl { display: grid; }
-.facts dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
-.facts dt, .facts p { color: var(--ink-2); font-size: .98rem; }
-.facts dd { white-space: nowrap; font-stretch: var(--wide); font-weight: 740; font-size: 1.3rem; }
+.facts p { color: var(--ink-2); font-size: .98rem; }
 .facts .btn { text-align: center; }
-.cols.task { grid-template-columns: 1.5fr 1fr 1fr; }
 .exact > p, .scheme p:not(.acts), .guide p, .block > .after { color: var(--ink-2); }
+.exact > p + p { margin-top: .9rem; }
 .exact { border-top: 2px solid var(--ink); padding-top: 1.8rem; }
 .rows div { display: grid; grid-template-columns: 11rem 1fr; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
 .rows { margin-top: .8rem; }
@@ -351,7 +346,10 @@ th:last-child, td:last-child { padding-right: 0; }
 .steps-taken strong { font-stretch: var(--wide); font-weight: 780; font-size: 2.1rem; line-height: 1.1; letter-spacing: -.03em; color: var(--ink); margin-right: .3rem; }
 .goals { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .goals li { padding: .8rem 0; border-bottom: 1px solid var(--line); color: var(--ink-2); }
-.goals b { color: var(--ink); }
+
+.prices table { max-width: 44rem; margin-top: 1.4rem; }
+.prices td { padding-block: .65rem; }
+.prices td.n { font-stretch: var(--wide); font-weight: 720; white-space: nowrap; }
 
 /* The way of a submission, along a tape */
 .route { list-style: none; margin: 2rem 0 2.4rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -395,7 +393,7 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
 @media (max-width: 46rem) {
   .hero h1 { font-size: min(2.3rem, 9vw); }
   .kind + .kind { margin-top: 2.2rem; }
-  .seek, .files li { grid-template-columns: minmax(0, 1fr); }
+  .seek { grid-template-columns: minmax(0, 1fr); }
   .rowhead { display: none; }
   .rows-list { border-top: 2px solid var(--ink); }
   .row, .many .row { grid-template-columns: minmax(0, 1fr) auto; gap: .8rem 1.2rem; }
@@ -424,7 +422,7 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
   .flag.mid .now, .tape .flag.mid .now { right: auto; left: var(--end); padding: 0 0 0 .55rem; }
   .flag:is(.mid, .left) .cutter:not(.idea) { display: none; }
   .scenes .tape { margin-top: 1.3rem; }
-  .cols, .cols.two, .cols.task, .scenes li, .guide section { grid-template-columns: minmax(0, 1fr); }
+  .cols, .cols.two, .scenes li, .guide section { grid-template-columns: minmax(0, 1fr); }
   .n4, .n5, .log .person .mark-id { display: none; }
   .log .pts { font-size: 1rem; }
   .log th, .log td { padding-right: .7rem; }

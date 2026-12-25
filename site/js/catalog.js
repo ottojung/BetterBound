@@ -4,9 +4,9 @@ import { ratio, num, plain } from "./num.js";
 import { esc, day, count } from "./text.js";
 import { holder } from "./board.js";
 
-export const WINS = { program: "A faster program", proof: "A mathematical proof", both: "A faster program or a proof" };
+export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
 export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
-const PROOFS = { none: "No proof to write", yours: "Needs a proof" };
+const PROOFS = { none: "Not needed", yours: "Needed" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
 export const FEW = 8; // up to this many problems, a plain list needs no filters
@@ -25,7 +25,7 @@ export const noProof = (p) => p.inputsRun > 0;
 
 // The short facts under a problem's name; the search finds them too.
 const FIRST = "Good first problem";
-const kinds = (e) => [e.topic, `Needs ${WINS[e.win].toLowerCase()}`, ...e.w.rules.map((r) => r.name), ...(noProof(e.p) ? ["No proof to write"] : []), ...(e.w.first ? [FIRST] : [])];
+const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would help"]), ...e.w.rules.map((r) => r.name), ...(noProof(e.p) ? ["No proof needed"] : []), ...(e.w.first ? [FIRST] : [])];
 
 // What the list needs to know about each problem. The front page's examples come first.
 export function entries(site) {
@@ -75,11 +75,11 @@ function row(e, i) {
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : "average steps"}</small></div></li>`;
+    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
 }
 
 export function rows(list) {
-  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>What is left</span><span>Average steps</span></div>
+  return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>Compared with the start</span><span>Average steps</span></div>
     <ol class="rows-list">${list.map(row).join("")}</ol>
     ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
 }
@@ -109,7 +109,7 @@ function group(list, f, key, legend, choices) {
 export function filters(list, f) {
   const used = (key, names) => Object.entries(names).filter(([k]) => list.some((e) => e[key] === k));
   const wins = Object.entries(WINS).filter(([k]) => k !== "both" && list.some((e) => helps(e, k)));
-  return group(list, f, "win", "What lowers it", wins)
+  return group(list, f, "win", "What would help", wins)
     + group(list, f, "state", "Record", used("state", STATES))
     + group(list, f, "proof", "Proof", used("proof", PROOFS))
     + group(list, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
@@ -128,7 +128,7 @@ export function catalog(site, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
-    <p class="intro">Pick one, and prove a number below its record.${many && list.some((e) => e.w.first) ? ` New here? <a href="${esc(address({ q: "good first" }))}">Good first problems</a>` : ""}${many && list.some((e) => e.proof === "none") ? ` or <a href="${esc(address({ proof: "none" }))}">problems with no proof to write</a>` : ""}</p>
+    <p class="intro">Each one starts from a simple program that leaves plenty of room. New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>
@@ -137,6 +137,6 @@ export function catalog(site, query) {
       <form id="filters">${filters(list, f)}</form></div>` : ""}
     <section id="results" aria-label="Problems">${results(list, f)}</section>
   </div>
-  <div class="wrap block"><h2>Missing a problem?</h2>
-    <p class="lede">Anyone can <a href="${esc(newIssue(site, "problem"))}">propose a problem</a>. Say what a program should do, why it matters and which inputs are common. You do not need to know Lean, the language of the proofs.</p></div>` };
+  <div class="wrap block"><h2>Know a good problem?</h2>
+    <p class="lede"><a href="${esc(newIssue(site, "problem"))}">Propose it</a>. Describe the task and the inputs that come up most, in plain words. If it goes up, its page names you.</p></div>` };
 }

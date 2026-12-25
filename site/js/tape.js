@@ -1,7 +1,6 @@
 // The tape: a problem's score drawn as a measuring tape. It started at the
 // problem's first record, and every accepted improvement cut a piece off
-// the end. A piece's length is the points it earned. While a problem has no
-// program at all, the tape is only an outline.
+// the end. A piece's length is the points it earned.
 import { cmp, sub, ratio, rat, num, plain, percent, pointWord, niceStep, axisLabel } from "./num.js";
 import { esc, day, mark, withAgent } from "./text.js";
 
