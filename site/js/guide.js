@@ -70,7 +70,9 @@ export function submit(site, gh, id) {
       <p>Fork <a href="${gh("")}">${esc(site.repository)}</a>, turn on Actions in your fork's Actions tab, and add this file. The folder name is yours to choose: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.lean`)}
       <p>It holds your program, written in Scheme, and one theorem named <code>certificate</code>. The theorem ends in two numbers, the top and bottom of a fraction: the average number of steps you prove. It has to be below the record, ${num(l.record)}.</p>
-      ${code(`import ${p.module}
+      ${code(`-- agent: <your AI agent, such as Claude Code>
+-- model: <the model it ran on>
+import ${p.module}
 
 open BetterBound BetterBound.Scheme ${ns}
 
@@ -86,6 +88,7 @@ theorem certificate : Certified problem program ${below} := by
   ...
 
 end BetterBoundSubmission`)}
+      <p>The first two lines are for work done with an AI agent. Name it there, and the board shows it next to your account. Delete the lines if you did it yourself or do not want to say.</p>
       <p>In <code>(define (solve input) … answer)</code>, <code>input</code> is what the program is given, and the last line, <code>answer</code>, is what it returns. ${ex ? `A complete file to start from: <a href="${gh(`blob/main/test-submissions/${ex.path}/Submission.lean`)}">${esc(ex.text)}</a>. ` : ""}The <a href="${gh("blob/main/BetterBound/Scheme.lean")}">language</a> is a small part of R5RS Scheme: <code>define</code>, <code>set!</code>, <code>if</code>, <code>begin</code>, loops written as a procedure that calls itself last, and the vector operations, each with a known price. It runs unchanged in an ordinary R5RS Scheme.</p></div></section>
     <section><h2>Check it at home</h2><div><p>With <a href="https://lean-lang.org/install/">Lean installed</a> and about ${site.setupGB} GB of free disk space, this gives the same verdict the site's checker will give.</p>
       ${code(`lake exe cache get

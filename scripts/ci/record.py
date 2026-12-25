@@ -14,8 +14,10 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 import databranch as data  # noqa: E402
 import github  # noqa: E402
+import made_with  # noqa: E402
 
 E = os.environ
 SERVER = E.get("GITHUB_SERVER_URL", "https://github.com")
@@ -63,6 +65,17 @@ def announce(problem, pr, author, entry, link):
     return body + f"\n\nRecorded in {link}. The website shows it in a few minutes."
 
 
+def credit(source):
+    """What the board says the file was made with, or why it leaves a name out."""
+    names, bad = made_with.read(source)
+    said = " and ".join(f"{field} `{name}`" for field, name in names.items() if name)
+    text = f"\n\nAs the file says, the board names the {said}." if said else ""
+    if bad:
+        text += (f"\n\nThe board leaves out the file's {' and '.join(bad)} {'line' if len(bad) == 1 else 'lines'}: {made_with.ALLOWED}. "
+                 "This changes nothing about the result.")
+    return text
+
+
 def main():
     repo, pr, problem, sid = E["REPO"], E["PR"], E["PROBLEM"], E["ID"]
     verdict = json.loads(base64.b64decode(E["VERDICT_B64"]))
@@ -91,6 +104,7 @@ def main():
     link = f"{SERVER}/{repo}/commit/{sha}"
     body = announce(problem, pr, author, entry, link)
     body += " This pull request is closed because the files now live on the `data` branch."
+    body += credit(source)
     github.call("POST", f"/repos/{repo}/issues/{pr}/comments", {"body": body})
     github.call("PATCH", f"/repos/{repo}/pulls/{pr}", {"state": "closed"})
     github.call("POST", f"/repos/{repo}/actions/workflows/pages.yml/dispatches", {"ref": "main"})

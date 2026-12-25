@@ -59,6 +59,21 @@ export function short(s) {
 
 export const plain = (s) => { const r = short(s); return (r.exact ? "" : "about ") + r.text; };
 
+// How much lower a record got, in percent of what it was: "49.7%". A cut is never
+// rounded to nothing, and never to all of the record unless it was all of it.
+export function percent(before, after) {
+  const x = rat(sub(before, after)), y = rat(before);
+  const n = 100n * x.n * y.d, d = x.d * y.n, gap = 100n * d - n;
+  if (n <= 0n) return "0%";
+  if (gap <= 0n) return "100%";
+  if (n * 100n < d) return "under 0.01%";
+  if (gap * 10n > d) return `${fixed(n, d, n < d ? 2 : 1)}%`;
+  const k = [1, 2, 3, 4].find((i) => gap * 10n ** BigInt(i) >= d);
+  if (!k) return "over 99.9999%";
+  const p = 10n ** BigInt(k);
+  return `${fixed((n * p) / d, p, k)}%`;
+}
+
 // "point" for exactly 1, "points" for every other amount.
 export const pointWord = (s) => (plain(s) === "1" ? "point" : "points");
 

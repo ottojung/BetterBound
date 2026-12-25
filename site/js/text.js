@@ -35,5 +35,10 @@ export function mark(account) {
   return `<svg class="mark-id" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" style="fill:${TINTS[h % TINTS.length]}"/>${bars}</svg>`;
 }
 
+// The agent and model that a submission's file names, as "with Claude Code, Claude
+// Opus 5", or nothing. It is the submitter's own word, so it is plain text, never a link.
+export const madeBy = (s) => [s.agent, s.model].filter(Boolean).map(esc).join(", ");
+export const withAgent = (s) => (madeBy(s) ? `with ${madeBy(s)}` : "");
+
 export const person = (account) =>
   `<a class="person" href="https://github.com/${encodeURIComponent(account)}">${mark(account)}<span>${esc(account)}</span></a>`;

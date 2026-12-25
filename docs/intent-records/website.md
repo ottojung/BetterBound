@@ -166,3 +166,20 @@ kind: requirement
 Support has a standalone page on the website. It presents an agenda of what
 the money can achieve, with things that contribute to scaling, that make
 monetary rewards for better algorithms possible, and others like them.
+
+$id-0554163682329285
+title: The boards show which AI agent set a record
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+A problem's board shows which AI agent and model made a record, where the
+submitter named them.
+
+$id-8686670789472698
+title: The boards show gains in percent too
+date: 2026/12/25
+source: @ottojung
+kind: requirement
+
+A problem's board shows how much a record fell in percent, beside the points.
