@@ -107,7 +107,7 @@ a:hover > .piece, a:focus-visible > .piece { fill: var(--tape); }
 #hatch line { stroke: var(--tape); stroke-width: 2.4; }
 
 /* The drawing on the front page, moved by meter.js */
-.meter { position: relative; --pad: 28px; }
+.meter { --pad: 28px; }
 .meter .tape .flag { height: 4.4rem; }
 .meter .tape .flag .now { right: min(100% - var(--end), 100% - 9rem); bottom: 2.15rem; }
 .meter .tape .flag .now b { display: inline-block; font-size: 2rem; font-variant-numeric: tabular-nums; }
@@ -117,8 +117,6 @@ a:hover > .piece, a:focus-visible > .piece { fill: var(--tape); }
 .cause { position: absolute; bottom: .5rem; line-height: 1; display: flex; justify-content: center; }
 .tape .flag .cause b { font-size: 1.05rem; white-space: nowrap; margin: 0; transform: translateY(var(--rise)); }
 .cause i, .key { display: none; }
-.hold { position: absolute; right: 0; top: calc(100% + .6rem); font: inherit; font-size: .9rem; color: var(--on-band-2); background: none; border: 0; padding: .3rem 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
-.hold:hover { color: var(--on-band); }
 .hero h1 span { display: block; color: var(--tape); }
 .cut { stroke: var(--red); stroke-width: 3; }
 @keyframes cut { from { transform: none; } }
@@ -394,7 +392,6 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
   .catalog.many { grid-template-columns: minmax(0, 1fr); }
   .meter .tape .flag { height: 3rem; }
   .meter .tape .flag .now { right: auto; left: 0; bottom: .9rem; padding: 0; }
-  .hold { top: .2rem; }
   .cause { bottom: calc(-.75rem - clamp(28px, 4vw, 46px)); z-index: 1; }
   .tape .flag .cause b { display: none; }
   .cause i { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--tape); color: var(--print); font: 700 .9rem Archivo, sans-serif; }

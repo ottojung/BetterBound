@@ -37,8 +37,7 @@ export function meter() {
       ${pieces.map((p) => `<g class="off"><rect class="piece" ${box(p)}/><rect class="glow" ${box(p)}/></g>`).join("")}
       <g clip-path="url(#rest)"><rect class="live" x="0" y="0" width="100%" height="100%"/>${ticks}${pieces.map((p) => `<rect class="aim" ${box(p)}/>`).join("")}</g>
       <line class="cut" y1="-10" y2="112%"/></svg></div></div>
-    <ol class="key">${pieces.map((p) => `<li>${p.name}</li>`).join("")}</ol>
-    <button type="button" class="hold"></button></div>`;
+    <ol class="key">${pieces.map((p) => `<li>${p.name}</li>`).join("")}</ol></div>`;
 }
 
 function draw(box, t) {
@@ -60,24 +59,20 @@ function draw(box, t) {
   }
 }
 
-// Runs over and over while it is in view, until the visitor stops it. For those
-// who asked for less motion it stands at the end, and runs only if they start it.
+// Runs over and over while it is in view. For those who asked for less motion it
+// stands at the end.
 export function start(app) {
   const box = app.querySelector(".meter");
   if (!box) return;
-  const button = box.querySelector(".hold"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let t = still ? DONE : 0, last = null, on = !still, seen = false;
-  const label = () => { button.textContent = on ? "Pause" : "Play"; };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(box, DONE); return; }
+  let t = 0, last = null, seen = false;
   const step = (now) => {
-    if (!on || !seen || !box.isConnected) { last = null; return; }
+    if (!seen || !box.isConnected) { last = null; return; }
     if (last !== null) t = (t + Math.min(.1, (now - last) / 1000)) % LENGTH;
     last = now;
     draw(box, t);
     requestAnimationFrame(step);
   };
-  const go = () => { if (last === null) requestAnimationFrame(step); };
-  button.onclick = () => { on = !on; label(); go(); };
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; go(); }).observe(box);
-  label();
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen && last === null) requestAnimationFrame(step); }).observe(box);
   draw(box, t);
 }
