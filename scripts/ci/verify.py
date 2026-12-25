@@ -57,6 +57,8 @@ def judge(result, pr, digest, same_checker):
     if cert.get("sourceRepositoryURI") != f"https://github.com/{pr['head_repo']}" \
             or str(cert.get("sourceRepositoryIdentifier")) != str(pr["head_repo_id"]):
         raise Bad("it was made in another repository than this pull request's")
+    # This also keeps out forks that an organization owns. An organization can have hosted
+    # machines with an image of its own making, and such a machine could sign anything.
     if str(cert.get("sourceRepositoryOwnerIdentifier")) != str(pr["author_id"]):
         raise Bad("it was made in a repository that does not belong to the account "
                   "that opened this pull request")
@@ -82,7 +84,7 @@ def judge(result, pr, digest, same_checker):
 def same_checker_as_main(main_dir):
     def same(commit):
         if subprocess.run(["git", "-C", main_dir, "fetch", "-q", "--depth=1", "origin", commit],
-                          capture_output=True).returncode != 0:
+                          capture_output=True, timeout=60).returncode != 0:
             return False
         for path in CHECKER_PATHS:
             a = subprocess.run(["git", "-C", main_dir, "rev-parse", f"{commit}:{path}"],
@@ -106,7 +108,7 @@ def attestations(file, head_repo, head_sha):
         out = subprocess.run(["gh", "attestation", "verify", file, "--repo", head_repo,
                               "--cert-identity", SIGNER_URI, "--source-digest", head_sha,
                               "--deny-self-hosted-runners", "--predicate-type", TYPE,
-                              "--format", "json"], capture_output=True, text=True, timeout=120)
+                              "--format", "json"], capture_output=True, text=True, timeout=40)
     except subprocess.TimeoutExpired:
         print("gh attestation verify took too long", file=sys.stderr)
         return None

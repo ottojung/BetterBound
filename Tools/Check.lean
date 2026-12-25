@@ -78,7 +78,19 @@ partial def axiomsOf (env : Kernel.Environment) (root : Name) : Except String (L
 
 /-- The most bytes of R5RS text a certified program may take up. The size cap limits the
 machine code, but procedures and variables that the program never uses are not in it. -/
-def maxProgramText : Nat := 1000000
+def maxProgramText : Nat := 100000
+
+/-- The largest bound's numerator. No record comes near it. -/
+def maxNum : Nat := 10 ^ 60
+
+/-- What a bound's denominator has to divide. Points are differences of bounds and are
+added up, so with free denominators the numbers in a ledger would grow with every
+submission. A bound can always be rounded up to a millionth. -/
+def denominators (info : ProblemInfo) : Nat := 1000000 * info.b0den * max 1 info.inputsRun
+
+/-- The module that a constant of the trusted library was loaded from. -/
+def moduleOf (env : Environment) (n : Name) : Option Name :=
+  (env.getModuleIdxFor? n).bind fun i => env.header.moduleNames[i.toNat]?
 
 /-- The parts of a certificate's statement. -/
 structure Statement where
@@ -132,9 +144,15 @@ def check (problemId : String) (exportFile : System.FilePath) (budgetOverride : 
   for n in [`BetterBound.Certified, stmt.problem] do
     if newConstants.contains n || (base.find? n).isNone then
       return reject s!"{n} must come from the trusted library; import {info.module}"
+  unless moduleOf env `BetterBound.Certified == some `BetterBound.Semantics &&
+      moduleOf env stmt.problem == some info.module.toName do
+    return reject s!"the statement does not come from the modules that define it"
+  unless stmt.num ≤ maxNum && denominators info % stmt.den == 0 do
+    return reject s!"the bound's denominator must divide {denominators info}, and its \
+      numerator must be at most 10^60; round the bound up to such a number"
   let start ← IO.getNumHeartbeats
   let budget := info.budget * 1000
-  let kenv ← try Replay.replay newConstants base (start + budget)
+  let kenv ← try Replay.replay newConstants base budget
     catch e => return { reject s!"the kernel rejected the submission: {e}" with budget := info.budget }
   let used := ((← IO.getNumHeartbeats) - start) / 1000
   if used > info.budget then

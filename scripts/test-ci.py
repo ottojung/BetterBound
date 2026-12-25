@@ -65,10 +65,17 @@ def pull(number, who, path, source=b"import X\n", num=None, accepted=True, signe
 def fake_call(method, path, body=None, token=None):
     calls.append((method, path, body))
     if path == "/graphql":
-        rows = [pulls[n] for n in sorted(pulls)]
-        at = int(body["variables"]["after"] or 0)
+        ask = body["variables"]
+        rows = [pulls[n] for n in sorted(pulls, reverse=ask["from"] == "DESC")]
+        at = int(ask["after"] or 0)
+        to = at + ask["size"]
+        rows, more = rows[at:to], to < len(rows)
+        if ask["files"] and any(p.get("monstrous") for p in rows):
+            return {"data": None, "errors": [{"message": "timeout"}]}
+        if not ask["files"]:
+            rows = [{k: v for k, v in p.items() if k != "files"} for p in rows]
         return {"data": {"repository": {"pullRequests": {
-            "pageInfo": {"hasNextPage": at + 100 < len(rows), "endCursor": str(at + 100)}, "nodes": rows[at:at + 100]}}}}
+            "pageInfo": {"hasNextPage": more, "endCursor": str(to)}, "nodes": rows}}}}
     if path == "/rate_limit":
         return {"resources": {"core": {"remaining": left}}}
     if method == "PATCH" and body == {"state": "closed"}:
@@ -214,7 +221,6 @@ for what, want, args, changes in [
     ("somebody else's result", "does not belong to the account", (C1 + "w/Submission.lean",),
      {"num": 5, "author": {"login": "mallory", "databaseId": 666}}),
     ("no result after days", "in 3 days", (C1 + "w/Submission.lean",), {"opened": late}),
-    ("an id that is taken", "already used", (C1 + "a/Submission.lean",), {"num": 5}),
 ]:
     pull(1, "erin", *args, **changes)
     if not changes.get("accepted", True):
@@ -242,12 +248,41 @@ labels = pulls[7]["labels"]
 pull(7, "erin", C1 + "slow/Submission.lean", num=20, labels=labels)
 check("then it is recorded", "does not beat" in sweep()[7] and not pulls)
 
+# An id that somebody has already, on purpose or not.
+pull(8, "erin", C1 + "a/Submission.lean", num=21)
+check("a taken id gets the pull request's number", "stored as `a.8`" in sweep()[8]
+      and on_data("problems", "contains-one", "ledger.json")["submissions"][-1]["id"] == "a.8")
+
 # The first signed result wins, whoever opened a pull request first.
 pull(10, "copycat", "submissions/add-two/copy/Submission.lean", num=30, signed="2026-12-25T10:20:00Z")
 pull(11, "first", "submissions/add-two/first/Submission.lean", num=30, signed="2026-12-25T10:00:00Z")
 sweep()
 led = on_data("problems", "add-two", "ledger.json")
 check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
+
+# A copy cannot overtake an original that waits, however many new ones come in.
+pull(20, "slow", "submissions/leap-year/orig/Submission.lean")
+sweep()
+pull(20, "slow", "submissions/leap-year/orig/Submission.lean", num=5, signed="2026-12-25T09:00:00Z", labels=pulls[20]["labels"])
+settings["looksPerSweep"] = 2
+for n in range(21, 40):
+    pull(n, f"junk{n}", "submissions/nothing/x/Submission.lean")
+    pull(n + 100, f"wait{n}", "submissions/add-two/x/Submission.lean", labels={"nodes": [{"name": "waiting"}]})
+real_shuffle, submissions.random.shuffle = submissions.random.shuffle, lambda x: x.reverse()
+pull(5, "copycat", "submissions/leap-year/copy/Submission.lean", num=5, signed="2026-12-25T11:00:00Z")
+pulls[41] = {**pulls.pop(5), "number": 41}
+pulls[41]["author"]["login"] = "copycat"
+for n in range(21, 40):
+    pulls[n]["number"] = n
+sweep_until = 0
+while 41 in pulls and sweep_until < 30:
+    sweep()
+    sweep_until += 1
+led = on_data("problems", "leap-year", "ledger.json")
+check("a copy does not overtake an original that waits", [b["account"] for b in led["balances"]] == ["slow"])
+submissions.random.shuffle = real_shuffle
+settings["looksPerSweep"] = 10
+pulls.clear()
 
 # A run that stops between the record and the answer is finished by the next one.
 real = submissions.close
@@ -260,6 +295,7 @@ except SystemExit as err:
     check("a run with a failure is red", "1 pull requests" in str(err))
 submissions.close = real
 mid = on_data("problems", "contains-one", "ledger.json")
+check("it goes behind the others", pulls[12]["labels"]["nodes"])
 check("the next run finishes it", "Accepted" in sweep()[12] and not pulls
       and on_data("problems", "contains-one", "ledger.json") == mid)
 
@@ -293,23 +329,81 @@ check("with few requests left it stops asking", not told and not any(m in ("FILE
 left = 1000
 pulls.clear()
 
-# The limits for a day.
+# More unrelated pull requests than are read at all, and one that GitHub cannot list.
+for n in range(1000, 4000):
+    pull(n, "noise", "README.md")
+pull(4000, "honest", "submissions/sort-four/late/Submission.lean", num=10)
+sweep()
+check("a new one is seen behind 3,000 others", 4000 not in pulls)
+pulls.clear()
+for n in range(1, 60):
+    pull(n, f"x{n}", "README.md", monstrous=n == 30)
+pull(60, "honest", "submissions/sort-four/later/Submission.lean", num=9)
+sweep()
+check("one that GitHub cannot list does not hide the others", 60 not in pulls)
+pulls.clear()
+
+# One that can be neither answered nor recorded keeps nobody else waiting, and is closed.
+settings["looksPerSweep"] = 2
+real_call = github.call
+
+
+def no_comments(method, path, body=None, token=None):
+    if method == "POST" and path.endswith("/comments") and int(path.split("/")[-2]) < 10:
+        raise urllib.error.HTTPError("", 403, "", {}, None)
+    return real_call(method, path, body, token)
+
+
+github.call = no_comments
+for n in range(1, 9):
+    pull(n, f"y{n}", "submissions/nothing/x/Submission.lean")
+pull(20, "honest", "submissions/sort-four/latest/Submission.lean", num=8)
+for _ in range(6):
+    sweep()
+check("pull requests that nobody can comment on are closed all the same", not pulls)
+github.call = real_call
+
+# When GitHub says to stop, the run stops and nothing is lost.
+
+
+def busy(*a, **k):
+    calls.append(("FILE", "", ""))
+    raise github.Busy()
+
+
 settings["looksPerSweep"] = 10
-for n in range(1, 6):
-    pull(n, "jane" if n < 5 else "owner", f"submissions/sort-bits/j{n}/Submission.lean", num=1000 - n)
+real_file, github.raw_file = github.raw_file, busy
+for n in range(1, 9):
+    pull(n, f"z{n}", f"submissions/fewest-coins/z{n}/Submission.lean", num=1000 >> n)
+sweep()
+check("GitHub is busy: the run stops asking", sum(m == "FILE" for m, _, _ in calls) == 1 and len(pulls) == 8)
+github.raw_file = real_file
+sweep()
+check("and the next one goes on", not pulls)
+
+# The limits for a day. They hold for what does not lower a record by a hundredth.
+R = "submissions/sort-bits/"
+pull(1, "jane", R + "first/Submission.lean", num=1000)
+sweep()
 settings["openPerAccount"] = 9
+for n in range(2, 7):
+    pull(n, "jane" if n < 6 else "owner", f"{R}j{n}/Submission.lean", num=1000 - n)
+settings["othersPerDay"] = 1000
 told = sweep()
 check("an account over its daily limit waits, the owner does not",
-      sorted(pulls) == [4] and "waits" in told[4] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
-check("and costs nothing after it was told", not sweep() and not any(m == "FILE" for m, _, _ in calls))
+      sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
+renamed = {**pulls[5], "author": {"login": "janet", "databaseId": ACCOUNTS["jane"]}}
+pulls[5] = renamed
+check("another name for the same account does not help", not sweep() and 5 in pulls)
+pull(7, "jane", R + "leap/Submission.lean", num=900)
+check("a real step is always recorded", "Accepted" in sweep()[7])
 pulls.clear()
-others = submissions.recorded_today()[1]
-settings["othersPerDay"] = others
-pull(1, "kim", "submissions/sort-bits/k1/Submission.lean", num=999999999999)
-pull(2, "lee", "submissions/sort-bits/k2/Submission.lean", num=3)
+settings["othersPerDay"] = submissions.recorded_today()[1]
+pull(1, "kim", R + "k1/Submission.lean", num=899)
+pull(2, "lee", R + "k2/Submission.lean", num=3)
 told = sweep()
-check("a day's worth of results that beat nothing: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
-check("but a record always goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "3")
+check("a day's worth of small steps: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
+check("and a real step still goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "3")
 pulls.clear()
 
 # The pause.

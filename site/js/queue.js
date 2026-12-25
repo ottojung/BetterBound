@@ -38,5 +38,5 @@ export function queue(site, gh) {
     ${q.count > q.waiting.length ? `<p class="aside after">And ${count(q.count - q.waiting.length, "more", "more")}.</p>` : ""}
     <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>
   <div class="wrap block"><h2>Why some wait</h2>
-    <p class="lede">Better Bound records ${count(q.perAccountPerDay, "submission")} a day from each account. The rest follow on the next days. A pull request whose check has not finished waits here too, for up to ${count(q.waitDays, "day")}.</p></div>` };
+    <p class="lede">A submission that lowers the record by 1% or more is always recorded. Of the others, each account gets ${q.perAccountPerDay} a day, and the rest follow on the next days. A pull request whose check has not finished waits here too, for up to ${count(q.waitDays, "day")}.</p></div>` };
 }

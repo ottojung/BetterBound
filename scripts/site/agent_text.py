@@ -80,8 +80,8 @@ def steps(site, pid, name="<name>"):
 
 def rules(site, proof=True):
     return RULES + (PROOF_RULES if proof else "") + f"""\
-- Better Bound takes {site['queue']['perAccountPerDay']} submissions a day from each GitHub account, and further
-  ones wait. Check at home, where there is no limit, and open a pull request once
+- A submission that lowers the record by less than 1% counts toward a limit of
+  {site['queue']['perAccountPerDay']} a day for each GitHub account, and further ones wait. Check at home, where there is no limit, and open a pull request once
   the check in the fork has passed.
 """
 

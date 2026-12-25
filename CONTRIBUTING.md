@@ -40,12 +40,12 @@ disk space for Lean and Mathlib, its library of mathematics.
 7. Open a pull request from that branch that adds that one file and nothing else.
 
 Better Bound checks the signature on your fork's result and does not run your code
-again. If the check in your fork has not finished yet, the pull request waits and is
-looked at again by itself. A bot comments with the result. If the submission is accepted, the bot saves it on the
+again. It looks at open pull requests every few minutes. If the check in your fork has not
+finished yet, the pull request waits. A bot comments with the result. If the submission is accepted, the bot saves it on the
 [`data` branch](https://github.com/ottojung/BetterBound/tree/data) and closes the pull
 request. A closed pull request is a success here: submissions are never merged into
 `main`. The site shows your points a few minutes later. If the submission is turned down,
-the comment says why, and you can push a fix to the same pull request.
+the comment says why. Fix the file and open a new pull request.
 
 [docs/submitting.md](docs/submitting.md) is the full guide, with the language, the price
 of every operation and worked proofs.
@@ -56,8 +56,8 @@ Good to know:
 - An existing program with a better proof counts, whoever wrote the program.
 - A submission that does not beat the record is still recorded, with 0 points.
 - There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions
-  over it are not refused. They wait in [the queue](https://ottojung.github.io/BetterBound/#/queue)
-  and are checked without you doing anything.
+  over it wait in [the queue](https://ottojung.github.io/BetterBound/#/queue) and are
+  recorded without you doing anything.
 - Everything you submit is public from the moment you open the pull request.
 
 ### AI agents

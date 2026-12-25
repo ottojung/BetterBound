@@ -15,6 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+import check_data  # noqa: E402
 import databranch as data  # noqa: E402
 import made_with  # noqa: E402
 
@@ -30,31 +31,57 @@ def write_files(subdir, name, source, program):
         f.write(program)
 
 
-def apply(problem, sid, name, source, program, verdict, author, pr, checked_by, now):
+def folders(sid, pr):
+    """Where a submission is stored: under its own id, or if somebody has that id already,
+    with a dot and its pull request's number behind it. Nobody can ask for an id with a dot."""
+    return sid, f"{sid}.{pr}"
+
+
+def stored(problem, sid, pr):
+    """The entry of a submission that is on the board already, or None."""
+    for folder in folders(sid, pr):
+        path = data.path("submissions", problem, folder, "verdict.json")
+        if os.path.exists(path):
+            with open(path) as f:
+                entry = json.load(f)
+            if entry["pr"] == pr:
+                return entry
+    return None
+
+
+def done(sub):
+    return stored(sub["problem"], sub["id"], str(sub["pr"])) is not None
+
+
+def apply(problem, sid, name, source, program, verdict, author, author_id, pr, checked_by, now):
     """Put one accepted submission on the board, in the current copy of the data
     branch, with the submitted file under its own name: Submission.lean, or
-    Submission.scm for a program without a proof. Returns the ledger entry, or False
-    if the id is already taken. Doing it twice for one pull request changes nothing, so
-    a run that stopped halfway can be repeated."""
+    Submission.scm for a program without a proof. Returns the ledger entry. Doing it twice
+    for one pull request changes nothing, so a run that stopped halfway can be repeated."""
+    entry = stored(problem, sid, pr)
+    if entry:
+        return entry
+    sid = next(f for f in folders(sid, pr) if not os.path.exists(data.path("submissions", problem, f)))
     subdir = data.path("submissions", problem, sid)
-    if os.path.exists(subdir):
-        with open(os.path.join(subdir, "verdict.json")) as f:
-            entry = json.load(f)
-        return entry if (entry["pr"], entry["account"]) == (pr, author) else False
     write_files(subdir, name, source, program)
     verdict_path = os.path.abspath("verdict-for-ledger.json")
     with open(verdict_path, "w") as f:
         json.dump(verdict, f)
     ledger_path = data.path("problems", problem, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
-    new = data.ledger_tool("apply", ledger_path, verdict_path, author, sid, pr, checked_by, now)
+    led = json.loads(data.ledger_tool("apply", ledger_path, verdict_path, author, sid, pr, checked_by, now))
+    entry = led["submissions"][-1]
+    entry["accountId"] = author_id  # a login can change hands, this number cannot
     with open(ledger_path, "w") as f:
-        f.write(new)
-    entry = json.loads(new)["submissions"][-1]
+        json.dump(led, f, indent=1)
+        f.write("\n")
     with open(os.path.join(subdir, "verdict.json"), "w") as f:
         json.dump(entry, f, indent=2)
         f.write("\n")
     data.build_index()
+    bad = check_data.check(data.DATA_DIR, data.problems())
+    if bad:
+        raise ValueError(f"with this submission the records would not add up: {bad}")
     return entry
 
 
@@ -93,12 +120,10 @@ def record(repo, sub, source):
     checked_by = st["checkerCommit"]
     entry, sha = data.commit_and_push(
         lambda: apply(problem, sid, os.path.basename(sub["path"]), source, st["verdict"]["r5rs"], verdict,
-                      author, pr, checked_by, stamp),
-        lambda e: f"Record {problem}/{sid} by {author}, bound {e['bound']}",
+                      author, sub["author_id"], pr, checked_by, stamp),
+        lambda e: f"Record {problem}/{e['id']} by {author}, bound {e['bound']}",
         f"Pull request #{pr}, checked by main at {checked_by}.")
-    if entry is False:
-        return (f"The submission id `{sid}` is already used for `{problem}`, so this is not recorded. "
-                "Move the file to a folder with a new id, and open a new pull request with it.")
-    link = f"{SERVER}/{repo}/commit/{sha}" if sha else f"{SERVER}/{repo}/tree/data/submissions/{problem}/{sid}"
-    return (announce(problem, author, entry, link)
+    link = f"{SERVER}/{repo}/commit/{sha}" if sha else f"{SERVER}/{repo}/tree/data/submissions/{problem}/{entry['id']}"
+    renamed = "" if entry["id"] == sid else f" The name `{sid}` was taken, so it is stored as `{entry['id']}`."
+    return (announce(problem, author, entry, link) + renamed
             + " This pull request is closed because the files now live on the `data` branch." + credit(source))

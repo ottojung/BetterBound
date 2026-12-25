@@ -76,7 +76,7 @@ jobs:
           TRUSTED = "ottojung/BetterBound/.github/workflows/check.yml@"
           PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
 
-          MOST = 1000000  # bytes, as maxFileBytes in config/submissions.json
+          MOST = 500000  # bytes, as maxFileBytes in config/submissions.json
 
 
           def claims():
@@ -225,7 +225,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: submission-export
-          path: untrusted
+          path: download
+      - name: Take the one file out of it
+        if: steps.id.outputs.kind == 'proof'
+        run: |
+          # the job that made it ran the submission's code, so it can hold anything
+          [ -f download/submission.json ] && [ ! -L download/submission.json ]
+          mkdir untrusted
+          mv download/submission.json untrusted/submission.json
+          rm -r download
       - name: Check with both kernels
         if: steps.prove.outputs.refused != 'yes'
         working-directory: main

@@ -38,7 +38,7 @@ want(jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
      "only a program without Lean code skips the compile")
 want([s["name"] for s in jobs["check"]["steps"] if "if" in s] == [
     "Run a program without a proof on every input", "Build the trusted library and checker",
-    "Fetch the compiled text", "Check with both kernels"]
+    "Fetch the compiled text", "Take the one file out of it", "Check with both kernels"]
      and all(s["if"] == "steps.prove.outputs.refused != 'yes'" for s in jobs["check"]["steps"]
              if s.get("name") in ("Build the trusted library and checker", "Check with both kernels")),
      "both kernels are skipped only for a program that is already turned down")

@@ -90,7 +90,8 @@ follows the rules below (`valid`), its machine code fits the size cap, it halts
 with a correct answer on every valid input, it meets whatever else the problem
 requires (`behaves`; most problems require nothing more, and a limit on memory is
 described below), and its score, the expected number of steps under the
-problem's distribution, is at most NUM/DEN.
+problem's distribution, is at most NUM/DEN. DEN is a number such as 1, 100 or 1,000,000: a bound
+with a longer fraction is turned down, and you round it up to a millionth.
 
 The program can be new, or an existing one with a better proof. For example, a
 faster program for `contains-one` (the full proof is in
@@ -293,9 +294,9 @@ is a short example to copy:
 ## Problems that limit memory
 
 Some problems ask for more than right answers. `sort-bytes-low-memory` is
-`sort-bytes` with one more rule: the program's extra memory may grow only as fast
-as the number of digits in the list's length. A list a thousand times longer may
-use only a fixed amount more.
+`sort-bytes` with one more rule: on a list of n bytes, the program's extra memory is
+at most 64 times (the number of digits of n, plus one). That is 704 for a list of 1,000
+bytes, and a list a thousand times longer may use only 640 more.
 
 Extra memory counts two things: the cells of every vector the program makes,
 plus one for each such vector, and the most binary digits of any number it has
@@ -309,9 +310,9 @@ number has as many digits as the list has bits
 The rule is stated with any rate of growth, in the library module
 [`BetterBound.Space`](../BetterBound/Space.lean), so any problem can use it.
 `MemoryWithin p s b` says that the run of `p` from `s` never has more than `b` of
-extra memory. `MemoryGrowth p init size g` says that one constant `C` serves
-every input `x`, with at most `C * g (size x)`, and `LogMemory` is the case where
-`g` counts digits. The limit is a yes or no requirement; the score is still the
+extra memory. `MemoryGrowth C p init size g` says that every input `x` uses at most
+`C * g (size x)`, and `LogMemory` is the case where `g` counts digits. The problem
+names `C`. The limit is a yes or no requirement; the score is still the
 expected number of steps.
 
 The machine keeps the two counts as it runs, as it keeps the steps, and they only
@@ -398,25 +399,26 @@ that the checker, the problems and the Lean version are the ones on main now.
 It records an accepted submission on the `data` branch: your file, its verdict
 and the problem's updated ledger. It credits the points to the GitHub account
 that opened the pull request, comments the result and closes the pull request.
-The website then rebuilds. If the check in your fork has not finished when you
-open the pull request, the pull request waits in the queue and is looked at
-again every 15 minutes.
+The website then rebuilds. Better Bound looks at open pull requests every few
+minutes, so this usually takes less than a quarter of an hour. If the check in your
+fork has not finished when you open the pull request, it waits for up to 3 days.
 
-If the submission is rejected, the bot comments why. Push a fix to the branch;
-your fork checks it again, and so does the pull request. If main's checker or
-problems changed after your fork checked the file, push any change to have it
-checked again.
+A pull request that is turned down or cannot be used is closed too, with a comment that
+says why. Fix the file, wait for the green run in your fork, and open a new one. If main's
+checker or problems changed after your fork checked the file, sync your fork and push the
+file again to have it checked anew. A file has at most 500,000 bytes.
 
 A submission whose bound does not beat the current record is still recorded,
 with 0 points.
 
 ## Waiting your turn
 
-Each account can have 10 submissions checked a day, counted as pull requests
-opened in the last 24 hours. Further ones are not refused: they get the label
-`queued` and a comment, and they are checked automatically, oldest first, once a
-day has passed since the oldest of those 10. The same happens to everyone's
-submissions while submissions are paused. You do not need to do anything, and
-pushing again does not move a submission up. GitHub also asks for one approval
-before it runs Better Bound's workflows on a pull request from an account that is
-new to GitHub.
+A submission that lowers the record by 1% or more is always recorded. Of all others,
+Better Bound records 10 a day from each account and 50 a day from everybody together.
+Whatever is over a daily limit waits with the label `waiting` and is recorded by itself
+later. You do not need to do anything. An account can have 10 pull requests open, and the
+rest are closed.
+
+When several come at once, the one whose check was signed first goes first. If someone
+has already used your submission's name for that problem, yours gets the pull request's
+number behind it, such as `faster.123`.

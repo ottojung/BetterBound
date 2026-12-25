@@ -12,11 +12,15 @@ API = os.environ.get("GITHUB_API_URL", "https://api.github.com")
 
 # How long to wait in all for GitHub's request limits before giving up, in seconds. What
 # could not be done is done the next time the workflow runs.
-MAX_WAIT = 300
+MAX_WAIT = 60
 
 
 class TooLarge(Exception):
     """A file is larger than the caller takes."""
+
+
+class Busy(Exception):
+    """GitHub's request limits are reached for longer than it is worth waiting."""
 
 
 def wait_time(err, attempt):
@@ -55,6 +59,8 @@ def _open(req, limit=None):
             pause = wait_time(err, attempt)
             if pause is None or waited + pause > MAX_WAIT:
                 print(f"GitHub answered {err.code}: {err.body[:300]}", file=sys.stderr)
+                if pause is not None and err.code in (403, 429):
+                    raise Busy() from err
                 raise
             print(f"GitHub answered {err.code}; waiting {pause} s", file=sys.stderr)
             time.sleep(pause)
@@ -82,11 +88,18 @@ def call(method, path, body=None, token=None):
 
 
 def graphql(query, **variables):
-    """Ask GitHub's GraphQL API, which can answer about a hundred pull requests at once."""
-    answer = call("POST", "/graphql", {"query": query, "variables": variables})
+    """Ask GitHub's GraphQL API, which can answer about a hundred pull requests at once.
+    Returns the data, or None if GitHub could not work it out. Parts that it could not work
+    out are null in the data."""
+    try:
+        answer = call("POST", "/graphql", {"query": query, "variables": variables})
+    except urllib.error.HTTPError as err:
+        if err.code < 500:
+            raise
+        return None
     if answer.get("errors"):
-        raise RuntimeError(f"GitHub's GraphQL API refused: {json.dumps(answer['errors'])[:500]}")
-    return answer["data"]
+        print(f"GitHub's GraphQL API said: {json.dumps(answer['errors'])[:500]}", file=sys.stderr)
+    return answer.get("data")
 
 
 def requests_left():
