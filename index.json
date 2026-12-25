@@ -3,7 +3,7 @@
     "id": "contains-one",
     "record": "13",
     "issued": "0",
-    "submissions": 0
+    "submissions": 1
   },
   {
     "id": "sort-bytes",
@@ -18,8 +18,200 @@
     "submissions": 1
   },
   {
-    "id": "collatz",
-    "record": "68",
+    "id": "palindrome",
+    "record": "9010",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "balanced-brackets",
+    "record": "9013",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "best-trade",
+    "record": "10016010",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "fibonacci-last-digit",
+    "record": "72009",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "josephus",
+    "record": "7998",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "take-away",
+    "record": "14009",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "square-root",
+    "record": "14000012",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "fewest-coins",
+    "record": "5800",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "rule-30",
+    "record": "520005800030",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "abundant-number",
+    "record": "200002200015",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "sum-of-three-squares",
+    "record": "88000000158000000080",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "twin-primes",
+    "record": "33601428022680160900453",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "three-in-a-row",
+    "record": "65",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "repair-bit",
+    "record": "1273/16",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "three-friends",
+    "record": "329144",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "greatest-common-divisor",
+    "record": "1114495",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "largest-number",
+    "record": "1098030",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "look-up",
+    "record": "87125",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "repeated-number",
+    "record": "1517563",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "repeated-number-in-place",
+    "record": "1517563",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "count-inversions",
+    "record": "1098549035",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "goldbach",
+    "record": "288000000001236000000002020000000001494000000000448",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "sort-four",
+    "record": "8855/64",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "sort-bits",
+    "record": "10006009",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "divisible-by-three",
+    "record": "7033/3",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "multiply",
+    "record": "424520",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "prime",
+    "record": "12000024000026",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "find-word",
+    "record": "170182",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "reach",
+    "record": "199913",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "erdos-straus",
+    "record": "203061801215100695243736460",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "grid-product",
+    "record": "8416134",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "edit-distance",
+    "record": "842447298",
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "three-sat",
+    "record": "22073383",
     "issued": "0",
     "submissions": 0
   }
