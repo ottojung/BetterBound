@@ -175,6 +175,8 @@ main > :not(.band) .cut { stroke: var(--red-ink); }
 .strong .cols { gap: 2.4rem clamp(2rem, 5vw, 4.5rem); margin-block: 2rem .6rem; }
 .strong h3 { font-size: 1.35rem; color: var(--tape); }
 .strong .cols p { color: var(--on-band-2); }
+.strong p + p { margin-top: .8rem; }
+.strong pre { --p-form: #8dbaff; --p-op: #f2c84b; --p-number: #ff9c85; margin: .8rem 0; padding: .8rem 1rem; background: var(--band-2); border: 1px solid var(--band-line); border-radius: 8px; line-height: 1.5; overflow-x: auto; }
 main:has(> .inset:last-child) + footer { margin-top: 0; border: 0; }
 
 /* The catalog */

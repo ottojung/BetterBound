@@ -265,3 +265,16 @@ that the owner does not "dictate like what kind of like what happens to the
 code", the average over a distribution "compared to asymptotics", with
 galactic algorithms as one example, and a programming language in place of "a
 theoretical model such as Turing machines or RAM machines".
+
+$id-9381264462633977
+title: The strong sides are told apart, and the language is one that runs
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+Of the strong sides on "How it works", the two about the license stand apart,
+because they are "too similar". The point about the language says first that
+"humans can understand it", and second that "you can run it directly": it is "an
+actual language that you can execute on your computer", with no "special
+simulators", and "so simple that you can run it in the browser or write an
+interpreter for it in 10 minutes".
