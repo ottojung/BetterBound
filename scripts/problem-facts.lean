@@ -150,11 +150,11 @@ end BetterBound
 
 def json (f : Found) : String :=
   let fields : List (String × Json) := [
-  ("id", f.info.id), ("title", f.entry.title), ("summary", f.entry.summary),
-  ("problemConst", f.info.problemConst), ("module", f.info.module),
-  ("initialRecord", bound f), ("sizeCap", f.info.sizeCap), ("budget", f.info.budget),
-  ("inputsRun", f.info.inputsRun), ("forbids", toJson f.entry.forbids),
-  ("oneAnswer", f.entry.oneAnswer)]
+    ("id", f.info.id), ("title", f.entry.title), ("summary", f.entry.summary),
+    ("problemConst", f.info.problemConst), ("module", f.info.module),
+    ("initialRecord", bound f), ("sizeCap", f.info.sizeCap), ("budget", f.info.budget),
+    ("inputsRun", f.info.inputsRun), ("forbids", toJson f.entry.forbids),
+    ("oneAnswer", f.entry.oneAnswer)]
   " {" ++ ",\n  ".intercalate (fields.map fun (k, v) => s!"{k.quote}: {v.compress}") ++ "}"
 
 /-- The submission that repeats the starting record: a program alone where that is enough,
