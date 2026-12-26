@@ -1,5 +1,12 @@
 # Better Bound Project Rules
 
+## Submitting a program or a proof?
+
+Then none of the rules below are for you, and you do not need the documents they name. Read
+the text file for your problem, `https://ottojung.github.io/BetterBound/agents/<problem>.txt`,
+and [docs/submitting.md](docs/submitting.md). The rest of this file is about changing the
+project itself.
+
 ## Orientation
 
 Better Bound has a first implementation: a Lean library, a submission checker,

@@ -33,7 +33,8 @@ new problem versions.
 | `Tools/Prove.lean`, `Tools/ProveMain.lean` | `bb-prove`, which writes the certificate for a program that comes without a proof. Not trusted: `bb-check` checks what it writes. |
 | `Tools/LedgerMain.lean` | `bb-ledger`, the trusted recording tool that the recording job runs. |
 | `test-submissions/` | Submissions the checker must accept or reject, run in CI. |
-| `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submissions.yml` (from main, every few minutes: checks the signatures and records), `pages.yml` (website). |
+| `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submissions.yml` (from main, every few minutes: checks the signatures and records), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
+| `scripts/submit.sh` | Sends a submission in from a contributor's computer with one command, from making the fork to the answer. `scripts/test-submit.py` plays it against a stand-in for `gh`. |
 | `config/submissions.json` | The pause switch and the limits on taking in submissions; see [Taking in submissions](#taking-in-submissions). |
 | `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-ledger problems`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
 
@@ -308,14 +309,21 @@ permissions, which a caller can only narrow.
   Identify found a `Submission.scm`, which has no Lean code.
 - **Check and sign** runs on another machine and does what Identify did again for
   itself. Another job of the same run could be on a machine that the caller owns, so
-  nothing that another job says is trusted. It builds the trusted library and
-  `bb-check` at that commit, reads only the compiled text, and signs a statement
+  nothing that another job says is trusted. It builds `bb-check` and what it needs of the
+  trusted library at that commit while the compile is still running, waits for the compile,
+  reads only the compiled text, and signs a statement
   with `actions/attest` (predicate type
   `https://ottojung.github.io/BetterBound/attestations/check/v1`) whose subject is
   the submission file it copied itself. The statement holds the problem, id,
   path, the file's SHA-256, the verdict with its R5RS program, the checker
   commit, Lean and Mathlib versions, the compiled text's SHA-256 and the run.
   No job uses a cache that the caller's repository could fill.
+
+A check takes two or three minutes, plus what a long proof needs. Most of that is fetching Lean and
+Mathlib. Both jobs build only the modules that the submission imports
+(`scripts/ci/modules.py`), about a third of what the whole library needs. The checker says so
+if one is missing. Downloads are tried three times and signing twice, so that one hiccup does
+not end in a check without a result.
 
 `submissions.yml` records the results (see
 [Taking in submissions](#taking-in-submissions)). For each pull request it runs
@@ -477,14 +485,25 @@ problem with endlessly many inputs.
 The Submissions workflow (`submissions.yml`, `scripts/ci/submissions.py`) starts every
 few minutes by the clock, and when `config/submissions.json` changes on main. No pull
 request, comment or other act of a stranger starts it, so nobody has to approve a run,
-and only one run goes at a time. GitHub starts such runs late when it is busy, so a
-submission is usually recorded within a quarter of an hour.
+and only one run goes at a time. It works from main as it is when it starts, and leaves if main
+changes.
+
+GitHub starts such runs late and leaves many out: with one clock set to every five minutes they
+came about nine minutes apart. So there are two clocks, and a run that finds a check still
+running stays for up to ten minutes and looks again as soon as the check ends. It asks every 20
+seconds, about five checks at most that are younger than half an hour. A submission is usually
+recorded within ten minutes of the push, and often within five.
+
+The tool that adds a record to the ledger is built with Lean once for each version, and kept in
+main's cache, which only runs on main can fill. So recording needs no download of Lean.
 
 One run does a fixed amount of work, however many pull requests there are. It asks
 GitHub for the open ones, a hundred per request: the oldest thousand, and if there are more
 the newest thousand and all that wait. It leaves alone those that touch nothing under
 `submissions/`. Then it looks at `looksPerSweep` of the others, for ten minutes at most. New
-ones and ones that wait take turns, so neither kind can crowd out the other. Among each
+ones and ones that wait take turns, so neither kind can crowd out the other. At most a quarter of the
+looks go to those that wait for their own author. The workflow has a thousand requests to GitHub
+an hour, and each run takes only its share of what is left. Among each
 kind, every account's first comes before any account's second. Otherwise the order is
 random, because a pull request's number or date would be something to collect. The list is
 read without the files, and then the files of those that change at most a hundred, so that
@@ -494,9 +513,9 @@ down, and closed. Only these stay open and wait:
 
 | Waits for | Until |
 |---|---|
-| Its check | The fork's check has a signed result. It is told once what to do, gets the label `waiting`, and is closed after `waitDays` days. |
+| Its check | The fork's check has a signed result. While the check runs, nothing is said. If it never started, ended without a result, or was made before the checker changed, the pull request gets the label `check needed` and a comment that says what to do, once for each such check and three times at most. It is closed after `waitDays` days. |
 | The daily limit | A submission that lowers the record by 1% or more is always recorded. Of all others, an account gets `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat the record. Accounts are counted by GitHub's number for them, so a new name does not help. The repository's owner has no limit. |
-| The others | A result that takes a record waits while another open pull request for that problem was not looked at yet, or was pushed in the last three hours and has its check still running. This ends an hour after the result was signed. `queue.json` remembers such results for three hours, and the one that was started first goes first. |
+| The others | A result that takes a record waits while another open pull request for that problem was not looked at yet, or was pushed in the last three hours and has a check that was started earlier and is still running, or that ended without a result in the last 20 minutes. This ends an hour after the result was signed. `queue.json` remembers such results for three hours, and the one that was started first goes first. |
 | The pause | `paused` is true in `config/submissions.json` on main. Nothing is looked at, and nothing is lost. |
 
 An account can have `openPerAccount` submissions open, and the rest are closed. A file has
@@ -514,8 +533,11 @@ wait. A run that stops halfway is finished by the next one: recording the same p
 twice changes nothing. A pull request that causes an error goes behind the others, is tried
 again, and is closed after three times `waitDays` days. The run turns red only when an
 accepted submission cannot be recorded, so nobody can send the owner a mail every five
-minutes. Each run also renews its own schedule, which GitHub turns off in a repository that
-saw no change for 60 days. When GitHub says that a
+minutes. Each run also renews its own schedule and that of the Wake workflow, because GitHub turns
+schedules off in a repository that saw no change for 60 days. Wake (`wake.yml`) looks every hour whether
+the Submissions workflow still runs, and starts it if it does not, unless it was turned off by
+hand. Each run also asks whether the newest build of the website worked and is newer than the
+records, and otherwise starts another. When GitHub says that a
 limit is reached for longer than a minute, the run stops and the next one goes on, and a run
 that has few requests left in the hour does less. Before anything is pushed, the records are
 checked as in the next section. `scripts/test-ci.py` plays all of this against a stand-in

@@ -13,6 +13,9 @@ On problems with few possible inputs it can be a program without a proof instead
 choice: lowercase letters, digits and dashes, at most 40 characters, not yet used for
 that problem.
 
+For a program without a proof, read [the next section](#a-program-without-a-proof),
+[the language](#the-language) and [sending it in](#sending-it-in). The rest is about proofs.
+
 ## A program without a proof
 
 Some problems have only a few hundred possible inputs. There you can send just a
@@ -54,11 +57,11 @@ A program downloaded from the site works as it is: the two definitions at its to
 
 You need no software for this. [The problem's page](#try-the-program-first) runs a
 program on every input in your browser and shows the same average that the checker
-will find. Then, in your fork on GitHub, turn on Actions once, choose
-**Add file** and **Create new file**, type the file's name with its folders, paste the
-program, and commit it to a new branch. The fork's Submit run checks it. Open a pull request
-from the branch at once, without waiting for the run: the file is public now, and an open
-pull request keeps your place while its run goes on. If the run is red, its page names the input that went wrong.
+will find. Then make [a fork](https://github.com/ottojung/BetterBound/fork), open its
+**Actions** tab and press the green button that turns workflows on. On the fork's front
+page choose **Add file** and **Create new file**, type the file's name with its folders, paste the
+program, and commit it to a new branch. Open a pull request from that branch at once.
+[Sending it in](#sending-it-in) says what happens then.
 
 Two limits belong to this check and not to the problem. All runs together may take at
 most 1,500,000 steps, and no number may have more than 62 binary digits. A program
@@ -195,7 +198,9 @@ and every parameter of an inner procedure, is one more register, in the order
 they first appear. At the end the answer is copied into register 0, where the
 problem reads it, for one step, unless the answer is the input itself.
 
-Numbers are whole numbers and can go below 0. A literal is a number 0 or more.
+Numbers are whole numbers and can go below 0. A literal is a number 0 or more. In
+`vector->number` and `number->vector`, cell 0 holds the lowest binary digit, so 6 becomes the
+cells 0, 1, 1.
 
 The rules, each one there to keep the program valid R5RS:
 
@@ -234,6 +239,13 @@ What each form costs, beyond the forms inside it:
 | a call of itself `(f arg ...)` | storing each argument, then 1 for the jump back to the top |
 | a loop `(if (not (= a b)) (begin ... (f ...)))` | 2 per round, 1 to leave |
 | a loop `(if (= a b) (begin ... (f ...)))` | 2 per round, 2 to leave |
+| the end of the program | 1 for stopping, and 1 to put the answer in register 0 unless it is the input |
+
+In the table `x`, `y`, `v`, `n`, `i`, `a` and `b` are variables, and only `k` and a literal such
+as `5` are numbers. So `(vector-ref row 3)` and `(= a 0)` are refused: store the number in a
+variable first, for one step. Every call stores all of a procedure's
+parameters, so a parameter costs its steps at the call. An `if` can leave out its else part. A call copies the
+procedure's code to where it stands, which costs no steps but counts toward the size of the program.
 
 A branch that ends by calling itself does not pay for the jump past the other
 branch, because it jumps back to the top instead. So the `if` costs only its
@@ -367,11 +379,63 @@ disk space, mostly for Mathlib:
 
 This prints the same verdict that CI would. It takes a `Submission.scm` too.
 
-## What CI does
+## Sending it in
 
-The slow part runs in your own fork, on your GitHub account. Turn on Actions
-in your fork once (its Actions tab), then push the file to a branch. Your
-fork's **Submit** workflow calls Better Bound's check workflow,
+The check runs on your side, in your own copy (fork) of the repository, on your GitHub
+account. Better Bound only checks GitHub's signature on the result.
+
+### With GitHub's command line
+
+If [`gh`](https://cli.github.com) is installed and signed in, one command does all of it, from
+the fork to the result:
+
+    scripts/submit.sh <problem> path/to/Submission.lean <id>
+
+It first says what it would do and does nothing. With `--yes` in front it makes the fork,
+turns on Actions there, pushes the file, opens the pull request, waits and prints the
+answer. It can be stopped and run again at any time, and goes on where it was.
+
+### Without it
+
+1. Make [a fork](https://github.com/ottojung/BetterBound/fork).
+2. Open `https://github.com/YOU/BetterBound/actions` and press the green button, "I
+   understand my workflows, go ahead and enable them". Do this before you push.
+3. Push the one file to a new branch of your fork:
+
+       git remote add fork https://github.com/YOU/BetterBound.git
+       git switch -c <problem>-<id>
+       git add submissions/<problem>/<id>/Submission.lean
+       git commit -m "Submit <id> for <problem>"
+       git push fork <problem>-<id>
+
+4. Open `https://github.com/ottojung/BetterBound/compare/main...YOU:BetterBound:<problem>-<id>?expand=1`
+   and press **Create pull request**. Do it at once and not only when the check is done: the
+   file is public as soon as you push it, and an open pull request keeps your place.
+
+If you pushed before Actions were on, nothing was checked. Turn them on, choose **Submit** in
+the Actions tab, press **Run workflow** and pick your branch.
+
+### What happens then
+
+The **Submit** run in your fork takes two or three minutes, or longer for a long proof. A few minutes later
+a bot answers in the pull request and closes it:
+
+- **"Accepted"** and closed is success. Submissions are never merged. Your file and your
+  points are on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data), and the
+  website shows them within about ten minutes. `https://ottojung.github.io/BetterBound/agents/<problem>.txt`
+  is the quickest place to see the record and who holds it.
+- **"Turned down"** and closed comes with the reason. Fix the file, push it and open a new pull request.
+- **No comment** means that the check is still running, or that you
+  [wait your turn](#waiting-your-turn). There is nothing to do.
+- **A comment on a pull request that stays open** says what is missing, for example that no check
+  has started. It waits for up to 3 days, so there is no need for a new one.
+
+A submission whose bound does not beat the current record is still recorded, with 0 points.
+Points go to the GitHub account that opened the pull request.
+
+## What the check does
+
+Your fork's Submit workflow calls Better Bound's check workflow,
 `ottojung/BetterBound/.github/workflows/check.yml`, which runs three jobs:
 
 1. **Identify** learns from GitHub which commit of Better Bound's check
@@ -379,7 +443,7 @@ fork's **Submit** workflow calls Better Bound's check workflow,
 2. **Compile** compiles the file on a fresh machine that can only read, and
    writes its declarations as text. Your file's code runs only here. A program
    without a proof skips this job.
-3. **Check and sign** rebuilds Better Bound's library at that commit on another
+3. **Check and sign** builds Better Bound's library at that commit on another
    machine, reads that text without running or loading anything from the
    submission, and sends every declaration to Lean's kernel under the problem's
    proof-checking budget.
@@ -395,31 +459,19 @@ The run is green if the submission is accepted. If it is turned down, the run is
 and its page says why. `scripts/check-submission.sh` tells you the same at home, before
 anybody sees the file.
 
-Open a pull request with that commit as soon as you pushed it. Better Bound's own workflow checks
+Better Bound's own workflow then checks
 GitHub's signature, that it came from Better Bound's check workflow on one of
 GitHub's machines, from your own fork and for exactly this commit and file, and
-that the checker, the problems and the Lean version are the ones on main now.
-It records an accepted submission on the `data` branch: your file, its verdict
-and the problem's updated ledger. It credits the points to the GitHub account
-that opened the pull request, comments the result and closes the pull request.
-The website then rebuilds. Better Bound looks at open pull requests every few
-minutes, so this usually takes less than a quarter of an hour. If the check in your
-fork has not finished when you open the pull request, it waits for up to 3 days.
-
-A pull request that is turned down or cannot be used is closed too, with a comment that
-says why. Fix the file, wait for the green run in your fork, and open a new one. If main's
-checker or problems changed after your fork checked the file, sync your fork and push the
-file again to have it checked anew. A file has at most 200,000 bytes.
-
-A submission whose bound does not beat the current record is still recorded,
-with 0 points.
+that the checker, the problems and the Lean version are the ones on main now. If they changed
+in the meantime, the bot asks you to press **Re-run all jobs** on your fork's run.
+A file has at most 200,000 bytes.
 
 ## Waiting your turn
 
 A submission that lowers the record by 1% or more is always recorded. Of all others,
 Better Bound records 10 a day from each account, and 50 a day from everybody together that
 do not beat a record at all.
-Whatever is over a daily limit waits with the label `waiting` and is recorded by itself
+Whatever is over a daily limit waits and is recorded by itself
 later. You do not need to do anything. An account can have 10 pull requests open, and the
 rest are closed.
 
@@ -427,6 +479,6 @@ When several come at once, the one whose check was started first goes first, whi
 public once you push it, so open the pull request at once and not only when the check is
 done. Then a copy cannot get ahead of you, as long as your fork has Actions turned on and the run
 has started: a result that takes a record waits, for up to an
-hour, while another new pull request for the same problem still has its check running. If someone
+hour, while a check for the same problem that was started before it is still running. If someone
 has already used your submission's name for that problem, yours gets the pull request's
 number behind it, such as `faster.123`.

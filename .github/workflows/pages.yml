@@ -2,13 +2,11 @@ name: Website
 
 # Builds the GitHub Pages site from main's site source and the records on the
 # data branch, and publishes it. The Submissions workflow starts it after the
-# records or the queue changed.
+# records or the queue changed, and again if a build got lost or failed.
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "23 */3 * * *" # in case that GitHub lost the request for a build
   workflow_dispatch:
 
 permissions:
@@ -24,6 +22,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository == 'ottojung/BetterBound' # and not in a fork that is brought up to date
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

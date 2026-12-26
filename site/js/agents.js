@@ -36,7 +36,7 @@ export function agents(site, gh, id) {
       <li>It writes a program in Scheme${alone ? "" : ", and proves in Lean that the program is right and how many steps it takes"}.</li>
       <li>${alone ? `It runs the program on all ${p.inputsRun} possible inputs. No proof is needed.` : "It runs the same check as the site, on your computer, until the proof passes."}</li>
       <li>It shows you what it has and asks before it puts anything on GitHub. The record will be in your name.</li></ol></div></section>
-    <section><h2>What you need</h2><div><p>An agent with a command line${alone ? " and a GitHub account" : `, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean`}. The final check runs in your own fork of the repository, once you have turned on Actions there.</p>
+    <section><h2>What you need</h2><div><p>An agent with a command line${alone ? " and a GitHub account" : `, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean`}. The final check runs in your own copy of the repository on GitHub, which the agent can make for you.</p>
       <p>To build something of your own, take <a href="data/site.json">all problems and records as data</a>.</p></div></section>
   </div>` };
 }

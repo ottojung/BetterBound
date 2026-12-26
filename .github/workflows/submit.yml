@@ -4,12 +4,14 @@ name: Submit
 # submission. It calls Better Bound's check workflow, which compiles, checks and
 # signs the result on your account. Open a pull request with the same commit at
 # once; when this has passed, Better Bound checks the signature and records the result.
-# Turn on Actions in your copy first (its Actions tab).
+# Turn on Actions in your copy first (its Actions tab). For a branch that was pushed
+# before that, press "Run workflow" there and choose the branch.
 
 on:
   push:
     branches-ignore: [main]
     paths: ['submissions/**']
+  workflow_dispatch:
 
 permissions: {}
 

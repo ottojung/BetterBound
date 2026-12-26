@@ -31,17 +31,22 @@ want(set(jobs) == {"identify", "compile", "check"}, "three jobs: identify, compi
 want("id-token" not in jobs["compile"]["permissions"] and "attestations" not in jobs["compile"]["permissions"]
      and jobs["compile"]["permissions"] == {"contents": "read"},
      "the job that runs submission code can only read: it cannot get a signing token")
-want(jobs["check"]["needs"] == ["identify", "compile"], "signing runs on its own machine, after the compile")
-want(jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
-     and "needs.compile.result == 'success' || needs.identify.outputs.kind == 'program'" in jobs["check"]["if"]
-     and "needs.identify.result == 'success'" in jobs["check"]["if"],
-     "only a program without Lean code skips the compile")
-want([s["name"] for s in jobs["check"]["steps"] if "if" in s] == [
-    "Run a program without a proof on every input", "Build the trusted library and checker",
-    "Fetch the compiled text", "Take the one file out of it", "Check with both kernels"]
-     and all(s["if"] == "steps.prove.outputs.refused != 'yes'" for s in jobs["check"]["steps"]
-             if s.get("name") in ("Build the trusted library and checker", "Check with both kernels")),
+names = [s.get("name") for s in jobs["check"]["steps"]]
+ifs = {s["name"]: s["if"] for s in jobs["check"]["steps"] if "if" in s}
+BUILD = "Build the checker and what it needs of the trusted library"
+want(jobs["check"]["needs"] == "identify" and "if" not in jobs["check"]
+     and jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
+     and names.index(BUILD) < names.index("Wait for the compile") < names.index("Fetch the compiled text"),
+     "signing runs on its own machine, gets ready during the compile and waits for it")
+PROOF, GOING, AGAIN = "steps.id.outputs.kind == 'proof'", "steps.prove.outputs.refused != 'yes'", "steps.sign.outcome == 'failure'"
+want(ifs == {"Run a program without a proof on every input": "steps.id.outputs.kind == 'program'",
+             BUILD: GOING, "Wait for the compile": PROOF, "Fetch the compiled text": PROOF,
+             "Take the one file out of it": PROOF, "Build what else the compiled text names": PROOF,
+             "Check with both kernels": GOING, "Give the signing service a minute": AGAIN,
+             "Sign the result, second try": AGAIN},
      "both kernels are skipped only for a program that is already turned down")
+want([s["name"] for s in jobs["check"]["steps"] if s.get("continue-on-error")] == ["Sign the result"],
+     "no step can fail unnoticed but the first try at signing")
 for name, job in jobs.items():
     want(job["runs-on"] == "ubuntu-latest", f"{name} runs on GitHub's machines")
     for step in job["steps"]:
@@ -55,13 +60,13 @@ for name, job in jobs.items():
                 want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ %s.outputs.sha }}" % own,
                      f"{name}: Better Bound's code at the signed commit")
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
-want(len(sign) == 1 and sign[0]["with"]["subject-path"] == "signed/submission",
+want(len(sign) == 2 and sign[0]["with"] == sign[1]["with"] and sign[0]["with"]["subject-path"] == "signed/submission",
      "it signs the submission file that the signing job copied itself")
 last = jobs["check"]["steps"][-2:]
-want(last[0] is sign[0] and last[1]["name"] == "Accepted or turned down",
+want(last[0] is sign[1] and last[1]["name"] == "Accepted or turned down",
      "a refusal is signed first, and then turns the run red")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
-want("lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
+want("needs.compile" not in run and "lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
 # Another job of the same run can be on a machine that the caller owns, so what it
 # says is not trusted: the signing job works out the commit and the file by itself.
 want("needs.identify" not in str(jobs["check"]["steps"]) and "needs.compile" not in str(jobs["check"]["steps"]),
@@ -91,6 +96,11 @@ for path in sorted(glob.glob(".github/workflows/*.yml")):
         want(set(won) <= MAY_START, f"{name}: no pull request, comment or other act of a stranger starts it")
     want(all("timeout-minutes" in j or "uses" in j for j in w["jobs"].values()), f"{name}: every job has a time limit")
 
+# Bringing a fork up to date must not start our own workflows there.
+for name in ("submissions", "pages", "wake", "ci"):
+    first = next(iter(yaml.safe_load(open(f".github/workflows/{name}.yml"))["jobs"].values()))
+    want("github.repository == 'ottojung/BetterBound'" in str(first.get("if")), f"{name}.yml does not run in a fork")
+
 # The recording side runs from main, one run at a time, and never checks out a pull request.
 want(record.get("permissions") == {}, "recording has no permissions unless a job asks")
 want(record["concurrency"] == {"group": "submissions", "cancel-in-progress": False}, "recording runs one at a time")
@@ -98,9 +108,28 @@ job, = record["jobs"].values()
 for step in job["steps"]:
     if step.get("uses", "").startswith("actions/checkout"):
         w = step.get("with", {})
-        want("ref" not in w and "repository" not in w and w.get("persist-credentials") is False,
-             "recording checks out main only, and keeps no token")
+        want(w.get("ref") == "main" and "repository" not in w and w.get("persist-credentials") is False,
+             "recording checks out main as it is now, and keeps no token")
     want("github.event" not in str(step), "recording uses nothing from the event that started it")
 want("attestations" in job["permissions"] and "id-token" not in job["permissions"],
      "recording can read signatures but cannot sign")
+caches = [(os.path.basename(p), s["with"]["path"]) for p in glob.glob(".github/workflows/*.yml")
+          for j in yaml.safe_load(open(p))["jobs"].values() for s in j.get("steps", []) if "cache@" in s.get("uses", "")]
+want(caches == [("submissions.yml", "main/.lake/build/bin/bb-ledger")], "the only thing kept between runs is the ledger tool")
+
+# Only what a submission names is built, and only if it is a module of ours or of Mathlib.
+sys.path.insert(0, "scripts/ci")
+import modules  # noqa: E402
+import tempfile  # noqa: E402
+
+with tempfile.TemporaryDirectory() as d:
+    def named(name, text):
+        with open(os.path.join(d, name), "w") as f:
+            f.write(text)
+        return modules.modules("contains-one", modules.imports(os.path.join(d, name)))
+    ours, tactic = "BetterBound.Problems.ContainsOne", "BetterBound.ExecTactic"
+    want(named("a.lean", f"import {ours} import {tactic}\n") == [ours, tactic], "the modules that a file imports are built")
+    want(named("a.json", json.dumps({"imports": [tactic, 3, "--help", "../x", "BetterBound.Nothing", "BetterBound.", "Tools.Check", "BetterBoundTests.R5RS", "A B"]}))
+         == [ours, tactic], "and nothing else that it names")
+    want(named("a.scm", f"; import {tactic}\n") == [ours] and named("b.json", '{"imports": 1}') == [ours], "the problem's own module always is")
 sys.exit(fail)

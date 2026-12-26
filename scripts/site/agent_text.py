@@ -37,8 +37,9 @@ def program_steps(site, pid, name="<name>"):
     """What to do on a problem that takes a program without a proof."""
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Clone {repo} and read docs/submitting.md for
-   the language and the price of every operation. You need no Lean and no proof.
+1. Run `git clone {repo}`. In docs/submitting.md read
+   "A program without a proof" and "The language", which has the price of every
+   operation. This page has the rest. You need no Lean and no proof.
 2. Write submissions/{pid}/{name}/Submission.scm: one program in Scheme and
    nothing else. You choose {name}: lowercase letters, digits and dashes.
    Say who made it in two comment lines at the very top of the file:
@@ -46,27 +47,15 @@ def program_steps(site, pid, name="<name>"):
 3. Run `node scripts/try-program.mjs {pid} <your file>`. It runs the program
    on every input, names an input that goes wrong, and prints the exact average.
    This is the number that the checker will find.
-{SEND.format(repo=repo, step=4)}"""
-
-
-SEND = """\
-{step}. Show the person you work for what you have, and ask before you put it on
-   GitHub. It will be public, in the name of their account, which gets the points.
-   Then fork {repo} into their account, turn on Actions in the fork (its Actions
-   tab; the person may have to do this) and push the file to a new branch of the
-   fork. The fork's Submit workflow checks it and signs the result. Open a pull
-   request from that branch to {repo} at once: the file is public now, and
-   an open pull request keeps its place while the check runs. It adds that one file
-   and nothing else. What is in it comes in under the repository's license,
-   AGPL-3.0-only (see CONTRIBUTING.md).
+4. Send it in, as the next section says.
 """
 
 
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Clone {repo} and read docs/submitting.md. It
-   has the rules, the language with the price of every operation, and worked
+1. Run `git clone {repo}` and read docs/submitting.md.
+   It has the rules, the language with the price of every operation, and worked
    examples.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
@@ -76,7 +65,70 @@ def steps(site, pid, name="<name>"):
    top of the file, before the import:
 {CREDIT.format(c="--")}
 4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
-{SEND.format(repo=repo, step=5)}"""
+5. Send it in, as the next section says.
+"""
+
+
+def sending(site, pid, ext="lean", name="<name>"):
+    """From a finished file to the record on the board."""
+    repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
+    file = f"submissions/{pid}/{name}/Submission.{ext}"
+    return f"""\
+Run `gh auth status`. If GitHub's command line is there and signed in, take way A,
+and otherwise way B. Both start with a question to the person you work for. If
+they told you to publish before, that is a yes, and you just tell them the same
+facts.
+
+A. With gh. Ask:
+  "May I publish this under your GitHub account? The file will be public for
+  good, under the license AGPL-3.0-only, and your account gets the points. For
+  that, your account gets its own copy of the project on GitHub, and a check runs
+  there. Please answer yes or no. There is nothing to click."
+After the yes, one command does the rest. It makes the copy (the fork) or uses the
+one that is there, turns on Actions in it, pushes the file, opens the pull
+request, waits, prints the result and says when the website shows it. It is safe
+to run again, and goes on where it was:
+
+  scripts/submit.sh --yes {pid} {file}
+
+B. Without gh. The person does what needs a browser. Ask:
+  "May I publish this under your GitHub account? The file will be public for
+  good, under the license AGPL-3.0-only, and your account gets the points. If
+  yes, please do two things in your browser, signed in to GitHub:
+  1. Open {repo}/fork and press "Create fork".
+  2. Open {copy}/actions and press the green
+     button "I understand my workflows, go ahead and enable them".
+  Then tell me. There is one more click after that."
+When they have done it, which is a yes, push the file, and only that file, to a new branch of the fork:
+     git remote add fork {copy}.git
+     git switch -c {pid}-{name}
+     git add {file}
+     git commit -m "Submit {name} for {pid}"
+     git push fork {pid}-{name}
+(The commit makes the name and the email address in git's settings public.)
+At once, without waiting for the check, ask the person to open this, press
+"Create pull request" and tell you its number:
+  {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
+If git may not push, give them the file and ask them to open this, paste the
+file, press "Commit changes", choose "Create a new branch", and then create the
+pull request that GitHub offers:
+  {copy}/new/main?filename={file}
+
+What happens then, by itself:
+- The check in the fork takes two or three minutes, or longer for a long proof.
+- A few minutes later a bot comments on the pull request and closes it. Without
+  gh, read it by running this once a minute, with the pull request's number:
+    curl -s https://api.github.com/repos/{site['repository']}/issues/NUMBER/comments
+  "Accepted" and closed is success. Submissions are never merged.
+- "Turned down" comes with the reason. Fix the file and send it in again, with a
+  new pull request.
+- No comment means that the check is still running or that it waits its turn.
+  There is nothing to do. A comment on a pull request that stays open says what
+  is missing.
+- Within about ten more minutes the website has it. A submission that lowers the
+  record is then named here, as "The record is held by submission {name}.":
+  {site['url']}agents/{pid}.txt
+"""
 
 
 def rules(site, proof=True):
@@ -127,6 +179,9 @@ WHAT TO DO
 RULES
 
 {rules(site)}
+SENDING IT IN
+
+{sending(site, '<problem>')}
 PROBLEMS ({len(rows)})
 
 {chr(10).join(r + chr(10) for r in rows)}"""
@@ -136,7 +191,7 @@ def problem(site, p):
     pid, repo = p["id"], f"https://github.com/{site['repository']}"
     w, led = site["words"][pid], site["ledgers"][pid]
     best, alone = holder(led), p["inputsRun"] > 0
-    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nGet below: {shown(led['record'])} steps on average"]
+    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}#/problem/{pid}\nGet below: {shown(led['record'])} steps on average"]
 
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))
@@ -144,7 +199,7 @@ def problem(site, p):
     section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]))
     section("THE DEFINITION THAT COUNTS",
             f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
-    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes.\n"
+    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes of machine code. Your file can be longer.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
     start = [fill("The starting program: " + w["start"]), f"Its code:\n{site['url']}programs/{pid}.scm"]
     if best:
@@ -162,6 +217,7 @@ def problem(site, p):
                 fill("A Lean file with your own proof is accepted too; docs/submitting.md has the rules."))
     else:
         section("WHAT TO DO", steps(site, pid).rstrip())
+    section("SENDING IT IN", sending(site, pid, "scm" if alone else "lean").rstrip())
     section("RULES", rules(site, proof=not alone).rstrip())
     parts.append(f"All problems: {site['url']}agents.txt")
     return "\n\n".join(parts) + "\n"
