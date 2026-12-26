@@ -99,6 +99,48 @@ theorem sizedBy_sized (T : ℕ → Type) [∀ n, Fintype (T n)] [∀ n, Nonempty
     ∑' x, Sized.geomUniform T m x * f x.1 = ∑' n, Lists.lengthMass m n * f n :=
   Sized.tsum_size T m f
 
+/-- Inputs of every size, all of one size equally likely. `g` bounds the steps, and `d` times its
+mean over the inputs of size n is at most `cs + ds * log2 n`, where `cs` and `ds` are the
+coefficients of two polynomials in n. The score follows as in `SizedBy.certify`. -/
+theorem Sized.certify {T : ℕ → Type} [∀ n, Fintype (T n)] [∀ n, Nonempty (T n)]
+    {args : (Σ n, T n) → List Data} {Correct : (Σ n, T n) → Data → Prop} {m maxSize : ℕ}
+    {Behaves : Program → Prop} {p : Program} (g : (Σ n, T n) → ℕ) (d : ℕ) (cs ds : List ℕ) (k : ℕ)
+    {num den : ℕ} (hvalid : p.valid = true) (hsize : p.size ≤ maxSize) (hbeh : Behaves p)
+    (h : ∀ x, p.Answers (args x) fun a n => Correct x a ∧ n ≤ g x)
+    (hg : ∀ n, d * ∑ y, g ⟨n, y⟩ ≤
+      Fintype.card (T n) * (Lists.polyAt cs n + Lists.polyAt ds n * n.log2))
+    (hb : 0 < d ∧ 0 < den ∧
+      Lists.polyMean m (Lists.logP cs ds 1 0 k) * den ≤ num * (2 ^ k * d)) :
+    Certified ⟨_, args, Correct, geomUniform T m, maxSize, Behaves⟩ p num den := by
+  set P : Problem := ⟨_, args, Correct, geomUniform T m, maxSize, Behaves⟩
+  have hd : 0 < 2 ^ k * d := by have := hb.1; positivity
+  have hd0 : ((2 ^ k * d : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast hd.ne'
+  have hdt : ((2 ^ k * d : ℕ) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  refine Certified.weaken (a := Lists.polyMean m (Lists.logP cs ds 1 0 k)) (b := 2 ^ k * d)
+    (P.certify p (fun x => (g x : ℝ≥0∞)) _ _ hvalid hsize hbeh
+      (fun x => (h x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by exact_mod_cast h2⟩) ?_)
+    num den hd hb.2.1 hb.2.2
+  rw [ENNReal.le_div_iff_mul_le (.inl hd0) (.inl hdt), ← ENNReal.tsum_mul_right]
+  refine le_trans ?_ (Lists.expect_polyAt_le m _)
+  show ∑' x : (Σ n, T n), mass T m x.1 * (g x : ℝ≥0∞) * ((2 ^ k * d : ℕ) : ℝ≥0∞) ≤ _
+  rw [ENNReal.tsum_sigma']
+  refine ENNReal.tsum_le_tsum fun n => ?_
+  have h1 := Lists.le_logP cs ds 1 0 k n
+  rw [one_mul, add_zero] at h1
+  have h2 : (∑ y, g ⟨n, y⟩) * (2 ^ k * d) ≤
+      Fintype.card (T n) * Lists.polyAt (Lists.logP cs ds 1 0 k) n :=
+    calc _ = 2 ^ k * (d * ∑ y, g ⟨n, y⟩) := by ring
+      _ ≤ 2 ^ k * (Fintype.card (T n) * (Lists.polyAt cs n + Lists.polyAt ds n * n.log2)) :=
+        Nat.mul_le_mul_left _ (hg n)
+      _ = Fintype.card (T n) * (2 ^ k * (Lists.polyAt cs n + Lists.polyAt ds n * n.log2)) := by ring
+      _ ≤ _ := Nat.mul_le_mul_left _ h1
+  rw [tsum_fintype]
+  simp only [mul_assoc]
+  rw [← Finset.mul_sum, ← Finset.sum_mul, ← card_mul_mass T m n, mul_comm (Fintype.card (T n) : ℝ≥0∞),
+    mul_assoc]
+  gcongr
+  exact_mod_cast h2
+
 /-! ## Few inputs, all equally likely -/
 
 /-- `l` lists every input of `P` once, each with an answer that is right, and all inputs are
