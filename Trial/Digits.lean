@@ -9,7 +9,7 @@ them as a program of the language that uses no arithmetic at all: only `if`, `le
 binary digits.
 
 `replaced` says that these programs give the same answers as the built-in operations, and
-that they take at most 320 times the steps (60 times for `=` and `<`), however long the
+that they take at most 130 times the steps (30 times for `=` and `<`), however long the
 numbers are. `digits_plain` says that they use nothing else, and `exists_whole` that every
 whole number can be written down this way.
 -/
@@ -542,7 +542,7 @@ variable {x y : Int}
 
 theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 12 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x + y) ∧ st.steps ≤ t + 320 * (1 + longer x y) := by
+      Whole st.heap u (x + y) ∧ st.steps + 3 ≤ t + 130 * (3 + longer x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
@@ -551,7 +551,7 @@ theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 13 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x - y) ∧ st.steps ≤ t + 320 * (1 + longer x y) := by
+      Whole st.heap u (x - y) ∧ st.steps + 3 ≤ t + 130 * (3 + longer x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
@@ -562,7 +562,7 @@ theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 14 [v, w] ⟨H, t⟩ fun u st => u = .bool (x = y) ∧ st.heap = H ∧
-      st.steps ≤ t + 60 * (1 + shorter x y) := by
+      st.steps + 3 ≤ t + 30 * (3 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3, differ_iff]
@@ -579,7 +579,7 @@ theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem less_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 15 [v, w] ⟨H, t⟩ fun u st => u = .bool (x < y) ∧ st.heap = H ∧
-      st.steps ≤ t + 60 * (1 + shorter x y) := by
+      st.steps + 3 ≤ t + 30 * (3 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   by_cases hx : x < 0 <;> by_cases hy : y < 0 <;> simp only [hx, hy, decide_true, decide_false] at h1 h3 <;>
@@ -602,15 +602,16 @@ def Stands (H : List (List Val)) (v : Val) : Val → Prop
 
 /-- The procedure at position `f` does the work of the operation `o`, for all whole numbers `x`
 and `y`: its answer stands for the answer of `o`, it changes no vector that was there before,
-and it takes at most `C` times the steps that `o` costs. -/
+and it takes at most `C` times the steps. The 3 on both sides is what the expressions `(f v w)`
+and `(o x y)` cost before the work begins: one step for each word. -/
 def Replaces (f : Nat) (o : Op) (C : Nat) : Prop :=
   ∀ H t v w x y, Whole H v x → Whole H w y → ∃ r price,
     o.run [.int x, .int y] ⟨H, t⟩ = some (r, ⟨H, t + price⟩) ∧
     Calls digits f [v, w] ⟨H, t⟩ fun u s => (∃ H', s.heap = H ++ H') ∧ Stands s.heap u r ∧
-      s.steps ≤ t + C * (1 + price)
+      s.steps + 3 ≤ t + C * (3 + price)
 
-theorem replaced : Replaces 12 .add 320 ∧ Replaces 13 .sub 320 ∧
-    Replaces 14 .eq 60 ∧ Replaces 15 .lt 60 := by
+theorem replaced : Replaces 12 .add 130 ∧ Replaces 13 .sub 130 ∧
+    Replaces 14 .eq 30 ∧ Replaces 15 .lt 30 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> intro H t v w x y hv hw <;> refine ⟨_, _, rfl, ?_⟩
   · exact add_spec hv hw
   · exact subtract_spec hv hw

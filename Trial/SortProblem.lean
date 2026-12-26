@@ -24,6 +24,21 @@ noncomputable def problem : Problem where
   Correct x d := ∃ l : List ℕ, d = list l ∧ l.Perm (x.map Fin.val) ∧ l.Pairwise (· ≤ ·)
   dist := BetterBound.Lists.geomUniform (Fin 256) 1000
 
+open BetterBound.Lists in
+/-- The logarithm in the bound is below a line. -/
+theorem scaled (n t : ℕ) (h : t ≤ n * onePass n + 9) :
+    2048 * t ≤ polyAt [18432, 86016, 159746, 3] n := by
+  have hp : polyAt [18432, 86016, 159746, 3] n =
+      18432 + (86016 * n + (159746 * n ^ 2 + 3 * n ^ 3)) := by
+    simp [polyAt, List.range_succ]
+  have l := Nat.mul_le_mul_left (n * (3 * n + 2)) (log2_le_line 11 n)
+  rw [hp]
+  simp only [onePass, place] at h
+  generalize n.log2 = g at *
+  norm_num at l
+  zify at h l ⊢
+  linarith
+
 /-- Bubble sort, by the number of steps on average. -/
 theorem reference_certified :
     Certified problem reference (BetterBound.Lists.polyMean 1000 [18432, 86016, 159746, 3]) 2048 := by
@@ -39,18 +54,7 @@ theorem reference_certified :
     · rw [h1, h2]; simp only [list, Shows]
       exact ⟨_, _, rfl, rfl, showsAll_nats _ _⟩
     · rw [List.length_map] at h3
-      have l := log2_le_line 11 x.length
-      generalize x.length = n at *
-      simp only [onePass, place] at h3
-      rw [show BetterBound.Lists.polyAt [18432, 86016, 159746, 3] n =
-        18432 + 86016 * n + 159746 * n ^ 2 + 3 * n ^ 3 by
-          simp [BetterBound.Lists.polyAt, List.range_succ]]
-      norm_num at l
-      generalize n.log2 = g at *
-      have h4 : n * (2048 * g) ≤ n * (20480 + n) := Nat.mul_le_mul_left n l
-      have h5 : 2048 * (n * (48 + 3 * g) + 22 + 2 * g) ≤
-          3 * (n * (20480 + n)) + 98304 * n + 45056 + 2 * (20480 + n) := by nlinarith
-      nlinarith [Nat.mul_le_mul_left n h5]
+      exact scaled _ _ h3
   · rw [Problem.mean_div]
     gcongr
     exact (BetterBound.Lists.expect_length (Fin 256) 1000 _).trans_le
