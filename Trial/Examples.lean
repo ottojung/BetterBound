@@ -27,5 +27,17 @@ example : cost (scheme! "(define (main i n) (if (= i n) #t #f))") [.int 1, .int 
 example : cost (scheme! "(define (main i) (+ i 1))") [.int 0] = some 2 := by decide +kernel
 example : cost (scheme! "(define (main i) (+ i 1))") [.int 1] = some 3 := by decide +kernel
 example : cost (scheme! "(define (main i) (+ i 1))") [.int 1000] = some 11 := by decide +kernel
+example : cost (scheme! "(define (main x y) (+ x y))") [.int 200, .int (-199)] = some 10 := by
+  decide +kernel
+example : cost (scheme! "(define (main x) (= x 3))") [.int 1000000] = some 3 := by decide +kernel
+example : cost (scheme! "(define (main i n) (if (= i n) #t #f))") [.int 1000, .int 1000]
+  = some 14 := by decide +kernel
+example : cost (scheme! "(define (main x) (let* ((s (+ 0 x))) (= 1 s)))") [.int 1] = some 4 := by
+  decide +kernel
+-- vectors
+example : cost (scheme! "(define (main x) (vector-ref (make-vector 256 0) x))") [.int 3]
+  = some (257 + 3) := by decide +kernel
+example : cost (scheme! "(define (main x) (make-vector 256 0))") [.int 3] = some 257 := by
+  decide +kernel
 example : cost (scheme! "(define (main x) (vector 1 2 3))") [.int 1] = some 4 := by decide +kernel
 end Steps.Examples
