@@ -23,7 +23,7 @@ theorem inv_le_log {x p : ℝ} (hp : 0 < p) (hx : 0 < x) :
 /-- 7/10 is a little more than the natural logarithm of 2. -/
 theorem log_le {x : ℝ} {k : ℕ} (hx : 0 < x) (h : x ≤ 2 ^ k) : log x ≤ 7 / 10 * k := by
   calc log x ≤ log (2 ^ k) := Real.log_le_log hx h
-    _ = k * log 2 := Real.log_pow k 2
+    _ = k * log 2 := by rw [Real.log_pow]
     _ ≤ k * (7 / 10) := by gcongr; linarith [Real.log_two_lt_d9]
     _ = _ := by ring
 
@@ -55,7 +55,8 @@ theorem takes_le_log (k : ℕ) : ∀ (b : ℕ) (x : ℝ), 0 < x → (p : ℝ) * 
     have h1 := ih (b + 1) (x + p) (by linarith) (by push_cast; linarith)
     have h2 := num_div_den_le hp hq b (by linarith) h
     have h3 : (q : ℝ) * (1 / (x + p)) ≤ q / p * (log (x + p) - log x) := by
-      calc _ ≤ q * ((log (x + p) - log x) / p) := by gcongr; exact inv_le_log hp0 hx
+      calc _ ≤ q * ((log (x + p) - log x) / p) := by
+            exact mul_le_mul_of_nonneg_left (inv_le_log hp0 hx) (by positivity)
         _ = _ := by ring
     have h4 : (q : ℝ) / p * (1 + q * (1 / (x + p))) ≤
         q / p * (1 + q / p * (log (x + p) - log x)) := by gcongr
