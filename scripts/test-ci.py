@@ -470,7 +470,7 @@ sweep()
 check("a small step over the daily limit waits", 1 in pulls)
 settings["perAccountPerDay"] = 1
 ledgers = submissions.recorded_today
-submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: 1}, 0)
+submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: (1, 1)}, 0)
 pull(2, "thief", P + "bitcopy", num=399, den=100, signed=minutes_ago(3))
 sweep()
 submissions.recorded_today = ledgers
