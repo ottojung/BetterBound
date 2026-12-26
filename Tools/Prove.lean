@@ -64,18 +64,18 @@ def runAll (l : Listing) (p : Program) : Except String Nat := do
 def prove (problemId : String) (program : ByteArray) : Except String (String × String) := do
   let some info := findProblem? problemId | throw s!"There is no problem called {problemId}."
   let some l := listings.lookup problemId
-    | throw s!"{problemId} has too many inputs to run them all, so somebody has to write its \
-        proof.lean. Only these problems have few enough: {", ".intercalate (listings.map (·.1))}."
+    | throw s!"{problemId} has too many inputs to run them all, so its proof.lean has to be \
+        written by hand. Only these problems have few enough: {", ".intercalate (listings.map (·.1))}."
   let p ← (Runner.readProgram program info.maxSize).mapError (·.capitalize ++ ".")
   let total ← runAll l p
   let g := Nat.gcd total l.count
   let num := total / g
   let den := l.count / g
-  let average := if den = 1 then commas num else
+  let steps := if den = 1 then s!"{commas num} steps on average" else
     let hundredths := toString (100 + num * 100 / den % 100)
-    s!"{num}/{den}, about {commas (num / den)}.{hundredths.drop 1}"
+    s!"{num}/{den} steps on average, about {commas (num / den)}.{hundredths.drop 1}"
   return (info.proofFile num den runEveryInput,
-    s!"The program is right on all {l.count} inputs. It takes {average} steps on average.")
+    s!"The program is right on all {l.count} inputs. It takes {steps}.")
 
 end BetterBound.Prove
 
