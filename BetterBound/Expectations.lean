@@ -104,14 +104,14 @@ theorem expect_from_le (m : ℕ) : ∀ (cs : List ℕ) (d : ℕ),
             ∑' n, lengthMass m n * ((n ^ (d + 1) * polyAt cs n : ℕ) : ℝ≥0∞) := by
           rw [← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
           congr 1; funext n; push_cast; ring
-      _ ≤ _ := by
-          push_cast
+      _ ≤ (c : ℝ≥0∞) * (powMean m d : ℕ) + (meanFrom m (d + 1) cs : ℕ) := by
           gcongr
           exact expect_powMean_le m d
+      _ = _ := by push_cast; ring
 
 theorem expect_polyAt_le (m : ℕ) (cs : List ℕ) :
     ∑' n, lengthMass m n * ((polyAt cs n : ℕ) : ℝ≥0∞) ≤ (polyMean m cs : ℕ) := by
-  simpa using expect_from_le m cs 0
+  simpa [polyMean] using expect_from_le m cs 0
 
 /-! ### Polynomials -/
 
