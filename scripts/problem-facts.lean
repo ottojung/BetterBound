@@ -148,12 +148,14 @@ def listings : List (String × Listing) := [
 end BetterBound
 "
 
-def json (f : Found) : Json := .mkObj [
+def json (f : Found) : String :=
+  let fields : List (String × Json) := [
   ("id", f.info.id), ("title", f.entry.title), ("summary", f.entry.summary),
   ("problemConst", f.info.problemConst), ("module", f.info.module),
   ("initialRecord", bound f), ("sizeCap", f.info.sizeCap), ("budget", f.info.budget),
   ("inputsRun", f.info.inputsRun), ("forbids", toJson f.entry.forbids),
   ("oneAnswer", f.entry.oneAnswer)]
+  " {" ++ ",\n  ".intercalate (fields.map fun (k, v) => s!"{k.quote}: {v.compress}") ++ "}"
 
 /-- The submission that repeats the starting record: a program alone where that is enough,
 and otherwise the reference program with its proof. -/
@@ -162,7 +164,7 @@ def submission (f : Found) : String × String :=
     ("Submission.scm", "; The reference program, without a proof: the checker runs it on every input and
 ; writes the proof itself. It is accepted, but it earns nothing, because it does not
 ; beat the record it set.
-" ++ f.reference.render ++ "\n")
+" ++ f.reference.render)
   else
     let module := f.info.module.toName
     let reference := f.referenceName.replacePrefix module .anonymous
@@ -170,7 +172,7 @@ def submission (f : Found) : String × String :=
     ("Submission.lean", s!"import {module}
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because {bound f} does not beat the record of {bound f}. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems {module}
 
@@ -189,7 +191,7 @@ def write (dir : System.FilePath) (all : List Found) : IO Unit := do
     IO.FS.writeFile path text
   file "BetterBound/Registry.lean" (registry all)
   file "BetterBound/Listings.lean" (listings all)
-  file "site/problems.json" ((Json.arr (all.map json).toArray).pretty ++ "\n")
+  file "site/problems.json" ("[\n" ++ ",\n".intercalate (all.map json) ++ "\n]\n")
   for f in all do
     file s!"site/programs/{f.info.id}.scm" <| f.reference.file
       [s!"Better Bound, {f.info.id}: the problem's reference program.",
