@@ -31,6 +31,9 @@ yes.
 - **[Propose a problem](https://github.com/ottojung/BetterBound/issues/new?template=problem.yml)**
   or **[report trouble](https://github.com/ottojung/BetterBound/issues/new?template=trouble.yml)**.
 
+You are early: boards can still start over until the public launch. From then on,
+[a record stays for as long as it is true](https://ottojung.github.io/BetterBound/#/rules).
+
 ## How it works
 
 A submission is a pull request that adds one file. It holds a program and a
@@ -46,7 +49,8 @@ Steps are the instructions of one small imaginary computer, defined in
 [`BetterBound/Machine.lean`](BetterBound/Machine.lean). It can add one, subtract one,
 compare, and read and write single bits. Programs are written in a small part of R5RS
 Scheme, so every accepted program also runs in an ordinary Scheme. Averages follow the
-odds that each problem gives its inputs. Points belong to their problem and are never
+odds that each problem gives its inputs. Whoever set the current record leads the
+problem's board. Points belong to their problem and are never
 added up across problems, so there is no overall leaderboard.
 
 ## Where things are

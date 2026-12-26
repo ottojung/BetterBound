@@ -73,14 +73,16 @@ every valid input, including inputs that have zero probability under the
 problem's distribution.
 
 $id-6026127333167647
-title: Changes create new problem versions
-date: 2026/12/09
+title: Changes that could make a record untrue create a new problem
+date: 2026/12/26
 source: @ottojung
 kind: requirement
 
-Changing a problem's distribution, description cap, input encoding or
-cost semantics creates a new problem version. No change may silently
-reset or reprice an existing score history.
+Changing a problem's task, distribution, input encoding or cost semantics, or
+lowering its description cap, creates a new problem, and the old board closes
+($id-4433315622985627). A change that leaves every record true, such as a higher
+cap, a new operation or a lower price, keeps the board. No change may
+silently reset or reprice an existing score history.
 
 $id-2122960737500393
 title: Every problem is represented the same way

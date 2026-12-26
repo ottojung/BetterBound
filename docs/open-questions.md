@@ -30,7 +30,7 @@ deterministic proof-checking budget. See the
 Decided by @ottojung on Dec 23: distributions are Mathlib `PMF`s, scores
 are sums in the extended non-negative reals, bounds are rationals, only
 the kernel and its three standard axioms are trusted, and Lean and
-Mathlib are pinned per semantics version. See the
+Mathlib are pinned. See the
 [verification intent records](intent-records/verification.md).
 
 ## Policies to settle along the way
@@ -84,15 +84,11 @@ problem outright would empty it.
 **Suggested pick:** a small library, versioned with the semantics,
 containing only general building blocks.
 
-### 9. Semantics versions and ledgers (listed in the specification)
+### 9. Semantics versions and ledgers (decided)
 
-Every change to the machine creates new versions of every problem. Early
-on, the machine will change often.
-
-**Suggested pick:** open no real ledgers until the machine is frozen.
-Prototype ledgers are throwaway. After that, a semantics change creates
-new problem versions and keeps old records as they were, with no
-migration.
+Decided by @ottojung on Dec 26: a record stays for as long as it is true, a problem
+with a mistake closes and its board stays visible, and boards may restart until the
+public launch. See the [record intent records](intent-records/records.md).
 
 ### 10. Randomized programs (new)
 

@@ -57,6 +57,8 @@ Good to know:
 - There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions
   over it wait in [the queue](https://ottojung.github.io/BetterBound/#/queue) and are
   recorded without you doing anything.
+- Boards can still start over until the public launch. From then on,
+  [a record stays for as long as it is true](https://ottojung.github.io/BetterBound/#/rules).
 - Everything you submit is public from the moment you open the pull request.
 
 ### AI agents

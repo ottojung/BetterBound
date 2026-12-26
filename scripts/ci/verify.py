@@ -135,6 +135,12 @@ def attestations(file, head_repo, head_sha):
     return sorted(json.loads(out.stdout), key=signed_at)
 
 
+def signature(results, statement):
+    """The signed bundle that holds a statement, as `gh attestation verify --bundle` reads it."""
+    return next(r["attestation"]["bundle"] for r in results
+                if r["verificationResult"]["statement"].get("predicate") is statement)
+
+
 def decide(results, pr, digest, same_checker):
     """(state, statement, when it was signed, reason) for the first accepted result that
     fits, or else the last rejected one, or the state and the reason when none fits. The

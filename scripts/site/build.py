@@ -8,7 +8,8 @@ program.scm, which the checker wrote from the program it certified, is copied to
 data/programs/<problem>/<id>.scm for viewing and download. The agent and the
 model that a submission names are read from its own file (scripts/made_with.py);
 both are null in site.json when it names none. Every problem's
-reference program is in site/programs/<problem>.scm.
+reference program is in site/programs/<problem>.scm. A problem whose board is closed
+is in site/closed.json (scripts/close-problem.py) and keeps its ledger.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.
@@ -74,8 +75,9 @@ def main():
 
     problems = json.load(open(os.path.join(ROOT, "site", "problems.json")))
     words = json.load(open(os.path.join(ROOT, "site", "words.json")))
+    closed = json.load(open(os.path.join(ROOT, "site", "closed.json")))
     ledgers = {}
-    for p in problems:
+    for p in problems + [c["problem"] for c in closed]:
         path = os.path.join(args.data, "problems", p["id"], "ledger.json")
         if os.path.exists(path):
             ledgers[p["id"]] = json.load(open(path))
@@ -92,6 +94,7 @@ def main():
                              if os.path.exists(os.path.join(folder, n)))
             with open(os.path.join(folder, s["file"]), "rb") as f:
                 s.update(made_with.read(f.read())[0])
+            s["signed"] = os.path.exists(os.path.join(folder, "signature.json"))
             src = os.path.join(folder, "program.scm")
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -103,6 +106,8 @@ def main():
         "setupGB": agent_text.SETUP_GB,
         "problems": problems,
         "words": words,
+        "closed": closed,
+        "trial": json.load(open(os.path.join(ROOT, "config", "site.json")))["trial"],
         "ledgers": ledgers,
         "queue": queue(args.data),
         "dataCommit": args.data_commit,

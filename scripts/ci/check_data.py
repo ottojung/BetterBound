@@ -44,8 +44,9 @@ def ledger(problem, led, folder):
             balances[s["account"]] = balances.get(s["account"], 0) + points
         ids.append(sid)
         files = set(os.listdir(os.path.join(folder, sid))) if os.path.isdir(os.path.join(folder, sid)) else set()
-        want(files in ({"Submission.lean", "program.scm", "verdict.json"},
-                       {"Submission.scm", "program.scm", "verdict.json"}), f"{sid} does not have its three files")
+        # The first three records were made before results were signed.
+        want(files - {"signature.json"} in ({"Submission.lean", "program.scm", "verdict.json"},
+                                            {"Submission.scm", "program.scm", "verdict.json"}), f"{sid} does not have its files")
     want(len(set(ids)) == len(ids), "an id is used twice")
     want(F(led["record"]) == record, "the record is not the lowest bound")
     want({b["account"]: F(b["points"]) for b in led["balances"]} == balances
@@ -82,7 +83,9 @@ def check(root, problems):
 
 
 def main():
-    bad = check(sys.argv[1], json.load(open(os.path.join(ROOT, "site", "problems.json"))))
+    site = os.path.join(ROOT, "site")
+    bad = check(sys.argv[1], json.load(open(os.path.join(site, "problems.json")))
+                + [c["problem"] for c in json.load(open(os.path.join(site, "closed.json")))])
     for b in bad:
         print(f"::error::{b}" if os.environ.get("GITHUB_ACTIONS") else f"FAIL {b}")
     print("the records add up" if not bad else f"{len(bad)} mistakes in the records")

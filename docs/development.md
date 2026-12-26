@@ -116,8 +116,7 @@ Each slice ends with something that runs and answers a design question.
 
 ### Conventions to settle
 
-- Lean 4 with Lake, Mathlib and the toolchain pinned per machine
-  semantics version.
+- Lean 4 with Lake, and Mathlib and the toolchain pinned.
 - One command that builds everything and checks the conformance
   examples.
 - The repository's rules file, [AGENTS.md](../AGENTS.md), and the intent

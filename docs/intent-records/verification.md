@@ -25,8 +25,10 @@ date: 2026/12/23
 source: @ottojung
 kind: decision
 
-Each version of the machine semantics pins the exact Lean and Mathlib
-versions that every submission against it is checked with.
+At any time, exact versions of Lean and Mathlib are pinned, and every new
+submission is checked with them. Moving to newer ones leaves the existing
+records in place ($id-5730659167135669), and each record names the versions that
+checked it.
 
 $id-3591573085631838
 title: Proof-checking budget per problem

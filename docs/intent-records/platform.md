@@ -44,4 +44,6 @@ kind: requirement
 "There must be no legacy support whatsoever. Not even any implementation
 decisions may be influenced by old code." Earlier versions of problems, of
 the language and of formats are removed, not kept beside the current ones,
-and every current choice is made as if it were the first.
+and every current choice is made as if it were the first. This is about
+code, language and formats. The results that people have earned stay
+($id-5730659167135669).

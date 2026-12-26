@@ -57,9 +57,19 @@ def problems():
     return json.load(open(os.path.join(MAIN_DIR, "site", "problems.json")))
 
 
+def closed():
+    """The problems whose boards take nothing new. Their records stay."""
+    return json.load(open(os.path.join(MAIN_DIR, "site", "closed.json")))
+
+
+def boards():
+    """Every problem that has or can have records, open or closed."""
+    return problems() + [c["problem"] for c in closed()]
+
+
 def ledgers():
     """The ledgers of all problems that have one."""
-    for p in problems():
+    for p in boards():
         led = path("problems", p["id"], "ledger.json")
         if os.path.exists(led):
             yield json.load(open(led))
