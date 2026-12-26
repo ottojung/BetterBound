@@ -27,9 +27,9 @@ noncomputable def problem : Problem where
 open BetterBound.Lists in
 /-- The logarithm in the bound is below a line. -/
 theorem scaled (n t : ℕ) (h : t ≤ n * onePass n + 9) :
-    2048 * t ≤ polyAt [18432, 86016, 159746, 3] n := by
-  have hp : polyAt [18432, 86016, 159746, 3] n =
-      18432 + (86016 * n + (159746 * n ^ 2 + 3 * n ^ 3)) := by
+    2048 * t ≤ polyAt [18432, 77824, 157698, 3] n := by
+  have hp : polyAt [18432, 77824, 157698, 3] n =
+      18432 + (77824 * n + (157698 * n ^ 2 + 3 * n ^ 3)) := by
     simp [polyAt, List.range_succ]
   have l := Nat.mul_le_mul_left (n * (3 * n + 2)) (log2_le_line 11 n)
   rw [hp]
@@ -41,8 +41,8 @@ theorem scaled (n t : ℕ) (h : t ≤ n * onePass n + 9) :
 
 /-- Bubble sort, by the number of steps on average. -/
 theorem reference_certified :
-    Certified problem reference (BetterBound.Lists.polyMean 1000 [18432, 86016, 159746, 3]) 2048 := by
-  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt [18432, 86016, 159746, 3]
+    Certified problem reference (BetterBound.Lists.polyMean 1000 [18432, 77824, 157698, 3]) 2048 := by
+  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt [18432, 77824, 157698, 3]
       (x : List (Fin 256)).length : ℕ) : ℝ≥0∞) / (2048 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · change List (Fin 256) at x
@@ -58,8 +58,8 @@ theorem reference_certified :
   · rw [Problem.mean_div]
     gcongr
     refine (le_of_eq (BetterBound.Lists.expect_length (Fin 256) 1000 fun n =>
-      ((BetterBound.Lists.polyAt [18432, 86016, 159746, 3] n : ℕ) : ℝ≥0∞))).trans ?_
-    exact BetterBound.Lists.expect_polyAt_le 1000 [18432, 86016, 159746, 3]
+      ((BetterBound.Lists.polyAt [18432, 77824, 157698, 3] n : ℕ) : ℝ≥0∞))).trans ?_
+    exact BetterBound.Lists.expect_polyAt_le 1000 [18432, 77824, 157698, 3]
 
 #print axioms reference_certified
 

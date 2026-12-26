@@ -111,15 +111,15 @@ def Small (l : List Nat) : Prop := ∀ a ∈ l, a < 256
 
 theorem swap_spec (D : List Nat) (c y : Nat) (R : List Nat) (t : Nat) :
     Calls reference 0 [.vec 0, .int D.length, .int (D.length + 1 : Nat)]
-      ⟨[nums (D ++ c :: y :: R)], t⟩ fun _ s => s = ⟨[nums (D ++ y :: c :: R)], t + 15⟩ := by
+      ⟨[nums (D ++ c :: y :: R)], t⟩ fun _ s => s = ⟨[nums (D ++ y :: c :: R)], t + 14⟩ := by
   have h0 : (nums (D ++ c :: y :: R))[D.length]? = some (.int c) := by simp [nums]
   have h1 : (nums (D ++ c :: y :: R))[D.length + 1]? = some (.int y) := by simp [nums]
   enter [h0, h1]
   simp [nums]
 
-/-- What one place costs in a pass over a list of `m` numbers: 48 steps, 7 of them for
+/-- What one place costs in a pass over a list of `m` numbers: 47 steps, 7 of them for
 comparing two numbers below 256, and three subtractions from a place. -/
-def place (m : Nat) : Nat := 48 + 3 * m.log2
+def place (m : Nat) : Nat := 47 + 3 * m.log2
 
 /-- From place `D.length` down, with the rest `y :: R` already done. -/
 theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R : List Nat) (t : Nat), D.length = n →
@@ -146,7 +146,7 @@ theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R :
     have ih := ih (by omega)
     have he : shorter y c ≤ 7 := shorter_le (by omega)
     have h3 : longest (D.length + 1 : Nat) 1 D.length ≤ m.log2 := longest_log (by omega) (by omega) (by omega)
-    have hr : (n + 1) * place m = n * place m + (48 + 3 * m.log2) := Nat.succ_mul ..
+    have hr : (n + 1) * place m = n * place m + (47 + 3 * m.log2) := Nat.succ_mul ..
     simp only [List.length_append, List.length_cons, List.length_nil, List.append_assoc,
       List.cons_append, List.nil_append, List.foldr_append, List.foldr_cons, List.foldr_nil, front]
     enter [h0, h1]
@@ -173,7 +173,7 @@ theorem pass_all (l : List Nat) (hl : Small l) (t : Nat) :
     have := h.2; omega
 
 /-- What one pass costs in all, over a list of `m` numbers. -/
-def onePass (m : Nat) : Nat := m * place m + 22 + 2 * m.log2
+def onePass (m : Nat) : Nat := m * place m + 18 + 2 * m.log2
 
 theorem passes_spec (k : Nat) : ∀ (l : List Nat) (t : Nat), Small l → k ≤ l.length →
     Calls reference 2 [.vec 0, .int k] ⟨[nums l], t⟩ fun v s => v = .vec 0 ∧
@@ -187,7 +187,7 @@ theorem passes_spec (k : Nat) : ∀ (l : List Nat) (t : Nat), Small l → k ≤ 
     have h2 : longest (k + 1 : Nat) 1 k ≤ l.length.log2 := longest_log (by omega) (by omega) (by omega)
     have h3 : longest l.length 1 (l.length - 1) ≤ l.length.log2 := longest_log (by omega) (by omega) (by omega)
     have hr : (k + 1) * onePass l.length =
-        k * onePass l.length + (l.length * place l.length + 22 + 2 * l.length.log2) := Nat.succ_mul ..
+        k * onePass l.length + (l.length * place l.length + 18 + 2 * l.length.log2) := Nat.succ_mul ..
     enter
     refine (pass_all l hl _).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, hs⟩

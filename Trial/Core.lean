@@ -113,28 +113,38 @@ def evalAll (ev : Expr → State → Option (Val × State)) :
     let (vs, s) ← evalAll ev es s
     some (v :: vs, s)
 
-/-- What an expression does. Every expression costs one step, and an operation
-adds what `Op.run` says. `fuel` limits how deep the evaluation goes. -/
+/-- Using the value of an expression, in an operation, a call or the test of an `if`, costs one
+step. A constant is free, and a variable already pays when it is read. -/
+def Expr.use : Expr → Nat
+  | .int _ | .bool _ | .var _ => 0
+  | _ => 1
+
+/-- Evaluate `e` and use its value. -/
+def used (ev : Expr → State → Option (Val × State)) (e : Expr) (s : State) : Option (Val × State) := do
+  let (v, s) ← ev e s
+  some (v, s.pay e.use)
+
+/-- What an expression does. Reading a variable costs one step, and so do an `if` and an
+operation, which adds what `Op.run` says. `fuel` limits how deep the evaluation goes. -/
 def eval (p : Program) : Nat → List Val → Expr → State → Option (Val × State)
   | 0, _, _, _ => none
   | fuel + 1, env, e, s =>
-    let s := s.pay 1
     match e with
     | .int n => some (.int n, s)
     | .bool b => some (.bool b, s)
-    | .var x => do some (← env[x]?, s)
+    | .var x => do some (← env[x]?, s.pay 1)
     | .op o args => do
-      let (vs, s) ← evalAll (eval p fuel env) args s
+      let (vs, s) ← evalAll (used (eval p fuel env)) args (s.pay 1)
       o.run vs s
     | .call f args => do
-      let (vs, s) ← evalAll (eval p fuel env) args s
+      let (vs, s) ← evalAll (used (eval p fuel env)) args s
       let g ← p[f]?
       if vs.length = g.params.length then eval p fuel vs g.body s else none
     | .ite c t e => do
-      let (v, s) ← eval p fuel env c s
+      let (v, s) ← used (eval p fuel env) c (s.pay 1)
       if v = .bool false then eval p fuel env e s else eval p fuel env t s
     | .ifThen c t => do
-      let (v, s) ← eval p fuel env c s
+      let (v, s) ← used (eval p fuel env) c (s.pay 1)
       if v = .bool false then some (.bool false, s) else eval p fuel env t s
     | .bind _ e body => do
       let (v, s) ← eval p fuel env e s

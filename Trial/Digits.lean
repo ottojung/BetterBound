@@ -9,7 +9,7 @@ them as a program of the language that uses no arithmetic at all: only `if`, `le
 binary digits.
 
 `replaced` says that these programs give the same answers as the built-in operations, and
-that they take at most 130 times the steps (30 times for `=` and `<`), however long the
+that they take at most 160 times the steps (50 times for `=` and `<`), however long the
 numbers are. `digits_plain` says that they use nothing else, and `exists_whole` that every
 whole number can be written down this way.
 -/
@@ -157,7 +157,7 @@ theorem Chain.keep {l : List Bool} (h : Chain H v l) (H' : List (List Val)) : Ch
 theorem Num.keep (h : Num H v n) (H' : List (List Val)) : Num (H ++ H') v n := Chain.keep h H'
 
 theorem differ_iff {x y : Bool} {s : State} {Q} : Calls digits 2 [.bool x, .bool y] s Q ↔
-    Q (.bool (x != y)) (s.pay (if x then 5 else 3)) := by
+    Q (.bool (x != y)) (s.pay (if x then 4 else 3)) := by
   constructor
   · rintro ⟨g, h1, -, h⟩
     cases h1; revert h; cases x <;> cases y <;> step <;> exact id
@@ -167,7 +167,7 @@ theorem differ_iff {x y : Bool} {s : State} {Q} : Calls digits 2 [.bool x, .bool
 
 /-- `digit` gives the lowest digit, 0 when there is none. -/
 theorem digit_spec (h : Num H v n) {Q : Val → State → Prop}
-    (hq : ∀ t', t' ≤ t + 5 → Q (.bool (n % 2 = 1)) ⟨H, t'⟩) : Calls digits 0 [v] ⟨H, t⟩ Q := by
+    (hq : ∀ t', t' ≤ t + 4 → Q (.bool (n % 2 = 1)) ⟨H, t'⟩) : Calls digits 0 [v] ⟨H, t⟩ Q := by
   by_cases h0 : n = 0
   · subst h0; rw [num_zero] at h; subst h
     enter; exact hq _ (by omega)
@@ -176,7 +176,7 @@ theorem digit_spec (h : Num H v n) {Q : Val → State → Prop}
 
 /-- `rest` halves a number. -/
 theorem rest_spec (h : Num H v n) {Q : Val → State → Prop}
-    (hq : ∀ w t', t' ≤ t + 5 → Num H w (n / 2) → Q w ⟨H, t'⟩) : Calls digits 1 [v] ⟨H, t⟩ Q := by
+    (hq : ∀ w t', t' ≤ t + 4 → Num H w (n / 2) → Q w ⟨H, t'⟩) : Calls digits 1 [v] ⟨H, t⟩ Q := by
   by_cases h0 : n = 0
   · subst h0; have h1 := h; rw [num_zero] at h; subst h
     enter; exact hq _ _ (by omega) h1
@@ -188,7 +188,7 @@ theorem rest_spec (h : Num H v n) {Q : Val → State → Prop}
 /-- `same?` stops where the shorter number ends. -/
 theorem same_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val}, a < 2 ^ k ∨ b < 2 ^ k →
     Num H v a → Num H w b → Calls digits 3 [v, w] ⟨H, t⟩ fun r s =>
-      r = .bool (a = b) ∧ s.heap = H ∧ s.steps ≤ t + 24 * k + 6 := by
+      r = .bool (a = b) ∧ s.heap = H ∧ s.steps ≤ t + 22 * k + 4 := by
   induction k using Nat.strongRecOn with | _ k ih => ?_
   intro a b t v w hab hv hw
   by_cases ha0 : a = 0
@@ -205,7 +205,7 @@ theorem same_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val}, a < 2 ^ k ∨ b < 2
       obtain ⟨k, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by cases k <;> simp at hab ⊢; omega⟩
       rw [Nat.pow_succ] at hab
       enter [h1, h3, differ_iff]
-      have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
+      have h5 : (if decide (a % 2 = 1) = true then 4 else 3) ≤ 4 := by split <;> decide
       split
       · next h =>
         have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
@@ -218,7 +218,7 @@ theorem same_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val}, a < 2 ^ k ∨ b < 2
 /-- So does `smaller?`. -/
 theorem smaller_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val} {r : Bool}, a < 2 ^ k ∨ b < 2 ^ k →
     Num H v a → Num H w b → Calls digits 4 [v, w, .bool r] ⟨H, t⟩ fun x s =>
-      x = .bool (a < b ∨ a = b ∧ r = true) ∧ s.heap = H ∧ s.steps ≤ t + 30 * k + 6 := by
+      x = .bool (a < b ∨ a = b ∧ r = true) ∧ s.heap = H ∧ s.steps ≤ t + 25 * k + 5 := by
   induction k using Nat.strongRecOn with | _ k ih => ?_
   intro a b t v w r hab hv hw
   by_cases ha0 : a = 0
@@ -235,7 +235,7 @@ theorem smaller_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val} {r : Bool}, a < 2
       obtain ⟨k, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by cases k <;> simp at hab ⊢; omega⟩
       rw [Nat.pow_succ] at hab
       enter [h1, h3, differ_iff]
-      have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
+      have h5 : (if decide (a % 2 = 1) = true then 4 else 3) ≤ 4 := by split <;> decide
       split
       · next h =>
         have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
@@ -265,7 +265,7 @@ theorem num_cons (h : Num H w n) (d : Bool) (h0 : 0 < d.toNat + 2 * n) :
 theorem turn_spec (l : List Bool) : ∀ {H : List (List Val)} {v w : Val} {n t : Nat}, Chain H v l →
     Num H w n → (n = 0 → l = [] ∨ ∃ l', l = true :: l') →
     Calls digits 6 [v, w] ⟨H, t⟩ fun x s => (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l n) ∧
-      s.steps ≤ t + 14 * l.length + 3 := by
+      s.steps ≤ t + 13 * l.length + 3 := by
   induction l with
   | nil =>
     intro H v w n t hv hw _
@@ -286,7 +286,7 @@ theorem turn_spec (l : List Bool) : ∀ {H : List (List Val)} {v w : Val} {n t :
 theorem drop_spec (l : List Bool) : ∀ {v : Val} {t : Nat}, Chain H v l →
     Calls digits 5 [v] ⟨H, t⟩ fun x s => s.heap = H ∧ (∃ l', Chain H x l' ∧
       under l' 0 = under l 0 ∧ l'.length ≤ l.length ∧ (l' = [] ∨ ∃ r, l' = true :: r)) ∧
-      s.steps ≤ t + 10 * l.length + 3 := by
+      s.steps ≤ t + 9 * l.length + 2 := by
   induction l with
   | nil =>
     intro v t hv
@@ -320,7 +320,7 @@ theorem more_spec {a b : Nat} {c : Bool} (ha : Num H v a) (hb : Num H w b) {Q : 
 /-- The end of `plus` and `minus`: the pile becomes a number. -/
 theorem finish_spec {l : List Bool} (hv : Chain H v l) :
     Calls digits 5 [v] ⟨H, t⟩ fun v s => Calls digits 6 [v, .bool false] (s.pay 1) fun x s =>
-      (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l 0) ∧ s.steps ≤ t + 24 * l.length + 7 := by
+      (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l 0) ∧ s.steps ≤ t + 22 * l.length + 6 := by
   refine (drop_spec l hv).mono ?_
   rintro x ⟨_, _⟩ ⟨rfl, ⟨l', e2, e3, e4, e5⟩, e6⟩
   refine (turn_spec l' e2 (num_zero.mpr rfl) fun _ => e5).mono ?_
@@ -333,7 +333,7 @@ theorem plus_round {a b : Nat} {u : Val} {c : Bool} {l : List Bool}
     (hv : Num H v a) (hw : Num H w b) (hu : Chain H u l) (h0 : 0 < a + b + c.toNat)
     {Q : Val → State → Prop}
     (hq : ∀ (d c' : Bool) (H' : List (List Val)) v' w' u' t',
-      d.toNat + 2 * c'.toNat = a % 2 + b % 2 + c.toNat → t' ≤ t + 76 → (∃ G, H' = H ++ G) →
+      d.toNat + 2 * c'.toNat = a % 2 + b % 2 + c.toNat → t' ≤ t + 60 → (∃ G, H' = H ++ G) →
       Num H' v' (a / 2) → Num H' w' (b / 2) → Chain H' u' (d :: l) →
       Calls digits 8 [v', w', .bool c', u'] ⟨H', t'⟩ Q) :
     Calls digits 8 [v, w, .bool c, u] ⟨H, t⟩ Q := by
@@ -349,7 +349,7 @@ theorem plus_round {a b : Nat} {u : Val} {c : Bool} {l : List Bool}
   step
   refine rest_spec hw fun w' t5 h5 hw' => ?_
   step [differ_iff]
-  have key : ∀ (d c' : Bool) t', d.toNat + 2 * c'.toNat = a % 2 + b % 2 + c.toNat → t' ≤ t + 76 →
+  have key : ∀ (d c' : Bool) t', d.toNat + 2 * c'.toNat = a % 2 + b % 2 + c.toNat → t' ≤ t + 60 →
       Calls digits 8 [v', w', .bool c', .vec H.length] ⟨H ++ [[.bool d, u]], t'⟩ Q :=
     fun d c' t' e1 e2 => hq d c' _ v' w' _ t' e1 e2 ⟨_, rfl⟩ (hv'.keep _) (hw'.keep _)
       ⟨_, _, rfl, get_last, hu.keep _⟩
@@ -360,7 +360,7 @@ theorem plus_round {a b : Nat} {u : Val} {c : Bool} {l : List Bool}
 /-- `plus` with nothing left to add. -/
 theorem plus_end {u : Val} {l : List Bool} (hu : Chain H u l) :
     Calls digits 8 [.bool false, .bool false, .bool false, u] ⟨H, t⟩ fun x s =>
-      (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l 0) ∧ s.steps ≤ t + 24 * l.length + 20 := by
+      (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l 0) ∧ s.steps ≤ t + 22 * l.length + 18 := by
   enter
   refine more_spec (num_zero.mpr rfl) (num_zero.mpr rfl) fun t1 h1 => ?_
   step
@@ -368,35 +368,26 @@ theorem plus_end {u : Val} {l : List Bool} (hu : Chain H u l) :
   exact (finish_spec hu).mono fun x s h => h.mono fun x s ⟨h1, h2, h3⟩ => ⟨h1, h2, by omega⟩
 
 theorem plus_spec (k : Nat) : ∀ {H : List (List Val)} {a b t : Nat} {v w u : Val} {c : Bool}
-    {l : List Bool}, a < 2 ^ k → b < 2 ^ k → Num H v a → Num H w b → Chain H u l →
+    {l : List Bool}, a + b + c.toNat < 2 ^ k → Num H v a → Num H w b → Chain H u l →
     Calls digits 8 [v, w, .bool c, u] ⟨H, t⟩ fun x s => (∃ H', s.heap = H ++ H') ∧
       Num s.heap x (under l (a + b + c.toNat)) ∧
-      s.steps ≤ t + 100 * k + 24 * l.length + 120 := by
+      s.steps ≤ t + 82 * k + 22 * l.length + 18 := by
   induction k with
   | zero =>
-    intro H a b t v w u c l ha hb hv hw hu
-    obtain rfl : a = 0 := by simpa using ha
-    obtain rfl : b = 0 := by simpa using hb
-    cases c with
-    | false =>
-      rw [num_zero] at hv hw; subst hv hw
-      exact (plus_end hu).mono fun x s ⟨h1, h2, h3⟩ => ⟨h1, h2, by omega⟩
-    | true =>
-      refine plus_round hv hw hu (by simp) fun d c' H' v' w' u' t' e1 e2 e3 e4 e5 e6 => ?_
-      obtain ⟨rfl, rfl⟩ : d = true ∧ c' = false := by revert e1; cases d <;> cases c' <;> simp
-      obtain ⟨G, rfl⟩ := e3
-      rw [Nat.zero_div, num_zero] at e4 e5; subst e4 e5
-      refine (plus_end e6).mono ?_
-      rintro x s ⟨⟨G', h1⟩, h2, h3⟩
-      rw [List.length_cons] at h3
-      exact ⟨⟨_, by rw [h1, List.append_assoc]⟩, h2, by omega⟩
+    intro H a b t v w u c l ha hv hw hu
+    simp only [Nat.pow_zero] at ha
+    obtain rfl : a = 0 := by omega
+    obtain rfl : b = 0 := by omega
+    obtain rfl : c = false := by cases c <;> simp at ha ⊢
+    rw [num_zero] at hv hw; subst hv hw
+    exact (plus_end hu).mono fun x s ⟨h1, h2, h3⟩ => ⟨h1, h2, by omega⟩
   | succ k ih =>
-    intro H a b t v w u c l ha hb hv hw hu
-    rw [Nat.pow_succ] at ha hb
+    intro H a b t v w u c l ha hv hw hu
+    rw [Nat.pow_succ] at ha
     by_cases h0 : 0 < a + b + c.toNat
     · refine plus_round hv hw hu h0 fun d c' H' v' w' u' t' e1 e2 e3 e4 e5 e6 => ?_
       obtain ⟨G, rfl⟩ := e3
-      refine (ih (by omega) (by omega) e4 e5 e6).mono ?_
+      refine (ih (by omega) e4 e5 e6).mono ?_
       rintro x s ⟨⟨G', h1⟩, h2, h3⟩
       rw [List.length_cons] at h3
       refine ⟨⟨_, by rw [h1, List.append_assoc]⟩, ?_, by omega⟩
@@ -412,7 +403,7 @@ theorem minus_spec (k : Nat) : ∀ {H : List (List Val)} {a b t : Nat} {v w u : 
     {l : List Bool}, a < 2 ^ k → b + c.toNat ≤ a → Num H v a → Num H w b → Chain H u l →
     Calls digits 9 [v, w, .bool c, u] ⟨H, t⟩ fun x s => (∃ H', s.heap = H ++ H') ∧
       Num s.heap x (under l (a - b - c.toNat)) ∧
-      s.steps ≤ t + 100 * k + 24 * l.length + 120 := by
+      s.steps ≤ t + 82 * k + 22 * l.length + 9 := by
   induction k with
   | zero =>
     intro H a b t v w u c l ha hb hv hw hu
@@ -442,10 +433,10 @@ theorem minus_spec (k : Nat) : ∀ {H : List (List Val)} {a b t : Nat} {v w u : 
       refine rest_spec hw fun w' t5 h5 hw' => ?_
       step [differ_iff]
       have key : ∀ (d c' : Bool) t', a % 2 + 2 * c'.toNat = d.toNat + b % 2 + c.toNat →
-          t' ≤ t + 70 →
+          t' ≤ t + 60 →
           Calls digits 9 [v', w', .bool c', .vec H.length] ⟨H ++ [[.bool d, u]], t'⟩ fun x s =>
             (∃ H', s.heap = H ++ H') ∧ Num s.heap x (under l (a - b - c.toNat)) ∧
-            s.steps ≤ t + 100 * (k + 1) + 24 * l.length + 120 := by
+            s.steps ≤ t + 82 * (k + 1) + 22 * l.length + 9 := by
         intro d c' t' e1 e2
         have := d.toNat_le
         refine (ih (by omega) (by omega) (hv'.keep _) (hw'.keep _)
@@ -466,10 +457,20 @@ theorem minus_spec (k : Nat) : ∀ {H : List (List Val)} {a b t : Nat} {v w u : 
 def Whole (H : List (List Val)) (v : Val) (z : Int) : Prop :=
   ∃ i w, v = .vec i ∧ H[i]? = some [.bool (z < 0), w] ∧ Num H w z.natAbs
 
+/-- The sign `s` and the size `n` of `z`: for 0 the sign may be either. -/
+def Sign (s : Bool) (n : Nat) (z : Int) : Prop := z = if s then -(n : Int) else n
+
 /-- More binary digits than either number has. -/
 theorem lt_pow (x y z : Int) :
     x.natAbs < 2 ^ (longest x y z + 1) ∧ y.natAbs < 2 ^ (longest x y z + 1) := by
   have := Nat.lt_log2_self (n := max (max x.natAbs y.natAbs) z.natAbs)
+  unfold longest; omega
+
+/-- The same for the result, when both signs are the same. -/
+theorem sum_lt {x y : Int} {a b : Nat} {s r : Bool} (hs : Sign s a x) (hr : Sign r b y) (h : s = r)
+    (z : Int) : a + b < 2 ^ (longest x z (x + y) + 1) := by
+  have := Nat.lt_log2_self (n := max (max x.natAbs z.natAbs) (x + y).natAbs)
+  have : (x + y).natAbs = a + b := by subst h; rw [hs, hr]; cases s <;> simp <;> omega
   unfold longest; omega
 
 theorem lt_pow_or (x y : Int) :
@@ -477,14 +478,11 @@ theorem lt_pow_or (x y : Int) :
   have := Nat.lt_log2_self (n := min x.natAbs y.natAbs)
   unfold shorter; omega
 
-/-- The sign `s` and the size `n` of `z`: for 0 the sign may be either. -/
-def Sign (s : Bool) (n : Nat) (z : Int) : Prop := z = if s then -(n : Int) else n
-
 theorem signed_spec {s : Bool} {z : Int} (h : Num H v n) (hs : Sign s n z) :
     Calls digits 10 [.bool s, v] ⟨H, t⟩ fun x st =>
-      (∃ H', st.heap = H ++ H') ∧ Whole st.heap x z ∧ st.steps ≤ t + 9 := by
-  have key : ∀ t', t' ≤ t + 9 → ∀ b, b = decide (z < 0) → (∃ H', (H ++ [[Val.bool b, v]]) = H ++ H') ∧
-      Whole (H ++ [[Val.bool b, v]]) (.vec H.length) z ∧ t' ≤ t + 9 := by
+      (∃ H', st.heap = H ++ H') ∧ Whole st.heap x z ∧ st.steps ≤ t + 8 := by
+  have key : ∀ t', t' ≤ t + 8 → ∀ b, b = decide (z < 0) → (∃ H', (H ++ [[Val.bool b, v]]) = H ++ H') ∧
+      Whole (H ++ [[Val.bool b, v]]) (.vec H.length) z ∧ t' ≤ t + 8 := by
     rintro t' ht _ rfl
     refine ⟨⟨_, rfl⟩, ⟨_, _, rfl, get_last, ?_⟩, ht⟩
     rw [show z.natAbs = n by rw [hs]; split <;> omega]; exact h.keep _
@@ -495,21 +493,22 @@ theorem signed_spec {s : Bool} {z : Int} (h : Num H v n) (hs : Sign s n z) :
     enter; exact key _ (by omega) _ (by rw [hs]; cases s <;> simp <;> omega)
 
 theorem addSigned_spec {a b k : Nat} {x y : Int} {s r : Bool} (ha : a < 2 ^ k) (hb : b < 2 ^ k)
-    (hv : Num H v a) (hw : Num H w b) (hs : Sign s a x) (hr : Sign r b y) :
+    (hab : s = r → a + b < 2 ^ k) (hv : Num H v a) (hw : Num H w b) (hs : Sign s a x) (hr : Sign r b y) :
     Calls digits 11 [.bool s, v, .bool r, w] ⟨H, t⟩ fun u st =>
-      (∃ H', st.heap = H ++ H') ∧ Whole st.heap u (x + y) ∧ st.steps ≤ t + 130 * k + 170 := by
+      (∃ H', st.heap = H ++ H') ∧ Whole st.heap u (x + y) ∧ st.steps ≤ t + 107 * k + 38 := by
   enter [differ_iff]
-  have h5 : (if s = true then 5 else 3) ≤ 5 := by split <;> decide
+  have h5 : (if s = true then 4 else 3) ≤ 4 := by split <;> decide
   split
   · next h =>
     obtain rfl : s = r := by simpa using h
-    refine (plus_spec k ha hb hv hw (l := []) rfl).mono ?_
+    refine (plus_spec k (c := false) (by simpa using hab rfl) hv hw (l := []) rfl).mono ?_
     rintro u ⟨_, _⟩ ⟨⟨G, rfl⟩, h2, h3⟩
     simp only at h2 h3
     refine (signed_spec (z := x + y) h2 ?_).mono ?_
     · rw [hs, hr, Sign, under]; cases s <;> simp <;> omega
     · rintro u st ⟨⟨G', e1⟩, e2, e3⟩
-      exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by simp at h3; omega⟩
+      simp only [List.length_nil] at h3 e3
+      exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by omega⟩
   · next h =>
     have h : s ≠ r := by simpa using h
     refine (smaller_spec k (.inl ha) hv hw).mono ?_
@@ -525,7 +524,8 @@ theorem addSigned_spec {a b k : Nat} {x y : Int} {s r : Bool} (ha : a < 2 ^ k) (
       refine (signed_spec (z := x + y) h2 ?_).mono ?_
       · rw [hs, hr, Sign, under]; cases s <;> cases r <;> simp at h ⊢ <;> omega
       · rintro u st ⟨⟨G', e1⟩, e2, e4⟩
-        exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by simp at h3; omega⟩
+        simp only [List.length_nil] at h3 e4
+        exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by omega⟩
     · next hl =>
       have hl : b ≤ a := by simpa using hl
       refine (minus_spec k ha (c := false) (by simpa using hl) hv hw (l := []) rfl).mono ?_
@@ -534,7 +534,8 @@ theorem addSigned_spec {a b k : Nat} {x y : Int} {s r : Bool} (ha : a < 2 ^ k) (
       refine (signed_spec (z := x + y) h2 ?_).mono ?_
       · rw [hs, hr, Sign, under]; cases s <;> cases r <;> simp at h ⊢ <;> omega
       · rintro u st ⟨⟨G', e1⟩, e2, e4⟩
-        exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by simp at h3; omega⟩
+        simp only [List.length_nil] at h3 e4
+        exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by omega⟩
 
 theorem sign_abs (x : Int) : Sign (x < 0) x.natAbs x := by
   unfold Sign; split <;> simp_all <;> omega
@@ -543,31 +544,33 @@ variable {x y : Int}
 
 theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 12 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x + y) ∧ st.steps + 3 ≤ t + 130 * (3 + longest x y (x + y)) := by
+      Whole st.heap u (x + y) ∧ st.steps ≤ t + 160 * (1 + longest x y (x + y)) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
-  exact (addSigned_spec (lt_pow x y (x + y)).1 (lt_pow x y (x + y)).2 h2 h4 (sign_abs x) (sign_abs y)).mono
+  exact (addSigned_spec (lt_pow x y (x + y)).1 (lt_pow x y (x + y)).2
+    (sum_lt (sign_abs x) (sign_abs y) · y) h2 h4 (sign_abs x) (sign_abs y)).mono
     fun u st ⟨e1, e2, e3⟩ => ⟨e1, e2, by omega⟩
 
 theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 13 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x - y) ∧ st.steps + 3 ≤ t + 130 * (3 + longest x y (x - y)) := by
+      Whole st.heap u (x - y) ∧ st.steps ≤ t + 160 * (1 + longest x y (x - y)) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
   have h5 := lt_pow x y (x - y)
-  split <;> refine (addSigned_spec (y := -y) h5.1 h5.2 h2 h4 (sign_abs x) ?_).mono
-    fun u st ⟨e1, e2, e3⟩ => ⟨e1, e2, by omega⟩
-  all_goals simp [Sign]; omega
+  have hy : ∀ b, b = decide (¬ y < 0) → Sign b y.natAbs (-y) := by
+    rintro _ rfl; unfold Sign; split <;> simp_all <;> omega
+  split <;> refine (addSigned_spec h5.1 h5.2 (sum_lt (sign_abs x) (hy _ (by simp_all)) · y) h2 h4
+    (sign_abs x) (hy _ (by simp_all))).mono fun u st ⟨e1, e2, e3⟩ => ⟨e1, e2, by omega⟩
 
 theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 14 [v, w] ⟨H, t⟩ fun u st => u = .bool (x = y) ∧ st.heap = H ∧
-      st.steps + 3 ≤ t + 30 * (3 + shorter x y) := by
+      st.steps ≤ t + 50 * (1 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3, differ_iff]
-  have h5 : (if decide (x < 0) = true then 5 else 3) ≤ 5 := by split <;> decide
+  have h5 : (if decide (x < 0) = true then 4 else 3) ≤ 4 := by split <;> decide
   split
   · next h =>
     have h : x < 0 ↔ y < 0 := by simpa using h
@@ -580,7 +583,7 @@ theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem less_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 15 [v, w] ⟨H, t⟩ fun u st => u = .bool (x < y) ∧ st.heap = H ∧
-      st.steps + 3 ≤ t + 30 * (3 + shorter x y) := by
+      st.steps ≤ t + 50 * (1 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   by_cases hx : x < 0 <;> by_cases hy : y < 0 <;> simp only [hx, hy, decide_true, decide_false] at h1 h3 <;>
@@ -603,16 +606,15 @@ def Stands (H : List (List Val)) (v : Val) : Val → Prop
 
 /-- The procedure at position `f` does the work of the operation `o`, for all whole numbers `x`
 and `y`: its answer stands for the answer of `o`, it changes no vector that was there before,
-and it takes at most `C` times the steps. The 3 on both sides is what the expressions `(f v w)`
-and `(o x y)` cost before the work begins: one step for each word. -/
+and it takes at most `C` times the steps of `o`. Reading the two inputs is left out on both sides. -/
 def Replaces (f : Nat) (o : Op) (C : Nat) : Prop :=
   ∀ H t v w x y, Whole H v x → Whole H w y → ∃ r price,
     o.run [.int x, .int y] ⟨H, t⟩ = some (r, ⟨H, t + price⟩) ∧
     Calls digits f [v, w] ⟨H, t⟩ fun u s => (∃ H', s.heap = H ++ H') ∧ Stands s.heap u r ∧
-      s.steps + 3 ≤ t + C * (3 + price)
+      s.steps ≤ t + C * (1 + price)
 
-theorem replaced : Replaces 12 .add 130 ∧ Replaces 13 .sub 130 ∧
-    Replaces 14 .eq 30 ∧ Replaces 15 .lt 30 := by
+theorem replaced : Replaces 12 .add 160 ∧ Replaces 13 .sub 160 ∧
+    Replaces 14 .eq 50 ∧ Replaces 15 .lt 50 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> intro H t v w x y hv hw <;> refine ⟨_, _, rfl, ?_⟩
   · exact add_spec hv hw
   · exact subtract_spec hv hw

@@ -13,10 +13,10 @@ noncomputable def problem : Problem where
   Correct x d := d = .bool (x.contains true)
   dist := BetterBound.Lists.geomUniform Bool 1
 
-/-- The scan takes at most 26.5 steps on average. -/
-theorem reference_certified : Certified problem reference 53 2 := by
+/-- The scan takes at most 27.5 steps on average. -/
+theorem reference_certified : Certified problem reference 55 2 := by
   refine problem.certify reference
-    (fun x => ((2 * (x : List Bool).length * x.length + 29 * x.length + 18 : ℕ) : ℝ≥0∞) / (2 : ℕ)) _ _
+    (fun x => ((2 * (x : List Bool).length * x.length + 33 * x.length + 16 : ℕ) : ℝ≥0∞) / (2 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · change List Bool at x
     simp only [Program.Answers, problem, putAll, Data.put, putAll_bools]
@@ -28,7 +28,7 @@ theorem reference_certified : Certified problem reference 53 2 := by
     nlinarith [Nat.mul_le_mul_left x.length l]
   · rw [Problem.mean_div]
     gcongr
-    refine le_trans (BetterBound.Lists.expect_quadratic_le Bool 1 _ 2 29 18
+    refine le_trans (BetterBound.Lists.expect_quadratic_le Bool 1 _ 2 33 16
       fun _ => by push_cast; exact le_rfl) (le_of_eq ?_)
     norm_num
 

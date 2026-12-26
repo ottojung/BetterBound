@@ -187,15 +187,15 @@ variable {H : Heap} {id : Nat} {roads : Roads} (hH : Holds H id roads)
 include hH
 
 /-- What one road costs in a round over `m` roads. -/
-def perRoad (m : Nat) : Nat := 30 + 2 * m.log2
+def perRoad (m : Nat) : Nat := 27 + 2 * m.log2
 
 /-- What one round costs, with `v` towns and `m` roads. -/
-def perRound (v m : Nat) : Nat := m * perRoad m + 21 + m.log2 + v.log2
+def perRound (v m : Nat) : Nat := m * perRoad m + 18 + m.log2 + v.log2
 
 theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     (n k t : Nat) (hk : k + n = roads.length) (seen : List Bool) (hs : seen.length = v) :
     Calls reference 0 [.vec id, .vec H.length, .int k] ⟨H ++ [seen.map .bool], t⟩ fun _ s =>
-      s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧ s.steps ≤ t + n * perRoad roads.length + roads.length.log2 + 6 := by
+      s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧ s.steps ≤ t + n * perRoad roads.length + roads.length.log2 + 7 := by
   obtain ⟨cells, h1, h2, h3⟩ := hH
   have he : shorter k roads.length ≤ roads.length.log2 := shorter_log (by omega)
   induction n generalizing k t seen with
@@ -210,14 +210,14 @@ theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     obtain ⟨ha, hb⟩ := hr _ (List.getElem_mem hk')
     have he1 : longest k 1 (k + 1 : Nat) ≤ roads.length.log2 := longest_log (by omega) (by omega) (by omega)
     have hm : (n + 1) * perRoad roads.length =
-        n * perRoad roads.length + (30 + 2 * roads.length.log2) := Nat.succ_mul ..
+        n * perRoad roads.length + (27 + 2 * roads.length.log2) := Nat.succ_mul ..
     have hc : (seen.map Val.bool)[roads[k].1]? = some (.bool seen[roads[k].1]) := by simp [hs, ha]
     enter [keep h1, h2, h4, keep h5, hk', hc, hs, hb]
-    have next (t' seen') (hl : seen' = look seen roads[k]) (ht : t' ≤ t + 30 + 2 * roads.length.log2) :
+    have next (t' seen') (hl : seen' = look seen roads[k]) (ht : t' ≤ t + 27 + 2 * roads.length.log2) :
         Calls reference 0 [.vec id, .vec H.length, .int (k + 1 : Nat)]
           ⟨H ++ [seen'.map .bool], t'⟩ fun _ s =>
           s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧
-            s.steps ≤ t + ((n + 1) * perRoad roads.length + (roads.length.log2 + 6)) :=
+            s.steps ≤ t + ((n + 1) * perRoad roads.length + (roads.length.log2 + 7)) :=
       (ih (k + 1) t' (by omega) seen' (by rw [hl, ← (grows_look _ _).1, hs])
         (shorter_log (by omega))).mono fun v s h =>
           ⟨by rw [h.1, List.drop_eq_getElem_cons hk', hl]; rfl, by omega⟩
@@ -232,14 +232,14 @@ theorem rounds_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     (n t : Nat) (hn : n ≤ v) (seen : List Bool) (hs : seen.length = v) :
     Calls reference 1 [.vec id, .vec H.length, .int n] ⟨H ++ [seen.map .bool], t⟩ fun _ s =>
       s.heap = H ++ [(rounds roads n seen).map .bool] ∧
-        s.steps ≤ t + n * perRound v roads.length + 5 := by
+        s.steps ≤ t + n * perRound v roads.length + 4 := by
   induction n generalizing t seen with
   | zero =>
     enter; simp [rounds]
   | succ n ih =>
     have h2 : longest (n + 1 : Nat) 1 n ≤ v.log2 := longest_log (by omega) (by omega) (by omega)
     have hm : (n + 1) * perRound v roads.length = n * perRound v roads.length +
-      (roads.length * perRoad roads.length + 21 + roads.length.log2 + v.log2) := Nat.succ_mul ..
+      (roads.length * perRoad roads.length + 18 + roads.length.log2 + v.log2) := Nat.succ_mul ..
     enter
     rw [ite_eq_left (by omega)]
     refine (follow_spec hH v hr roads.length 0 _ (by omega) seen hs).mono ?_
@@ -253,7 +253,7 @@ omit hH
 theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v) :
     reference.Answers [.int v, roadsData roads] fun d n =>
       (∃ b, d = .bool b ∧ (b = true ↔ Drive roads 0 (v - 1))) ∧
-        n ≤ v * perRound v roads.length + v + v.log2 + 23 := by
+        n ≤ v * perRound v roads.length + v + v.log2 + 16 := by
   obtain ⟨-, hs⟩ := (roadsData roads).put_spec []
   obtain ⟨id, h1, hH⟩ := holds_of_shows hs
   simp only [Program.Answers, putAll, Data.put, h1]

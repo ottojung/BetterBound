@@ -32,9 +32,9 @@ theorem roads_length {n : ℕ} (m : Map n) : (roadsOf m).length ≤ (n + 1) * (n
   exact (List.length_filter_le _ _).trans (by simp)
 
 theorem reference_certified : Certified problem reference
-    (BetterBound.Lists.polyMean 15 [57344, 75808, 32, 102401, 0, 2]) 2048 := by
+    (BetterBound.Lists.polyMean 15 [43008, 69664, 32, 96257, 0, 2]) 2048 := by
   refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt
-      [57344, 75808, 32, 102401, 0, 2] (x.1 + 1) : ℕ) : ℝ≥0∞) / (2048 : ℕ)) _ _
+      [43008, 69664, 32, 96257, 0, 2] (x.1 + 1) : ℕ) : ℝ≥0∞) / (2048 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · refine (spec (x.1 + 1) (roadsOf x.2) (by omega) (roads_in x.2)).mono
       fun d n ⟨h1, h2⟩ => ⟨h1, le_div_of (by norm_num) ?_⟩
@@ -48,8 +48,8 @@ theorem reference_certified : Certified problem reference
     norm_num at l1 l2
     have h3 : m * (2048 * m.log2) ≤ (v * v) * (20480 + v * v) :=
       Nat.mul_le_mul hm (by omega)
-    have h4 : 2048 * (m * (30 + 2 * m.log2) + 21 + m.log2 + v.log2) ≤
-        2 * ((v * v) * (20480 + v * v)) + 61440 * (v * v) + 43008 + (20480 + v * v) +
+    have h4 : 2048 * (m * (27 + 2 * m.log2) + 18 + m.log2 + v.log2) ≤
+        2 * ((v * v) * (20480 + v * v)) + 55296 * (v * v) + 36864 + (20480 + v * v) +
           (10240 + 32 * v) := by
       nlinarith
     nlinarith [Nat.mul_le_mul_left v h4]

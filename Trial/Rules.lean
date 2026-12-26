@@ -27,6 +27,13 @@ theorem evalAll_mono {ev ev' : Expr → State → Option (Val × State)}
     obtain ⟨a, h1, b, h2, h3⟩ := hr
     exact ⟨a, h _ _ _ h1, b, evalAll_mono h _ _ _ h2, h3⟩
 
+theorem used_mono {ev ev' : Expr → State → Option (Val × State)}
+    (h : ∀ e s r, ev e s = some r → ev' e s = some r) (e s r) (hr : used ev e s = some r) :
+    used ev' e s = some r := by
+  simp only [used, Option.bind_eq_bind, Option.bind_eq_some_iff] at hr ⊢
+  obtain ⟨a, h1, h2⟩ := hr
+  exact ⟨a, h _ _ _ h1, h2⟩
+
 theorem eval_succ (p : Program) : ∀ n env e s r, eval p n env e s = some r →
     eval p (n + 1) env e s = some r := by
   intro n
@@ -41,25 +48,25 @@ theorem eval_succ (p : Program) : ∀ n env e s r, eval p n env e s = some r →
     | op o args =>
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
       obtain ⟨a, h1, h2⟩ := h
-      exact ⟨a, evalAll_mono (ih env) _ _ _ h1, h2⟩
+      exact ⟨a, evalAll_mono (used_mono (ih env)) _ _ _ h1, h2⟩
     | call f args =>
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
       obtain ⟨a, h1, g, h2, h3⟩ := h
-      refine ⟨a, evalAll_mono (ih env) _ _ _ h1, g, h2, ?_⟩
+      refine ⟨a, evalAll_mono (used_mono (ih env)) _ _ _ h1, g, h2, ?_⟩
       split at h3
       · next hl => rw [ite_eq_left hl]; exact ih _ _ _ _ h3
       · cases h3
     | ite c t e =>
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
       obtain ⟨a, h1, h2⟩ := h
-      refine ⟨a, ih _ _ _ _ h1, ?_⟩
+      refine ⟨a, used_mono (ih env) _ _ _ h1, ?_⟩
       split at h2
       · next hl => rw [ite_eq_left hl]; exact ih _ _ _ _ h2
       · next hl => rw [ite_eq_right hl]; exact ih _ _ _ _ h2
     | ifThen c t =>
       simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
       obtain ⟨a, h1, h2⟩ := h
-      refine ⟨a, ih _ _ _ _ h1, ?_⟩
+      refine ⟨a, used_mono (ih env) _ _ _ h1, ?_⟩
       split at h2
       · next hl => rw [ite_eq_left hl]; exact h2
       · next hl => rw [ite_eq_right hl]; exact ih _ _ _ _ h2
@@ -86,6 +93,11 @@ def WP (p : Program) (env : List Val) (e : Expr) (s : State) (Q : Val → State 
 def WPs (p : Program) (env : List Val) (es : List Expr) (s : State)
     (Q : List Val → State → Prop) : Prop :=
   ∃ n vs t, evalAll (eval p n env) es s = some (vs, t) ∧ Q vs t
+
+/-- The same for the arguments of a call or an operation, whose values are used. -/
+def WPa (p : Program) (env : List Val) (es : List Expr) (s : State)
+    (Q : List Val → State → Prop) : Prop :=
+  ∃ n vs t, evalAll (used (eval p n env)) es s = some (vs, t) ∧ Q vs t
 
 /-- The procedure at position `f`, called with `args`, ends as `Q` says. -/
 def Calls (p : Program) (f : Nat) (args : List Val) (s : State) (Q : Val → State → Prop) : Prop :=
@@ -132,9 +144,44 @@ private theorem wp_shift {e : Expr} {A : Nat → Option (Val × State)}
     simp only [evalAll, eval_le (Nat.le_max_left n m) h3, Option.bind_eq_bind, Option.bind_some,
       evalAll_mono (fun _ _ _ => eval_le (Nat.le_max_right n m)) _ _ _ h4]
 
-@[wp] theorem wp_int {k} : WP p env (.int k) s Q ↔ Q (.int k) (s.pay 1) := by
+theorem used_le {m n : Nat} (h : m ≤ n) {e s r} (hr : used (eval p m env) e s = some r) :
+    used (eval p n env) e s = some r := used_mono (fun _ _ _ => eval_le h) _ _ _ hr
+
+theorem used_some {m n : Nat} (h : m ≤ n) {e s v t} (hr : eval p m env e s = some (v, t)) :
+    used (eval p n env) e s = some (v, t.pay e.use) := by
+  simp only [used, eval_le h hr, Option.bind_eq_bind, Option.bind_some]
+
+@[wp] theorem wpa_nil {Q} : WPa p env [] s Q ↔ Q [] s := by
+  simp only [WPa, evalAll, ex_some, exists_const_iff_nat]
+
+@[wp] theorem wpa_cons {e es Q} : WPa p env (e :: es) s Q ↔
+    WP p env e s fun v s => WPa p env es (s.pay e.use) fun vs s => Q (v :: vs) s := by
+  constructor
+  · rintro ⟨n, vs, t, h1, h2⟩
+    simp only [evalAll, used, Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨⟨a, s1⟩, ⟨⟨a', s1'⟩, h3, h3'⟩, ⟨b, s2⟩, h4, h5⟩ := h1
+    cases h5; cases h3'
+    exact ⟨n, _, _, h3, n, b, _, h4, h2⟩
+  · rintro ⟨n, a, s1, h3, m, b, s2, h4, h2⟩
+    refine ⟨max n m, a :: b, s2, ?_, h2⟩
+    simp only [evalAll, used_some (Nat.le_max_left n m) h3,
+      Option.bind_eq_bind, Option.bind_some,
+      evalAll_mono (fun _ _ _ => used_le (Nat.le_max_right n m)) _ _ _ h4]
+
+@[wp] theorem use_int {k} : (Expr.int k).use = 0 := rfl
+@[wp] theorem use_bool {b} : (Expr.bool b).use = 0 := rfl
+@[wp] theorem use_var {x} : (Expr.var x).use = 0 := rfl
+@[wp] theorem use_op {o es} : (Expr.op o es).use = 1 := rfl
+@[wp] theorem use_call {f es} : (Expr.call f es).use = 1 := rfl
+@[wp] theorem use_ite {c t e} : (Expr.ite c t e).use = 1 := rfl
+@[wp] theorem use_ifThen {c t} : (Expr.ifThen c t).use = 1 := rfl
+@[wp] theorem use_bind {x e b} : (Expr.bind x e b).use = 1 := rfl
+@[wp] theorem use_begin {es} : (Expr.begin es).use = 1 := rfl
+@[wp] theorem pay_zero {s : State} : s.pay 0 = s := rfl
+
+@[wp] theorem wp_int {k} : WP p env (.int k) s Q ↔ Q (.int k) s := by
   rw [wp_shift (fun n => by rw [eval])]; simp only [ex_some, exists_const_iff_nat]
-@[wp] theorem wp_bool {b} : WP p env (.bool b) s Q ↔ Q (.bool b) (s.pay 1) := by
+@[wp] theorem wp_bool {b} : WP p env (.bool b) s Q ↔ Q (.bool b) s := by
   rw [wp_shift (fun n => by rw [eval])]; simp only [ex_some, exists_const_iff_nat]
 theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (s.pay 1) := by
   rw [wp_shift (fun n => by rw [eval])]
@@ -146,7 +193,7 @@ theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (
     WP p env' (.var x) s Q := by simp [wp_var]
 
 @[wp] theorem wp_op {o args} : WP p env (.op o args) s Q ↔
-    WPs p env args (s.pay 1) fun vs s => ∃ v t, o.run vs s = some (v, t) ∧ Q v t := by
+    WPa p env args (s.pay 1) fun vs s => ∃ v t, o.run vs s = some (v, t) ∧ Q v t := by
   rw [wp_shift (fun n => by rw [eval])]
   constructor
   · rintro ⟨n, v, t, h1, h2⟩
@@ -157,7 +204,7 @@ theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (
     exact ⟨n, v, t, by simp [h1, h3], h2⟩
 
 @[wp] theorem wp_call {f args} : WP p env (.call f args) s Q ↔
-    WPs p env args (s.pay 1) fun vs s => Calls p f vs s Q := by
+    WPa p env args s fun vs s => Calls p f vs s Q := by
   rw [wp_shift (fun n => by rw [eval])]
   constructor
   · rintro ⟨n, v, t, h1, h2⟩
@@ -168,49 +215,52 @@ theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (
     · cases h4
   · rintro ⟨n, vs, s1, h1, g, h3, hl, m, v, t, h4, h2⟩
     refine ⟨max n m, v, t, ?_, h2⟩
-    simp only [evalAll_mono (fun _ _ _ => eval_le (Nat.le_max_left n m)) _ _ _ h1,
+    simp only [evalAll_mono (fun _ _ _ => used_le (Nat.le_max_left n m)) _ _ _ h1,
       Option.bind_eq_bind, Option.bind_some, h3, hl, ite_true, eval_le (Nat.le_max_right n m) h4]
+
+/-- The rule for a test. -/
+private theorem used_iff {c : Expr} {B : Nat → Val → State → Option (Val × State)}
+    {P : Val → State → Prop}
+    (hB : ∀ m n v s r, m ≤ n → B m v s = some r → B n v s = some r)
+    (hP : ∀ v s, P v s ↔ ∃ n w t, B n v s = some (w, t) ∧ Q w t) :
+    (∃ n w t, (used (eval p n env) c s).bind (fun a => B n a.1 a.2) = some (w, t) ∧ Q w t) ↔
+      WP p env c s fun v s => P v (s.pay c.use) := by
+  constructor
+  · rintro ⟨n, w, t, h1, h2⟩
+    simp only [used, Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨⟨a, s1⟩, ⟨⟨a', s1'⟩, h3, h3'⟩, h4⟩ := h1
+    cases h3'
+    exact ⟨n, _, _, h3, (hP _ _).mpr ⟨n, w, t, h4, h2⟩⟩
+  · rintro ⟨n, a, s1, h3, h⟩
+    obtain ⟨m, w, t, h4, h2⟩ := (hP _ _).mp h
+    refine ⟨max n m, w, t, ?_, h2⟩
+    rw [used_some (Nat.le_max_left n m) h3]
+    exact hB _ _ _ _ _ (Nat.le_max_right n m) h4
 
 @[wp] theorem wp_ite {c t e} : WP p env (.ite c t e) s Q ↔
     WP p env c (s.pay 1) fun v s =>
-      if v = .bool false then WP p env e s Q else WP p env t s Q := by
+      if v = .bool false then WP p env e (s.pay c.use) Q else WP p env t (s.pay c.use) Q := by
   rw [wp_shift (fun n => by rw [eval])]
-  constructor
-  · rintro ⟨n, v, t', h1, h2⟩
-    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
-    obtain ⟨a, h1, h3⟩ := h1
-    refine ⟨n, a.1, a.2, h1, ?_⟩
-    split at h3 <;> next hl => simp only [hl, ite_true, ite_false]; exact ⟨n, v, t', h3, h2⟩
-  · rintro ⟨n, a, s1, h1, h⟩
-    split at h <;> next hl =>
-      obtain ⟨m, v, t', h3, h2⟩ := h
-      refine ⟨max n m, v, t', ?_, h2⟩
-      simp only [eval_le (Nat.le_max_left n m) h1, Option.bind_eq_bind, Option.bind_some, hl,
-        ite_true, ite_false, eval_le (Nat.le_max_right n m) h3]
+  refine used_iff (B := fun n v s => if v = .bool false then eval p n env e s else eval p n env t s)
+    (P := fun v s => if v = .bool false then WP p env e s Q else WP p env t s Q) ?_ ?_
+  · intro m n v s r h; split <;> exact eval_le h
+  · intro v s; split <;> rfl
 
 @[wp] theorem wp_ifThen {c t} : WP p env (.ifThen c t) s Q ↔
     WP p env c (s.pay 1) fun v s =>
-      if v = .bool false then Q (.bool false) s else WP p env t s Q := by
+      if v = .bool false then Q (.bool false) (s.pay c.use) else WP p env t (s.pay c.use) Q := by
   rw [wp_shift (fun n => by rw [eval])]
-  constructor
-  · rintro ⟨n, v, t', h1, h2⟩
-    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
-    obtain ⟨a, h1, h3⟩ := h1
-    refine ⟨n, a.1, a.2, h1, ?_⟩
-    split at h3 <;> next hl => simp only [hl, ite_true, ite_false]; first
-      | exact ⟨n, v, t', h3, h2⟩
-      | (cases h3; exact h2)
-  · rintro ⟨n, a, s1, h1, h⟩
-    split at h <;> next hl =>
-      first
-      | exact ⟨n, _, _, by simp only [h1, Option.bind_eq_bind, Option.bind_some, hl, ite_true], h⟩
-      | obtain ⟨m, v, t', h3, h2⟩ := h
-        refine ⟨max n m, v, t', ?_, h2⟩
-        simp only [eval_le (Nat.le_max_left n m) h1, Option.bind_eq_bind, Option.bind_some, hl,
-          ite_false, eval_le (Nat.le_max_right n m) h3]
+  refine used_iff (B := fun n v s => if v = .bool false then some (.bool false, s) else eval p n env t s)
+    (P := fun v s => if v = .bool false then Q (.bool false) s else WP p env t s Q) ?_ ?_
+  · intro m n v s r h; split
+    · exact id
+    · exact eval_le h
+  · intro v s; split
+    · simp only [ex_some, exists_const_iff_nat]
+    · rfl
 
 @[wp] theorem wp_bind {x e b} : WP p env (.bind x e b) s Q ↔
-    WP p env e (s.pay 1) fun v s => WP p (env ++ [v]) b s Q := by
+    WP p env e s fun v s => WP p (env ++ [v]) b s Q := by
   rw [wp_shift (fun n => by rw [eval])]
   constructor
   · rintro ⟨n, v, t', h1, h2⟩
@@ -223,7 +273,7 @@ theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (
       eval_le (Nat.le_max_right n m) h3]
 
 @[wp] theorem wp_begin {es} : WP p env (.begin es) s Q ↔
-    WPs p env es (s.pay 1) fun vs s => ∃ v, vs.getLast? = some v ∧ Q v s := by
+    WPs p env es s fun vs s => ∃ v, vs.getLast? = some v ∧ Q v s := by
   rw [wp_shift (fun n => by rw [eval])]
   constructor
   · rintro ⟨n, v, t, h1, h2⟩
