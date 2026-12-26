@@ -33,7 +33,8 @@ def like(value):
         return ["vector", *(like(pick(cells)) for _ in range(R.randint(0, len(cells) + 2) if cells else 0))]
     if value in ("#t", "#f"):
         return pick(["#t", "#f"])
-    return str(R.randint(-9 if value[0] == "-" else 0, pick([3, 2 * abs(int(value)) + 1])))
+    number = str(R.randint(-9 if value[0] == "-" else 0, pick([3, 2 * abs(int(value)) + 1])))
+    return number if R.random() < 0.9 else ["+", number, "1"]
 
 
 NUMBERS = ["0", "1", "2", "3", "-1", "7", "-300", str(2 ** 70 + 7)]
@@ -96,13 +97,13 @@ def random_program():
             inside = f"(if (= left 0) {body(f['kind'], env, 2, False)} (begin {write(env, 1) if f['writes'] else 0} {again}))"
         out.append(f"(define ({' '.join(head)}) {inside})")
         made.append(f)
-    return "\n".join(out), " ".join(value(k, [], 1) for k in made[-1]["takes"])
+    return "\n".join(out), " ".join(value(k, [], 0) for k in made[-1]["takes"])
 
 
 def broken(program):
     """The program with one token left out, doubled or replaced by another."""
     tokens = scheme.tokens(program)
-    i = R.randrange(len(tokens))
+    i = pick([i for i, t in enumerate(tokens) if t not in "()" or R.random() < 0.1])
     tokens[i:i + 1] = pick([[], [tokens[i]] * 2, [pick(tokens)], ["set!"], ["7"]])
     return " ".join(tokens)
 

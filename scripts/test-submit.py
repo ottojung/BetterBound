@@ -70,7 +70,7 @@ if path.startswith(f"repos/{FORK}"):
     if p == "/actions/workflows/submit.yml/dispatches": d["lost"], d["looks"] = fields["ref"] not in d["branch"], 0; done({})
     if p == "/actions/runs/7/jobs": done({"jobs": [{"id": 8, "conclusion": "failure"}]})
     if p == "/check-runs/8/annotations": done([{"annotation_level": "failure", "message": m} for m in (d["red"], "Process completed with exit code 1.")])
-    if p == "/git/blobs": d["file"] = fields["content"]; done({"sha": "b10b"})
+    if p == "/git/blobs": d["files"].append(fields["content"]); done({"sha": "b10b%d" % len(d["files"])})
     if p == "/git/trees": d["tree"] = fields; done({"sha": "7ree"})
     if p == "/git/commits": d["commit"] = fields; done({"sha": "c0c0"})
     if p == "/git/refs": d["branch"] = fields["ref"]; done({})
@@ -103,54 +103,68 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(f"{tmp}/bin")
     os.makedirs(f"{tmp}/mine")
     for name, text in [("gh", GH), ("sleep", "#!/bin/sh\n"),
+                       # Lean's build tool, for a folder without a proof
+                       ("lake", "#!/bin/sh\n[ \"$1 $2 $3\" = 'exe bb-prove count-ones' ] && grep -q define \"$4\" && echo the proof\n"),
                        ("curl", "#!/bin/sh\necho 'The record is held by submission mine. The record is held by submission other.6.'\n")]:
         with open(f"{tmp}/bin/{name}", "w") as f:
             f.write(text)
         os.chmod(f"{tmp}/bin/{name}", 0o755)
     env = {**os.environ, "PATH": f"{tmp}/bin:{os.environ['PATH']}", "PLAY": f"{tmp}/play.json"}
-    file = f"{tmp}/mine/Submission.scm"
-    with open(f"{ROOT}/site/programs/count-ones.scm") as f, open(file, "w") as g:
-        g.write(f.read())
+    folder = f"{tmp}/mine"
+    with open(f"{ROOT}/test-submissions/count-ones/reference/program.scm", "rb") as f:
+        program = f.read()
+    with open(f"{folder}/program.scm", "wb") as f:
+        f.write(program)
 
-    BRANCH = "count-ones-mine-" + subprocess.run(["git", "hash-object", file], capture_output=True, text=True).stdout[:8]
+    def branch(proof):
+        out = subprocess.run(["git", "hash-object", "--stdin"], input=program + proof, capture_output=True)
+        return "count-ones-mine-" + out.stdout.decode()[:8]
+
+    BRANCH = branch(b"the proof\n")
 
     def play(*args, **start):
         if start or not os.path.exists(env["PLAY"]):
-            json.dump({"fork": False, "on": False, "stuck": False, "looks": 0, "lost": False, "red": "", "branch": "", "prs": [],
+            json.dump({"fork": False, "on": False, "stuck": False, "looks": 0, "lost": False, "red": "", "branch": "", "files": [], "prs": [],
                        "answers": [], "calls": [], **start}, open(env["PLAY"], "w"))
         r = subprocess.run([f"{ROOT}/scripts/submit.sh", *args], env=env, capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout + r.stderr, json.load(open(env["PLAY"]))
 
     GOOD = "Accepted. The certified bound is **56**, so @robin earns **1** point on `count-ones`."
-    code, out, d = play("count-ones", file, answers=[GOOD])
+    code, out, d = play("count-ones", folder, answers=[GOOD])
     check("without --yes it only says what it would do", code == 0 and "make a copy (a fork)" in out and "AGPL-3.0-only" in out
           and all(m == "GET" for m, _ in d["calls"]), out)
-    code, out, d = play("--yes", "count-ones", file)
+    code, out, d = play("--yes", "count-ones", folder)
     check("it goes from no fork to accepted", code == 0 and GOOD in out and "It is on the website" in out and d["on"], out)
-    check("with exactly one file, at the right place, on top of our main",
-          [(t["path"], t["mode"]) for t in d["tree"]["tree"]] == [("submissions/count-ones/mine/Submission.scm", "100644")]
+    check("with exactly its two files, at the right place, on top of our main",
+          [(t["path"], t["mode"], t["sha"]) for t in d["tree"]["tree"]]
+          == [("submissions/count-ones/mine/program.scm", "100644", "b10b1"), ("submissions/count-ones/mine/proof.lean", "100644", "b10b2")]
           and d["tree"]["base_tree"] == "ba5e" and d["commit"]["parents"] == ["ba5e"]
-          and base64.b64decode(d["file"]) == open(file, "rb").read(), str(d))
+          and [base64.b64decode(f) for f in d["files"]] == [program, b"the proof\n"], str(d))
+    check("the proof that it had written is not left behind", os.listdir(folder) == ["program.scm"])
     check("in one pull request to main", [(p["head"], p["base"]) for p in d["prs"]] == [(f"robin:{BRANCH}", "main")])
-    code, out, d = play("--yes", "count-ones", file)
+    code, out, d = play("--yes", "count-ones", folder)
     check("again: the same result, and nothing is done twice", code == 0 and GOOD in out and len(d["prs"]) == 1, out)
-    code, out, d = play("--yes", "count-ones", file, "other", answers=[
+    code, out, d = play("--yes", "count-ones", folder, "other", answers=[
         "This submission is accepted. It waits.", GOOD.replace("bound", "stored as `other.6`, bound")], fork=True, on=True)
     check("a word in between is not the last word", "not accepted" not in out and "It waits." in out, out)
-    code, out, d = play("--yes", "count-ones", file, red="Turned down: a sorry", fork=True)
+    code, out, d = play("--yes", "count-ones", folder, red="Turned down: a sorry", fork=True)
     check("a red check: it says why and stops", code == 1 and "a sorry" in out and "Process completed" not in out, out)
-    code, out, d = play("--yes", "count-ones", file, red="unknown tactic", fork=True)
+    code, out, d = play("--yes", "count-ones", folder, red="unknown tactic", fork=True)
     check("a check without a verdict: it says what can be done", code == 1 and "unknown tactic" in out and "gh run rerun 7" in out, out)
     old = {"number": 5, "state": "closed", "head": f"robin:{BRANCH}", "said": ["No result in 3 days.\n\nThis pull request is closed."]}
-    code, out, d = play("--yes", "count-ones", file, answers=[GOOD], fork=True, on=True, branch=f"refs/heads/{BRANCH}", prs=[old])
+    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True, branch=f"refs/heads/{BRANCH}", prs=[old])
     check("a pull request that was closed without a verdict is not used again", code == 0 and len(d["prs"]) == 2, out)
-    code, out, d = play("--yes", "count-ones", file, answers=[GOOD], fork=True, on=True, lost=True)
+    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True, lost=True)
     check("a check that does not start by itself is started", code == 0 and GOOD in out, out)
-    code, out, d = play("--yes", "count-ones", file, stuck=True)
+    code, out, d = play("--yes", "count-ones", folder, stuck=True)
     check("Actions that cannot be turned on: it says what to press, and nothing is public",
           code == 1 and "green button" in out and not d["branch"] and not d["prs"], out)
-    with open(file, "w") as f:
-        f.write("(define (count-ones row) row)")
-    code, out, d = play("--yes", "count-ones", file, fork=True)
+    with open(f"{folder}/proof.lean", "w") as f:
+        f.write("my own proof")
+    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True)
+    check("a proof that is there is sent as it is", code == 0 and base64.b64decode(d["files"][1]) == b"my own proof", out)
+    with open(f"{folder}/program.scm", "w") as f:
+        f.write("(define (count-ones row) (vector-length row))")
+    code, out, d = play("--yes", "count-ones", folder, fork=True)
     check("a wrong program is not sent", code == 1 and "Nothing was sent" in out and all(m == "GET" for m, _ in d["calls"]), out)
 sys.exit(fail)

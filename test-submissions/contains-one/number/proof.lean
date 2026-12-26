@@ -11,7 +11,7 @@ def program : Program := scheme_file! "program.scm"
 theorem ofBits_pos (x : List Bool) : 0 < ofBits x ↔ true ∈ x := by
   induction x with
   | nil => simp [ofBits]
-  | cons b x ih => cases b <;> simp [ofBits, ← ih] <;> omega
+  | cons b x ih => cases b <;> simp [ofBits, ← ih]
 
 theorem bools_map (x : List Bool) : bools (x.map .bool) = some x := by
   induction x with

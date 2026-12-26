@@ -47,18 +47,13 @@ jobs:
         run: |
           lake env lean --run scripts/problem-facts.lean
           git add --intent-to-add BetterBound site test-submissions
-          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.ProblemInfo BetterBound.Problems, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
+          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.Problems Tools, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
       - name: Checker on the test submissions
         run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
-      - name: Checker on broken and hostile text forms
-        run: |
-          EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one \
-            test-submissions/contains-one/tonum/Submission.lean > /dev/null
-          python3 scripts/test-hostile.py /tmp/tonum.json contains-one 9/1
+      - name: Checker on broken and hostile submissions
+        run: python3 scripts/test-hostile.py
       - name: The second checker rejects a false theorem
         run: lake env lean --run scripts/test-second-checker.lean
-      - name: Write the programs to run in an R5RS Scheme
-        run: lake env .lake/build/bin/bb-r5rs r5rs-cases
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Taking in submissions, with the limits, a crowd and failures
@@ -69,10 +64,13 @@ jobs:
         run: |
           python3 scripts/test-verify.py
           python3 scripts/test-check-workflow.py
-      - name: A real signed result is read correctly
+      - name: The newest signed record on the data branch is read correctly
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/test-verify-live.py
+        run: |
+          git fetch --depth 1 origin data
+          git worktree add --detach /tmp/data FETCH_HEAD
+          python3 scripts/test-verify-live.py /tmp/data
       - name: Signed results in another public repository can be read with this run's token
         env:
           GH_TOKEN: ${{ github.token }}
@@ -84,11 +82,12 @@ jobs:
           echo "ok   read cli/cli's attestation"
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
-      - name: The website counts steps exactly as the official machine does
+      - name: The website runs programs and counts steps exactly as Lean does
         run: |
-          node scripts/site/steps.mjs write /tmp/cases.json r5rs-cases/answers.json
-          lake env .lake/build/bin/bb-steps /tmp/cases.json /tmp/results.json
-          node scripts/site/steps.mjs check /tmp/cases.json /tmp/results.json
+          set -o pipefail
+          python3 scripts/cases.py | .lake/build/bin/bb-steps > r5rs-cases/results.jsonl
+          .lake/build/bin/bb-steps prelude > r5rs-cases/prelude.scm
+          node scripts/site/steps.mjs r5rs-cases/results.jsonl
       - uses: actions/upload-artifact@v4
         with:
           name: r5rs-cases
@@ -97,9 +96,8 @@ jobs:
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
 
-  # Runs the programs written by bb-r5rs in chibi-scheme's R5RS mode and
-  # compares the answers with the machine's. Ubuntu 26.04 has no chibi-scheme
-  # package, so this job runs on 24.04.
+  # Runs the same programs in chibi-scheme's R5RS mode and in Guile. Ubuntu 26.04 has no
+  # chibi-scheme package, so this job runs on 24.04.
   r5rs:
     needs: build
     runs-on: ubuntu-24.04
@@ -112,11 +110,9 @@ jobs:
         with:
           name: r5rs-cases
           path: r5rs-cases
-      - name: Install chibi-scheme
+      - name: Install chibi-scheme and Guile
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q chibi-scheme
-      - name: An ordinary R5RS Scheme gives the same answers
-        run: scripts/test-r5rs.sh r5rs-cases
-      - name: The certified programs' files run and answer correctly
-        run: python3 scripts/test-program-files.py r5rs-cases/answers.json site/programs/*.scm r5rs-cases/files/*.scm
+          sudo apt-get install -y -q chibi-scheme guile-3.0
+      - name: Ordinary R5RS Schemes give the same answers
+        run: python3 scripts/test-r5rs.py r5rs-cases/results.jsonl r5rs-cases/prelude.scm site/programs/*.scm r5rs-cases/files/*.scm

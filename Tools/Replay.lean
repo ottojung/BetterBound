@@ -39,6 +39,7 @@ def isTodo (name : Name) : M Bool := do
     return false
 
 def throwKernelException (ex : Kernel.Exception) : M Unit := do
+  if ex matches .deterministicTimeout then throw <| .userError "proof-checking budget exhausted"
   throw <| .userError <| (← ex.toMessageData {} |>.toString)
 
 /-- Send one declaration to the kernel. The kernel compares its limit with a count of its

@@ -35,7 +35,7 @@ def result (program inputs : String) : Except String (Option (List (String × Js
   | .error e => return some [("refused", e)]
   | .ok p =>
     let args ← Runner.readInputs 100000 inputs
-    let (found, short) ← match Runner.run 10000000 p args with
+    let (found, short) ← match Runner.run 1000000 p args with
       | .error .tooLong => return none
       | .error .error => pure (none, true)
       | .ok (v, s) => match s.data v with

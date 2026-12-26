@@ -61,7 +61,7 @@ import verify  # noqa: E402
 
 E = os.environ
 PATTERN = re.compile(r"submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/(program\.scm|proof\.lean)")
-FILES = ("program.scm", "proof.lean")
+NAMES = ("program.scm", "proof.lean")
 # The labels say what a pull request waits for. FULL also remembers that it was told.
 LABEL, NO_CHECK, FULL = "waiting", "check needed", "daily limit"
 LABELS = (LABEL, NO_CHECK, FULL)
@@ -226,7 +226,7 @@ def fetch_files(sub, most):
     """The two files of a submission, by name. Raises TooLarge if they have more than `most`
     bytes together."""
     out = {}
-    for name in FILES:
+    for name in NAMES:
         out[name] = github.raw_file(sub["head_repo"], f"{folder(sub['problem'], sub['id'])}/{name}", sub["head_sha"], limit=most)
         most -= len(out[name])
     return out
@@ -234,7 +234,7 @@ def fetch_files(sub, most):
 
 def malformed(p, files, m):
     """Why this pull request cannot be a submission, or None."""
-    if p["changedFiles"] != 2 or not m or {f["path"] for f in files} != {f"{folder(*m.group(1, 2))}/{name}" for name in FILES}:
+    if p["changedFiles"] != 2 or not m or {f["path"] for f in files} != {f"{folder(*m.group(1, 2))}/{name}" for name in NAMES}:
         return ("A submission adds exactly two files, submissions/<problem>/<id>/program.scm and "
                 "submissions/<problem>/<id>/proof.lean, and nothing else. <problem> and <id> use lowercase letters, "
                 f"digits and dashes. This pull request changes {p['changedFiles']} "

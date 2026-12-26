@@ -48,7 +48,7 @@ def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
 def certificateName : Name := `Submission.certificate
 
 /-- The name of the theorem that states what the verdict says, in the checker's own
-words. A submission that declares this name itself is refused by the kernel. -/
+words. -/
 def checkedName : Name := `BetterBoundChecked.statement
 
 /-- A natural number literal, as Lean elaborates `7 : Nat`. This only reads what the
@@ -112,7 +112,8 @@ def check (problemId : String) (programFile exportFile : System.FilePath)
   let some info := findProblem? problemId
     | return reject s!"unknown problem {problemId}"
   let info := { info with budget := budgetOverride.getD info.budget }
-  let program ← match Runner.readProgram (← IO.FS.readBinFile programFile) info.maxSize with
+  let source ← IO.FS.readBinFile programFile
+  let program ← match Runner.readProgram source info.maxSize with
     | .ok p => pure p
     | .error e => return reject e
   let sub ← match ← Export.readFile exportFile with
@@ -125,6 +126,8 @@ def check (problemId : String) (programFile exportFile : System.FilePath)
     catch e => return reject s!"the submission imports something outside the trusted build: {e}"
   let base := env.toKernelEnv
   let newConstants := sub.constants
+  if newConstants.contains checkedName then
+    return reject s!"{checkedName} is a name that only the checker uses"
   let some cert := newConstants[certificateName]?
     | return reject s!"no theorem named {certificateName}"
   unless cert matches .thmInfo _ do
@@ -194,7 +197,8 @@ def check (problemId : String) (programFile exportFile : System.FilePath)
     accepted := true, reason := "accepted", bound
     checkers := [Second.leanName, Second.checkerName]
     r5rs := program.file [s!"Better Bound, {problemId}: a program accepted by the checker,",
-      s!"proved to take at most {bound} steps on average."] info.sample answer }
+      s!"proved to take at most {bound} steps on average."] info.sample answer
+      (String.fromUTF8! source) }
 
 end BetterBound.Check
 

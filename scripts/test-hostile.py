@@ -173,7 +173,7 @@ cases = [
     ("proof replaced by its statement", mut(swap_proof), "the kernel rejected"),
     ("proof uses an undefined constant", mut(unknown_constant), "the kernel rejected"),
     ("redefines Certified", mut(redefine_certified), "must come from the trusted library"),
-    ("takes the name of the checker's own statement", mut(claims_checked_name), "does not prove the bound"),
+    ("takes the name of the checker's own statement", mut(claims_checked_name), "only the checker uses"),
     ("a smaller number in the statement", mut(numeral_with_a_new_meaning), "the kernel rejected"),
     ("no certificate", mut(drop_certificate), "no theorem named"),
     ("constructor added to a library type", mut(fake_constructor), "No such constructor"),
