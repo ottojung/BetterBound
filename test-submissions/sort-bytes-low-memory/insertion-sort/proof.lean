@@ -270,11 +270,11 @@ theorem mean_cost : ∑' x, chance x * (cost x : ℝ≥0∞) ≤ (17822318 : ℕ
         = 2 ^ 12 * (∑' x, chance x * (cost x : ℝ≥0∞) + ∑' x, chance x * (cost x.reverse : ℝ≥0∞)) := by
           rw [mean_reverse fun x => (cost x : ℝ≥0∞)]; ring
       _ = ∑' x, chance x * ((2 ^ 12 * (cost x + cost x.reverse) : ℕ) : ℝ≥0∞) := by
-          rw [← tsum_add ENNReal.summable ENNReal.summable, ← ENNReal.tsum_mul_left]
+          rw [← tsum_add, ← ENNReal.tsum_mul_left]
           refine tsum_congr fun x => ?_
           push_cast; ring
       _ ≤ ∑' x, chance x * (Lists.polyAt both x.length : ℝ≥0∞) :=
-          ENNReal.summable.tsum_le_tsum (fun x => by gcongr; exact cost_reverse x) ENNReal.summable
+          tsum_le_tsum fun x => by gcongr; exact cost_reverse x
       _ ≤ (Lists.polyMean 1000 both : ℕ) := by
           rw [Lists.expect_length (Fin 256) 1000 fun n => (Lists.polyAt both n : ℝ≥0∞)]
           exact Lists.expect_polyAt_le 1000 both
