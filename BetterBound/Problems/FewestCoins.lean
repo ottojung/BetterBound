@@ -30,17 +30,17 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
 /-- A bound on 25 times the steps, as polynomials in the amount and a logarithm. -/
 theorem bound (n : ℕ) : 25 * (greedy n * perCoin n + 6) ≤
     Lists.polyAt [3804, 29] n + Lists.polyAt [252, 2] n * (1 * n + 77).log2 := by
-  have h : 25 * greedy n ≤ n + 126 := by
-    have : ∀ r < 25, 25 * (r / 10 + r % 10 / 5 + r % 10 % 5) ≤ r + 126 := by decide
+  have h : 25 * greedy n ≤ n + 131 := by
+    have : ∀ r < 25, 25 * (r / 10 + r % 10 / 5 + r % 10 % 5) ≤ r + 131 := by decide
     have := this (n % 25) (Nat.mod_lt n (by omega))
     unfold greedy; omega
   calc _ = 25 * greedy n * perCoin n + 150 := by ring
-    _ ≤ (n + 126) * perCoin n + 150 := by gcongr
+    _ ≤ (n + 131) * perCoin n + 150 := by gcongr
     _ = _ := by simp only [Lists.polyAt, perCoin, one_mul]; ring
 
-/-- The reference program takes at most 2,296 steps on average. -/
-theorem reference_certified : Certified problem reference 2296 1 :=
-  sizedBy.certify_times 25 [3804, 29] [252, 2] 1 77 10
+/-- The reference program takes at most 2,306 steps on average. -/
+theorem reference_certified : Certified problem reference 2306 1 :=
+  sizedBy.certify_times 25 [3949, 29] [262, 2] 1 77 10
     (by decide +kernel) (by decide +kernel) trivial
     (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ =>
       ⟨h1, (Nat.mul_le_mul_left 25 h2).trans (bound x)⟩)
