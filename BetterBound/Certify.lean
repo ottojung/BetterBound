@@ -138,8 +138,7 @@ theorem Sized.certify {T : ℕ → Type} [∀ n, Fintype (T n)] [∀ n, Nonempty
   simp only [mul_assoc]
   rw [← Finset.mul_sum, ← Finset.sum_mul, ← card_mul_mass T m n, mul_comm (Fintype.card (T n) : ℝ≥0∞),
     mul_assoc]
-  gcongr
-  exact_mod_cast h2
+  exact mul_le_mul' le_rfl (by exact_mod_cast h2)
 
 /-! ## Few inputs, all equally likely -/
 
