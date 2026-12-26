@@ -315,4 +315,142 @@ theorem calls_iff {p : Program} {f args s v} (h : Calls p f args s fun w _ => w 
   simp only [Option.some.injEq, Prod.mk.injEq] at this
   exact this.1
 
+theorem calls_wp {p : Program} {f args s Q g} (h1 : p[f]? = some g)
+    (h2 : args.length = g.params.length) : Calls p f args s Q ↔ WP p args g.body s Q := by
+  refine ⟨fun ⟨g', h1', _, h⟩ => ?_, fun h => ⟨g, h1, h2, h⟩⟩
+  cases h1.symm.trans h1'; exact h
+
+/-- Only numbers can be compared. -/
+theorem lt_int {v : Val} {s Q} : Op.lt.Runs [.int 0, v] s Q → ∃ n : Int, v = .int n := by
+  cases v with
+  | int n => exact fun _ => ⟨n, rfl⟩
+  | bool | vec => rintro ⟨_, _, h, _⟩; simp [Op.run] at h
+
+theorem sum_right {n a b c : Nat} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (t : Nat) :
+    Calls judge 7 [.int n, .int a, .int b, .int c] ⟨H, t⟩ fun v _ =>
+      v = .bool (decide (4 * a * b * c = n * (b * c + a * c + a * b))) := by
+  enter
+  rw [ite_eq_left (by omega), ite_eq_left (by omega), ite_eq_left (by omega)]
+  refine (multiply_spec a b _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+  step
+  refine (multiply_spec (a * b) c _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+  step
+  refine (multiply_spec 4 (a * b * c) _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+  step
+  refine (multiply_spec (a + b) c _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+  step
+  refine (multiply_spec n ((a + b) * c + a * b) _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+  step
+  rw [show 4 * (a * b * c) = 4 * a * b * c by grind,
+    show (a + b) * c + a * b = b * c + (a * c + a * b) by grind]
+
+/-- The judge says `#t` to three values only if they are a sum. -/
+theorem sum_iff (n : Nat) (u v w : Val) (t : Nat) :
+    (Calls judge 7 [.int n, u, v, w] ⟨H, t⟩ fun r _ => r = .bool true) ↔
+      ∃ a b c : Nat, Splits n a b c ∧ u = .int a ∧ v = .int b ∧ w = .int c := by
+  constructor
+  · intro h
+    have h0 := h
+    rw [calls_wp rfl rfl] at h0
+    simp only [wp] at h0
+    obtain ⟨a, rfl⟩ := lt_int h0
+    by_cases ha : 0 < a <;> simp [wp, ha] at h0
+    obtain ⟨b, rfl⟩ := lt_int h0
+    by_cases hb : 0 < b <;> simp [wp, hb] at h0
+    obtain ⟨c, rfl⟩ := lt_int h0
+    by_cases hc : 0 < c <;> simp [wp, hc] at h0
+    obtain ⟨a, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.le_of_lt ha)
+    obtain ⟨b, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.le_of_lt hb)
+    obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.le_of_lt hc)
+    have ha := Int.natCast_pos.mp ha
+    have hb := Int.natCast_pos.mp hb
+    have hc := Int.natCast_pos.mp hc
+    have := (calls_iff (sum_right ha hb hc t) _).mp h
+    exact ⟨a, b, c, ⟨ha, hb, hc, by simpa using this⟩, rfl, rfl, rfl⟩
+  · rintro ⟨a, b, c, ⟨ha, hb, hc, h⟩, rfl, rfl, rfl⟩
+    exact (calls_iff (sum_right ha hb hc t) _).mpr (by simp [h])
+
+/-- The search for a sum. -/
+theorem no_sum_right {n : Nat} (hn : 0 < n) (id t : Nat) (h : H[id]? = some []) :
+    Calls judge 8 [.int n, .vec id] ⟨H, t⟩ fun v _ =>
+      Tells v (¬ Representable n) (Representable n) := by
+  have search (H : Heap) (most t : Nat) := any_sum_spec (H := H) (most := most) hn n 1 t
+    (by omega) (by omega)
+  simp only [Nat.mul_one] at search
+  enter [h]
+  refine (search _ 1000 _).mono ?_
+  rintro _ ⟨_, _⟩ ⟨r, rfl, h1, -⟩
+  cases r with
+  | true => step; exact tells_false (h1 rfl)
+  | false =>
+    step
+    refine (multiply_spec n n _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, -⟩
+    step
+    refine (search _ (n * n) _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨r, rfl, h1, h2⟩
+    cases r with
+    | true => step; exact tells_false (h1 rfl)
+    | false =>
+      step
+      refine tells_true fun h => ?_
+      obtain ⟨a, h3, h4, b, c, h5, h6⟩ := (representable_iff hn).mp h
+      exact h2 rfl (Nat.le_refl _) a (by omega) h3 h4 b c h5 h6
+
+theorem right_iff {n : Nat} (hn : 0 < n) (id t : Nat) (vs : List Val) (h : H[id]? = some vs) :
+    (Calls judge 8 [.int n, .vec id] ⟨H, t⟩ fun v _ => v = .bool true) ↔
+      (∃ a b c : Nat, Splits n a b c ∧ vs = [.int a, .int b, .int c]) ∨
+        (¬ Representable n ∧ vs = []) := by
+  match vs with
+  | [] =>
+    obtain ⟨g, h1, h2, m, v, s, h3, r, rfl, h4, h5⟩ := no_sum_right hn id t h
+    rw [calls_iff ⟨g, h1, h2, m, _, s, h3, rfl⟩]
+    cases r with
+    | true => simp [h4 rfl]
+    | false => simp [h5 rfl]
+  | [u, v, w] =>
+    rw [calls_wp rfl rfl]
+    step [h]
+    rw [sum_iff]
+    simp
+  | [_] | [_, _] | _ :: _ :: _ :: _ :: _ =>
+    rw [calls_wp rfl rfl]
+    step [h]
+    simp
+
+/-- A vector holds whole numbers in the heap if and only if it does as an answer. -/
+theorem putAll_eq (l : List Nat) (ds : List Data) (h : Heap) :
+    (putAll ds h).1 = l.map (fun n : Nat => .int n) ↔ ds = l.map fun n : Nat => .int n := by
+  induction ds generalizing l h with
+  | nil => cases l <;> simp [putAll]
+  | cons d ds ih =>
+    cases l with
+    | nil => simp [putAll]
+    | cons n l => cases d <;> simp [putAll, Data.put, ih]
+
+/-- The judge says `#t` to right answers and to nothing else. -/
+theorem judge_spec (n : Nat) (hn : 0 < n) (d : Data) :
+    (judge.Answers (args n ++ [d]) fun e _ => e = .bool true) ↔ Correct n d := by
+  have shows (H : Heap) (v : Val) : (∃ e, Shows H v e ∧ e = .bool true) ↔ v = .bool true := by
+    simp [Shows]
+  simp only [Program.Answers, args, List.cons_append, List.nil_append, putAll, Data.put, shows]
+  show Calls judge 8 _ _ _ ↔ _
+  cases d with
+  | int | bool =>
+    rw [calls_wp rfl rfl]
+    simp [wp, Data.put, Op.run, Correct]
+  | vec ds =>
+    have h1 := right_iff hn _ 0 _ (get_last (h := (putAll ds []).2) (c := (putAll ds []).1))
+    simp only [Data.put]
+    rw [h1]
+    refine or_congr (exists_congr fun a => exists_congr fun b => exists_congr fun c =>
+      and_congr_right fun _ => ?_) (and_congr_right fun _ => ?_)
+    · rw [Data.vec.injEq]; exact putAll_eq [a, b, c] ds []
+    · rw [Data.vec.injEq]; exact putAll_eq [] ds []
+
 end BetterBound.Problems.ErdosStraus
