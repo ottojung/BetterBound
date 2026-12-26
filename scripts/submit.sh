@@ -88,11 +88,11 @@ fi
 [ -n "$base" ] || stop "GitHub does not answer. Run this again in a while. Nothing is public yet."
 
 # One commit with the one file, on a branch named after the file's content.
-blob=$(printf '{"encoding":"base64","content":"%s"}' "$(base64 < "$file" | tr -d '\n')" \
-  | gh api -X POST "repos/$fork/git/blobs" --input - --jq .sha)
-branch=$problem-$name-${blob:0:8}
+branch=$problem-$name-$(git hash-object --no-filters "$file" | cut -c 1-8)
 sha=$(get "repos/$fork/git/ref/heads/$branch" --jq .object.sha)
 if [ -z "$sha" ]; then
+  blob=$(printf '{"encoding":"base64","content":"%s"}' "$(base64 < "$file" | tr -d '\n')" \
+    | gh api -X POST "repos/$fork/git/blobs" --input - --jq .sha)
   tree=$(printf '{"base_tree":"%s","tree":[{"path":"%s","mode":"100644","type":"blob","sha":"%s"}]}' "$base" "$path" "$blob" \
     | gh api -X POST "repos/$fork/git/trees" --input - --jq .sha)
   sha=$(printf '{"message":"Submit %s for %s","tree":"%s","parents":["%s"]}' "$name" "$problem" "$tree" "$base" \
@@ -134,7 +134,7 @@ on_the_site() {
   echo "The website does not show it yet, but nothing is left to do. It will be here: $site/#/problem/$problem"
 }
 
-started=$SECONDS said='' told=''
+started=$SECONDS said='' told='' quiet=0
 while true; do
   state=$(get "repos/$up/pulls/$pr" --jq .state)
   last=$(answer "$pr")
@@ -153,16 +153,27 @@ while true; do
   run=$(get "repos/$fork/actions/workflows/submit.yml/runs?head_sha=$sha&per_page=1" \
     --jq '.workflow_runs[0] | select(.) | "\(.status) \(.conclusion // "-") \(.id) \(.html_url)"')
   case "$run" in
-    "") now="Waiting for the check to start" ;;
+    "") now="Waiting for the check to start"
+      quiet=$((quiet + 1))
+      if [ $quiet = 6 ]; then # the push should have started it by now
+        get -X POST "repos/$fork/actions/workflows/submit.yml/dispatches" -f ref="$branch" > /dev/null
+      fi ;;
     completed\ success*) now="The check passed. Waiting for Better Bound to record it, which takes a few minutes" ;;
     completed*)
       read -r _ _ id url <<< "$run"
       printf 'The check is red: %s\n\n' "$url"
-      for job in $(get "repos/$fork/actions/runs/$id/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
+      why=$(for job in $(get "repos/$fork/actions/runs/$id/jobs" --jq '.jobs[] | select(.conclusion == "failure") | .id'); do
         get "repos/$fork/check-runs/$job/annotations" \
-          --jq '.[] | select(.annotation_level == "failure" and (.message | startswith("Process completed") | not)) | .message'
+          --jq '[.[] | select(.annotation_level == "failure") | .message | select(startswith("Process completed") | not)]
+            | map(select(startswith("Turned down: ")))[0] // join("\n")'
         echo
-      done
+      done)
+      case "$why" in *"Turned down: "*)
+        printf 'Turned down: %s\n\n' "${why##*Turned down: }"
+        echo "Better Bound closes this pull request by itself. Change the file and run this again."
+        exit 1 ;;
+      esac
+      printf '%s\n' "$why"
       cat <<TEXT
 
 - If the file has a mistake, change it and run this again. It opens a new pull request. If this

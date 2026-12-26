@@ -1,11 +1,12 @@
 name: Wake
 
-# The Submissions workflow runs by the clock and sees to everything else. This looks after
-# that workflow in turn, in case that its clock stopped.
+# The Submissions workflow runs by the clock and sees to everything else. GitHub sometimes
+# leaves out its starts for a while, or its clock can stop. This has a clock of its own, and
+# starts that workflow when it has been quiet for too long.
 
 on:
   schedule:
-    - cron: "23 * * * *"
+    - cron: "8-59/10 * * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -21,14 +22,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       SUBMISSIONS: repos/${{ github.repository }}/actions/workflows/submissions.yml
     steps:
-      - name: Start the Submissions workflow if it has not run for an hour
+      - name: Start the Submissions workflow if it has not run for a quarter of an hour
         run: |
-          recent="$(gh api "$SUBMISSIONS/runs?per_page=1&created=>$(date -u -d '1 hour ago' +%Y-%m-%dT%H:%M:%SZ)" --jq .total_count)"
+          recent="$(gh api "$SUBMISSIONS/runs?per_page=1&created=>$(date -u -d '15 minutes ago' +%Y-%m-%dT%H:%M:%SZ)" --jq .total_count)"
           state="$(gh api "$SUBMISSIONS" --jq .state)"
           if [ "$state" = disabled_manually ]; then
             echo "The Submissions workflow was turned off by hand, so it stays off."
           elif [ "$recent" = 0 ]; then
-            echo "::warning::The Submissions workflow had stopped. Starting it again."
+            echo "The Submissions workflow has been quiet for a quarter of an hour. Starting it."
             gh api -X PUT "$SUBMISSIONS/enable"
             gh api -X POST "$SUBMISSIONS/dispatches" -f ref=main
           fi

@@ -54,17 +54,17 @@ jobs:
       # Lean to run, so it is built once for each version and kept. Only runs on main can
       # put something in main's cache.
       - name: Find the ledger tool
-        id: tool
+        continue-on-error: true # it can be built instead
         uses: actions/cache@v4
         with:
           path: main/.lake/build/bin/bb-ledger
           key: bb-ledger-${{ hashFiles('main/BetterBound/Ledger.lean', 'main/BetterBound/Registry.lean', 'main/Tools/LedgerMain.lean', 'main/lakefile.toml', 'main/lake-manifest.json', 'main/lean-toolchain') }}
-      - name: Build the ledger tool
-        if: steps.tool.outputs.cache-hit != 'true'
+      - name: Build the ledger tool, unless there is one that works
         continue-on-error: true # answers do not need it
         timeout-minutes: 10
         working-directory: main
         run: |
+          .lake/build/bin/bb-ledger problems > /dev/null 2>&1 && exit 0
           curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
             | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"

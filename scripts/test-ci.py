@@ -33,6 +33,7 @@ settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerA
             "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
 fork_runs = {}  # the runs in a fork for a commit; without an entry one is running since it was pushed
+clock_age = 1  # days since the clocks were renewed
 told_before = {}  # what the bot said in each pull request
 site_builds = []  # the builds of the website
 broken = {}  # {"errors": …} when GitHub answers only in part
@@ -77,6 +78,10 @@ def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True
 def a_run(status, created, updated=None, conclusion=None):
     return {"status": status, "conclusion": conclusion, "created_at": created, "updated_at": updated or created,
             "run_attempt": 1, "html_url": "https://github.com/someone/fork/actions/runs/1"}
+
+
+def minutes_ago(n):
+    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=n)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def fake_call(method, path, body=None, token=None, **patience):
@@ -124,6 +129,8 @@ def fake_call(method, path, body=None, token=None, **patience):
     if "/actions/runs/" in path:
         return {"created_at": datetime.datetime.fromtimestamp(int(path.rsplit("/", 1)[1]), datetime.timezone.utc)
                 .strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if path in ("/repos/owner/repo/actions/workflows/submissions.yml", "/repos/owner/repo/actions/workflows/wake.yml"):
+        return {"updated_at": minutes_ago(60 * 24 * clock_age)}
     if path.endswith("/enable"):
         assert method == "PUT" and path.split("/")[-2] in ("submissions.yml", "wake.yml")
     if path.endswith("/labels"):
@@ -355,10 +362,6 @@ def flood(problem, first, labels=()):
     for n in range(first, first + 60):
         pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(200),
              labels={"nodes": [{"name": name} for name in labels]})
-
-
-def minutes_ago(n):
-    return (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=n)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 settings["openPerAccount"] = 5
@@ -705,6 +708,14 @@ for what, builds, again in [("the request got lost", [], True), ("the build fail
     site_builds[:] = [{"created_at": t, "conclusion": c} for t, c in builds]
     sweep()
     check(f"the website, {what}: {'built again' if again else 'left alone'}", again == any(p.endswith("/pages.yml/dispatches") for _, p, _ in calls))
+
+# The clocks are renewed now and then, and not all the time.
+sweep()
+check("clocks that are new are left alone", not any(p.endswith("/enable") for _, p, _ in calls))
+clock_age = 21
+sweep()
+check("old ones are renewed", [p.split("/")[-2] for _, p, _ in calls if p.endswith("/enable")] == ["submissions.yml", "wake.yml"])
+clock_age = 1
 
 # One run stays while a check is running, and looks again as soon as it has ended.
 slept = []
