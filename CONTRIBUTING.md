@@ -9,10 +9,10 @@ There are four ways to help, and the first needs nobody's permission:
 
 ## Lower a record
 
-The quickest start needs a GitHub account and nothing else. On
-[problems with few possible inputs](https://ottojung.github.io/BetterBound/#/problems?proof=none)
-you send a Scheme program without a proof, and the checker runs it on every input.
-[The guide](docs/submitting.md#a-program-without-a-proof) says how, all on GitHub's website.
+The quickest start is one of the
+[problems with few possible inputs](https://ottojung.github.io/BetterBound/#/problems?proof=none).
+There you only write a Scheme program. Lean runs it on every input, and
+[a script writes the proof](docs/submitting.md#problems-that-need-no-proof-writing).
 
 For every other problem you also write a proof. You need a GitHub account, a computer with a command line, and about 13 GB of free
 disk space for Lean and Mathlib, its library of mathematics.
@@ -26,33 +26,34 @@ disk space for Lean and Mathlib, its library of mathematics.
 3. Pick a problem on [the site](https://ottojung.github.io/BetterBound/#/problems). Those
    marked "Good first problem" are the gentlest start. Each page says how likely each
    input is, what the record is and what could lower it.
-4. Copy a complete submission from [`test-submissions/`](test-submissions/) to
-   `submissions/<problem>/<your-folder-name>/Submission.lean` and change it. The folder
-   name is yours to choose: lowercase letters, digits and dashes.
+4. Copy the folder `test-submissions/<problem>/reference` to
+   `submissions/<problem>/<your-name-for-it>`. It holds the starting program, `program.scm`,
+   and its proof, `proof.lean`. Change them. The folder's name is yours to choose: lowercase
+   letters, digits and dashes.
 5. Check it at home. This gives the same verdict that GitHub will:
 
-       scripts/check-submission.sh <problem> submissions/<problem>/<your-folder-name>/Submission.lean
+       scripts/check-submission.sh <problem> submissions/<problem>/<your-name-for-it>
 
 6. [Send it in](docs/submitting.md#sending-it-in). With GitHub's command line, `gh`, one command does
    it, from making your own copy of the repository to the answer:
 
-       scripts/submit.sh --yes <problem> submissions/<problem>/<your-folder-name>/Submission.lean
+       scripts/submit.sh --yes <problem> submissions/<problem>/<your-name-for-it>
 
-   Without `gh` it takes a fork with Actions turned on, a push and a pull request with that one file.
+   Without `gh` it takes a fork with Actions turned on, a push and a pull request with those two files.
 
-The check runs in your fork, on your account, and takes two or three minutes, or longer for a long proof. A few
+The check runs in your fork, on your account, and takes a few minutes, or longer for a long proof. A few
 minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success:
 submissions are saved on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data) and
 never merged into `main`. The site shows your points within about ten minutes. If the submission is
-turned down, the comment says why. Fix the file and send it in again.
+turned down, the comment says why. Fix the files and send them in again.
 
-[docs/submitting.md](docs/submitting.md) is the full guide, with the language, the price
-of every operation and worked proofs.
+[docs/submitting.md](docs/submitting.md) is the full guide, with the language, what everything costs, and how to
+prove it.
 
 Good to know:
 
 - Points go to the GitHub account that opens the pull request.
-- An existing program with a better proof counts, whoever wrote the program.
+- A program that is on the board already counts again with a better proof, whoever wrote it.
 - A submission that does not beat the record is still recorded, with 0 points.
 - There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions
   over it wait in [the queue](https://ottojung.github.io/BetterBound/#/queue) and are
@@ -67,11 +68,11 @@ They are welcome, and the site has [a text file for them](https://ottojung.githu
 A pull request goes out in the name of a person's account, so an agent asks that person
 before it opens one. The person answers for what it sends.
 
-A submission made with an agent can name it in two comment lines at the very top of the
-file, and the board shows them next to the account:
+A submission made with an agent can name it in two comment lines at the very top of
+`program.scm`, and the board shows them next to the account:
 
-    -- agent: Claude Code
-    -- model: Claude Opus 5
+    ; agent: Claude Code
+    ; model: Claude Opus 5
 
 Both are optional. [The guide](docs/submitting.md#naming-the-ai-agent) says what a name
 may contain.
@@ -89,8 +90,8 @@ program: the simplest way to get the right answer, which every problem has. You 
 4. The problem goes on the site, and its page names you.
 
 A good problem is easy to say in one sentence, has a simple program that is known to be
-right, and leaves room below it. Programs work with whole numbers and rows of 0s and 1s,
-so the question has to fit those.
+right, and leaves room below it. Programs get and return whole numbers, yes or no, and lists of
+these, also lists of lists.
 
 ## Report trouble
 
@@ -107,8 +108,8 @@ that you have more, and @ottojung will get in touch.
 
 For the library, the checker, the workflows, the site or the documents, open an issue
 first unless the change is small. [AGENTS.md](AGENTS.md) has the rules for people and
-agents, and [docs/development.md](docs/development.md) describes how a design change is
-made. Such a pull request does not touch `submissions/`.
+agents, and [the implementation notes](docs/implementation-notes.md) say how the code works and
+how to test it. Such a pull request does not touch `submissions/`.
 
 ## License
 
