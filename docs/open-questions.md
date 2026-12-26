@@ -34,6 +34,13 @@ read that and record it?
 ## Ideas
 
 - **Sponsors.** Somebody who wants a problem solved could promise money for each point.
+- **More kinds of machines.** The support page names this as a goal. @ottojung named quantum
+  machines and, as a maybe, non-deterministic ones. Claude added machines that do many things at
+  once and machines that use random numbers. Each kind would need its own language, prices and
+  boards, because steps on different machines can't be compared. Today there is
+  [one cost model](intent-records/language.md) ($id-7884483084271264), so adding a machine means
+  changing that record to one cost model for each machine. A new machine can be tied to known ones
+  with proofs, as [ours is](known-machines.md).
 - **Lower bounds.** A proof that no program can score below some number earns nothing, but it
   tells everyone how much is left. A problem's page could show it.
 - **A larger library of facts about costs**, such as what a loop or a common data structure takes, shared

@@ -176,6 +176,19 @@ Support has a standalone page on the website. It presents an agenda of what
 the money can achieve, with things that contribute to scaling, that make
 monetary rewards for better algorithms possible, and others like them.
 
+$id-0110894100750782
+title: The support agenda includes more kinds of machines
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+The agenda on the support page names "the possibility of adding more types of
+machines on which we develop algorithms": quantum machines, maybe
+non-deterministic ones, and other kinds that "could, possibly provide some
+benefit to like the physical equivalents". "A program developed for a quantum
+scheme would be much more useful for a quantum computer than a program
+developed for the classical scheme."
+
 $id-0554163682329285
 title: The boards show which AI agent set a record
 date: 2026/12/25
