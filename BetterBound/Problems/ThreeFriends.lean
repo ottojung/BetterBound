@@ -65,7 +65,7 @@ theorem sum_friends {v : ℕ} (l : List (Fin v × Fin v)) :
 theorem length_twos (v : ℕ) : 2 * (twos v).length + v = v * v := by
   have h1 : (twos v).length = ∑ a : Fin v, ∑ b : Fin v, if a < b then 1 else 0 := by
     rw [← Fintype.sum_prod_type', ← Finset.card_filter, twos, ← List.toFinset_card_of_nodup]
-    · congr 1; ext p; simp
+    · congr 1; ext ⟨a, b⟩; simp
     · exact ((List.nodup_finRange v).product (List.nodup_finRange v)).filter _
   have h2 : (twos v).length = ∑ a : Fin v, ∑ b : Fin v, if b < a then 1 else 0 := by
     rw [h1, Finset.sum_comm]
@@ -127,7 +127,7 @@ theorem mean (v : ℕ) : 16 * ∑ g : Group v, (v * perPerson v (pairsOf g).leng
     _ = c * ((v * (57 + 9 * b)) * (2 * l) + 16 * (v * v + v * (36 + 6 * b) + b + 8)) := by
         rw [h1]; ring
     _ ≤ c * ((v * (57 + 9 * b)) * (2 * l + v) + 16 * (v * (36 + 6 * b) + b + 8)) := by
-        gcongr ?_ * ?_
+        refine Nat.mul_le_mul_left c ?_
         nlinarith [Nat.zero_le (v * v * b), Nat.zero_le (v * v)]
     _ = _ := by rw [h2]; simp only [Lists.polyAt]; ring
 
