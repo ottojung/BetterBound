@@ -7,7 +7,8 @@ Each file is what a visitor downloads: a comment naming the problem, the
 prelude, and the program. This loads the file unchanged into chibi-scheme's R5RS
 mode, calls the program on a range of inputs and checks every answer against
 the problem's own definition, written here in Python. It also runs the example
-in the file's comment.
+in the file's comment. scripts/scheme.py, the interpreter that the site links to,
+has to give the same answers on the first few.
 """
 
 import calendar
@@ -18,6 +19,8 @@ import re
 import subprocess
 import sys
 import tempfile
+
+import scheme
 
 
 def bits_of(k, xs):
@@ -303,6 +306,10 @@ def cases(problem):
     sys.exit(f"no test inputs for problem {problem}")
 
 
+def written(value):
+    return show(value) if isinstance(value, list) else str(value)
+
+
 def main(paths):
     fail = 0
     for path in paths:
@@ -331,6 +338,9 @@ def main(paths):
             for i, (g, w) in enumerate(zip(got, want)):
                 if not right(g, w):
                     print(f"     answer {i}: got {g}, want {w}")
+            fail = 1
+        elif [written(scheme.answer(text, f"({name} {x})")) for x, _ in runs[:5]] != got[1:6]:
+            print(f"FAIL {path}: scripts/scheme.py gives another answer")
             fail = 1
         else:
             print(f"ok   {path}: {len(want)} answers right ({problem}, {name})")

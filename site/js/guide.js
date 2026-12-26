@@ -1,7 +1,7 @@
 // The two pages of explanation: how it works, and how to submit.
 import { num, plain, rat } from "./num.js";
 import { esc, big, code } from "./text.js";
-import { lean } from "./paint.js";
+import { lean, scheme } from "./paint.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
@@ -16,19 +16,29 @@ const STORY = [
   ["Dave", "15/2", "6", "3/2", "Dave improves Alice's program and proves 6."],
 ];
 
-// What speaks for Better Bound. What it says of the license is in sections 2, 4, 5 and
-// 13 of LICENSE. The proof for the galactic algorithm starts at 2^(1729^12) bits, and
-// the observable universe has about 2^270 particles.
+// What speaks for Better Bound, each with a reason of its own. The two about the
+// license stand first and last. What they say of it is in sections 2, 4, 5 and 13 of
+// LICENSE. The proof for the galactic algorithm starts at 2^(1729^12) bits, and the
+// observable universe has about 2^270 particles.
+const LOOP = `(define (insert-all)
+  (if (not (= next zero))
+      (begin
+        (insert-next)
+        (insert-all))))`;
 function strong(site, gh) {
   const owner = esc(site.repository.split("/")[0]);
   return [
-    ["Your name stays on it", `The record carries your name, and the copyright on your program and your proof is yours. They are free software under <a href="${gh("blob/main/LICENSE")}">the AGPL version 3</a>: anyone may use and improve them, and whoever passes them on has to keep your copyright notice and share their changes the same way. A company that offers a changed version as an online service has to give its users the source.`],
-    ["Nobody can lock it up", `The license cannot be taken back, not even by <a href="https://github.com/${owner}">@${owner}</a>, who started Better Bound and has no say in what you do with the code. You can copy all of it, with every program, proof and record, and start your own.`],
-    ["Sizes that come up in practice", `Theory compares algorithms on endlessly large inputs. The best method known for multiplying, <a href="https://annals.math.princeton.edu/2021/193-2/p04">found in 2019</a>, is only proved to win when the numbers have more digits than the observable universe has particles. Algorithms like that are called galactic. Here every problem says how often each input comes up. The numbers in <a href="#/problem/multiply">Multiply two numbers</a> have 100 binary digits on average, so what counts is being fast at a few hundred. And a program that is twice as fast, which is no improvement in big-O terms, halves the record.`],
-    ["A language for people", `You write in a small part of Scheme, a language that has been in use since 1975, with names, functions and <code>if</code>. The usual choice for exact step counts is a Turing machine, which shuffles along a tape one symbol at a time, or a RAM machine with its numbered cells and jumps, and a sorting program for either is no fun to read. Here every operation costs an exact number of steps too, and any program you download runs in an ordinary Scheme.`],
-    ["A proof does not age", `A benchmark depends on the computer, the compiler and the day. What you prove here will still be true in fifty years. Two separate checkers go through every proof, and you can <a href="${gh("blob/main/scripts/reproduce.sh")}">run them yourself</a>.`],
-    ["No jury", `Machines check a submission and put it on the board. Nobody has to like it or approve it, and people and AI agents play by the same rules.`],
-  ].map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("");
+    ["Your name stays on it", `<p>Your GitHub name goes on the board with your record, and it stays there when somebody beats it. The program and the proof stay yours. Others may build on your work, and <a href="${gh("blob/main/LICENSE")}">the license</a>, the AGPL version 3, makes them keep your copyright notice on it.</p>`],
+    ["No jury", `<p>If your proof holds and your number is lower, the record is yours. Machines check it and put it on the board, and nobody has to like it or approve it. A student, a professor and an AI agent all play by the same rules.</p>`],
+    ["Programs you can read and run", `<p>You write in a small part of Scheme, a language that people can read. This is the main loop of an insertion sort:</p>
+      <pre><code>${scheme(LOOP)}</code></pre>
+      <p>It is a real language: download any program here and run it on your own computer, in any standard Scheme. A Turing machine or a RAM machine would need a simulator first. The language is so small that programs also run right on this site, and <a href="${gh("blob/main/scripts/scheme.py")}">a whole interpreter</a> takes less than 50 lines of Python.</p>`],
+    ["Fast at ordinary sizes", `<p>Make the best program twice as fast, and you halve the record. In big-O terms nothing would have changed.</p>
+      <p>Big-O looks at endlessly large inputs. The best method for multiplying by that measure, <a href="https://annals.math.princeton.edu/2021/193-2/p04">found in 2019</a>, is only proved to win when the numbers have more digits than the observable universe has particles. Such algorithms are called galactic.</p>
+      <p>Here every problem says how often each input comes up, and the average decides. In <a href="#/problem/multiply">Multiply two numbers</a>, being fast at a few hundred binary digits is what counts.</p>`],
+    ["A proof does not age", `<p>A benchmark changes with the computer, the compiler and the day. What you prove here will still be true in fifty years. Two separate checkers go through every proof, and you can <a href="${gh("blob/main/scripts/reproduce.sh")}">run them yourself</a>.</p>`],
+    ["Nobody can lock it up", `<p>You can copy all of Better Bound, with every program, proof and record, and run your own. <a href="https://github.com/${owner}">@${owner}</a>, who started it, cannot take that back and has no say in what you do with the code. And no company can turn it into a closed product.</p>`],
+  ].map(([title, text]) => `<div><h3>${title}</h3>${text}</div>`).join("");
 }
 
 export function how(site, gh) {
@@ -45,9 +55,9 @@ export function how(site, gh) {
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
     <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
-  <section class="band inset strong"><div class="wrap"><h2>The good parts</h2><div class="cols two">${strong(site, gh)}</div></div></section>
+  <section class="band inset strong"><div class="wrap"><h2>Why Better Bound</h2><div class="cols two">${strong(site, gh)}</div></div></section>
   <div class="wrap block prices"><h2>What a step is</h2>
-    <p class="lede">Programs are written in a small part of Scheme, and every operation has a fixed price. There is no multiplication, no way to ask which of two numbers is larger, and no adding of two variables. You build those yourself.</p>
+    <p class="lede">Every operation of the language has a fixed price. There is no multiplication, no way to ask which of two numbers is larger, and no adding of two variables. You build those yourself.</p>
     <table><thead><tr><th>Operation</th><th class="n">Steps</th></tr></thead><tbody>
       <tr><td>Set a variable, read or write one bit</td><td class="n">1</td></tr>
       <tr><td>Add or take away a fixed number k</td><td class="n">k</td></tr>

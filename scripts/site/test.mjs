@@ -174,6 +174,9 @@ for (const [html, expected] of [
   [tried("goldbach", "(define (f x) (define y 1) y)", "9000000000000000000"), /cannot work out whether that is right/],
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
 
+// "How it works" says that a whole interpreter takes less than 50 lines.
+assert.ok(read("scripts/scheme.py").split('"""')[2].split("\n").filter((l) => l.trim()).length < 50);
+
 // Colors never change a program: without its tags, the painted text is the text.
 const unpainted = (html) => html.replace(/<\/?span[^>]*>/g, "");
 for (const p of problems) assert.equal(unpainted(scheme(reference(p.id))), esc(reference(p.id)), p.id);
