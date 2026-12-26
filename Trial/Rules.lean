@@ -339,22 +339,21 @@ theorem keep {α : Type} {h : List α} {i : Nat} {c : α} (hi : h[i]? = some c) 
 @[wp] theorem cast_eq_lit {a n : Nat} :
     ((a : Int) = no_index (OfNat.ofNat n)) = (a = OfNat.ofNat n) := by
   simp only [eq_iff_iff]; exact Int.natCast_inj (m := a) (n := OfNat.ofNat n)
-attribute [wp] Int.natCast_inj Int.natCast_eq_zero Int.ofNat_lt List.length_map
-attribute [wp] List.cons_append List.nil_append List.getElem?_cons_zero List.getElem?_cons_succ
-  List.length_cons List.length_nil List.getLast?_singleton List.getLast?_cons_cons
-  List.set_cons_zero List.set_cons_succ
-  Option.some.injEq exists_eq_left' exists_eq_left true_and and_true Int.toNat_natCast
-  Int.natCast_nonneg ite_true ite_false ite_not Val.bool.injEq decide_eq_false_iff_not Nat.zero_add
-  Nat.add_zero reduceCtorEq Bool.false_eq_true Bool.true_eq_false
-
 /-- Work out what is left to show about the code in front of the goal, using the
 facts in the brackets. -/
 syntax "step" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
 macro_rules
   | `(tactic| step) => `(tactic| step [])
   | `(tactic| step [$xs,*]) =>
-    `(tactic| simp only [wp, Nat.reduceAdd, Nat.reduceMul, Nat.add_assoc, Int.toNat_natCast,
-      Int.reduceToNat, Int.reduceLE, Int.reduceLT, $xs,*])
+    `(tactic| simp only [wp, Int.natCast_inj, Int.natCast_eq_zero, Int.ofNat_lt, List.length_map,
+      List.cons_append, List.nil_append, List.getElem?_cons_zero, List.getElem?_cons_succ,
+      List.length_cons, List.length_nil, List.getLast?_singleton, List.getLast?_cons_cons,
+      List.set_cons_zero, List.set_cons_succ, Option.some.injEq, exists_eq_left', exists_eq_left,
+      true_and, and_true, Int.toNat_natCast, Int.natCast_nonneg, ite_true, ite_false, ite_not,
+      Val.bool.injEq, decide_eq_false_iff_not, Nat.zero_add, Nat.add_zero, reduceCtorEq,
+      Bool.false_eq_true, Bool.true_eq_false, Nat.reduceAdd, Nat.reduceMul, Nat.add_assoc,
+      Int.toNat_natCast, Int.reduceToNat, Int.reduceLE, Int.reduceLT,
+      $xs,*])
 
 /-- Go into the procedure that is called. -/
 syntax "enter" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
