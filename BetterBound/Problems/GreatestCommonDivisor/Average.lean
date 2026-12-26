@@ -63,40 +63,44 @@ def all (n r s : ℕ) : ℕ := ∑ p ∈ triangle n r s, rounds p.1 p.2
 def first (n r s : ℕ) : ℕ := ∑ p ∈ triangle n r s, round p.1 p.2
 
 /-- The pairs with x < y and their differences. -/
-theorem sum_left (n r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s) :
+theorem sum_left (n r s : ℕ) (hs : 1 ≤ s) :
     ∑ p ∈ triangle n r s with p.1 < p.2, rounds p.1 (p.2 - p.1) = all n (r + s) s := by
   refine sum_nbij' (fun p => (p.1, p.2 - p.1)) (fun p => (p.1, p.2 + p.1)) ?_ ?_ ?_ ?_ ?_
   · rintro ⟨x, y⟩ h
-    simp only [mem_filter, mem_triangle hr hs, mem_triangle (Nat.le_add_right_of_le hr) hs] at h ⊢
+    simp only [triangle, square, mem_filter, mem_product, mem_Icc] at h ⊢
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt h.2
-    refine ⟨h.1.1, by omega, ?_⟩
-    rw [show x + d + 1 - x = d + 1 by omega]; linarith [h.1.2.2]
+    refine ⟨by omega, ?_⟩
+    rw [show x + d + 1 - x = d + 1 by omega]; linarith [h.1.2]
   · rintro ⟨x, y⟩ h
-    simp only [mem_filter, mem_triangle hr hs, mem_triangle (Nat.le_add_right_of_le hr) hs] at h ⊢
-    exact ⟨⟨h.1, by omega, by linarith [h.2.2]⟩, by omega⟩
+    simp only [triangle, square, mem_filter, mem_product, mem_Icc] at h ⊢
+    have h1 : r * x + s * (y + x) ≤ n := by linarith [h.2]
+    have h2 := Nat.le_mul_of_pos_left (y + x) hs
+    omega
   · rintro ⟨x, y⟩ h; simp only [mem_filter] at h; simp only [Prod.mk.injEq, true_and]; omega
   · rintro ⟨x, y⟩ _; simp
   · rintro ⟨x, y⟩ _; rfl
 
 /-- The pairs with y < x and their differences. -/
-theorem sum_right (n r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s) :
+theorem sum_right (n r s : ℕ) (hr : 1 ≤ r) :
     ∑ p ∈ triangle n r s with p.2 < p.1, rounds (p.1 - p.2) p.2 = all n r (r + s) := by
   refine sum_nbij' (fun p => (p.1 - p.2, p.2)) (fun p => (p.1 + p.2, p.2)) ?_ ?_ ?_ ?_ ?_
   · rintro ⟨x, y⟩ h
-    simp only [mem_filter, mem_triangle hr hs, mem_triangle hr (Nat.le_add_right_of_le hr)] at h ⊢
+    simp only [triangle, square, mem_filter, mem_product, mem_Icc] at h ⊢
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt h.2
-    refine ⟨by omega, h.1.2.1, ?_⟩
-    rw [show y + d + 1 - y = d + 1 by omega]; linarith [h.1.2.2]
+    refine ⟨by omega, ?_⟩
+    rw [show y + d + 1 - y = d + 1 by omega]; linarith [h.1.2]
   · rintro ⟨x, y⟩ h
-    simp only [mem_filter, mem_triangle hr hs, mem_triangle hr (Nat.le_add_right_of_le hr)] at h ⊢
-    exact ⟨⟨by omega, h.2.1, by linarith [h.2.2]⟩, by omega⟩
+    simp only [triangle, square, mem_filter, mem_product, mem_Icc] at h ⊢
+    have h1 : r * (x + y) + s * y ≤ n := by linarith [h.2]
+    have h2 := Nat.le_mul_of_pos_left (x + y) hr
+    omega
   · rintro ⟨x, y⟩ h; simp only [mem_filter] at h; simp only [Prod.mk.injEq, and_true]; omega
   · rintro ⟨x, y⟩ _; simp
   · rintro ⟨x, y⟩ _; rfl
 
 theorem all_eq (n r s : ℕ) (hr : 1 ≤ r) (hs : 1 ≤ s) :
     all n r s = first n r s + (all n (r + s) s + all n r (r + s)) := by
-  rw [← sum_left n r s hr hs, ← sum_right n r s hr hs]
+  rw [← sum_left n r s hs, ← sum_right n r s hr]
   exact sum_rounds _ fun p hp => ⟨((mem_triangle hr hs).mp hp).1, ((mem_triangle hr hs).mp hp).2.1⟩
 
 theorem all_eq_zero {n r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) (h : n < r + s) : all n r s = 0 := by
@@ -105,6 +109,20 @@ theorem all_eq_zero {n r s : ℕ} (hr : 1 ≤ r) (hs : 1 ≤ s) (h : n < r + s) 
   have := Nat.le_mul_of_pos_right r h1
   have := Nat.le_mul_of_pos_right s h2
   omega
+
+/-- The same for all pairs of numbers up to `n`. -/
+theorem sum_square (n : ℕ) :
+    ∑ p ∈ square n, rounds p.1 p.2 = ∑ p ∈ square n, round p.1 p.2 + 2 * all n 1 1 := by
+  have h1 : triangle n 0 1 = square n := filter_true_of_mem fun p hp => by
+    simp only [square, mem_product, mem_Icc] at hp; omega
+  have h2 : triangle n 1 0 = square n := filter_true_of_mem fun p hp => by
+    simp only [square, mem_product, mem_Icc] at hp; omega
+  have h3 := sum_left n 0 1 le_rfl
+  have h4 := sum_right n 1 0 le_rfl
+  rw [h1] at h3
+  rw [h2] at h4
+  rw [sum_rounds _ fun p hp => by simp only [square, mem_product, mem_Icc] at hp; omega, h3, h4,
+    two_mul]
 
 /-- The pairs from 1 to `n` that are not both even. -/
 def mixed (n : ℕ) : Finset (ℕ × ℕ) := {p ∈ square n | ¬ (p.1 % 2 = 0 ∧ p.2 % 2 = 0)}
@@ -275,18 +293,63 @@ theorem sum_mixed (n : ℕ) (f g : ℕ → ℕ) : ∑ p ∈ mixed n, f p.1 * g p
     simp only [mem_product, mem_filter] at h1 h2
     exact h2.1.2 h1.1.2
 
+theorem all_le_sums (n : ℕ) : 2 * 10 ^ 18 * all n 1 1 ≤
+    n ^ 2 * (18 * ∑ p ∈ mixed n, weight p.1 * weight p.2 +
+      (∑ p ∈ mixed n, weightLog n p.1 * weight p.2 + ∑ p ∈ mixed n, weight p.1 * weightLog n p.2)) := by
+  refine le_trans (Nat.mul_le_mul_left _ (all_le n)) ?_
+  rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, mul_sum]
+  refine sum_le_sum fun p hp => ?_
+  have := mem_mixed.mp hp
+  exact first_le (by omega) (by omega)
+
 theorem all_small : 2 * 10 ^ 18 * all 65535 1 1 ≤ 65535 ^ 2 * 3598311247390430388552 := by
-  have h1 : 2 * 10 ^ 18 * all 65535 1 1 ≤ 65535 ^ 2 * (18 * ∑ p ∈ mixed 65535, weight p.1 * weight p.2 +
-      (∑ p ∈ mixed 65535, weightLog 65535 p.1 * weight p.2 +
-        ∑ p ∈ mixed 65535, weight p.1 * weightLog 65535 p.2)) := by
-    refine le_trans (Nat.mul_le_mul_left _ (all_le 65535)) ?_
-    rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, mul_sum]
-    refine sum_le_sum fun p hp => ?_
-    have := mem_mixed.mp hp
-    exact first_le (by omega) (by omega)
-  refine le_trans h1 (Nat.mul_le_mul_left _ ?_)
-  rw [sum_mixed, sum_mixed, sum_mixed]
-  calc _ ≤ _ := by gcongr <;> first | exact odd_weight | exact even_weight | exact odd_log | exact even_log
-    _ ≤ _ := by norm_num
+  have h := all_le_sums 65535
+  have h1 := odd_weight
+  have h2 := even_weight
+  have h3 := odd_log
+  have h4 := even_log
+  rw [sum_mixed, sum_mixed, sum_mixed] at h
+  generalize ∑ r ∈ Icc 1 65535 with r % 2 = 1, weight r = a at h h1
+  generalize ∑ r ∈ Icc 1 65535 with ¬ r % 2 = 1, weight r = b at h h2
+  generalize ∑ r ∈ Icc 1 65535 with r % 2 = 1, weightLog 65535 r = c at h h3
+  generalize ∑ r ∈ Icc 1 65535 with ¬ r % 2 = 1, weightLog 65535 r = d at h h4
+  refine h.trans (Nat.mul_le_mul_left _ ?_)
+  calc _ ≤ 18 * (6180375321 * (6180375321 + 5487220653) + 5487220653 * 6180375321) +
+        (51141539824 * (6180375321 + 5487220653) + 40167132057 * 6180375321 +
+          (6180375321 * (51141539824 + 40167132057) + 5487220653 * 51141539824)) := by gcongr
+    _ = _ := by norm_num
+
+/-! ## All pairs -/
+
+theorem sum_range_succ_Icc (n : ℕ) (f : ℕ → ℕ) :
+    ∑ i ∈ range (n + 1), f i = f 0 + ∑ i ∈ Icc 1 n, f i := by
+  rw [show range (n + 1) = insert 0 (Icc 1 n) by ext i; simp only [mem_range, mem_insert, mem_Icc]; omega,
+    sum_insert (by simp)]
+
+/-- What the program costs on all pairs together. -/
+theorem sum_cost_eq (n : ℕ) : ∑ a ∈ range (n + 1), ∑ b ∈ range (n + 1), cost a b =
+    5 * (n + 1) + 9 * n + 23 * n ^ 2 + 2 * n * ∑ x ∈ Icc 1 n, x.log2 + 2 * all n 1 1 := by
+  have h1 : ∀ b, cost 0 b = 5 := fun b => by rw [cost]; rfl
+  have h2 : ∀ a ∈ Icc 1 n, cost a 0 = 9 := fun a ha => by
+    rw [mem_Icc] at ha; rw [cost, if_neg (by omega), if_pos rfl]
+  have h3 : ∀ a b, cost a b = 5 + rounds a b := fun a b => by
+    have : 5 ≤ cost a b := by rw [cost]; split_ifs <;> omega
+    unfold rounds; omega
+  have h4 := sum_square n
+  rw [square, sum_product, sum_product] at h4
+  rw [sum_range_succ_Icc, sum_congr rfl fun b _ => h1 b,
+    sum_congr rfl fun a _ => sum_range_succ_Icc n (cost a), sum_add_distrib, sum_congr rfl h2,
+    sum_congr rfl fun a _ => sum_congr rfl fun b _ => h3 a b]
+  simp only [sum_add_distrib, h4, round, sum_const, card_range, Nat.card_Icc, smul_eq_mul,
+    Nat.add_sub_cancel, ← mul_sum]
+  ring
+
+/-- The average is below 3,650. -/
+theorem sum_cost : ∑ a ∈ range 65536, ∑ b ∈ range 65536, cost a b ≤ 3650 * 65536 ^ 2 := by
+  have h1 := sum_cost_eq 65535
+  have h2 := all_small
+  have h3 := sum_log
+  norm_num at h1 h2 ⊢
+  omega
 
 end BetterBound.Problems.GreatestCommonDivisor
