@@ -113,6 +113,48 @@ theorem expect_polyAt_le (m : ℕ) (cs : List ℕ) :
     ∑' n, lengthMass m n * ((polyAt cs n : ℕ) : ℝ≥0∞) ≤ (polyMean m cs : ℕ) := by
   simpa [polyMean] using expect_from_le m cs 0
 
+/-! ### Sums over a random list -/
+
+/-- If the numbers `w a` have mean `c`, then all of them together, over every list of
+length n, have mean `c * n`. -/
+theorem sum_vector_sum {α : Type} [Fintype α] (w : α → ℕ) (c : ℕ)
+    (hw : ∑ a, w a = c * Fintype.card α) (n : ℕ) :
+    ∑ v : List.Vector α n, (v.toList.map w).sum = Fintype.card α ^ n * (c * n) := by
+  have fns : ∀ n, ∑ v : Fin n → α, ∑ i, w (v i) = Fintype.card α ^ n * (c * n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [← (Fin.consEquiv fun _ : Fin (n + 1) => α).sum_comp, Fintype.sum_prod_type]
+      simp only [Fin.consEquiv, Equiv.coe_fn_mk, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+        Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, ih, smul_eq_mul,
+        ← Finset.mul_sum, hw, Fintype.card_fun, Fintype.card_fin]
+      ring
+  rw [← fns n, ← (Equiv.vectorEquivFin α n).sum_comp]
+  refine Finset.sum_congr rfl fun v _ => ?_
+  rw [← List.sum_ofFn]
+  congr 1
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp [Equiv.vectorEquivFin, List.Vector.get_eq_get_toList]
+
+/-- The mean of a sum over the elements of a random list, times any function of its length. -/
+theorem expect_sum {α : Type} [Fintype α] [Nonempty α] (m : ℕ) (w : α → ℕ) (c : ℕ)
+    (hw : ∑ a, w a = c * Fintype.card α) (f : ℕ → ℝ≥0∞) :
+    ∑' l, geomUniform α m l * (((l.map w).sum : ℕ) * f l.length) =
+      ∑' n, lengthMass m n * ((c * n : ℕ) * f n) := by
+  rw [tsum_by_length]
+  congr 1
+  funext n
+  have h : ∀ v : List.Vector α n, geomUniform α m v.toList *
+      (((v.toList.map w).sum : ℕ) * f v.toList.length) =
+        mass α m n * f n * ((v.toList.map w).sum : ℕ) := fun v => by
+    rw [geomUniform_apply, List.Vector.toList_length]; ring
+  rw [Finset.sum_congr rfl fun v _ => h v, ← Finset.mul_sum, ← Nat.cast_sum,
+    sum_vector_sum w c hw, ← card_pow_mul_mass α m n]
+  push_cast; ring
+
 /-! ### Polynomials -/
 
 theorem polyAt_addP (n : ℕ) : ∀ cs ds, polyAt (addP cs ds) n = polyAt cs n + polyAt ds n

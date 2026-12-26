@@ -1,45 +1,32 @@
-import BetterBound.Problems.Inputs
+import BetterBound.Data
 
 /-!
 # The task of `grid-product`
 
-The program takes two square grids of 0s and 1s of the same size k and returns
-their product, where adding is done the way 0s and 1s add with no carry:
-1 + 1 = 0. The cell in row i, column j of the product is 1 when an odd number
-of positions l have a 1 both in row i, column l of the first grid and in row l,
-column j of the second. This file uses only Lean's core library.
-
-A grid is k · k bits, row by row. The row the program gets starts with k 1s and
-a 0, which say the size, then the first grid, then the second. The answer is the
-product grid, k · k bits, row by row.
+The program takes two square grids of `#t` and `#f` of the same size k, each a vector of k rows
+of k cells, and returns their product, a grid of the same size. The cell in row i, column j of the
+product is `#t` when an odd number of places l have `#t` both in row i, column l of the first
+grid and in row l, column j of the second. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.GridProduct
 
-open BetterBound
+/-- A grid of size `k`: the cell in row `i`, column `j` is `g i j`. -/
+abbrev Grid (k : Nat) := Fin k → Fin k → Bool
 
-/-- The cell in row `i`, column `j` of a grid of size `k`. -/
-def cell (k : Nat) (g : List Bool) (i j : Nat) : Bool := g.getD (i * k + j) false
+/-- A grid as a value: a vector of its rows. -/
+def gridData {k : Nat} (g : Grid k) : Data := .vec (List.ofFn fun i => .bits (List.ofFn (g i)))
 
-/-- Whether an odd number of the bits are 1. -/
-def parity : List Bool → Bool
-  | [] => false
-  | b :: bs => xor b (parity bs)
+/-- The product of two grids. -/
+def product {k : Nat} (a b : Grid k) : Grid k := fun i j =>
+  (List.finRange k).countP (fun l => a i l && b l j) % 2 = 1
 
-/-- The product of grids `a` and `b` of size `k`, row by row. -/
-def product (k : Nat) (a b : List Bool) : List Bool :=
-  (List.range (k * k)).map fun t =>
-    parity ((List.range k).map fun l => cell k a (t / k) l && cell k b l (t % k))
+def args {k : Nat} (a b : Grid k) : List Data := [gridData a, gridData b]
 
-/-- Register 0 refers to `k` 1s, a 0, then the two grids. -/
-def init (k : Nat) (a b : List Bool) : State :=
-  rowInit (List.replicate k true ++ false :: (a ++ b))
+def Correct {k : Nat} (a b : Grid k) (d : Data) : Prop := d = gridData (product a b)
 
-/-- A final state is correct if register 0 refers to a row holding the product. -/
-def Correct (k : Nat) (a b : List Bool) (s : State) : Prop := answerRow s = some (product k a b)
-
--- [[1,1],[0,1]] times [[1,0],[1,1]] is [[0,1],[1,1]]
-example : product 2 [true, true, false, true] [true, false, true, true] =
-    [false, true, true, true] := rfl
+-- The rows #t #t and #f #t times the rows #t #f and #t #t are the rows #f #t and #t #t.
+example : ∀ i j : Fin 2, product (fun i j => i ≤ j) (fun i j => j ≤ i) i j = decide (i = 1 ∨ j = 1) := by
+  decide
 
 end BetterBound.Problems.GridProduct

@@ -1,35 +1,22 @@
-import BetterBound.Problems.Entry
-import BetterBound.Expectations
+import BetterBound.Entry
 import BetterBound.Problems.EditDistance.Reference
 
 /-!
 # Problem `edit-distance`: how different are two strands of DNA?
 
-* **Input:** two strands in the letters A, C, G and T (numbers 0 to 3, two bits
-  each, the lower bit first): as many 1s as the first strand has letters, a 0,
-  the first strand, then the second, in a row that register 0 refers to. Every
-  other register holds 0.
-* **Correct answer:** register 0 holds the fewest single-letter changes (put in,
-  take out or replace a letter) that turn the first strand into the second.
-* **Distribution:** the first strand has 100 letters on average: its length is n
-  with probability (1/101) · (100/101)^n, and each letter is any of the four
-  with equal chance. The second strand is the first with a few changes: each
-  letter is kept with probability 13/16, and otherwise, with probability 1/16
-  each, replaced by a random letter, taken out, or followed by a random letter
-  put in. An input gives each letter of the first strand a roll from 0 to 15 and
+* **Distribution:** the first strand has 100 letters on average: its length is n with
+  probability (1/101) · (100/101)^n, and each letter is any of the four with equal chance. The
+  second strand is the first with a few changes: each letter is kept with probability 13/16, and
+  otherwise, with probability 1/16 each, replaced by a random letter, taken out, or followed by
+  a random letter put in. An input gives each letter of the first strand a roll from 0 to 15 and
   a spare letter, which say what happens there (`second`).
-* **Reference program:** fills in the whole table of distances between the
-  strands' ends, one row at a time (`EditDistance/Reference.lean`). With N the
-  two strands' letters together, it takes at most `5 N³ + 43 N² + 26 N + 36`
-  steps. N is at most 3n, so a cost of at most n^d has mean at most d! · 101^d,
-  and its score is at most 842,447,298, which is the starting record B₀.
+* **Reference program:** works out the table of distances between the strands' first letters,
+  one row at a time (`EditDistance/Reference.lean`).
 -/
 
 open scoped ENNReal
 
 namespace BetterBound.Problems.EditDistance
-
-open BetterBound
 
 /-- One letter of the first strand, its roll and its spare letter. -/
 abbrev Site := Fin 4 × Fin 16 × Fin 4
@@ -37,9 +24,8 @@ abbrev Site := Fin 4 × Fin 16 × Fin 4
 /-- The first strand. -/
 def first (x : List Site) : List ℕ := x.map fun e => e.1.val
 
-/-- The second strand: at roll 0 the letter is replaced by the spare letter, at
-roll 1 it is taken out, at roll 2 the spare letter is put in after it, and
-otherwise it is kept. -/
+/-- What a letter becomes: at roll 0 it is replaced by the spare letter, at roll 1 it is taken
+out, at roll 2 the spare letter is put in after it, and otherwise it is kept. -/
 def piece (e : Site) : List ℕ :=
   if e.2.1 = 0 then [e.2.2.val] else if e.2.1 = 1 then [] else if e.2.1 = 2 then
     [e.1.val, e.2.2.val] else [e.1.val]
@@ -47,92 +33,114 @@ def piece (e : Site) : List ℕ :=
 /-- The second strand. -/
 def second (x : List Site) : List ℕ := x.flatMap piece
 
-theorem length_piece_le (e : Site) : (piece e).length ≤ 2 := by
-  unfold piece; split_ifs <;> simp
+/-- The problem. -/
+noncomputable def problem : Problem where
+  Input := List Site
+  args x := args (first x) (second x)
+  Correct x := Correct (first x) (second x)
+  dist := Lists.geomUniform Site 100
 
-theorem length_first (x : List Site) : (first x).length = x.length := by simp [first]
+theorem oneAnswer : problem.OneAnswer := by
+  rintro x _ _ ⟨m, rfl, hm, hm'⟩ ⟨n, rfl, hn, hn'⟩
+  rw [Nat.le_antisymm (hm' n hn) (hn' m hm)]
+
+/-- The size of an input, which decides how likely it is. -/
+def size : problem.Input → ℕ := List.length (α := Site)
+
+theorem sizedBy : SizedBy problem size 100 := sizedBy_length 100
+
+theorem small (x : List Site) : ∀ a ∈ first x, a < 4 := by
+  intro a h; obtain ⟨e, -, rfl⟩ := List.mem_map.mp h; exact e.1.isLt
+
+theorem length_second (x : List Site) :
+    (second x).length = (x.map fun e => (piece e).length).sum := List.length_flatMap
 
 theorem length_second_le (x : List Site) : (second x).length ≤ 2 * x.length := by
   induction x with
   | nil => simp [second]
   | cons e x ih =>
-    have := length_piece_le e
+    have : (piece e).length ≤ 2 := by unfold piece; split_ifs <;> simp
     simp only [second, List.flatMap_cons, List.length_append, List.length_cons] at ih ⊢
     omega
 
-theorem lt_four_first (x : List Site) : ∀ a ∈ first x, a < 4 := by
-  intro a h; simp only [first, List.mem_map] at h; obtain ⟨e, -, rfl⟩ := h; exact e.1.isLt
+/-! The bound on the steps has a part that is the same for every second strand, and a part for
+each letter of it. On average the second strand is as long as the first. -/
 
-theorem lt_four_second (x : List Site) : ∀ a ∈ second x, a < 4 := by
-  intro a h
-  simp only [second, piece, List.mem_flatMap] at h
-  obtain ⟨e, -, he⟩ := h
-  split at he <;> (try split at he) <;> (try split at he) <;> simp at he <;>
-    rcases he with rfl | rfl <;> omega
+/-- The part that is the same for every second strand, if the first has `n` letters. -/
+def fixed (n : ℕ) : ℕ :=
+  Lists.polyAt [45, 37] n + Lists.polyAt [5, 5] n * (3 * n + 1).log2
 
-/-- The problem: submissions are programs in a subset of R5RS. -/
-noncomputable def problem : Problem where
-  Input := List Site
-  init x := init (first x) (second x)
-  Correct x s := Correct (first x) (second x) s
-  dist := Lists.geomUniform Site 100
-  sizeCap := 10240
+/-- The part for each letter of the second strand. -/
+def perLetter (n : ℕ) : ℕ :=
+  Lists.polyAt [16, 64] n + Lists.polyAt [2, 9] n * (3 * n + 1).log2
 
-/-- If every run halts correctly within the polynomial `cs` of the first
-strand's length (lowest coefficient first), the program is correct and its
-score is at most `Lists.polyMean 100 cs`. -/
-theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid = true)
-    (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ x : List Site, ∃ f, (run p.code f (init (first x) (second x))).status = .halted ∧
-      (run p.code f (init (first x) (second x))).steps ≤ Lists.polyAt cs x.length ∧
-      Correct (first x) (second x) (run p.code f (init (first x) (second x)))) :
-    Certified problem p (Lists.polyMean 100 cs) 1 := by
-  refine certify_of_bound problem p (fun (x : List Site) => (Lists.polyAt cs x.length : ℝ≥0∞)) _ 1
-    hvalid hsize trivial (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h x
-    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · rw [Nat.cast_one, div_one]
-    exact Lists.expect_poly_le 100 _ cs (fun _ => le_rfl)
+theorem bound (x : List Site) :
+    (first x).length * perRow (first x) (second x) +
+      (second x).length * (16 + 2 * digits (first x) (second x)) + 45 +
+      5 * digits (first x) (second x) ≤ fixed x.length + (second x).length * perLetter x.length := by
+  have hd : digits (first x) (second x) ≤ (3 * x.length + 1).log2 :=
+    log2_mono (by have := length_second_le x; simp only [first, List.length_map]; omega)
+  have hl : (first x).length = x.length := List.length_map _
+  simp only [perRow, perPlace, hl, fixed, perLetter, Lists.polyAt]
+  generalize digits (first x) (second x) = d at hd
+  calc _ ≤ x.length * ((second x).length * (63 + 9 * (3 * x.length + 1).log2) +
+        (second x).length + 37 + 5 * (3 * x.length + 1).log2) +
+        (second x).length * (16 + 2 * (3 * x.length + 1).log2) + 45 +
+        5 * (3 * x.length + 1).log2 := by gcongr
+    _ = _ := by ring
 
-/-- The reference program's certificate: its score is at most 842,447,298 = B₀. -/
-theorem reference_certified : Certified problem reference 842447298 1 :=
-  certify_of_poly reference [36, 78, 387, 135] reference_valid reference_size fun x => by
-    obtain ⟨f, hh, hs, hc⟩ := reference_spec (first x) (second x) (lt_four_first x)
-      (lt_four_second x)
-    refine ⟨f, hh, le_trans hs ?_, hc⟩
-    have hN : (first x).length + (second x).length ≤ 3 * x.length := by
-      have := length_second_le x; rw [length_first]; omega
-    have e : Lists.polyAt [36, 78, 387, 135] x.length =
-        36 + 78 * x.length + 387 * x.length ^ 2 + 135 * x.length ^ 3 := by
-      simp [Lists.polyAt, List.range_succ]; ring
-    rw [e]
-    generalize (first x).length + (second x).length = N at hN ⊢
-    generalize x.length = n at hN ⊢
-    have h3 : N ^ 3 ≤ (3 * n) ^ 3 := Nat.pow_le_pow_left hN 3
-    have h2 : N ^ 2 ≤ (3 * n) ^ 2 := Nat.pow_le_pow_left hN 2
-    rw [show (3 * n) ^ 3 = 27 * n ^ 3 by ring] at h3
-    rw [show (3 * n) ^ 2 = 9 * n ^ 2 by ring] at h2
-    simp only [pow_one, pow_zero, mul_one]
-    linarith
+/-- With the second strand as long as the first, the bound in one letter count. -/
+theorem fixed_add (n : ℕ) : fixed n + n * perLetter n =
+    Lists.polyAt [45, 53, 64] n + Lists.polyAt [5, 7, 9] n * (3 * n + 1).log2 := by
+  simp only [fixed, perLetter, Lists.polyAt]; ring
+
+theorem average : ∑' x, problem.dist x *
+    ((fixed (size x) + (second x).length * perLetter (size x) : ℕ) : ℝ≥0∞) ≤ (3071761 : ℕ) := by
+  have h2 := Lists.expect_sum 100 (fun e : Site => (piece e).length) 1 (by decide +kernel)
+    fun n => (perLetter n : ℝ≥0∞)
+  simp only [← length_second, one_mul] at h2
+  calc _ = ∑' n, Lists.lengthMass 100 n * ((fixed n + n * perLetter n : ℕ) : ℝ≥0∞) := by
+        push_cast
+        simp only [mul_add, ENNReal.tsum_add]
+        exact congrArg₂ (· + ·) (sizedBy fun n => (fixed n : ℝ≥0∞)) h2
+    _ ≤ ∑' n, Lists.lengthMass 100 n *
+          (Lists.polyAt (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) n : ℝ≥0∞) / (2 ^ 9 : ℕ) := by
+        refine ENNReal.tsum_le_tsum fun n => ?_
+        rw [mul_div_assoc]
+        gcongr
+        rw [ENNReal.le_div_iff_mul_le (.inl (by norm_num)) (.inl (by norm_num)), fixed_add, mul_comm]
+        exact_mod_cast Lists.le_logP _ _ 3 1 9 n
+    _ ≤ (Lists.polyMean 100 (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) : ℕ) / (2 ^ 9 : ℕ) := by
+        simp only [div_eq_mul_inv]
+        rw [ENNReal.tsum_mul_right]
+        gcongr
+        exact Lists.expect_polyAt_le 100 _
+    _ ≤ _ := by
+        rw [ENNReal.div_le_iff (by norm_num) (by norm_num)]
+        exact_mod_cast (by decide +kernel :
+          Lists.polyMean 100 (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) ≤ 3071761 * 2 ^ 9)
+
+/-- The reference program takes at most 3,071,761 steps on average. -/
+theorem reference_certified : Certified problem reference 3071761 1 :=
+  problem.certify reference _ 3071761 1 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec (small x)).mono fun d n ⟨h1, h2⟩ =>
+      ⟨h1, Nat.cast_le.mpr (h2.trans (bound x))⟩)
+    (average.trans (by simp))
 
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "edit-distance"
   title := "How different are two strands of DNA?"
-  summary := "The program takes two strands in the letters A, C, G and T (numbers 0 to \
-    3, two bits each, lower bit first), as a vector of as many 1s as the \
-    first strand has letters, a 0, the first strand, then the second. It \
-    returns the fewest single-letter changes that turn the first into the \
-    second, where a change puts in, takes out or replaces one letter. The \
-    first strand has 100 letters on average: its length is n with \
-    probability (1/101) * (100/101)^n, and its letters are random. The \
-    second is always the first with a few random changes: each letter is kept with \
-    probability 13/16, and otherwise, with probability 1/16 each, replaced \
-    by a random letter, taken out, or followed by a random letter put in. Two strands \
-    that this cannot give, such as AC and TTTTT, never come up."
+  summary := "A strand of DNA is a vector of letters, and each letter is a whole number from \
+    0 to 3, for A, C, G and T. The program takes two strands. It returns the fewest \
+    single-letter changes that turn the first into the second, where a change puts in, takes \
+    out or replaces one letter. The first strand has 100 letters on average: its length is n \
+    with probability (1/101) * (100/101)^n, and its letters are random. The second is the first \
+    with a few random changes: each letter is kept with probability 13/16, and otherwise, with \
+    probability 1/16 each, replaced by a random letter, taken out, or followed by a random \
+    letter put in. Two strands that this cannot give, such as (vector 0 1) and \
+    (vector 3 3 3 3 3), never come up."
   budget := 2000000
-  sample := .bits "11110001 00111000 111"
-  oneAnswer := true
-  forbids := []
+  sample := [.nums [0, 3, 1], .nums [0, 1]]
 
 end BetterBound.Problems.EditDistance
