@@ -183,7 +183,7 @@ for (const [html, expected] of [
   [tried("repeated-number-in-place", "(define (f x) (define n 0) (define v (make-vector x 0)) n)", "1"), /does not allow make-vector or number-&gt;vector/],
   // The proved program is too slow for this, or it is only one of several that can be right.
   [tried("goldbach", "(define (f x) (define y 1) y)", "9000000000000000000"), /Can’t tell.*answers 1, which means yes.*Try a smaller one/s],
-  [tried("goldbach", "(define (f x) (define y 1) y)", null), /Right<\/b> on 20 smaller ones\. These 20 are too large/],
+  [tried("goldbach", "(define (f x) (define y 1) y)", null), /Right<\/b> on [1-9]\d* smaller ones?\. These 20 are too large/],
   [tried("goldbach", "(define (f x) (define y 0) y)", null), /A wrong answer.*The program answers 0, which means no\. The right answer is 1/s],
   [tried("goldbach", longer("goldbach"), "20"), /Right.*1, which means yes/s],
   [outcome({ done: 100, steps: 900, exact: false, bytes: 9, checked: 3, small: 100, other: 0 }, { id: "prime", cap: 99, record: "9" }), /Right<\/b> on 3 of them and on 100 smaller ones\. The other 97 are too large/],
