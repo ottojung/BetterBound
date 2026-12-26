@@ -8,6 +8,7 @@ import { alone } from "./scheme.js";
 import { noProof } from "./catalog.js";
 
 const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a run is stopped
+const PATIENCE = 3000; // milliseconds for the proved program that the answers are compared with
 const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
 
@@ -15,7 +16,7 @@ export function tryIt(site, gh, { p, l, king }) {
   const files = [...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : []),
     ["The starting program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`]];
   const { runs, kind } = many(p);
-  return `<section class="try" data-try="${esc(p.id)}" data-cap="${p.sizeCap}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>
+  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, sizeCap: p.sizeCap, forbids: p.forbids, oneAnswer: p.oneAnswer }))}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>
     <p>This is ${king ? "the program that holds the record" : "the starting program"}. Change it, run it, and see how many steps it takes.${noProof(p) ? "" : " The record is the average that was proved, so a program may really take fewer steps. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
     <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the program…</textarea></div>
@@ -32,16 +33,23 @@ export function tryIt(site, gh, { p, l, king }) {
 // The average over all the inputs is what the checker will find, so it can be held against the record.
 const against = (average, record) => (cmp(average, record) < 0 ? `That <b class="good">beats the record</b>, ${num(record)}. You can send this program as it is.`
   : `The record is ${num(record)}.`);
-const answered = (r) => (r.right === null ? `<p><b>${esc(r.say)}</b><br>This page cannot work out whether that is right.</p>`
-  : r.right ? `<p><b class="good">Right.</b> The answer is ${esc(r.say)}.</p>`
-    : `<p><b class="bad">Wrong.</b> The program answers ${esc(r.say)}.${r.should ? ` The right answer is ${esc(r.should)}.` : ""}</p>`);
+const answered = (r) => (r.right ? `<p><b class="good">Right.</b> The answer is ${esc(r.say)}.</p>`
+  : r.right === false ? `<p><b class="bad">Wrong.</b> The program answers ${esc(r.say)}. The right answer is ${esc(r.should)}.</p>`
+    : `<p><b>Can’t tell.</b> The program answers ${esc(r.say)}. ${r.should ? `A proved program answers ${esc(r.should)}, but there can be more than one right answer.` : "Checking that takes too long for an input this large. Try a smaller one."}</p>`);
+// The same for a run on random inputs, some of which can be too large to check.
+function compared({ done, checked, small, other }) {
+  if (other) return `<b>Can’t tell.</b> It answers as a proved program does on ${checked + small - other} of ${checked + small} inputs. On the rest it finds something else, and there can be more than one right answer.`;
+  if (checked === done) return `<b class="good">Right</b> on all ${done}.`;
+  if (!checked && !small) return "<b>Can’t tell</b> whether it is right. Checking takes too long for inputs this large. Try a small one of your own.";
+  return `<b class="good">Right</b> on ${[checked ? `${checked} of them` : "", small ? `${small} smaller ones` : ""].filter(Boolean).join(" and on ")}. ${checked ? `The other ${done - checked}` : `These ${done}`} are too large to check here.`;
+}
 
 export function outcome(r, { id, cap, record }) {
   const all = Boolean(INPUTS[id].every), more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${esc(r.fault || `The program answers ${r.say}.${r.should ? ` The right answer is ${r.should}.` : ""}`)}</p>
+    return `<p><b class="bad">${r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${esc(r.fault || `The program answers ${r.say}. The right answer is ${r.should}.`)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">The program stopped with an error</b>${r.steps === null ? "" : ` after ${count(r.steps)} steps`}. ${esc(r.fault)}</p>`;
@@ -49,7 +57,7 @@ export function outcome(r, { id, cap, record }) {
   if (r.done) {
     const average = r.steps / r.done;
     return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
-      <p><b class="good">Right</b> on all ${r.done}.</p>
+      <p>${compared(r)}</p>
       <p>${r.exact ? against(`${r.steps}/${r.done}`, record) : `This is an estimate from ${r.done} inputs. The record is ${num(record)}, over all of them.`} ${more}</p>${small("")}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r)}
@@ -103,10 +111,10 @@ async function load(box, href) {
 }
 
 function run(box, many) {
-  const { try: id, cap, record, runs } = box.dataset, entry = INPUTS[id], input = box.querySelector("#try-input").value;
+  const { try: id, record, runs } = box.dataset, facts = JSON.parse(box.dataset.facts), entry = INPUTS[id], input = box.querySelector("#try-input").value;
   const show = (r) => {
     stop();
-    box.querySelector(".outcome").innerHTML = outcome(r, { id, cap: Number(cap), record });
+    box.querySelector(".outcome").innerHTML = outcome(r, { id, cap: facts.sizeCap, record });
     busy(box, false);
     see(box);
   };
@@ -119,10 +127,11 @@ function run(box, many) {
   }
   stop();
   busy(box, true);
-  let at = { steps: 0, done: 0 };
+  let at = { steps: 0, done: 0, checking: false };
   const line = box.querySelector(".outcome");
   const far = () => (many ? `${at.done} of ${runs} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
-  const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
+  const cut = (why) => show({ problem: at.checking ? `${why}, while the answers were being checked. Run it again to see them.`
+    : many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
     : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
@@ -130,11 +139,13 @@ function run(box, many) {
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }) => {
     if (data.result) { show(data.result); return; }
-    at = data.progress;
-    line.firstElementChild.textContent = `Running… ${far()}`;
+    at = { ...at, ...data.progress };
+    line.firstElementChild.textContent = at.checking ? "Checking the answers…" : `Running… ${far()}`;
   };
   worker.onerror = (e) => { e.preventDefault(); show({ problem: "This run is too much for the browser, so it was stopped." }); };
-  worker.postMessage({ problem: id, sizeCap: Number(cap), program: box.querySelector("#try-program").value, input: many ? null : input, draws: Number(runs) });
+  // The first program on offer is the one that holds the record, or the starting one. Both are proved.
+  const proved = new URL(box.querySelector("[data-load]").dataset.load, document.baseURI).href;
+  worker.postMessage({ facts, program: box.querySelector("#try-program").value, proved, input: many ? null : input, draws: Number(runs), patience: PATIENCE });
   clock = setTimeout(() => cut("Stopped after a minute"), LIMIT * 1000);
   box.querySelector("[data-stop]").onclick = () => cut("Stopped");
 }

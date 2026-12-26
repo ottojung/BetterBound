@@ -58,7 +58,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: main/.lake/build/bin/bb-ledger
-          key: bb-ledger-${{ hashFiles('main/BetterBound/Ledger.lean', 'main/BetterBound/Registry.lean', 'main/Tools/LedgerMain.lean', 'main/lakefile.toml', 'main/lake-manifest.json', 'main/lean-toolchain') }}
+          key: bb-ledger-${{ hashFiles('main/BetterBound/Ledger.lean', 'main/BetterBound/ProblemInfo.lean', 'main/BetterBound/Registry.lean', 'main/Tools/LedgerMain.lean', 'main/lakefile.toml', 'main/lake-manifest.json', 'main/lean-toolchain') }}
       - name: Build the ledger tool, unless there is one that works
         continue-on-error: true # answers do not need it
         timeout-minutes: 10

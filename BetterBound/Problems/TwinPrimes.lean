@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.TwinPrimes.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.TwinPrimes.Reference
 * **Distribution:** n has mean 1,000,000,000: n has probability (1/1,000,000,001) ·
   (1,000,000,000/1,000,000,001)^n. With a mean of 100,000 a proof could list a pair
   of primes for every likely n and check them all at once.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tests every number between the squares for divisors
   from 2 to n, and looks for two primes that are 2 apart
   (`TwinPrimes/Reference.lean`). It takes at most `14 n⁴ + 14 n³ + 13 n + 20`
@@ -54,5 +54,19 @@ theorem steps_le (n : ℕ) :
 theorem reference_certified : Certified problem reference 336000001428000002268000001609000000453 1 :=
   sizedBy.certify_poly [20, 13, 0, 14, 14] reference_valid reference_size trivial
     (Meets.one (fun x : ℕ => reference_spec x) fun x : ℕ => steps_le x)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "twin-primes-between-squares"
+  title := "Are there twin primes between these squares?"
+  summary := "Two prime numbers are twins if one is 2 more than the other, such as 11 \
+    and 13. The program takes a whole number n, 0 or more, and returns 1 if there are \
+    primes p and p + 2 with n * n < p and p + 2 < (n + 1) * (n + 1), and 0 otherwise. \
+    Nobody knows whether the answer is 1 for every n above 122. The mean of n is \
+    1,000,000,000: n has probability (1/1000000001) * (1000000000/1000000001)^n."
+  budget := 2000000
+  sample := .num 3
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.TwinPrimes

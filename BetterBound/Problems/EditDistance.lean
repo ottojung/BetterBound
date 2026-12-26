@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.EditDistance.Reference
 
@@ -17,7 +18,6 @@ import BetterBound.Problems.EditDistance.Reference
   each, replaced by a random letter, taken out, or followed by a random letter
   put in. An input gives each letter of the first strand a roll from 0 to 15 and
   a spare letter, which say what happens there (`second`).
-* **Size cap:** 10,240 bytes.
 * **Reference program:** fills in the whole table of distances between the
   strands' ends, one row at a time (`EditDistance/Reference.lean`). With N the
   two strands' letters together, it takes at most `5 N³ + 43 N² + 26 N + 36`
@@ -114,5 +114,25 @@ theorem reference_certified : Certified problem reference 842447298 1 :=
     rw [show (3 * n) ^ 2 = 9 * n ^ 2 by ring] at h2
     simp only [pow_one, pow_zero, mul_one]
     linarith
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "edit-distance"
+  title := "How different are two strands of DNA?"
+  summary := "The program takes two strands in the letters A, C, G and T (numbers 0 to \
+    3, two bits each, lower bit first), as a vector of as many 1s as the \
+    first strand has letters, a 0, the first strand, then the second. It \
+    returns the fewest single-letter changes that turn the first into the \
+    second, where a change puts in, takes out or replaces one letter. The \
+    first strand has 100 letters on average: its length is n with \
+    probability (1/101) * (100/101)^n, and its letters are random. The \
+    second is always the first with a few random changes: each letter is kept with \
+    probability 13/16, and otherwise, with probability 1/16 each, replaced \
+    by a random letter, taken out, or followed by a random letter put in. Two strands \
+    that this cannot give, such as AC and TTTTT, never come up."
+  budget := 2000000
+  sample := .bits "11110001 00111000 111"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.EditDistance

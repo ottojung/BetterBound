@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.ErdosStraus.Reference
 
@@ -62,5 +63,20 @@ theorem reference_certified : Certified problem reference 2030618012151006952437
       refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
       simp [Lists.polyAt, List.range_succ]
       ring
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "erdos-straus"
+  title := "Write 4/n as 1/a + 1/b + 1/c"
+  summary := "The program takes a whole number n of at least 1 and returns whole \
+    numbers a, b and c of at least 1 with 4/n = 1/a + 1/b + 1/c, as a \
+    vector: some number w of 1s, a 0, then a, b and c, each with exactly w \
+    binary digits, least significant first. If there are none, as for n = 1, \
+    it returns an empty vector. Numbers have mean about 1,000: n - 1 has \
+    probability (1/1001) * (1000/1001)^(n - 1)."
+  budget := 2000000
+  sample := .num 5
+  oneAnswer := false
+  forbids := []
 
 end BetterBound.Problems.ErdosStraus

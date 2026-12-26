@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.GreatestCommonDivisor.Reference
 
@@ -9,7 +10,6 @@ import BetterBound.Problems.GreatestCommonDivisor.Reference
   other register holds 0.
 * **Correct answer:** register 0 holds the largest number that divides both.
 * **Distribution:** all pairs of numbers from 0 to 65,535 are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** takes the smaller number away from the larger one
   again and again, one unit at a time
   (`GreatestCommonDivisor/Reference.lean`). It takes at most `17 (a + b) +
@@ -71,5 +71,19 @@ theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = t
 /-- The reference program's certificate: its score is at most 1,114,495 = B₀. -/
 theorem reference_certified : Certified problem reference 1114495 1 :=
   certify_of_linear reference 17 400 reference_valid reference_size reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "greatest-common-divisor"
+  title := "What is the largest number that divides both?"
+  summary := "The program takes two whole numbers from 0 to 65,535 and returns the \
+    largest whole number that divides both. If one of them is 0, that is the other \
+    one. The input is a vector of 32 bits: the first number, then the second, 16 bits \
+    each with the least significant bit first. All pairs of numbers are equally \
+    likely."
+  budget := 2000000
+  sample := .bits "00110000 00000000 01001000 00000000"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.GreatestCommonDivisor

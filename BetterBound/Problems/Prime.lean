@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.Prime.Reference
 import Mathlib.Data.Nat.Prime.Defs
@@ -61,5 +62,18 @@ theorem reference_certified : Certified problem reference 12000024000026 1 :=
     refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
     simp [Lists.polyAt, List.range_succ]
     ring
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "prime"
+  title := "Is this number prime?"
+  summary := "The program takes a whole number n, 0 or more, and returns 1 if n is \
+    prime, and 0 if it is not. Numbers have mean 1,000,000: n has \
+    probability (1/1000001) * (1000000/1000001)^n. The program may be at \
+    most 1,024 bytes."
+  budget := 2000000
+  sample := .num 97
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Prime

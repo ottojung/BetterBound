@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.Goldbach.Reference
 
@@ -13,7 +14,6 @@ import BetterBound.Problems.Goldbach.Reference
   proof can check inside its budget to a tiny share of the inputs: even a check
   of every even number up to a thousand million, far more than the budget
   allows, covers about 0.1% of them.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** for each even number, tries every split into two
   numbers and tests both by trial division (`Goldbach/Reference.lean`). It takes
   at most `12 m⁴ + 14 m³ + 20 m² + 10 m + 26` steps. A cost of at most m^d has
@@ -67,5 +67,19 @@ theorem reference_certified :
     refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
     simp [Lists.polyAt, List.range_succ]
     ring
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "goldbach"
+  title := "Is every even number up to m a sum of two primes?"
+  summary := "The program takes a whole number m, 0 or more, and returns 1 if every \
+    even number from 4 to m is the sum of two primes, and 0 if one is not. \
+    Numbers have mean a million million: m has probability (1/(10^12 + 1)) * \
+    (10^12/(10^12 + 1))^m. Goldbach's conjecture says that the answer is \
+    always 1, but nobody has proved it."
+  budget := 2000000
+  sample := .num 20
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Goldbach

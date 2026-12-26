@@ -19,11 +19,7 @@
     "likely": "Half of the rows are empty, a quarter have one bit, an eighth have two. One step saved on the empty row is already half a point.",
     "start": "It reads the bits one after another and stops at the first 1, which takes at most 5n + 8 steps for n bits. Its proof is short, so it is a good one to learn on.",
     "rules": [],
-    "hint": "There is an operation that takes in the whole row at once.",
-    "example": {
-      "path": "contains-one/tonum/Submission.lean",
-      "text": "a faster program for this problem, proved at 9 steps"
-    }
+    "hint": "There is an operation that takes in the whole row at once."
   },
   "sort-bytes": {
     "featured": true,
@@ -41,11 +37,7 @@
     "likely": "1,000 numbers on average, in random order. Half of the lists have fewer than 700, but a few have several thousand, and those cost the most.",
     "start": "Bubble sort. It goes through the whole list once for every number in it: at most 155n² + 14 steps for n numbers.",
     "rules": [],
-    "hint": "Radix sort needs less than a hundredth of the steps that bubble sort does, because it goes over the list only once for each of the 8 bits in a number. One step less per number in every pass takes off another 8,000.",
-    "example": {
-      "path": "sort-bytes/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Radix sort needs less than a hundredth of the steps that bubble sort does, because it goes over the list only once for each of the 8 bits in a number. One step less per number in every pass takes off another 8,000."
   },
   "sort-bytes-low-memory": {
     "featured": false,
@@ -68,11 +60,7 @@
         "text": "Room for 704 bits besides the list when it has 1,000 numbers, and 64 more each time it is twice as long. Rearranging the list where it is costs nothing. Every variable counts as much as the longest number that any of them holds, so a copy of the list is too much, also when it is cut up into numbers."
       }
     ],
-    "hint": "Insertion sort and heapsort both work inside the list with a few counters. Radix sort can do it too, if it splits the list in place one bit at a time.",
-    "example": {
-      "path": "sort-bytes-low-memory/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Insertion sort and heapsort both work inside the list with a few counters. Radix sort can do it too, if it splits the list in place one bit at a time."
   },
   "palindrome": {
     "featured": false,
@@ -94,11 +82,7 @@
     "likely": "1,000 bits on average. Half of the rows are made to read the same both ways. The others are random, and most of those show a wrong pair within the first few bits.",
     "start": "It compares every bit with its partner from the other end and never stops early: at most 9n + 10 steps for n bits.",
     "rules": [],
-    "hint": "As soon as one pair is wrong, the answer is no. And no pair has to be looked at twice.",
-    "example": {
-      "path": "palindrome/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "As soon as one pair is wrong, the answer is no. And no pair has to be looked at twice."
   },
   "balanced-brackets": {
     "featured": false,
@@ -120,11 +104,7 @@
     "likely": "Random rows of 1,000 brackets on average. Hardly any of the long ones are balanced, so what counts is how soon a program can say no.",
     "start": "It counts the open brackets along the whole row and only then answers: at most 9n + 13 steps for n brackets.",
     "rules": [],
-    "hint": "A row that closes a bracket it never opened cannot be balanced any more. In random rows that tends to happen early.",
-    "example": {
-      "path": "balanced-brackets/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "A row that closes a bracket it never opened cannot be balanced any more. In random rows that tends to happen early."
   },
   "best-trade": {
     "featured": false,
@@ -146,11 +126,7 @@
     "likely": "1,000 days on average, each one up or down at random. In 1,000 days there are half a million ways to pick one day to buy and a later one to sell.",
     "start": "It tries every day to buy on and follows the price from there to the end: at most 5n² + 11n + 10 steps for n days.",
     "rules": [],
-    "hint": "One walk through the days is enough, if you remember the right two things on the way.",
-    "example": {
-      "path": "best-trade/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "One walk through the days is enough, if you remember the right two things on the way."
   },
   "fibonacci-last-digit": {
     "featured": false,
@@ -172,11 +148,7 @@
     "likely": "Numbers of 1,000 on average, so most of them are far past the first 60.",
     "start": "It walks up from the first Fibonacci number and keeps only the last digits: at most 72n + 9 steps to reach the n-th.",
     "rules": [],
-    "hint": "The last digits repeat after every 60 numbers. With a proof of that, a program has at most 59 steps of the row to walk.",
-    "example": {
-      "path": "fibonacci-last-digit/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The last digits repeat after every 60 numbers. With a proof of that, a program has at most 59 steps of the row to walk."
   },
   "josephus": {
     "featured": false,
@@ -198,11 +170,7 @@
     "likely": "1,000 people on average.",
     "start": "It works out who is left in a circle of 1, then of 2, then of 3, all the way up: at most 8n − 2 steps for n people.",
     "rules": [],
-    "hint": "Write down the answers for circles of 1 to 16 people in binary and look at them for a while. A program can use the pattern as soon as you have proved it.",
-    "example": {
-      "path": "josephus/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Write down the answers for circles of 1 to 16 people in binary and look at them for a while. A program can use the pattern as soon as you have proved it."
   },
   "take-away": {
     "featured": false,
@@ -224,11 +192,7 @@
     "likely": "1,000 stones on average.",
     "start": "It works out who wins for every smaller pile first: at most 14n + 9 steps for n stones.",
     "rules": [],
-    "hint": "Work out by hand who wins with 0 to 20 stones, and look for the piles where the first player loses.",
-    "example": {
-      "path": "take-away/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Work out by hand who wins with 0 to 20 stones, and look for the piles where the first player loses."
   },
   "square-root": {
     "featured": false,
@@ -250,11 +214,7 @@
     "likely": "Numbers of a million on average. Counting up to a million is what makes the starting program slow.",
     "start": "It takes away 1, then 3, then 5 and so on, one unit at a time: at most 14n + 12 steps for the number n.",
     "rules": [],
-    "hint": "The square root of a number near a million has ten binary digits. Each one can be found with a single question: is the root at least this large?",
-    "example": {
-      "path": "square-root/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The square root of a number near a million has ten binary digits. Each one can be found with a single question: is the root at least this large?"
   },
   "fewest-coins": {
     "featured": false,
@@ -276,11 +236,7 @@
     "likely": "$10 on average, often less and sometimes a good deal more.",
     "start": "It pays with the largest coin that fits and counts it off one cent at a time, a little under 6 steps a cent on average.",
     "rules": [],
-    "hint": "Above 25 cents, most of the amount goes into quarters, and only what is left over takes any thought. So the question is how fast a program can divide by 25.",
-    "example": {
-      "path": "fewest-coins/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Above 25 cents, most of the amount goes into quarters, and only what is left over takes any thought. So the question is how fast a program can divide by 25."
   },
   "rule-30": {
     "featured": false,
@@ -302,11 +258,7 @@
     "likely": "100,000 rounds on average. Played out in full, that is tens of billions of cells.",
     "start": "It plays the whole pattern, cell by cell: at most 26n² + 32n + 30 steps for n rounds.",
     "rules": [],
-    "hint": "Nobody knows a real shortcut, and Stephen Wolfram has asked whether there is one. But not every cell the program works out can still reach the middle.",
-    "example": {
-      "path": "rule-30/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Nobody knows a real shortcut, and Stephen Wolfram has asked whether there is one. But not every cell the program works out can still reach the middle."
   },
   "abundant-number": {
     "featured": false,
@@ -328,11 +280,7 @@
     "likely": "Numbers of 100,000 on average. One in four is abundant.",
     "start": "It tries every smaller number and adds up the ones that divide: at most 10n² + 12n + 15 steps for the number n.",
     "rules": [],
-    "hint": "Divisors come in pairs, a small one with a large one, so a program can stop at the square root. Multiples of an abundant number are abundant too: 12 is, and so are 24, 36 and 48.",
-    "example": {
-      "path": "abundant-number/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Divisors come in pairs, a small one with a large one, so a program can stop at the square root. Multiples of an abundant number are abundant too: 12 is, and so are 24, 36 and 48."
   },
   "sum-of-three-squares": {
     "featured": false,
@@ -354,11 +302,7 @@
     "likely": "Numbers of a billion on average. Five out of six are sums of three squares.",
     "start": "It tries every two squares that fit and looks whether the rest is a square too: at most 44n² + 114n + 80 steps for the number n.",
     "rules": [],
-    "hint": "Legendre knew the answer in 1798: the only numbers left out are those of the form 4ᵃ(8b + 7). A program can check that quickly. What it still needs is Legendre's proof in Lean, and that is not an easy one.",
-    "example": {
-      "path": "sum-of-three-squares/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Legendre knew the answer in 1798: the only numbers left out are those of the form 4ᵃ(8b + 7). A program can check that quickly. What it still needs is Legendre's proof in Lean, and that is not an easy one."
   },
   "three-in-a-row": {
     "featured": false,
@@ -380,11 +324,7 @@
     "likely": "All 512 ways to put stones on the board, each as likely as the next.",
     "start": "It checks all eight lines on every board, which takes 65 steps on average.",
     "rules": [],
-    "hint": "Which squares should a program look at first, and when can it stop looking?",
-    "example": {
-      "path": "three-in-a-row/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Which squares should a program look at first, and when can it stop looking?"
   },
   "repair-bit": {
     "featured": false,
@@ -406,11 +346,7 @@
     "likely": "Each of the 16 messages, arriving either intact or with one of its 7 bits flipped. All 128 cases are equally likely.",
     "start": "It counts the 1s in the code's three groups of places and flips the bit they point to. That takes 1273/16 steps on average, about 79.6.",
     "rules": [],
-    "hint": "Most of the work is in adding up. A program that only compares bits may need less.",
-    "example": {
-      "path": "repair-bit/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Most of the work is in adding up. A program that only compares bits may need less."
   },
   "three-friends": {
     "featured": false,
@@ -432,11 +368,7 @@
     "likely": "16 people on average. Any two know each other with a chance of 1 in 8, so each person knows about two others.",
     "start": "It looks up every choice of three people: at most 11v³ + 8v² + 14v + 24 steps for v people.",
     "rules": [],
-    "hint": "The same three people come up in six different orders. If two of them are strangers, the third does not matter. A proof that counts how often that happens would also help: in test runs the starting program took about 200,000 steps on average.",
-    "example": {
-      "path": "three-friends/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The same three people come up in six different orders. If two of them are strangers, the third does not matter. A proof that counts how often that happens would also help: in test runs the starting program took about 200,000 steps on average."
   },
   "greatest-common-divisor": {
     "featured": false,
@@ -458,11 +390,7 @@
     "likely": "Any two numbers from 0 to 65,535. Most of them are in the tens of thousands, which is what makes counting so expensive.",
     "start": "Euclid's method from about 300 BC, done the slow way. It takes the smaller number away from the larger one again and again, one unit at a time: at most 17(a + b) + 400 steps for the numbers a and b.",
     "rules": [],
-    "hint": "Both numbers fit in 16 bits. Subtract and halve them bit by bit, with no counting, and nearly all of the steps go away.",
-    "example": {
-      "path": "greatest-common-divisor/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Both numbers fit in 16 bits. Subtract and halve them bit by bit, with no counting, and nearly all of the steps go away."
   },
   "largest-number": {
     "featured": false,
@@ -484,11 +412,7 @@
     "likely": "1,000 numbers on average. In a list that long, 255 almost always turns up.",
     "start": "It compares every number with the largest so far by counting: at most 1,098 steps for each number.",
     "rules": [],
-    "hint": "To compare two numbers, look at their bits from the highest down and stop where they differ. A program can also stop as soon as it meets a 255.",
-    "example": {
-      "path": "largest-number/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "To compare two numbers, look at their bits from the highest down and stop where they differ. A program can also stop as soon as it meets a 255."
   },
   "look-up": {
     "featured": false,
@@ -510,11 +434,7 @@
     "likely": "1,000 numbers on average, drawn from 0 to 1,023, and one more number to look for. It is there about half of the time.",
     "start": "It compares the number with everything in the list: at most 87n + 125 steps for a list of n numbers.",
     "rules": [],
-    "hint": "The list is in order, so one look at the middle rules out half of it. The numbers are spread evenly too, so there may be a better guess than the middle.",
-    "example": {
-      "path": "look-up/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The list is in order, so one look at the middle rules out half of it. The numbers are spread evenly too, so there may be a better guess than the middle."
   },
   "repeated-number": {
     "featured": false,
@@ -536,11 +456,7 @@
     "likely": "100 numbers on average. Most lists have no number twice, so a program usually has to get to the end before it can answer.",
     "start": "It compares every number with every later one, digit by digit: at most 75.5n² + 13 steps for a list of n numbers.",
     "rules": [],
-    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. If it does compare them, two different numbers usually differ within the first two bits.",
-    "example": {
-      "path": "repeated-number/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. If it does compare them, two different numbers usually differ within the first two bits."
   },
   "count-inversions": {
     "featured": false,
@@ -562,11 +478,7 @@
     "likely": "1,000 numbers on average, from 0 to 255 in random order. In a list of exactly 1,000, about a quarter of a million pairs are the wrong way round.",
     "start": "It compares every number with every later one: at most 549n² + 35 steps for a list of n numbers.",
     "rules": [],
-    "hint": "Merge sort can count these pairs while it sorts. Or go by the numbers: there are only 256 different ones, so a program can keep track of how often each has come up.",
-    "example": {
-      "path": "count-inversions/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Merge sort can count these pairs while it sorts. Or go by the numbers: there are only 256 different ones, so a program can keep track of how often each has come up."
   },
   "repeated-number-in-place": {
     "featured": false,
@@ -593,11 +505,7 @@
         "text": "The program may not make a vector, which rules out make-vector and number->vector. It may rearrange the list it was given."
       }
     ],
-    "hint": "There is no table to tick numbers off in. But the list itself can be put in order, and then equal numbers stand side by side.",
-    "example": {
-      "path": "repeated-number-in-place/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "There is no table to tick numbers off in. But the list itself can be put in order, and then equal numbers stand side by side."
   },
   "twin-primes-between-squares": {
     "featured": false,
@@ -619,11 +527,7 @@
     "likely": "Numbers of a billion on average, so the primes to look for have around 18 digits.",
     "start": "It tests every number between the two squares, dividing by 2, 3 and so on up to n: at most 14n⁴ + 14n³ + 13n + 20 steps.",
     "rules": [],
-    "hint": "The answer seems to be yes for every number above 122. Prove that and a few steps are enough, and you have also proved that there are infinitely many twin primes, which nobody has managed. Short of that, finding primes faster and stopping at the first pair would already take off a lot.",
-    "example": {
-      "path": "twin-primes-between-squares/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The answer seems to be yes for every number above 122. Prove that and a few steps are enough, and you have also proved that there are infinitely many twin primes, which nobody has managed. Short of that, finding primes faster and stopping at the first pair would already take off a lot."
   },
   "goldbach": {
     "featured": true,
@@ -641,11 +545,7 @@
     "likely": "Numbers of a million million on average, far too many for a proof to check one by one.",
     "start": "It takes every even number in turn, tries every way to split it in two and tests both parts for being prime: at most 12m⁴ + 14m³ + 20m² + 10m + 26 steps.",
     "rules": [],
-    "hint": "If somebody proves Goldbach's conjecture, a program can just answer yes. Until then, finding the primes faster takes nearly all of the steps off.",
-    "example": {
-      "path": "goldbach/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "If somebody proves Goldbach's conjecture, a program can just answer yes. Until then, finding the primes faster takes nearly all of the steps off."
   },
   "sort-four": {
     "featured": false,
@@ -667,11 +567,7 @@
     "likely": "All 256 lists of four such numbers, each as likely as the next.",
     "start": "It compares neighbours six times, as bubble sort does, and swaps them bit by bit where they are out of order. That takes about 138.4 steps on average.",
     "rules": [],
-    "hint": "There are only 256 inputs. A program can know the answer after a few bits, and it only has to write the bits that change.",
-    "example": {
-      "path": "sort-four/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "There are only 256 inputs. A program can know the answer after a few bits, and it only has to write the bits that change."
   },
   "sort-bits": {
     "featured": false,
@@ -689,11 +585,7 @@
     "likely": "1,000 bits on average, about half of them 1s.",
     "start": "Bubble sort. It goes along the row once for every bit and swaps each 1 that stands before a 0: at most 5n² + n + 9 steps for n bits.",
     "rules": [],
-    "hint": "Count the 0s, and you know what the row looks like in the end.",
-    "example": {
-      "path": "sort-bits/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Count the 0s, and you know what the row looks like in the end."
   },
   "divisible-by-three": {
     "featured": false,
@@ -715,11 +607,7 @@
     "likely": "Numbers of 1,000 on average.",
     "start": "It takes 3 away until 0, 1 or 2 is left, the way a child would: at most (7n + 33)/3 steps, about 2,344 on average.",
     "rules": [],
-    "hint": "In decimal you add up the digits and see whether 3 divides the sum. There is a trick like that for binary digits, and a number near 1,000 has only ten of them.",
-    "example": {
-      "path": "divisible-by-three/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "In decimal you add up the digits and see whether 3 divides the sum. There is a trick like that for binary digits, and a number near 1,000 has only ten of them."
   },
   "multiply": {
     "featured": false,
@@ -737,11 +625,7 @@
     "likely": "Numbers of 100 binary digits on average, sometimes several hundred.",
     "start": "The school method in binary. For every digit 1 of the first number it adds the second one, shifted along, digit by digit with a carry: at most 21w² + 24w + 20 steps for two numbers of w digits.",
     "rules": [],
-    "hint": "Karatsuba found in 1960 that three half-size products can do the work of four. Does that already pay off at 100 digits?",
-    "example": {
-      "path": "multiply/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Karatsuba found in 1960 that three half-size products can do the work of four. Does that already pay off at 100 digits?"
   },
   "prime": {
     "featured": false,
@@ -763,11 +647,7 @@
     "likely": "Numbers of a million on average. A table of all those primes would not fit in the program.",
     "start": "It tries every divisor from 2 up, testing each one by counting, and stops at the first that divides: at most 6n² + 14 steps for the number n.",
     "rules": [],
-    "hint": "A number that has a divisor has one no larger than its square root. The fastest tests come from number theory, and there most of the work is in the proof. Even the starting program really takes less than a tenth of its record on average, because most numbers have a small divisor.",
-    "example": {
-      "path": "prime/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "A number that has a divisor has one no larger than its square root. The fastest tests come from number theory, and there most of the work is in the proof. Even the starting program really takes less than a tenth of its record on average, because most numbers have a small divisor."
   },
   "find-word": {
     "featured": false,
@@ -789,11 +669,7 @@
     "likely": "Random texts of 1,000 bits on average. The word is usually not in there, so a program has to get through the whole text.",
     "start": "It tries every position in the text and compares all 16 bits there: at most 170n + 182 steps for a text of n bits.",
     "rules": [],
-    "hint": "Most positions are ruled out by their first bit or two. Cleverer methods, such as Knuth, Morris and Pratt's, also learn from a mismatch how far they can jump.",
-    "example": {
-      "path": "find-word/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Most positions are ruled out by their first bit or two. Cleverer methods, such as Knuth, Morris and Pratt's, also learn from a mismatch how far they can jump."
   },
   "reach": {
     "featured": false,
@@ -815,11 +691,7 @@
     "likely": "16 towns on average, each with about two roads out of it.",
     "start": "It marks the first town, then goes over all the roads once for every town and marks wherever a road from a marked town leads: at most 8v³ + 6v² + 13v + 25 steps for v towns.",
     "rules": [],
-    "hint": "Most of those rounds change nothing. Look at the roads out of each town once, when it is first reached, and the rounds are gone.",
-    "example": {
-      "path": "reach/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Most of those rounds change nothing. Look at the roads out of each town once, when it is first reached, and the rounds are gone."
   },
   "erdos-straus": {
     "featured": false,
@@ -841,11 +713,7 @@
     "likely": "Numbers of 1,000 on average.",
     "start": "It tries every a up to n and every b up to 2n², and counts to see whether a whole number c completes the sum. Its steps grow with the seventh power of n.",
     "rules": [],
-    "hint": "Erdős and Straus conjectured in 1948 that there is an answer for every n from 2 on. For most n it comes straight from a formula. An even n is easy: 4/n is 1/(n/2) twice, and one of the two can be split in half again. A proof of the conjecture saves next to nothing here, because a program still has to find the three numbers.",
-    "example": {
-      "path": "erdos-straus/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Erdős and Straus conjectured in 1948 that there is an answer for every n from 2 on. For most n it comes straight from a formula. An even n is easy: 4/n is 1/(n/2) twice, and one of the two can be split in half again. A proof of the conjecture saves next to nothing here, because a program still has to find the three numbers."
   },
   "grid-product": {
     "featured": false,
@@ -863,11 +731,7 @@
     "likely": "Random grids, 16 by 16 on average.",
     "start": "It works out each cell from a row of the first grid and a column of the second, walking down the column one step at a time: at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps for grids of k by k.",
     "rules": [],
-    "hint": "Going down a column means passing every cell in between, while the cells of a row lie side by side. For large grids, Strassen showed in 1969 that fewer than k³ products are enough.",
-    "example": {
-      "path": "grid-product/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "Going down a column means passing every cell in between, while the cells of a row lie side by side. For large grids, Strassen showed in 1969 that fewer than k³ products are enough."
   },
   "edit-distance": {
     "featured": false,
@@ -889,11 +753,7 @@
     "likely": "A strand of 100 letters on average, and always a copy of it with a change in about one place in five.",
     "start": "It fills in the whole table of distances, row by row, taking the least of three neighbours each time: at most 5N³ + 43N² + 26N + 36 steps, where N counts the letters of both strands.",
     "rules": [],
-    "hint": "The two strands are close relatives, so only a narrow band along the diagonal of the table matters. The proof has room as well: in test runs the starting program took less than a twentieth of the steps in its record.",
-    "example": {
-      "path": "edit-distance/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The two strands are close relatives, so only a narrow band along the diagonal of the table matters. The proof has room as well: in test runs the starting program took less than a twentieth of the steps in its record."
   },
   "three-sat": {
     "featured": false,
@@ -915,11 +775,7 @@
     "likely": "51 conditions on average, a little over four for each unknown.",
     "start": "It goes through all 4,096 ways to set the 12 unknowns and tries each against every condition: at most 425,984m + 348,199 steps for m conditions.",
     "rules": [],
-    "hint": "The starting program takes about a million steps on average. Its record is 22 million, because the proof counts the worst case every time. A sharper proof would beat it, and so would a program that drops many choices at once.",
-    "example": {
-      "path": "three-sat/reference/Submission.lean",
-      "text": "the starting program with its proof"
-    }
+    "hint": "The starting program takes about a million steps on average. Its record is 22 million, because the proof counts the worst case every time. A sharper proof would beat it, and so would a program that drops many choices at once."
   },
   "count-ones": {
     "featured": false,
@@ -941,11 +797,7 @@
     "likely": "All 256 rows of 8 bits, each as likely as the next.",
     "start": "It goes along the row and adds 1 for every 1. That takes 56 steps, whatever the row.",
     "rules": [],
-    "hint": "Most of the steps go to the loop: comparing the place with the end, moving on, jumping back. Write out all 8 reads and that is gone.",
-    "example": {
-      "path": "count-ones/reference/Submission.scm",
-      "text": "the starting program"
-    }
+    "hint": "Most of the steps go to the loop: comparing the place with the end, moving on, jumping back. Write out all 8 reads and that is gone."
   },
   "add-two": {
     "featured": false,
@@ -967,11 +819,7 @@
     "likely": "All 256 pairs, each as likely as the next.",
     "start": "It reads the 8 bits and adds what each 1 is worth: 1, 2, 4 or 8. That takes 48 steps on average.",
     "rules": [],
-    "hint": "Adding 8 to a number costs 8 steps, but setting a variable to 8 costs 1. So a lot depends on the order in which the bits are read.",
-    "example": {
-      "path": "add-two/reference/Submission.scm",
-      "text": "the starting program"
-    }
+    "hint": "Adding 8 to a number costs 8 steps, but setting a variable to 8 costs 1. So a lot depends on the order in which the bits are read."
   },
   "leap-year": {
     "featured": false,
@@ -997,11 +845,7 @@
     "likely": "Every year from 1 to 400, all equally likely. After that the calendar repeats.",
     "start": "It takes 4 away from the year until less than 4 is left, then looks for the years 100, 200 and 300. That takes 469 steps on average.",
     "rules": [],
-    "hint": "The two lowest binary digits of the year already say whether 4 divides it.",
-    "example": {
-      "path": "leap-year/reference/Submission.scm",
-      "text": "the starting program"
-    }
+    "hint": "The two lowest binary digits of the year already say whether 4 divides it."
   },
   "middle-of-three": {
     "featured": false,
@@ -1023,10 +867,6 @@
     "likely": "All 512 ways to pick three such numbers, each as likely as the next.",
     "start": "It adds up the bits of each number, then counts up from 0 until it has met two of the three. That takes about 101.8 steps on average.",
     "rules": [],
-    "hint": "Look at the highest bits first. Three times out of four one number differs from the other two there, and that one is not in the middle.",
-    "example": {
-      "path": "middle-of-three/reference/Submission.scm",
-      "text": "the starting program"
-    }
+    "hint": "Look at the highest bits first. Three times out of four one number differs from the other two there, and that one is not in the middle."
   }
 }

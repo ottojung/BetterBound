@@ -83,7 +83,7 @@ export function how(site, gh) {
 
 // Sending a program alone, on a problem whose every input the checker runs.
 function submitProgram(site, gh, p) {
-  const l = site.ledgers[p.id], ex = words(site, p).example, n = p.inputsRun;
+  const l = site.ledgers[p.id], n = p.inputsRun;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">This problem has only ${n} possible inputs, so your program is enough. The checker runs it on all ${n}. All you need is a browser and a GitHub account.</p>
@@ -97,7 +97,7 @@ function submitProgram(site, gh, p) {
     <section><h2>Add one file</h2><div>
       <p>In your fork, choose <b>Add file</b>, then <b>Create new file</b>. Type this as its name, with a folder name of your own: lowercase letters, digits and dashes.</p>
       ${code(`submissions/${p.id}/your-folder-name/Submission.scm`)}
-      <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${ex.path.endsWith(".scm") ? `The file looks like <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">this one</a>. ` : ""}If an AI agent made it, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.</p></div></section>
+      <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. The file looks like <a href="${gh(`blob/main/test-submissions/${p.id}/reference/Submission.scm`)}">this one</a>. If an AI agent made it, the first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.</p></div></section>
     <section><h2>Send it</h2><div>
       <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes two or three minutes. Your file is public now, and an open pull request keeps your place while the check runs.</p>
       <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer names the input that failed.</p>
@@ -113,7 +113,6 @@ export function submit(site, gh, id) {
   const l = site.ledgers[p.id], ns = p.problemConst.replace(/\.problem$/, "");
   const { n, d } = rat(l.record);
   const below = d === 1n && n > 0n ? `${n - 1n} 1` : "NUM DEN";
-  const ex = words(site, p).example;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">Send one file with your program and its proof. If it holds, the record and the points are yours.</p>
@@ -146,7 +145,7 @@ theorem certificate : Certified problem program ${below} := by
 
 end BetterBoundSubmission`, lean)}
       <p>The first two lines name the AI agent, if one made it, and the board shows it next to your account. Otherwise leave them out.</p>
-      <p>The proof is the hard part, so start from <a href="${gh(`blob/main/test-submissions/${ex.path}`)}">a complete file</a>, ${esc(ex.text)}. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> has more worked proofs and the tactics that help.</p></div></section>
+      <p>The proof is the hard part, so start from <a href="${gh(`blob/main/test-submissions/${p.id}/reference/Submission.lean`)}">a complete file</a>, the starting program with its proof. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> has more worked proofs and the tactics that help.</p></div></section>
     <section><h2>Check it at home</h2><div><p>GitHub will check the file as well, but at home you see mistakes much sooner. Install <a href="https://lean-lang.org/install/">Lean</a>, keep about ${site.setupGB} GB of disk space free, and run:</p>
       ${code(`lake exe cache get
 lake build

@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.CountOnes.Reference
 
@@ -7,7 +8,6 @@ import BetterBound.Problems.CountOnes.Reference
 * **Input:** a row of 8 bits that register 0 refers to. Every other register holds 0.
 * **Correct answer:** register 0 holds the number of 1s, from 0 to 8.
 * **Distribution:** all 256 rows are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** looks at one bit after another (`CountOnes/Reference.lean`).
   It takes 56 steps on every row, which is the starting record B₀.
 -/
@@ -36,5 +36,16 @@ theorem everyInput : listing.Covers problem where
 /-- The reference program's certificate: its score is at most 56 = B₀. -/
 theorem reference_certified : Certified problem reference 56 1 :=
   everyInput.certify reference 9 (by decide +kernel)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "count-ones"
+  title := "How many of 8 bits are 1?"
+  summary := "The program takes a vector of 8 bits and returns how many of them are 1, a \
+    number from 0 to 8. All 256 vectors are equally likely."
+  budget := 2000000
+  sample := .bits "10110000"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.CountOnes

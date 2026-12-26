@@ -1,13 +1,13 @@
 import BetterBound.Problems.SortBytesLowMemory
 
-/-! The reference program with its own bound, memory limit included: accepted,
-but it earns nothing, because 310155014 does not beat the record of 310155014. -/
+/-! The reference program with its own bound: accepted, but it earns nothing,
+because it does not beat the record it set. -/
 
-open BetterBound BetterBound.Problems BetterBound.Problems.SortBytes
+open BetterBound BetterBound.Problems BetterBound.Problems.SortBytesLowMemory
 
 namespace BetterBoundSubmission
 
-theorem certificate : Certified SortBytesLowMemory.problem reference 310155014 1 :=
-  SortBytesLowMemory.reference_certified
+theorem certificate : Certified SortBytesLowMemory.problem SortBytes.reference 310155014 1 :=
+  reference_certified
 
 end BetterBoundSubmission

@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Distributions
 import BetterBound.Problems.SortBytes.Reference
 
@@ -12,7 +13,6 @@ import BetterBound.Problems.SortBytes.Reference
 * **Distribution:** lists have 1,000 bytes on average. The length is n with
   probability (1/1001) · (1000/1001)^n, so each length is a little less likely
   than the one before it, and all lists of one length are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** bubble sort, written in Scheme (`Reference.lean`). It
   takes at most `155 n² + 14` steps on n bytes. The mean of n is 1,000 and the
   mean of n² is 2,001,000, so its score is at most 155 · 2,001,000 + 14 =
@@ -82,5 +82,20 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
 theorem reference_certified : Certified problem reference 310155014 1 :=
   certify_of_quadratic reference 155 0 14 (by decide +kernel) (by decide +kernel)
     fun x hx => (reference_spec x hx).imp fun _ h => ⟨h.1, h.2.1, h.2.2.1⟩
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "sort-bytes"
+  title := "Sort a list of bytes"
+  summary := "The program takes a vector holding a list of bytes, one after \
+    another, each 8 bits with the least significant bit first. It returns a \
+    vector, which may be the input vector itself, holding the same bytes \
+    from the smallest value to the largest. Lists have 1,000 bytes on \
+    average: the length is n with probability (1/1001) * (1000/1001)^n, and \
+    every list of that length is equally likely."
+  budget := 2000000
+  sample := .bits "00010011 11000000 10110010"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortBytes

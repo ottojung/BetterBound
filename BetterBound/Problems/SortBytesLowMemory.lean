@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.SortBytes
 
 /-!
@@ -11,7 +12,7 @@ the longest number that any of them has held. The input vector's own cells are f
 Copying the list into a new vector, or packing it into numbers, uses memory
 that grows with the list itself, so it does not qualify.
 
-* **Input, correct answer, distribution, size cap:** as for `sort-bytes`.
+* **Input, correct answer and distribution:** as for `sort-bytes`.
 * **Requirement:** on every list of n bytes, the run never uses more than 64 times
   (the number of digits of n, plus one) of extra memory: 704 on a list of 1,000
   bytes, which itself has 8,000 bits. The number 64 is part of the problem. A
@@ -82,5 +83,24 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c C : ℕ) (hvalid : p.va
 /-- The reference program's certificate: its score is at most 310,155,014 = B₀. -/
 theorem reference_certified : Certified problem reference 310155014 1 :=
   certify_of_quadratic reference 155 0 14 4 (by decide +kernel) (by decide +kernel) reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "sort-bytes-low-memory"
+  title := "Sort a list of bytes with little extra memory"
+  summary := "The program takes a vector holding a list of bytes, one after \
+    another, each 8 bits with the least significant bit first. It returns a \
+    vector, which may be the input vector itself, holding the same bytes \
+    from the smallest value to the largest. On a list of n bytes it uses at \
+    most 64 * (d + 1) of extra memory, where d is the number of binary digits \
+    of n: 704 for a list of 1,000 bytes. The vectors it makes count, with one more for each vector, and so does \
+    room in each of its variables for the longest number that any of them holds. The \
+    input vector's own cells do not. \
+    Lists have 1,000 bytes on average: the length is n with probability \
+    (1/1001) * (1000/1001)^n, and every list of that length is equally likely."
+  budget := 2000000
+  sample := .bits "00010011 11000000 10110010"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortBytesLowMemory

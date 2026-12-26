@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.DivisibleByThree.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.DivisibleByThree.Reference
   n, and 0 if it does not.
 * **Distribution:** numbers have mean 1,000: n has probability
   (1/1001) · (1000/1001)^n.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** takes 3 away until the number is 0, 1 or 2
   (`DivisibleByThree/Reference.lean`). It takes at most `(7 n + 33) / 3` steps,
   so its score is at most 7,033/3, which is the starting record B₀.
@@ -57,5 +57,17 @@ theorem certify_of_linear (p : Scheme.Program) (a b d : ℕ) (hd : 0 < d) (hvali
 theorem reference_certified : Certified problem reference 7033 3 :=
   certify_of_linear reference 7 33 3 (by decide) (by decide +kernel) (by decide +kernel)
     reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "divisible-by-three"
+  title := "Is a number divisible by 3?"
+  summary := "The program takes a whole number n, 0 or more, and returns 1 if 3 \
+    divides n, and 0 if it does not. Numbers have mean 1,000: n has \
+    probability (1/1001) * (1000/1001)^n."
+  budget := 2000000
+  sample := .num 12
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.DivisibleByThree

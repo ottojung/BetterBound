@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Distributions
 import BetterBound.Problems.ContainsOne.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.ContainsOne.Reference
   some bit is 1, and 0 otherwise.
 * **Distribution:** D₁ from the conformance cases. A string of length n has
   probability 1/2^(2n+1).
-* **Size cap:** 10,240 bytes.
 * **Reference program:** scans the bits one by one and stops at the first 1
   (`ContainsOne/Reference.lean`). It takes at most `5n + 8` steps on a string of
   length n, so its score is at most 13, which is the starting record B₀.
@@ -65,5 +65,18 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
 /-- The reference program's certificate: its score is at most 13 = B₀. -/
 theorem reference_certified : Certified problem reference 13 1 :=
   certify_of_linear reference 5 8 (by decide +kernel) (by decide +kernel) reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "contains-one"
+  title := "Does a bit string contain a 1?"
+  summary := "The program takes a vector of bits and returns 1 if some bit is \
+    1, and 0 otherwise. A vector of length n has probability 1/2^(2n+1): its \
+    length is n with probability 1/2^(n+1), and all vectors of one length \
+    are equally likely."
+  budget := 100000
+  sample := .bits "0010"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ContainsOne

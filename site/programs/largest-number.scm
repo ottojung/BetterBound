@@ -4,8 +4,8 @@
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
 ; number's bits go least significant first. To run the program, call it on
-; its input. For example, this prints 3:
-;   (write (largest-number (vector 1 1 0 0 0 0 0 0 0 1 0 0 0 0 0 0)))
+; its input. For example, this prints 200:
+;   (write (largest-number (vector 0 0 0 1 0 0 1 1 1 1 0 0 0 0 0 0 1 0 1 1 0 0 1 0)))
 
 (define (vector->number v)
   (let loop ((i (- (vector-length v) 1)) (n 0))

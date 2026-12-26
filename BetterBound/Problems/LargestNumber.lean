@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.LargestNumber.Reference
 
@@ -12,7 +13,6 @@ import BetterBound.Problems.LargestNumber.Reference
 * **Distribution:** lists have 1,000 numbers on average: the length is n with
   probability (1/1,001) · (1,000/1,001)^n, and all of one length are equally
   likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** reads every number and compares it with the largest
   so far by counting (`LargestNumber/Reference.lean`). It takes at most `1,098
   n + 30` steps, so its score is at most 1,098,030, which is the starting
@@ -48,5 +48,19 @@ theorem reference_certified : Certified problem reference 1098030 1 :=
   sizedBy.certify_quadratic 0 1098 30 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : List (Fin 256) => reference_spec (x.map Fin.val) (values_lt x))
       fun x : List (Fin 256) => le_of_eq (by simp only [size, List.length_map] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "largest-number"
+  title := "What is the largest number in a list?"
+  summary := "The program takes a vector holding a list of whole numbers from 0 to \
+    255, one after another, 8 bits each with the least significant bit first. It \
+    returns the largest one, or 0 for an empty list. Lists have 1,000 numbers on \
+    average: the length is n with probability (1/1001) * (1000/1001)^n, and all of one \
+    length are equally likely."
+  budget := 2000000
+  sample := .bits "00010011 11000000 10110010"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.LargestNumber

@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.RepairBit.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.RepairBit.Reference
   (`sent`).
 * **Distribution:** all 16 messages, each with one of the 7 bits flipped or
   none, are equally likely: 128 inputs.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** counts the 1s of the three groups and flips the bit
   they point to (`RepairBit/Reference.lean`). The kernel runs it on all 128
   inputs: it takes 10,184 steps in all, so its score is 10,184/128 = 1,273/16,
@@ -42,5 +42,22 @@ theorem everyInput : listing.Covers problem where
 1,273/16 = B₀. -/
 theorem reference_certified : Certified problem reference 1273 16 :=
   everyInput.certify reference 1 (by decide +kernel)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "repair-bit"
+  title := "What was the message before one bit flipped?"
+  summary := "A message of 4 bits is sent as 7 bits, in places numbered 1 to 7. The \
+    message is in places 3, 5, 6 and 7. The bits in places 1, 2 and 4 are chosen so \
+    that the number of 1s is even in places 1, 3, 5, 7, in places 2, 3, 6, 7, and in \
+    places 4, 5, 6, 7. On the way at most one of the 7 bits flips. The program takes a \
+    vector of the 7 bits that arrive and returns a vector, which may be the input \
+    vector itself, of the 7 bits that were sent. This is the Hamming code from 1950. \
+    All 16 messages and all 8 cases, one of the 7 bits flipped or none, are equally \
+    likely."
+  budget := 2000000
+  sample := .bits "1110010"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.RepairBit

@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.AbundantNumber.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.AbundantNumber.Reference
   add up to more than n (`Abundant`), and 0 if not.
 * **Distribution:** n has mean 100,000: n has probability (1/100,001) ·
   (100,000/100,001)^n.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tries every smaller number, and adds up those that
   divide n (`AbundantNumber/Reference.lean`). It takes at most `10 n² + 12 n +
   15` steps. The mean of n² is 20,000,100,000, so its score is at most
@@ -41,5 +41,19 @@ theorem reference_certified : Certified problem reference 200002200015 1 :=
   sizedBy.certify_quadratic 10 12 15 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : ℕ => reference_spec x)
       fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "abundant-number"
+  title := "Is this number abundant?"
+  summary := "A number is abundant if the smaller numbers that divide it add up to \
+    more than the number itself. The first one is 12, because 1 + 2 + 3 + 4 + 6 = 16. \
+    The program takes a whole number n, 0 or more, and returns 1 if n is abundant, and \
+    0 otherwise. The mean of n is 100,000: n has probability (1/100001) * \
+    (100000/100001)^n."
+  budget := 2000000
+  sample := .num 12
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.AbundantNumber

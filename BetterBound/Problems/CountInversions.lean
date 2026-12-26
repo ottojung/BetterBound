@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.CountInversions.Reference
 
@@ -12,7 +13,6 @@ import BetterBound.Problems.CountInversions.Reference
 * **Distribution:** lists have 1,000 numbers on average: the length is n with
   probability (1/1,001) · (1,000/1,001)^n, and all of one length are equally
   likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** compares every number with every later one
   (`CountInversions/Reference.lean`). It takes at most `549 n² + 35` steps.
   The mean of n² is 2,001,000, so its score is at most 1,098,549,035, which is
@@ -48,5 +48,20 @@ theorem reference_certified : Certified problem reference 1098549035 1 :=
   sizedBy.certify_quadratic 549 0 35 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : List (Fin 256) => reference_spec (x.map Fin.val) (values_lt x))
       fun x : List (Fin 256) => le_of_eq (by simp only [size, List.length_map] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "count-inversions"
+  title := "How far is a list from being in order?"
+  summary := "The program takes a vector holding a list of whole numbers from 0 to \
+    255, one after another, 8 bits each with the least significant bit first. It \
+    returns the number of pairs of places in the list where the earlier number is \
+    larger than the later one. Lists have 1,000 numbers on average: the length is n \
+    with probability (1/1001) * (1000/1001)^n, and all of one length are equally \
+    likely."
+  budget := 2000000
+  sample := .bits "10100000 01000000 00100000 10000000"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.CountInversions

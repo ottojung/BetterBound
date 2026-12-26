@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.SortFour.Reference
 
@@ -9,7 +10,6 @@ import BetterBound.Problems.SortFour.Reference
 * **Correct answer:** register 0 refers to a row of 8 bits holding the four
   numbers in order, smallest first, in the same form.
 * **Distribution:** all 256 inputs are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** bubble sort with six compare-and-swap steps
   (`SortFour/Reference.lean`). The kernel runs it on all 256 inputs: it takes
   35,420 steps in all, so its score is 35,420/256 = 8,855/64, about 138.4, which
@@ -41,5 +41,18 @@ theorem everyInput : listing.Covers problem where
 8,855/64 = B₀. -/
 theorem reference_certified : Certified problem reference 8855 64 :=
   everyInput.certify reference 1 (by decide +kernel)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "sort-four"
+  title := "Sort four numbers from 0 to 3"
+  summary := "The program takes a vector of 8 bits holding four numbers from 0 to 3, \
+    two bits each with the lower bit first, and returns a vector of 8 bits \
+    holding the same four numbers from the smallest to the largest, in the \
+    same form. All 256 inputs are equally likely."
+  budget := 2000000
+  sample := .bits "11011000"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortFour

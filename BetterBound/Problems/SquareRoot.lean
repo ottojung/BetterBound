@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.SquareRoot.Reference
 
@@ -9,7 +10,6 @@ import BetterBound.Problems.SquareRoot.Reference
 * **Correct answer:** register 0 holds the largest r with r · r ≤ n.
 * **Distribution:** n has mean 1,000,000: n has probability (1/1,000,001) ·
   (1,000,000/1,000,001)^n.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** takes away 1, 3, 5, … for as long as it can, one unit
   at a time (`SquareRoot/Reference.lean`). It takes at most `14 n + 12` steps,
   so its score is at most 14,000,012, which is the starting record B₀.
@@ -39,5 +39,17 @@ theorem reference_certified : Certified problem reference 14000012 1 :=
   sizedBy.certify_quadratic 0 14 12 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : ℕ => reference_spec x)
       fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "square-root"
+  title := "What is the square root, rounded down?"
+  summary := "The program takes a whole number n, 0 or more, and returns the largest \
+    whole number r with r * r at most n. The mean of n is 1,000,000: n has probability \
+    (1/1000001) * (1000000/1000001)^n."
+  budget := 2000000
+  sample := .num 20
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SquareRoot

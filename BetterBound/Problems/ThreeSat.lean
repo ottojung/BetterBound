@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.ThreeSat.Reference
 
@@ -15,7 +16,6 @@ import BetterBound.Problems.ThreeSat.Reference
   unknown, where random puzzles are hardest to settle. The number of conditions
   is m with probability (1/52) · (51/52)^m, and all lists of m conditions are
   equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tries all 4,096 choices in turn, and checks each one
   condition by condition (`ThreeSat/Reference.lean`). It takes at most
   `425,984 m + 348,199` steps, so its score is at most 22,073,383, which is the
@@ -71,5 +71,23 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
 /-- The reference program's certificate: its score is at most 22,073,383 = B₀. -/
 theorem reference_certified : Certified problem reference 22073383 1 :=
   certify_of_linear reference 425984 348199 reference_valid reference_size reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "three-sat"
+  title := "Can these conditions all be true at once? (3-SAT)"
+  summary := "The program takes conditions on 12 unknowns, each true or false. A \
+    condition says that at least one of three statements holds, where a \
+    statement says that an unknown is true or false: 5 bits, the unknown's \
+    number in 4 bits with the lower bit first, then the value. The vector \
+    holds the conditions one after another, 15 bits each. The program \
+    returns 1 if some choice of the 12 unknowns makes every condition hold, \
+    and 0 if none does. There are 51 conditions on average: m has \
+    probability (1/52) * (51/52)^m, and all lists of m conditions are \
+    equally likely."
+  budget := 2000000
+  sample := .bits "00001100 01010000 00001100 101001"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ThreeSat

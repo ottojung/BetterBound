@@ -3,10 +3,11 @@ import BetterBound.Problems.GridProduct
 /-! The reference program with its own bound: accepted, but it earns nothing,
 because it does not beat the record it set. -/
 
-open BetterBound BetterBound.Problems.GridProduct
+open BetterBound BetterBound.Problems BetterBound.Problems.GridProduct
 
 namespace BetterBoundSubmission
 
-theorem certificate : Certified problem reference 8416134 1 := reference_certified
+theorem certificate : Certified GridProduct.problem reference 8416134 1 :=
+  reference_certified
 
 end BetterBoundSubmission

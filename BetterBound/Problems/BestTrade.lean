@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.BestTrade.Reference
 
@@ -12,7 +13,6 @@ import BetterBound.Problems.BestTrade.Reference
 * **Distribution:** rows have 1,000 days on average: the length is n with
   probability (1/1,001) · (1,000/1,001)^n, and all of one length are equally
   likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tries every day to buy on, and follows the price from
   there to the end (`BestTrade/Reference.lean`). It takes at most `5 n² + 11 n
   + 10` steps. The mean of n² is 2,001,000, so its score is at most
@@ -43,5 +43,20 @@ theorem reference_certified : Certified problem reference 10016010 1 :=
   sizedBy.certify_quadratic 5 11 10 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : List Bool => reference_spec x)
       fun x : List Bool => le_of_eq (by simp only [size] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "best-trade"
+  title := "What was the best trade?"
+  summary := "A price goes up or down by 1 every day. The program takes a vector of \
+    bits, one for each day, 1 for up and 0 for down. It returns the most that one \
+    purchase and one later sale could have gained: the largest total change over some \
+    days in a row, or 0 if no days in a row have a positive total. Vectors have 1,000 \
+    days on average: the length is n with probability (1/1001) * (1000/1001)^n, and \
+    all of one length are equally likely."
+  budget := 2000000
+  sample := .bits "10110"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.BestTrade

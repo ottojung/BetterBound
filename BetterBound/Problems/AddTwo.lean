@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.AddTwo.Reference
 
@@ -8,7 +9,6 @@ import BetterBound.Problems.AddTwo.Reference
   of 8 bits that register 0 refers to. Every other register holds 0.
 * **Correct answer:** register 0 holds their sum, from 0 to 30.
 * **Distribution:** all 256 pairs are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** adds what each bit is worth (`AddTwo/Reference.lean`). It
   takes 12,288 steps on all 256 pairs together, so its score is 48, which is the
   starting record B₀.
@@ -38,5 +38,17 @@ theorem everyInput : listing.Covers problem where
 /-- The reference program's certificate: its score is at most 12,288/256 = 48 = B₀. -/
 theorem reference_certified : Certified problem reference 48 1 :=
   everyInput.certify reference 1 (by decide +kernel)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "add-two"
+  title := "Add two small numbers"
+  summary := "The program takes a vector of 8 bits that holds two numbers from 0 to 15, \
+    four bits each, the lowest bit first. It returns their sum as a number. \
+    All 256 pairs are equally likely."
+  budget := 2000000
+  sample := .bits "01011100"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.AddTwo

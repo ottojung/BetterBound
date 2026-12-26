@@ -141,6 +141,9 @@ whether an idea is worth a proof; it does not check proofs. Where the checker ta
 program without a proof, the page runs all the inputs instead of random ones, and the
 average is the exact one.
 
+The page also says whether the answers are right, by running a proved program on the same
+inputs. Where that takes too long, it says that it can't tell.
+
 In a copy of the repository, Node alone does the same for a file:
 
 ```sh

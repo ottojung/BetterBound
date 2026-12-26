@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.GridProduct.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.GridProduct.Reference
   row by row, where 1 + 1 = 0 (`product`).
 * **Distribution:** grids have size 16 on average: k has probability
   (1/17) · (16/17)^k, and all pairs of grids of that size are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** works out each cell of the product from a row of the
   first grid and a column of the second (`GridProduct/Reference.lean`). It takes
   at most `4 k⁴ + 13 k³ + 25 k² + 25 k + 29` steps. A cost of at most k^d has
@@ -63,5 +63,21 @@ theorem reference_certified : Certified problem reference 8416134 1 :=
       refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
       simp [Lists.polyAt, List.range_succ]
       ring
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "grid-product"
+  title := "Multiply two grids of 0s and 1s"
+  summary := "The program takes two square grids of 0s and 1s of size k, as a vector \
+    of k 1s, a 0, then the first grid and the second, each k * k bits row by \
+    row. It returns their product, k * k bits row by row, where 1 + 1 = 0: \
+    the cell in row i, column j is 1 when an odd number of positions l have \
+    a 1 in row i, column l of the first grid and in row l, column j of the \
+    second. Grids have size 16 on average: k has probability (1/17) * \
+    (16/17)^k, and all pairs of grids of that size are equally likely."
+  budget := 2000000
+  sample := .bits "11011011011"
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.GridProduct
