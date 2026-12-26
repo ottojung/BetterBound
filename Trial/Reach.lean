@@ -208,7 +208,7 @@ theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     have hk' : k < roads.length := by omega
     obtain ⟨i, h4, h5⟩ := h3 k hk'
     obtain ⟨ha, hb⟩ := hr _ (List.getElem_mem hk')
-    have he1 : longer k 1 ≤ roads.length.log2 := longer_log (by omega) (by omega)
+    have he1 : longest k 1 (k + 1 : Nat) ≤ roads.length.log2 := longest_log (by omega) (by omega) (by omega)
     have hm : (n + 1) * perRoad roads.length =
         n * perRoad roads.length + (30 + 2 * roads.length.log2) := Nat.succ_mul ..
     have hc : (seen.map Val.bool)[roads[k].1]? = some (.bool seen[roads[k].1]) := by simp [hs, ha]
@@ -237,7 +237,7 @@ theorem rounds_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
   | zero =>
     enter; simp [rounds]
   | succ n ih =>
-    have h2 : longer (n + 1 : Nat) 1 ≤ v.log2 := longer_log (by omega) (by omega)
+    have h2 : longest (n + 1 : Nat) 1 n ≤ v.log2 := longest_log (by omega) (by omega) (by omega)
     have hm : (n + 1) * perRound v roads.length = n * perRound v roads.length +
       (roads.length * perRoad roads.length + 21 + roads.length.log2 + v.log2) := Nat.succ_mul ..
     enter
@@ -273,7 +273,7 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   simp only [List.getElem?_eq_getElem hi, Option.some.injEq] at hr
   refine ⟨by omega, _, get_last, .bool _, ?_, .bool _, rfl, ⟨_, rfl, hr⟩, ?_⟩
   · rw [show ((v : Int) - 1).toNat = v - 1 by omega]; simp [hi]
-  · have h1 : longer v 1 ≤ v.log2 := longer_log (by omega) (by omega)
+  · have h1 : longest v 1 (v - 1) ≤ v.log2 := longest_log (by omega) (by omega) (by omega)
     simp only at h ⊢; omega
 end Steps.Reach
 #print axioms Steps.Reach.spec

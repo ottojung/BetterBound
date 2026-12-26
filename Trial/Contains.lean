@@ -27,7 +27,7 @@ theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
     simp [show i = x.length by omega] at he ⊢; omega
   | succ k ih =>
     have hi : i < x.length := by omega
-    have h1 : longer i 1 ≤ x.length.log2 := longer_log (by omega) (by omega)
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
     have hr : (k + 1) * round x.length = k * round x.length + (14 + 2 * x.length.log2) :=
       Nat.succ_mul ..
     have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]

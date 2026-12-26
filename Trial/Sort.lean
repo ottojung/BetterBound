@@ -145,7 +145,7 @@ theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R :
     have h1 : (nums (D ++ c :: y :: R))[D.length + 1]? = some (.int y) := by simp [nums]
     have ih := ih (by omega)
     have he : shorter y c ≤ 7 := shorter_le (by omega)
-    have h3 : longer (D.length + 1 : Nat) 1 ≤ m.log2 := longer_log (by omega) (by omega)
+    have h3 : longest (D.length + 1 : Nat) 1 D.length ≤ m.log2 := longest_log (by omega) (by omega) (by omega)
     have hr : (n + 1) * place m = n * place m + (48 + 3 * m.log2) := Nat.succ_mul ..
     simp only [List.length_append, List.length_cons, List.length_nil, List.append_assoc,
       List.cons_append, List.nil_append, List.foldr_append, List.foldr_cons, List.foldr_nil, front]
@@ -184,8 +184,8 @@ theorem passes_spec (k : Nat) : ∀ (l : List Nat) (t : Nat), Small l → k ≤ 
     enter; simp [passes]
   | succ k ih =>
     intro l t hl hk
-    have h2 : longer (k + 1 : Nat) 1 ≤ l.length.log2 := longer_log (by omega) (by omega)
-    have h3 : longer l.length 1 ≤ l.length.log2 := longer_log (by omega) (by omega)
+    have h2 : longest (k + 1 : Nat) 1 k ≤ l.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have h3 : longest l.length 1 (l.length - 1) ≤ l.length.log2 := longest_log (by omega) (by omega) (by omega)
     have hr : (k + 1) * onePass l.length =
         k * onePass l.length + (l.length * place l.length + 22 + 2 * l.length.log2) := Nat.succ_mul ..
     enter

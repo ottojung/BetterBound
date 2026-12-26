@@ -467,9 +467,10 @@ def Whole (H : List (List Val)) (v : Val) (z : Int) : Prop :=
   ∃ i w, v = .vec i ∧ H[i]? = some [.bool (z < 0), w] ∧ Num H w z.natAbs
 
 /-- More binary digits than either number has. -/
-theorem lt_pow (x y : Int) : x.natAbs < 2 ^ (longer x y + 1) ∧ y.natAbs < 2 ^ (longer x y + 1) := by
-  have := Nat.lt_log2_self (n := max x.natAbs y.natAbs)
-  unfold longer; omega
+theorem lt_pow (x y z : Int) :
+    x.natAbs < 2 ^ (longest x y z + 1) ∧ y.natAbs < 2 ^ (longest x y z + 1) := by
+  have := Nat.lt_log2_self (n := max (max x.natAbs y.natAbs) z.natAbs)
+  unfold longest; omega
 
 theorem lt_pow_or (x y : Int) :
     x.natAbs < 2 ^ (shorter x y + 1) ∨ y.natAbs < 2 ^ (shorter x y + 1) := by
@@ -542,20 +543,20 @@ variable {x y : Int}
 
 theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 12 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x + y) ∧ st.steps + 3 ≤ t + 130 * (3 + longer x y) := by
+      Whole st.heap u (x + y) ∧ st.steps + 3 ≤ t + 130 * (3 + longest x y (x + y)) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
-  exact (addSigned_spec (lt_pow x y).1 (lt_pow x y).2 h2 h4 (sign_abs x) (sign_abs y)).mono
+  exact (addSigned_spec (lt_pow x y (x + y)).1 (lt_pow x y (x + y)).2 h2 h4 (sign_abs x) (sign_abs y)).mono
     fun u st ⟨e1, e2, e3⟩ => ⟨e1, e2, by omega⟩
 
 theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 13 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x - y) ∧ st.steps + 3 ≤ t + 130 * (3 + longer x y) := by
+      Whole st.heap u (x - y) ∧ st.steps + 3 ≤ t + 130 * (3 + longest x y (x - y)) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
-  have h5 := lt_pow x y
+  have h5 := lt_pow x y (x - y)
   split <;> refine (addSigned_spec (y := -y) h5.1 h5.2 h2 h4 (sign_abs x) ?_).mono
     fun u st ⟨e1, e2, e3⟩ => ⟨e1, e2, by omega⟩
   all_goals simp [Sign]; omega
