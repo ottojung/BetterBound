@@ -1,331 +1,246 @@
-import BetterBound.ExecTactic
+import BetterBound.Problems.Divides
 import BetterBound.Problems.TwinPrimes.Task
 
 /-!
 # The reference program for `twin-primes-between-squares`
 
-It tests every number x between the two squares, one after another, and remembers
-whether the two numbers before x were prime. A number between n · n and
-(n + 1) · (n + 1) is prime if none of 2, 3, …, n divides it. To see whether d
-divides x, the program counts up to x and starts again at 0 each time it reaches
-d. This file uses only Lean's core library.
+It tests every number x between the two squares, one after another, and remembers whether the
+two numbers before x were prime. A number between n · n and (n + 1) · (n + 1) is prime if none
+of 2, 3, …, n divides it. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.TwinPrimes
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
+open Divides
 
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (twin-primes n)
-  (define zero 0)
-  (define one 1)
-  (define x 0)
-  (define i 0)
-  (define j 0)
-  (define d 0)
-  (define m 0)
-  (define count 0)
-  (define prime 0)
-  (define before 0)
-  (define earlier 0)
-  (define answer 0)
-  ; x := x + n
-  (define (add)
-    (if (not (= j n))
-        (begin
-          (set! j (+ j 1))
-          (set! x (+ x 1))
-          (add))))
-  ; x := n * n
-  (define (square)
-    (if (not (= i n))
-        (begin
-          (set! j 0)
-          (add)
-          (set! i (+ i 1))
-          (square))))
-  ; count from m to x, starting again at 0 at every multiple of d
-  (define (divide)
-    (if (not (= m x))
-        (begin
-          (set! m (+ m 1))
-          (set! count (+ count 1))
-          (if (= count d)
-              (set! count 0))
-          (divide))))
-  ; prime := 0 if one of d + 1, ..., n divides x
-  (define (try)
-    (if (not (= d n))
-        (begin
-          (set! d (+ d 1))
-          (set! m 0)
-          (set! count 0)
-          (divide)
-          (if (= count zero)
-              (set! prime 0))
-          (try))))
-  ; test the next i numbers after x
-  (define (look)
-    (if (not (= i zero))
-        (begin
-          (set! i (- i 1))
-          (set! x (+ x 1))
-          (set! prime 1)
-          (set! d 1)
-          (try)
-          (if (= prime one)
-              (if (= earlier one)
-                  (set! answer 1)))
-          (set! earlier before)
-          (set! before prime)
-          (look))))
-  (square)
-  (look)
-  (set! i n)
-  (look)
-  answer)"
+def reference : Program := scheme! "
+; does d divide n? Take d away until less than d is left
+(define (divides? d n)
+  (if (< n d)
+      (= n 0)
+      (divides? d (- n d))))
 
-theorem reference_valid : reference.valid = true := by decide +kernel
+; is x prime? It is not if one of the numbers from d to last divides it
+(define (prime? x d last prime)
+  (if (< last d)
+      prime
+      (prime? x (+ d 1) last (if (divides? d x) #f prime))))
 
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
+(define (multiply a b product)
+  (if (= b 0)
+      product
+      (multiply a (- b 1) (+ product a))))
 
-scheme_stmts reference
+; test x and the numbers after it. before and earlier say whether x - 1 and x - 2 are prime
+(define (look x left n before earlier found)
+  (if (= left 0)
+      found
+      (let* ((prime (prime? x 2 n #t)))
+        (look (+ x 1) (- left 1) n prime before
+              (if prime (if earlier #t found) found)))))
 
-/-- `add` with `k` units left to add. -/
-theorem add_spec {n : Nat} {i d m c p b e a : Val} {Q R} : ∀ k j x st, j + k = n →
-    (∀ st', st' ≤ st + 4 * k + 1 →
-      Q ⟨[N n, N 0, N 1, N (x + k), i, N n, d, m, c, p, b, e, a], [], st'⟩) →
-    WP reference.stmt.add Q R ⟨[N n, N 0, N 1, N x, i, N j, d, m, c, p, b, e, a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro j x st hj hQ
-    obtain rfl : j = n := by omega
-    wp_loop
-    exact hQ _ (by omega)
-  | succ k ih =>
-    intro j x st hj hQ
-    wp_loop
-    exact ih _ _ _ (by omega) fun st' h => by wp_exact hQ st' (by omega)
+(define (twin-primes-between-squares n)
+  (look (+ (multiply n n 0) 1) (+ n n) n #f #f #f))"
 
-/-- `square` with `k` rounds left. -/
-theorem square_spec {n : Nat} {d m c p b e a : Val} {Q R} : ∀ k i j x st, i + k = n →
-    (∀ j st', st' ≤ st + (4 * n + 5) * k + 1 →
-      Q ⟨[N n, N 0, N 1, N (x + n * k), N n, j, d, m, c, p, b, e, a], [], st'⟩) →
-    WP reference.stmt.square Q R ⟨[N n, N 0, N 1, N x, N i, j, d, m, c, p, b, e, a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro i j x st hi hQ
-    obtain rfl : i = n := by omega
-    wp_loop
-    exact hQ _ _ (by omega)
-  | succ k ih =>
-    intro i j x st hi hQ
-    simp only [Nat.mul_succ] at hQ
-    wp_loop
-    refine add_spec n 0 _ _ (by omega) fun st' h => ?_
-    wp
-    refine ih _ _ _ _ (by omega) fun j st'' h' => ?_
-    have e : x + n + n * k = x + (n * k + n) := by omega
-    rw [e]
-    exact hQ _ _ (by omega)
+/-! ## Primes between the squares -/
 
-/-- `divide` leaves the remainder of x divided by d in `count`. -/
-theorem divide_spec {x d : Nat} (hd : 0 < d) {n z o i j p b e a : Val} {Q R} : ∀ k m c st,
-    m + k = x → c = m % d →
-    (∀ st', st' ≤ st + 7 * k + 1 →
-      Q ⟨[n, z, o, N x, i, j, N d, N x, N (x % d), p, b, e, a], [], st'⟩) →
-    WP reference.stmt.divide Q R ⟨[n, z, o, N x, i, j, N d, N m, N c, p, b, e, a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro m c st hm hc hQ
-    obtain rfl : m = x := by omega
-    subst hc
-    wp_loop
-    exact hQ _ (by omega)
-  | succ k ih =>
-    intro m c st hm hc hQ
-    have hlt : c < d := hc ▸ Nat.mod_lt m hd
-    have hs : (m + 1) % d = if c + 1 = d then 0 else c + 1 := by
-      rw [Nat.add_mod, ← hc]
-      split
-      · next h =>
-        rcases Nat.lt_or_ge 1 d with h1 | h1
-        · rw [Nat.mod_eq_of_lt h1, h, Nat.mod_self]
-        · obtain rfl : d = 1 := by omega
-          omega
-      · rw [Nat.mod_eq_of_lt (a := 1) (by omega), Nat.mod_eq_of_lt (by omega)]
-    wp_loop <;> refine ih _ _ _ (by omega) (by rw [hs]; split <;> omega) ?_ <;>
-      exact fun st' h => hQ _ (by omega)
-
-/-- None of d + 1, …, d + k divides x. -/
-def Free (x d k : Nat) : Prop := ∀ t, d < t → t ≤ d + k → x % t ≠ 0
-
-theorem free_succ {x d k : Nat} : Free x d (k + 1) ↔ x % (d + 1) ≠ 0 ∧ Free x (d + 1) k := by
-  constructor
-  · intro h
-    exact ⟨h _ (by omega) (by omega), fun t h1 h2 => h t (by omega) (by omega)⟩
-  · rintro ⟨h0, h⟩ t h1 h2
-    by_cases e : t = d + 1
-    · subst e; exact h0
-    · exact h t (by omega) (by omega)
-
-/-- `try` with `k` more numbers to try after `d`. -/
-theorem try_spec {n x : Nat} {i j b e a : Val} {Q R} : ∀ k d m c p st, d + k = n →
-    p ≤ 1 →
-    (∀ m c p' st', p' ≤ 1 → (p' = 1 ↔ p = 1 ∧ Free x d k) → st' ≤ st + (7 * x + 10) * k + 1 →
-      Q ⟨[N n, N 0, N 1, N x, i, j, N n, m, c, N p', b, e, a], [], st'⟩) →
-    WP reference.stmt.try Q R ⟨[N n, N 0, N 1, N x, i, j, N d, m, c, N p, b, e, a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro d m c p st hd hp hQ
-    obtain rfl : d = n := by omega
-    wp_loop
-    exact hQ _ _ _ _ hp ⟨fun h => ⟨h, fun t h1 h2 => by omega⟩, fun h => h.1⟩ (by omega)
-  | succ k ih =>
-    intro d m c p st hd hp hQ
-    simp only [free_succ, Nat.mul_succ] at hQ
-    wp_loop
-    refine divide_spec (by omega) x 0 _ _ (by omega) (Nat.zero_mod _).symm fun st' h' => ?_
-    wp
-    · refine ih _ _ _ _ _ (by omega) (by omega) fun m c p' st'' h1 h2 h3 => ?_
-      exact hQ _ _ _ _ h1 (by rw [h2]; simp [h_2]) (by omega)
-    · refine ih _ _ _ _ _ (by omega) hp fun m c p' st'' h1 h2 h3 => ?_
-      exact hQ _ _ _ _ h1 (by rw [h2]; simp [h_2]) (by omega)
+theorem succ_sq (n : Nat) : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by
+  rw [Nat.add_mul, Nat.mul_add]; omega
 
 /-- Between the two squares, a number is prime if none of 2, …, n divides it. -/
 theorem prime_iff {n x : Nat} (h1 : n * n < x) (h2 : x < (n + 1) * (n + 1)) :
-    Prime x ↔ Free x 1 (n - 1) := by
-  have hn : 1 ≤ n := by
-    rcases n with _ | n
-    · omega
-    · omega
+    Prime x ↔ ∀ e, 2 ≤ e → e ≤ n → ¬ e ∣ x := by
+  have hn : 1 ≤ n := by rcases n with _ | n <;> omega
   have hx : n < x := Nat.lt_of_le_of_lt (Nat.le_mul_of_pos_left n hn) h1
   constructor
-  · rintro ⟨-, h⟩ t ht1 ht2 h0
-    rcases h t (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+  · rintro ⟨-, h⟩ e he1 he2 h0
+    rcases h e h0 with h | h <;> omega
   · intro h
-    refine ⟨by omega, fun d hd => ?_⟩
-    obtain ⟨e, he⟩ := hd
-    by_cases d1 : d = 1
-    · exact Or.inl d1
-    right
-    by_cases e1 : e = 1
-    · rw [he, e1, Nat.mul_one]
-    exfalso
+    refine ⟨by omega, fun d ⟨e, he⟩ => ?_⟩
     have d0 : d ≠ 0 := by rintro rfl; omega
     have e0 : e ≠ 0 := by rintro rfl; omega
-    by_cases dn : d ≤ n
-    · exact h d (by omega) (by omega) (by rw [he]; exact Nat.mul_mod_right d e)
-    by_cases en : e ≤ n
-    · exact h e (by omega) (by omega) (by rw [he]; exact Nat.mul_mod_left d e)
-    have := Nat.mul_le_mul (show n + 1 ≤ d by omega) (show n + 1 ≤ e by omega)
-    omega
+    rcases Nat.lt_or_ge n d with hd | hd
+    · rcases Nat.lt_or_ge n e with he' | he'
+      · have := Nat.mul_le_mul hd he'; simp only [Nat.succ_eq_add_one] at this; omega
+      · rcases Nat.lt_or_ge e 2 with h3 | h3
+        · right; rw [he, show e = 1 by omega, Nat.mul_one]
+        · exact absurd ⟨d, by rw [he, Nat.mul_comm]⟩ (h e h3 he')
+    · rcases Nat.lt_or_ge d 2 with h3 | h3
+      · left; omega
+      · exact absurd ⟨e, he⟩ (h d h3 hd)
 
 /-- Twin primes after `s`, the larger of them at most `x`. -/
 def Seen (s x : Nat) : Prop := ∃ p, s < p ∧ p + 2 ≤ x ∧ Prime p ∧ Prime (p + 2)
 
 theorem seen_succ {s x : Nat} :
-    Seen s (x + 1) ↔ Seen s x ∨ (s < x - 1 ∧ Prime (x - 1) ∧ Prime (x + 1)) := by
+    Seen s (x + 1) ↔ Seen s x ∨ (Prime (x + 1) ∧ s < x - 1 ∧ Prime (x - 1)) := by
   constructor
   · rintro ⟨p, h1, h2, h3, h4⟩
     by_cases h : p + 2 ≤ x
-    · exact Or.inl ⟨p, h1, h, h3, h4⟩
+    · exact .inl ⟨p, h1, h, h3, h4⟩
     · obtain rfl : x = p + 1 := by omega
-      exact Or.inr ⟨h1, h3, h4⟩
+      exact .inr ⟨h4, h1, h3⟩
   · rintro (⟨p, h1, h2, h3, h4⟩ | ⟨h1, h2, h3⟩)
     · exact ⟨p, h1, by omega, h3, h4⟩
-    · refine ⟨x - 1, h1, by omega, h2, ?_⟩
-      rwa [show x - 1 + 2 = x + 1 by omega]
+    · exact ⟨x - 1, h2, by omega, h3, by rwa [show x - 1 + 2 = x + 1 by omega]⟩
 
-/-- `look` with `k` numbers left to test after `x`. The flags say whether x and
-x - 1 are primes after the first square, and whether twin primes were seen. -/
-theorem look_spec {n K : Nat} (hK : (7 * (n * n + 2 * n) + 10) * (n - 1) + 14 ≤ K) {j : Val} {Q R} :
-    ∀ k x d m c p b e a st, n * n ≤ x → x + k ≤ n * n + 2 * n → b ≤ 1 → e ≤ 1 → a ≤ 1 →
-    (b = 1 ↔ n * n < x ∧ Prime x) → (e = 1 ↔ n * n < x - 1 ∧ Prime (x - 1)) →
-    (a = 1 ↔ Seen (n * n) x) →
-    (∀ d m c p b e a st', b ≤ 1 → e ≤ 1 → a ≤ 1 →
-      (b = 1 ↔ n * n < x + k ∧ Prime (x + k)) →
-      (e = 1 ↔ n * n < x + k - 1 ∧ Prime (x + k - 1)) →
-      (a = 1 ↔ Seen (n * n) (x + k)) → st' ≤ st + K * k + 1 →
-      Q ⟨[N n, N 0, N 1, N (x + k), N 0, j, d, m, c, p, N b, N e, N a], [], st'⟩) →
-    WP reference.stmt.look Q R
-      ⟨[N n, N 0, N 1, N x, N k, j, d, m, c, p, N b, N e, N a], [], st⟩ := by
-  intro k
+/-! ## The program does that -/
+
+/-- What a number d costs in `prime?`, beside the rounds of `divides?`. -/
+def perDivisor (n : Nat) : Nat := 24 + 3 * n.log2
+
+theorem prime_spec (x n k : Nat) : ∀ d p t, d + k = n + 1 → 1 ≤ d →
+    Calls reference 1 [.int x, .int d, .int n, .bool p] ⟨[], t⟩ fun v s =>
+      (∃ b, v = .bool b ∧ (b = true ↔ p = true ∧ ∀ e, d ≤ e → e ≤ n → ¬ e ∣ x)) ∧
+        s.heap = [] ∧
+        s.steps ≤ t + (tries (10 + x.log2) x d k + (k * perDivisor n + (n.log2 + 6))) := by
   induction k with
   | zero =>
-    intro x d m c p b e a st hx hk hb he ha qb qe qa hQ
-    wp_loop
-    exact hQ _ _ _ _ _ _ _ _ hb he ha qb qe qa (by omega)
+    intro d p t hk hd
+    have h1 : shorter n d ≤ n.log2 := shorter_log (by omega)
+    enter
+    rw [ite_eq_left (by omega)]
+    exact ⟨⟨fun h => ⟨h, fun e _ _ => by omega⟩, fun h => h.1⟩, by omega⟩
   | succ k ih =>
-    intro x d m c p b e a st hx hk hb he ha qb qe qa hQ
-    simp only [Nat.mul_succ] at hQ
-    have hn : 1 ≤ n := by
-      rcases n with _ | n
-      · omega
-      · omega
-    have sq : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by
-      rw [Nat.add_mul, Nat.mul_add]; omega
-    have hc : (7 * (x + 1) + 10) * (n - 1) ≤ (7 * (n * n + 2 * n) + 10) * (n - 1) :=
-      Nat.mul_le_mul_right _ (by omega)
-    have pr := prime_iff (n := n) (x := x + 1) (by omega) (by omega)
-    wp_loop
-    refine try_spec (n - 1) 1 _ _ _ _ (by omega) (by omega) fun m c p' st' h1 h2 h3 => ?_
-    simp only [true_and] at h2
-    rw [← pr] at h2
-    have next := seen_succ (s := n * n) (x := x)
-    have go : ∀ a' st'', a' ≤ 1 → (a' = 1 ↔ a = 1 ∨ (p' = 1 ∧ e = 1)) → st'' ≤ st + K →
-        WP reference.stmt.look Q R
-          ⟨[N n, N 0, N 1, N (x + 1), N k, j, N n, m, c, N p', N p', N b, N a'], [], st''⟩ := by
-      intro a' st'' g1 g2 g3
-      refine ih _ _ _ _ _ _ _ _ _ (by omega) (by omega) h1 hb g1 ?_ ?_ ?_ ?_
-      · rw [h2]; exact ⟨fun h => ⟨by omega, h⟩, fun h => h.2⟩
-      · simpa using qb
-      · rw [g2, next, qa, h2, qe]
-        constructor
-        · rintro (h | ⟨h, h', h''⟩)
-          · exact Or.inl h
-          · exact Or.inr ⟨h', h'', h⟩
-        · rintro (h | ⟨h, h', h''⟩)
-          · exact Or.inl h
-          · exact Or.inr ⟨h'', h, h'⟩
-      · intro d m c p b e a st3 f1 f2 f3 f4 f5 f6 f7
-        have e1 : x + 1 + k = x + (k + 1) := by omega
-        rw [e1] at f4 f5 f6 ⊢
-        exact hQ _ _ _ _ _ _ _ _ f1 f2 f3 f4 f5 f6 (by omega)
-    wp <;> refine go _ _ (by omega) (by omega) (by omega)
+    intro d p t hk hd
+    have h1 : shorter n d ≤ n.log2 := shorter_log (by omega)
+    have h2 : longest d 1 (d + 1 : Nat) ≤ n.log2 + 1 := by
+      have := Nat.lt_log2_self (n := n)
+      have : 2 ^ (n.log2 + 1 + 1) = 2 ^ (n.log2 + 1) * 2 := Nat.pow_succ ..
+      exact longest_le (by omega) (by omega) (by omega)
+    have h3 : d.log2 ≤ n.log2 := log2_mono (by omega)
+    have h4 : (k + 1) * perDivisor n = k * perDivisor n + (24 + 3 * n.log2) := Nat.succ_mul ..
+    enter
+    rw [ite_eq_right (by omega)]
+    refine (divides_spec (p := reference) rfl hd [] x _ (Nat.le_refl x)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h5⟩
+    simp only at h5
+    step
+    have next (q : Bool) (t' : Nat) (hq : q = true ↔ p = true ∧ ¬ d ∣ x)
+        (ht : t' ≤ t + x / d * (10 + x.log2 + d.log2) + (24 + 3 * n.log2)) :
+        Calls reference 1 [.int x, .int (d + 1 : Nat), .int n, .bool q] ⟨[], t'⟩ fun v s =>
+          (∃ b, v = .bool b ∧ (b = true ↔ p = true ∧ ∀ e, d ≤ e → e ≤ n → ¬ e ∣ x)) ∧
+            s.heap = [] ∧ s.steps ≤
+              t + (tries (10 + x.log2) x d (k + 1) + ((k + 1) * perDivisor n + (n.log2 + 6))) := by
+      refine (ih (d + 1) q t' (by omega) (by omega)).mono
+        fun v s ⟨⟨b, h6, h7⟩, h8, h9⟩ => ⟨⟨b, h6, ?_⟩, h8, by rw [tries]; omega⟩
+      rw [h7, hq, and_assoc]
+      refine and_congr_right fun _ => ⟨fun ⟨h, h'⟩ e he => ?_, fun h =>
+        ⟨h d (Nat.le_refl d) (by omega), fun e he => h e (by omega)⟩⟩
+      rcases Nat.lt_or_eq_of_le he with he | rfl
+      · exact h' e he
+      · exact fun _ => h
+    split
+    · next h => exact next false _ (by simp [h]) (by omega)
+    · next h => exact next p _ (by simp [h]) (by omega)
 
-/-- The reference program answers every number n in at most
-`((7 (n² + 2 n) + 10) n + 14) · 2 n + (4 n + 5) n + 20` steps. -/
-theorem reference_spec (n : Nat) :
-    ∃ f, (run reference.code f (init n)).status = .halted ∧
-      (run reference.code f (init n)).steps ≤
-        ((7 * (n * n + 2 * n) + 10) * (n - 1) + 14) * (2 * n) + (4 * n + 5) * n + 20 ∧
-      Correct n (run reference.code f (init n)) := by
-  wp_program reference
-  refine square_spec n 0 _ _ _ (by omega) fun j st h => ?_
-  simp only [Nat.zero_add]
-  wp
+theorem multiply_spec (n b : Nat) : ∀ c t, c + n * b ≤ n * n → b ≤ n →
+    Calls reference 2 [.int n, .int b, .int c] ⟨[], t⟩ fun v s =>
+      v = .int (c + n * b : Nat) ∧ s.heap = [] ∧ s.steps ≤ t + (b * (13 + 3 * n.log2) + 5) := by
+  induction b with
+  | zero => intro c t _ _; enter; simp
+  | succ b ih =>
+    intro c t hc hb
+    rw [Nat.mul_succ] at hc
+    have h1 : longest (b + 1 : Nat) 1 b ≤ n.log2 := longest_log (by omega) (by omega) (by omega)
+    have h2 : longest c n (c + n : Nat) ≤ (n * n).log2 := longest_log (by omega) (by omega) (by omega)
+    have h3 := log2_mul_le n n
+    have h4 : (b + 1) * (13 + 3 * n.log2) = b * (13 + 3 * n.log2) + (13 + 3 * n.log2) :=
+      Nat.succ_mul ..
+    enter
+    exact (ih (c + n) _ (by omega) (by omega)).mono fun v s ⟨h5, h6, h7⟩ =>
+      ⟨by rw [h5, Nat.mul_succ]; congr 2; omega, h6, by omega⟩
+
+/-- What one number between the squares costs. -/
+def perNumber (n : Nat) : Nat :=
+  tries (11 + 2 * n.log2) (n * n + 2 * n) 2 (n - 1) + n * perDivisor n + 4 * n.log2 + 30
+
+/-- `look` with `k` numbers left to test after `x`. -/
+theorem look_spec (n k : Nat) : ∀ x b e f t, n * n ≤ x → x + k = n * n + 2 * n →
+    (b = true ↔ n * n < x ∧ Prime x) → (e = true ↔ n * n < x - 1 ∧ Prime (x - 1)) →
+    (f = true ↔ Seen (n * n) x) →
+    Calls reference 3 [.int (x + 1 : Nat), .int k, .int n, .bool b, .bool e, .bool f] ⟨[], t⟩
+      fun v s => (∃ a, v = .bool a ∧ (a = true ↔ Seen (n * n) (n * n + 2 * n))) ∧
+        s.steps ≤ t + (k * perNumber n + 5) := by
+  induction k with
+  | zero =>
+    intro x b e f t _ hk _ _ hf
+    obtain rfl : x = n * n + 2 * n := by omega
+    enter
+    exact ⟨hf, by omega⟩
+  | succ k ih =>
+    intro x b e f t hx hk hb he hf
+    have hn : 1 ≤ n := by rcases n with _ | n <;> omega
+    have sq := succ_sq n
+    have h0 := Nat.lt_log2_self (n := n)
+    have hm : (n + 1) * (n + 1) ≤ 2 ^ (2 * n.log2 + 2) := by
+      rw [show 2 * n.log2 + 2 = (n.log2 + 1) + (n.log2 + 1) by omega, Nat.pow_add]
+      exact Nat.mul_le_mul h0 h0
+    have hp' : 2 ^ (2 * n.log2 + 3) = 2 ^ (2 * n.log2 + 2) * 2 := Nat.pow_succ ..
+    have hp1 : 2 ^ (n.log2 + 2) = 2 ^ (n.log2 + 1) * 2 := Nat.pow_succ ..
+    have h1 : longest (x + 1 : Nat) 1 (x + 2 : Nat) ≤ 2 * n.log2 + 2 :=
+      longest_le (by omega) (by omega) (by omega)
+    have h2 : longest (k + 1 : Nat) 1 k ≤ n.log2 + 1 :=
+      longest_le (by omega) (by omega) (by omega)
+    have h3 : (x + 1).log2 ≤ 2 * n.log2 + 1 :=
+      Nat.le_of_lt_succ ((Nat.log2_lt (by omega)).mpr
+        (show x + 1 < 2 ^ (2 * n.log2 + 2) by omega))
+    have h4 := tries_le_tries (show 10 + (x + 1).log2 ≤ 11 + 2 * n.log2 by omega)
+      (show x + 1 ≤ n * n + 2 * n by omega) 2 (n - 1)
+    have h5 : (n - 1) * perDivisor n ≤ n * perDivisor n := Nat.mul_le_mul_right _ (by omega)
+    have h6 : (k + 1) * perNumber n = k * perNumber n + (tries (11 + 2 * n.log2) (n * n + 2 * n) 2
+      (n - 1) + n * perDivisor n + 4 * n.log2 + 30) := Nat.succ_mul ..
+    enter
+    refine (prime_spec (x + 1) n (n - 1) 2 true _ (by omega) (by omega)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨⟨p, rfl, h7⟩, rfl, h8⟩
+    simp only [true_and] at h7 h8
+    rw [← prime_iff (by omega) (by omega)] at h7
+    have next (g : Bool) (t' : Nat) (hg : g = true ↔ f = true ∨ (p = true ∧ e = true))
+        (ht : t' ≤ t + perNumber n) :
+        Calls reference 3 [.int (x + 2 : Nat), .int k, .int n, .bool p, .bool b, .bool g] ⟨[], t'⟩
+          fun v s => (∃ a, v = .bool a ∧ (a = true ↔ Seen (n * n) (n * n + 2 * n))) ∧
+            s.steps ≤ t + ((k + 1) * perNumber n + 5) :=
+      (ih (x + 1) p b g t' (by omega) (by omega) (h7.trans ⟨fun h => ⟨by omega, h⟩, fun h => h.2⟩)
+        hb (by rw [hg, seen_succ, hf, h7, he])).mono fun v s ⟨h9, h10⟩ => ⟨h9, by
+          rw [show perNumber n = tries (11 + 2 * n.log2) (n * n + 2 * n) 2 (n - 1) +
+            n * perDivisor n + 4 * n.log2 + 30 from rfl] at ht; omega⟩
+    step
+    split
+    · next h9 => exact next f _ (by simp [h9]) (by unfold perNumber; omega)
+    · split
+      · next h9 => exact next f _ (by simp [h9]) (by unfold perNumber; omega)
+      · next h9 h10 =>
+        exact next true _ (by simp at h9 h10; simp [h9, h10]) (by unfold perNumber; omega)
+
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : reference.Answers (args n) fun d t => Correct n d ∧
+    t ≤ 2 * n * perNumber n + n * (13 + 3 * n.log2) + 3 * n.log2 + 40 := by
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter
+  refine (multiply_spec n n 0 _ (by omega) (Nat.le_refl n)).mono ?_
+  rintro _ ⟨_, _⟩ ⟨rfl, rfl, h1⟩
+  have h2 : longest (n * n : Nat) 1 (n * n + 1 : Nat) ≤ 2 * n.log2 + 2 := by
+    have h0 := Nat.lt_log2_self (n := n)
+    have hm : (n + 1) * (n + 1) ≤ 2 ^ (2 * n.log2 + 2) := by
+      rw [show 2 * n.log2 + 2 = (n.log2 + 1) + (n.log2 + 1) by omega, Nat.pow_add]
+      exact Nat.mul_le_mul h0 h0
+    rw [succ_sq] at hm
+    have hp : 2 ^ (2 * n.log2 + 3) = 2 ^ (2 * n.log2 + 2) * 2 := Nat.pow_succ ..
+    have := Nat.two_pow_pos (2 * n.log2 + 2)
+    exact longest_le (by omega) (by omega) (by omega)
+  have h3 : longest n n (n + n : Nat) ≤ n.log2 + 1 := by
+    have h0 := Nat.lt_log2_self (n := n)
+    have hp : 2 ^ (n.log2 + 2) = 2 ^ (n.log2 + 1) * 2 := Nat.pow_succ ..
+    exact longest_le (by omega) (by omega) (by omega)
   have none : ¬ Seen (n * n) (n * n) := by rintro ⟨p, h1, h2, -⟩; omega
-  refine look_spec (Nat.le_refl _) n _ _ _ _ _ _ _ _ _ (by omega) (by omega) (by omega) (by omega)
-    (by omega) (by simp) (by simp; omega) (by simp [none]) ?_
-  intro d m c p b e a st1 h1 h2 h3 h4 h5 h6 h7
-  wp
-  refine look_spec (Nat.le_refl _) n _ _ _ _ _ _ _ _ _ (by omega) (by omega) h1 h2 h3 h4 h5 h6 ?_
-  intro d m c p b e a st2 g1 g2 g3 g4 g5 g6 g7
-  wp
-  refine ⟨?_, fun t ht _ => flag_answers g3 (g6.trans ?_) (ht 0 _ rfl)⟩
-  · simp only
-    have := Nat.mul_add ((7 * (n * n + 2 * n) + 10) * (n - 1) + 14) n n
-    rw [show n + n = 2 * n by omega] at this
-    omega
-  · have sq : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by
-      rw [Nat.add_mul, Nat.mul_add]; omega
-    unfold Seen Twins
-    constructor <;> rintro ⟨p, p1, p2, p3⟩ <;> exact ⟨p, p1, by omega, p3⟩
+  simp only at h1
+  step
+  refine (look_spec n (n + n) (n * n) false false false _ (Nat.le_refl _) (by omega) (by simp)
+    (by simp; omega) (by simp [none])).mono ?_
+  rintro v s ⟨⟨a, rfl, h4⟩, h5⟩
+  refine ⟨.bool a, rfl, Data.says_bool (h4.trans ?_), by rw [Nat.two_mul]; omega⟩
+  have sq := succ_sq n
+  constructor <;> rintro ⟨p, p1, p2, p3⟩ <;> exact ⟨p, p1, by omega, p3⟩
 
 end BetterBound.Problems.TwinPrimes

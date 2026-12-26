@@ -1,89 +1,69 @@
-import BetterBound.Problems.Entry
-import BetterBound.Problems.Certify
-import BetterBound.Problems.GreatestCommonDivisor.Reference
+import BetterBound.Entry
+import BetterBound.Problems.GreatestCommonDivisor.Average
 
 /-!
 # Problem `greatest-common-divisor`: what is the largest number that divides both?
 
-* **Input:** two whole numbers from 0 to 65,535, 16 binary digits each, the
-  lowest first, one after the other in a row that register 0 refers to. Every
-  other register holds 0.
-* **Correct answer:** register 0 holds the largest number that divides both.
 * **Distribution:** all pairs of numbers from 0 to 65,535 are equally likely.
-* **Reference program:** takes the smaller number away from the larger one
-  again and again, one unit at a time
-  (`GreatestCommonDivisor/Reference.lean`). It takes at most `17 (a + b) +
-  400` steps on the numbers a and b, whose sum has mean 65,535, so its score
-  is at most 1,114,495, which is the starting record B₀.
+* **Reference program:** takes the smaller number away from the larger one again and again
+  (`GreatestCommonDivisor/Reference.lean`). `GreatestCommonDivisor/Average.lean` bounds the
+  average number of its rounds.
 -/
 
 open scoped ENNReal
 
 namespace BetterBound.Problems.GreatestCommonDivisor
 
-open BetterBound
-
-/-- The problem: submissions are programs in a subset of R5RS. -/
+/-- The problem. -/
 noncomputable def problem : Problem where
   Input := Fin 65536 × Fin 65536
-  init x := init x.1.val x.2.val
-  Correct x s := Correct x.1.val x.2.val s
+  args x := args x.1 x.2
+  Correct x := Correct x.1 x.2
   dist := uniform (Fin 65536 × Fin 65536)
-  sizeCap := 10240
 
-/-- The sums of all pairs of numbers below `N`, added up. -/
-theorem sum_pairs (N : ℕ) : ∑ x : Fin N × Fin N, (x.1.val + x.2.val) = N * N * (N - 1) := by
-  have h : ∑ i : Fin N, i.val = ∑ i ∈ Finset.range N, i := Fin.sum_univ_eq_sum_range (fun i => i) N
-  rw [Fintype.sum_prod_type]
-  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul, ← Finset.mul_sum, h]
-  have := Finset.sum_range_id_mul_two N
-  nlinarith
+theorem oneAnswer : problem.OneAnswer := by
+  rintro x _ _ ⟨g, rfl, h1, h2, h3⟩ ⟨g', rfl, h4, h5, h6⟩
+  rw [Nat.dvd_antisymm (h6 g h1 h2) (h3 g' h4 h5)]
 
-/-- The mean of `k (a + b) + c` over all pairs of numbers below `N`. -/
-theorem mean_pairs (N k c : ℕ) [NeZero N] :
-    ∑' x : Fin N × Fin N, uniform (Fin N × Fin N) x *
-      ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞) = (((N - 1) * k + c : ℕ) : ℝ≥0∞) := by
-  have h : ∑ x : Fin N × Fin N, (k * (x.1.val + x.2.val) + c) = N * N * ((N - 1) * k + c) := by
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_pairs, Finset.sum_const, Finset.card_univ,
-      Fintype.card_prod, Fintype.card_fin, smul_eq_mul]
-    ring
-  have h0 : ((N * N : ℕ) : ℝ≥0∞) ≠ 0 := by
-    exact_mod_cast (Nat.mul_pos (NeZero.pos N) (NeZero.pos N)).ne'
-  simp only [uniform_apply, Fintype.card_prod, Fintype.card_fin]
-  rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, h, Nat.cast_mul (N * N), ← mul_assoc,
-    ENNReal.inv_mul_cancel h0 (ENNReal.natCast_ne_top _), one_mul]
+/-- The mean over all pairs of numbers below `N`, from their sum. -/
+theorem mean_pairs (N : ℕ) [NeZero N] (f : ℕ → ℕ → ℕ) {num den : ℕ} (hd : 0 < den)
+    (h : (∑ a ∈ Finset.range N, ∑ b ∈ Finset.range N, f a b) * den ≤ num * N ^ 2) :
+    ∑' x : Fin N × Fin N, uniform (Fin N × Fin N) x * (f x.1 x.2 : ℝ≥0∞) ≤ (num : ℝ≥0∞) / den := by
+  have h0 : ((N ^ 2 : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast pow_ne_zero 2 (NeZero.ne N)
+  simp only [uniform_apply, Fintype.card_prod, Fintype.card_fin, ← pow_two]
+  rw [ENNReal.tsum_mul_left, tsum_fintype, ← Nat.cast_sum, Fintype.sum_prod_type,
+    Finset.sum_congr rfl fun (a : Fin N) _ => Fin.sum_univ_eq_sum_range (fun b => f a b) N,
+    Fin.sum_univ_eq_sum_range (fun a => ∑ b ∈ Finset.range N, f a b) N,
+    ← ENNReal.div_eq_inv_mul, ENNReal.div_le_iff h0 (ENNReal.natCast_ne_top _),
+    ENNReal.div_eq_inv_mul, mul_assoc, ← ENNReal.div_eq_inv_mul,
+    ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hd.ne')) (.inl (ENNReal.natCast_ne_top _))]
+  exact_mod_cast h
 
-/-- If every run on the numbers a and b halts correctly within `k (a + b) + c`
-steps, the program's score is at most `65,535 k + c`. -/
-theorem certify_of_linear (p : Scheme.Program) (k c : ℕ) (hvalid : p.valid = true)
-    (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ a b, a < 65536 → b < 65536 → ∃ f, (run p.code f (init a b)).status = .halted ∧
-      (run p.code f (init a b)).steps ≤ k * (a + b) + c ∧ Correct a b (run p.code f (init a b))) :
-    Certified problem p (65535 * k + c) 1 := by
-  refine certify_of_bound problem p (fun x => ((k * (x.1.val + x.2.val) + c : ℕ) : ℝ≥0∞)) _ 1
-    hvalid hsize trivial (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h x.1.val x.2.val x.1.isLt x.2.isLt
-    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · rw [Nat.cast_one, div_one]
-    exact (mean_pairs 65536 k c).le
+/-- A program that gives right answers within `f a b` steps is certified by the sum of `f`
+over all pairs. -/
+theorem certify {p : Program} (f : ℕ → ℕ → ℕ) {num den : ℕ} (hvalid : p.valid = true)
+    (hsize : p.size ≤ 1000)
+    (h : ∀ a b, a < 65536 → b < 65536 → p.Answers (args a b) fun d n => Correct a b d ∧ n ≤ f a b)
+    (hd : 0 < den) (hs : (∑ a ∈ Finset.range 65536, ∑ b ∈ Finset.range 65536, f a b) * den ≤
+      num * 65536 ^ 2) : Certified problem p num den :=
+  problem.certify p (fun x => (f x.1 x.2 : ℝ≥0∞)) num den hvalid hsize trivial
+    (fun x => (h x.1 x.2 x.1.isLt x.2.isLt).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by exact_mod_cast h2⟩)
+    (mean_pairs 65536 f hd hs)
 
-/-- The reference program's certificate: its score is at most 1,114,495 = B₀. -/
-theorem reference_certified : Certified problem reference 1114495 1 :=
-  certify_of_linear reference 17 400 reference_valid reference_size reference_spec
+/-- The reference program takes at most 3,650 steps on average. -/
+theorem reference_certified : Certified problem reference 3650 1 :=
+  certify cost (by decide +kernel) (by decide +kernel)
+    (fun a b _ _ => (spec a b).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, h2.le⟩)
+    one_pos ((Nat.mul_one _).le.trans sum_cost)
 
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "greatest-common-divisor"
   title := "What is the largest number that divides both?"
-  summary := "The program takes two whole numbers from 0 to 65,535 and returns the \
-    largest whole number that divides both. If one of them is 0, that is the other \
-    one. The input is a vector of 32 bits: the first number, then the second, 16 bits \
-    each with the least significant bit first. All pairs of numbers are equally \
-    likely."
+  summary := "The program takes two whole numbers from 0 to 65,535. It returns the largest \
+    whole number that divides both. If one of them is 0, that is the other one. All pairs of \
+    numbers are equally likely."
   budget := 2000000
-  sample := .bits "00110000 00000000 01001000 00000000"
-  oneAnswer := true
-  forbids := []
+  sample := [.int 12, .int 18]
 
 end BetterBound.Problems.GreatestCommonDivisor

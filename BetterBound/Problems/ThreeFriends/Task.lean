@@ -1,40 +1,30 @@
-import BetterBound.Problems.Inputs
+import BetterBound.Data
 
 /-!
 # The task of `three-friends`
 
-The program gets a table that says who knows whom in a group of v people, and
-returns 1 if there are three people who all know each other, and 0 if not. This
-file uses only Lean's core library.
-
-The row holds v 1s, then a 0, then the table, person by person: the bit in row a,
-column b is 1 if a and b know each other. The table reads the same with rows and
-columns exchanged, and nobody counts as knowing themselves.
+The program takes a number v of people, who are numbered 0, 1, …, v − 1, and a vector of the
+pairs of friends among them. Each pair is a vector `(vector a b)` with a smaller than b, and is
+there once. The program returns `#t` if three people are all friends with each other, and `#f`
+if not. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.ThreeFriends
 
-open BetterBound
+/-- Pairs of friends: `(a, b)` says that `a` and `b` are friends, where `a` is smaller. -/
+abbrev Pairs := List (Nat × Nat)
 
-/-- Whether `a` and `b` know each other. The bits `r` say it for every two people,
-at the place of the smaller number's row and the larger number's column. -/
-def knows (v : Nat) (r : List Bool) (a b : Nat) : Bool :=
-  a != b && r.getD (min a b * v + max a b) false
+/-- Three people are all friends with each other. -/
+def Three (pairs : Pairs) : Prop :=
+  ∃ a b c, (a, b) ∈ pairs ∧ (a, c) ∈ pairs ∧ (b, c) ∈ pairs
 
-/-- The table, row by row. -/
-def table (v : Nat) (r : List Bool) : List Bool :=
-  (List.range v).flatMap fun a => (List.range v).map fun b => knows v r a b
+/-- A list of pairs as a value: a vector of `(vector a b)`. -/
+def pairsData (pairs : Pairs) : Data := .vec (pairs.map fun p => .vec [.int p.1, .int p.2])
 
-/-- Register 0 refers to v 1s, a 0 and the table. -/
-def init (v : Nat) (r : List Bool) : State :=
-  rowInit (List.replicate v true ++ false :: table v r)
+def args (v : Nat) (pairs : Pairs) : List Data := [.int v, pairsData pairs]
 
-/-- Three of the people 0, 1, …, v − 1 all know each other. -/
-def Three (v : Nat) (r : List Bool) : Prop :=
-  ∃ a b c, a < v ∧ b < v ∧ c < v ∧ knows v r a b ∧ knows v r a c ∧ knows v r b c
+def Correct (pairs : Pairs) (d : Data) : Prop := d.Says (Three pairs)
 
-/-- A final state is correct if register 0 holds 1 when three people all know each
-other, and 0 when not. -/
-def Correct (v : Nat) (r : List Bool) (s : State) : Prop := answers (Three v r) s
+example : Three [(0, 1), (0, 2), (1, 2)] := ⟨0, 1, 2, by simp⟩
 
 end BetterBound.Problems.ThreeFriends

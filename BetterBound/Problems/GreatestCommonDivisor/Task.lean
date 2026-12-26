@@ -1,25 +1,19 @@
-import BetterBound.Problems.Inputs
+import BetterBound.Data
 
 /-!
 # The task of `greatest-common-divisor`
 
-The program takes two whole numbers from 0 to 65,535 and returns the largest
-number that divides both. If one of them is 0, that is the other one. This file
-uses only Lean's core library.
-
-The row holds the two numbers, 16 binary digits each, the lowest first.
+The program takes two whole numbers a and b from 0 to 65,535 and returns the largest number that
+divides both. If one of them is 0, that is the other one. This file uses only Lean's core
+library.
 -/
 
 namespace BetterBound.Problems.GreatestCommonDivisor
 
-open BetterBound
+def args (a b : Nat) : List Data := [.int a, .int b]
 
-/-- Register 0 refers to the digits of `a`, then those of `b`. -/
-def init (a b : Nat) : State := rowInit (digits 16 a ++ digits 16 b)
-
-/-- A final state is correct if register 0 holds a number that divides both `a`
-and `b`, and that every other such number divides. -/
-def Correct (a b : Nat) (s : State) : Prop :=
-  ∃ g : Nat, g ∣ a ∧ g ∣ b ∧ (∀ d, d ∣ a → d ∣ b → d ∣ g) ∧ s.regs 0 = .num (g : Int)
+/-- The answer divides both `a` and `b`, and every other number that does divides it. -/
+def Correct (a b : Nat) (d : Data) : Prop :=
+  ∃ g : Nat, d = .int g ∧ g ∣ a ∧ g ∣ b ∧ ∀ e, e ∣ a → e ∣ b → e ∣ g
 
 end BetterBound.Problems.GreatestCommonDivisor
