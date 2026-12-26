@@ -163,7 +163,7 @@ theorem cell_spec (i j : Fin k) (r : Nat) (hr : H[r]? = some (rowVals a i)) (hb 
     simp only at hs hs'; omega
 
 /-- What one cell of the product costs. -/
-def perCell (k : Nat) : Nat := k * perPlace k + 35 + 3 * k.log2
+def perCell (k : Nat) : Nat := k * perPlace k + 28 + 3 * k.log2
 
 theorem fillRow_spec (i : Fin k) (r : Nat) (hr : H[r]? = some (rowVals a i)) (hb : Holds H idb b)
     (n : Nat) : ∀ (j t : Nat) (new : List Val), j + n = k → new.length = k →
@@ -188,7 +188,7 @@ theorem fillRow_spec (i : Fin k) (r : Nat) (hr : H[r]? = some (rowVals a i)) (hb
     have hj' : j < k := by omega
     have hc1 : shorter j k ≤ k.log2 := shorter_log (by omega)
     have hc2 : longest j 1 (j + 1 : Nat) ≤ k.log2 := longest_log (by omega) (by omega) (by omega)
-    have hm : (n + 1) * perCell k = n * perCell k + (k * perPlace k + 35 + 3 * k.log2) :=
+    have hm : (n + 1) * perCell k = n * perCell k + (k * perPlace k + 28 + 3 * k.log2) :=
       Nat.succ_mul ..
     enter [hn, hj']
     refine (cell_spec i ⟨j, hj'⟩ r (keep hr [new]) (hb.append [new]) k 0 _ (by omega)).mono ?_
