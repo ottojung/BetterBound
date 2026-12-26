@@ -4,11 +4,12 @@
 
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
-program goes to data/programs/<problem>/<id>.scm for viewing and download, as a file that
-runs in any R5RS Scheme. The agent and the model that a submission names are read from its
-program.scm (scripts/made_with.py); both are null in site.json when it names none. Every problem's
-reference program is in site/programs/<problem>.scm. A problem whose board is closed
-is in site/closed.json (scripts/close-problem.py) and keeps its ledger.
+program, as the file for any R5RS Scheme that the checker wrote, is copied to
+data/programs/<problem>/<id>.scm for viewing and download. The agent and the
+model that a submission names are read from its program.scm (scripts/made_with.py);
+both are null in site.json when it names none. Every problem's reference program
+is in site/programs/<problem>.scm. A problem whose board is closed is in
+site/closed.json (scripts/close-problem.py) and keeps its ledger.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.
@@ -59,19 +60,6 @@ def queue(data):
             "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
 
 
-def runnable(like, problem, title, program):
-    """A submitted program as a file for an ordinary Scheme. `like` is the text of such a file
-    that Lean wrote, for a reference program. The title, the example and the program change."""
-    end = like.index("\n\n", like.index("(define (number->vector n)")) + 2
-    head = like[like.index(";\n; This file runs"):end]
-    name = re.findall(r"\(\s*define\s*\(\s*([^\s()]+)", re.sub(";.*", "", program))[-1]
-    # Where several answers can be right, this program may have another one than the reference program.
-    prints = "its answer" if problem["judge"] else problem["sampleAnswer"]
-    head = re.sub(r"this prints .*:", lambda _: f"this prints {prints}:", head, count=1)
-    head = re.sub(r"\(write \(.*", lambda _: f"(write ({name} {problem['sample']}))", head, count=1)
-    return f"; {title}\n{head}{program.strip()}\n"
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -88,8 +76,8 @@ def main():
     problems = json.load(open(os.path.join(ROOT, "site", "problems.json")))
     words = json.load(open(os.path.join(ROOT, "site", "words.json")))
     closed = json.load(open(os.path.join(ROOT, "site", "closed.json")))
-    ledgers, facts = {}, {p["id"]: p for p in problems + [c["problem"] for c in closed]}
-    for p in facts.values():
+    ledgers = {}
+    for p in problems + [c["problem"] for c in closed]:
         path = os.path.join(args.data, "problems", p["id"], "ledger.json")
         if os.path.exists(path):
             ledgers[p["id"]] = json.load(open(path))
@@ -98,20 +86,15 @@ def main():
                 "problem": p["id"], "initialRecord": p["initialRecord"],
                 "record": p["initialRecord"], "issued": "0",
                 "balances": [], "submissions": []}
-    with open(os.path.join(ROOT, "site", "programs", problems[0]["id"] + ".scm"), encoding="utf-8") as f:
-        like = f.read()
     for pid, led in ledgers.items():
         for s in led["submissions"]:
             folder = os.path.join(args.data, "submissions", pid, s["id"])
             with open(os.path.join(folder, "program.scm"), "rb") as f:
-                program = f.read()
-            s.update(made_with.read(program)[0])
+                s.update(made_with.read(f.read())[0])
             s["signed"] = os.path.exists(os.path.join(folder, "signature.json"))
-            path = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                f.write(runnable(like, facts[pid], f"Better Bound, {pid}: submission {s['id']} by {s['account']}, "
-                                 f"at most {agent_text.shown(s['bound'])} steps on average.", program.decode("utf-8")))
+            dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copyfile(os.path.join(folder, "r5rs.scm"), dst)
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     owner, name = repository.split("/")
     site = {

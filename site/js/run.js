@@ -19,7 +19,7 @@ export const whole = (n) => (n >= Number.MIN_SAFE_INTEGER && n <= Number.MAX_SAF
 
 /* What the JavaScript calls for everything that is not plain and quick */
 
-const count = (n) => n.toLocaleString("en-US");
+const count = (n) => (typeof n === "bigint" && log2(n) > 100 ? "a very large number" : n.toLocaleString("en-US"));
 // Any value in a few words, for a message.
 const what = (x) => (isVector(x) ? "a vector" : typeof x === "boolean" ? (x ? "#t" : "#f") : count(x));
 const cells = (v) => (v.length === 1 ? "1 cell" : `${count(v.length)} cells`);

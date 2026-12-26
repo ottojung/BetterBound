@@ -456,7 +456,7 @@
     "likely": "100 numbers on average. Most lists have no number twice, so a program usually has to get to the end before it can answer.",
     "start": "It compares every number with every later one.",
     "rules": [],
-    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. A vector with a cell for each of the 65,536 numbers is a lot to pay for a list of 100, so the question is how to remember them for less."
+    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. A vector with a cell for each of the 65,536 numbers takes 65,536 steps to make, so the next question is how to remember them for less."
   },
   "count-inversions": {
     "featured": false,
