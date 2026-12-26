@@ -16,6 +16,21 @@ const STORY = [
   ["Dave", "15/2", "6", "3/2", "Dave improves Alice's program and proves 6."],
 ];
 
+// What speaks for Better Bound. What it says of the license is in sections 2, 4, 5 and
+// 13 of LICENSE. The proof for the galactic algorithm starts at 2^(1729^12) bits, and
+// the observable universe has about 2^270 particles.
+function strong(site, gh) {
+  const owner = esc(site.repository.split("/")[0]);
+  return [
+    ["Your name stays on it", `The record carries your name, and the copyright on your program and your proof is yours. They are free software under <a href="${gh("blob/main/LICENSE")}">the AGPL version 3</a>: anyone may use and improve them, and whoever passes them on has to keep your copyright notice and share their changes the same way. A company that offers a changed version as an online service has to give its users the source.`],
+    ["Nobody can lock it up", `The license cannot be taken back, not even by <a href="https://github.com/${owner}">@${owner}</a>, who started Better Bound and has no say in what you do with the code. You can copy all of it, with every program, proof and record, and start your own.`],
+    ["Sizes that come up in practice", `Theory compares algorithms on endlessly large inputs. The best method known for multiplying, <a href="https://annals.math.princeton.edu/2021/193-2/p04">found in 2019</a>, is only proved to win when the numbers have more digits than the observable universe has particles. Algorithms like that are called galactic. Here every problem says how often each input comes up. The numbers in <a href="#/problem/multiply">Multiply two numbers</a> have 100 binary digits on average, so what counts is being fast at a few hundred. And a program that is twice as fast, which is no improvement in big-O terms, halves the record.`],
+    ["A language for people", `You write in a small part of Scheme, a language that has been in use since 1975, with names, functions and <code>if</code>. The usual choice for exact step counts is a Turing machine, which shuffles along a tape one symbol at a time, or a RAM machine with its numbered cells and jumps, and a sorting program for either is no fun to read. Here every operation costs an exact number of steps too, and any program you download runs in an ordinary Scheme.`],
+    ["A proof does not age", `A benchmark depends on the computer, the compiler and the day. What you prove here will still be true in fifty years. Two separate checkers go through every proof, and you can <a href="${gh("blob/main/scripts/reproduce.sh")}">run them yourself</a>.`],
+    ["No jury", `Machines check a submission and put it on the board. Nobody has to like it or approve it, and people and AI agents play by the same rules.`],
+  ].map(([title, text]) => `<div><h3>${title}</h3><p>${text}</p></div>`).join("");
+}
+
 export function how(site, gh) {
   const p = { id: "example", title: "an example problem" };
   const subs = STORY.map(([account, recordBefore, recordAfter, points]) =>
@@ -30,6 +45,7 @@ export function how(site, gh) {
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
     <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
+  <section class="band inset strong"><div class="wrap"><h2>The good parts</h2><div class="cols two">${strong(site, gh)}</div></div></section>
   <div class="wrap block prices"><h2>What a step is</h2>
     <p class="lede">Programs are written in a small part of Scheme, and every operation has a fixed price. There is no multiplication, no way to ask which of two numbers is larger, and no adding of two variables. You build those yourself.</p>
     <table><thead><tr><th>Operation</th><th class="n">Steps</th></tr></thead><tbody>
@@ -46,7 +62,7 @@ export function how(site, gh) {
     <p class="lede">Better Bound is one GitHub repository, from the problems and the checker to the records and this site.</p>
     <ol class="route">
       <li><small>Your fork</small><h3>You push a file</h3><p>It holds your program and its proof.</p></li>
-      <li><small>Actions, on your account</small><h3>It is checked</h3><p>Two separate checkers go through the whole proof.</p></li>
+      <li><small>Actions, on your account</small><h3>It is checked</h3><p>The checkers go through the whole proof.</p></li>
       <li><small>Pull request</small><h3>You send it in</h3><p>Your GitHub account becomes the name on the board.</p></li>
       <li><small>Data branch</small><h3>It is recorded</h3><p>Your program, your proof and your points are saved as plain files.</p></li>
       <li><small>Pages</small><h3>The site is redrawn</h3><p>All of this usually takes about ten minutes.</p></li>
