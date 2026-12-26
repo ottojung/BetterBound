@@ -75,8 +75,8 @@ theorem sum_perCondition (d : ℕ) (l : List Bool) :
       by_cases h3 : holds l (number c.2.2) <;> simp [h1, h2, h3] <;> omega
   have h1 := Finset.sum_congr rfl fun c (_ : c ∈ Finset.univ) => h c
   rw [Finset.sum_add_distrib] at h1
-  simp only [Fintype.sum_prod_type (α₁ := Statement), Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
-    Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
+  simp only [Fintype.sum_prod_type (α₁ := Statement), Finset.sum_add_distrib,
+    ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
     smul_eq_mul, sum_fails] at h1 ⊢
   unfold average at h1 ⊢
   omega
@@ -92,8 +92,8 @@ theorem sum_total (n : ℕ) : ∑ v : List.Vector Three n,
     | nil => simp
     | cons k ks ih =>
       have h1 := Lists.sum_while_le Three (fun x => perChoice n.log2 (toBits k) (x.map condition))
-        (fun c => perCondition n.log2 (toBits k) (condition c)) (fun c => met (toBits k) (condition c))
-        (average n.log2) (Nat.zero_le _) (fun c x => le_rfl) (sum_perCondition _ _) n
+        (fun c => perCondition n.log2 (toBits k) (condition c))
+        (fun c => met (toBits k) (condition c)) (average n.log2) (Nat.zero_le _) (fun c x => le_rfl) (sum_perCondition _ _) n
       simp only [List.map_cons, List.sum_cons, Finset.sum_add_distrib, Finset.sum_const,
         Finset.card_univ, card_vector, smul_eq_mul, List.length_cons] at h1 ih ⊢
       calc _ ≤ _ := Nat.add_le_add (Nat.add_le_add_right h1 _) ih

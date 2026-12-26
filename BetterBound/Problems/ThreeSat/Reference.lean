@@ -78,7 +78,8 @@ theorem satisfiable_iff {cs : List Condition} (hc : AllValid cs) :
         rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by omega)]
         simp [l, show s.natAbs - 1 < 12 by omega, show s.natAbs - 1 + 1 = s.natAbs by omega]
       rw [holds, this, h5]; simp
-    refine ⟨ofBits (l ++ [true]), by omega, by simpa [hl] using h1, List.all_eq_true.mpr fun c hm => ?_⟩
+    refine ⟨ofBits (l ++ [true]), by omega, by simpa [hl] using h1,
+      List.all_eq_true.mpr fun c hm => ?_⟩
     obtain ⟨v1, v2, v3⟩ := hc c hm
     rw [hd]; simp only [met, Bool.or_eq_true]
     rcases h c hm with h | h | h
@@ -133,7 +134,8 @@ theorem has_of_shows {H : Heap} {v : Val} {cs} (h : Shows H v (conditionsData cs
   exact ⟨i, h4, h6⟩
 
 section
-variable {H : Heap} {ch : Nat} {l : List Bool} (hl : H[ch]? = some (l.map .bool)) (h12 : 12 ≤ l.length)
+variable {H : Heap} {ch : Nat} {l : List Bool}
+  (hl : H[ch]? = some (l.map .bool)) (h12 : 12 ≤ l.length)
 include hl h12
 
 theorem holds_spec (s : Int) (hs : Valid s) (t : Nat) :

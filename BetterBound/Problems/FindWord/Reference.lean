@@ -151,8 +151,8 @@ theorem search_spec {word text : List Bool} (hw : word.length = 16) (n p t : Nat
           rcases Nat.lt_succ_iff_lt_or_eq.mp hq with hq | rfl
           · exact hp q hq
           · exact h6
-        refine (ih (p + 1) _ (by omega) (by omega) hp' (longest_log (by omega) (by omega) (by omega))
-          (shorter_log (by omega)) (fun h ⟨q, hq⟩ => hp' q (by have := hq.1; omega) hq)).mono
+        refine (ih (p + 1) _ (by omega) (by omega) hp'
+          (longest_log (by omega) (by omega) (by omega)) (shorter_log (by omega)) (fun h ⟨q, hq⟩ => hp' q (by have := hq.1; omega) hq)).mono
           fun v s ⟨h7, h8⟩ => ⟨by omega, h8⟩
       · next h6 => exact ⟨by omega, by simpa using ⟨p, h5.mp (by simpa using h6)⟩⟩
 
