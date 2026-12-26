@@ -1,9 +1,8 @@
 """Write the statement that the check workflow signs (check.yml, last job).
 
-    predicate.py VERDICT.json SUBMISSION EXPORT.json OUT.json
+    predicate.py VERDICT.json FOLDER EXPORT.json OUT.json
 
-EXPORT.json does not exist when a program without a proof was turned away before
-there was anything for the kernels to check; its fingerprint is then empty.
+FOLDER holds the two files of the submission, and nothing else.
 
 Every field comes from this job's own work or from GitHub's context, never from
 the job that compiled the submission. Better Bound's recording job reads this
@@ -25,16 +24,16 @@ def sha256(path):
 
 
 def main():
-    verdict_path, source, export, out = sys.argv[1:5]
+    verdict_path, folder, export, out = sys.argv[1:5]
     E = os.environ
     verdict = json.load(open(verdict_path))
     # A kernel's message can quote terms of any size, and a statement has a size limit.
     verdict["reason"] = verdict["reason"][:4000]
     manifest = json.load(open("lake-manifest.json"))
     statement = {
-        "problem": E["PROBLEM"], "id": E["ID"], "path": E["PATH_IN_REPO"],
-        "submissionSha256": sha256(source),
-        "exportSha256": sha256(export) if os.path.exists(export) else "",
+        "problem": E["PROBLEM"], "id": E["ID"],
+        "files": {name: sha256(os.path.join(folder, name)) for name in sorted(os.listdir(folder))},
+        "exportSha256": sha256(export),
         "checkerCommit": E["CHECKER_SHA"],
         "lean": subprocess.run(["lean", "--version"], capture_output=True, text=True).stdout.splitlines()[0],
         "mathlib": next(p["rev"] for p in manifest["packages"] if p["name"] == "mathlib"),
@@ -54,7 +53,7 @@ def main():
         word = "Accepted" if verdict["accepted"] else "Rejected"
         f.write(f"## {word}\n\n{verdict['reason']}\n\n")
         if verdict["accepted"]:
-            f.write(f"Bound: {verdict['num']}/{verdict['den']}. Checked by: {', '.join(verdict['checkers'])}.\n\n"
+            f.write(f"Bound: {verdict['bound']}. Checked by: {', '.join(verdict['checkers'])}.\n\n"
                     "This result is signed. Open a pull request to Better Bound with this commit to record it.\n")
 
 

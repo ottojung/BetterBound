@@ -20,7 +20,7 @@ cp "$folder/program.scm" "$out/"
 if command -v python3 > /dev/null; then python3 scripts/made_with.py "$out/program.scm" >&2; fi
 if [ -e "$folder/proof.lean" ]; then cp "$folder/proof.lean" "$out/"
 else $bin/bb-prove "$problem" "$out/program.scm" > "$out/proof.lean"; fi
-lake env lean -o "$out/proof.olean" "$out/proof.lean" >&2
+lake env lean --root="$out" -o "$out/proof.olean" "$out/proof.lean" >&2
 $bin/bb-export "$out/proof.olean" "$out/submission.json" >&2
 [ -z "${EXPORT_OUT:-}" ] || cp "$out/submission.json" "$EXPORT_OUT"
 lake env $bin/bb-check "$problem" "$out/program.scm" "$out/submission.json" "${@:3}"

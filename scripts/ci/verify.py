@@ -11,8 +11,8 @@ ottojung/BetterBound, accepts a result only if all of these hold:
   in the repository that the pull request comes from;
 - that repository belongs to the account that opened the pull request (by
   GitHub's numeric ids), so a result cannot be borrowed from someone else's copy;
-- the signed file is byte for byte the file in the pull request, at the same
-  path, for the same problem and id;
+- the signed files are byte for byte the program and the proof in the pull request, for
+  the same problem and id;
 - the signing workflow's commit is the one the statement names, and at that
   commit the checker, the problems and the Lean and Mathlib versions are exactly
   as they are on main now.
@@ -23,6 +23,7 @@ check workflow, which is trusted because the certificate names it as the signer.
 scripts/ci/submissions.py calls it for each pull request it looks at.
 """
 
+import hashlib
 import json
 import re
 import subprocess
@@ -47,9 +48,14 @@ class Old(Bad):
     """A good result from before the checker or the problems changed."""
 
 
-def judge(result, pr, digest, same_checker):
-    """Check one verified attestation against the pull request. Returns the
-    statement, or raises Bad with the reason."""
+def digests(files):
+    """The SHA-256 of each file, by its name."""
+    return {name: hashlib.sha256(content).hexdigest() for name, content in files.items()}
+
+
+def judge(result, pr, files, same_checker):
+    """Check one verified attestation against the pull request, whose files have the digests
+    `files`. Returns the statement, or raises Bad with the reason."""
     cert = result["verificationResult"]["signature"]["certificate"]
     st = result["verificationResult"]["statement"]
     p = st.get("predicate") or {}
@@ -69,11 +75,11 @@ def judge(result, pr, digest, same_checker):
                   "that opened this pull request")
     if cert.get("sourceRepositoryDigest") != pr["head_sha"]:
         raise Bad("it was made for another commit than this pull request's latest one")
-    if [s.get("digest", {}).get("sha256") for s in st.get("subject", [])] != [digest] \
-            or p.get("submissionSha256") != digest:
-        raise Bad("it is about another file than the one in this pull request")
-    if (p.get("problem"), p.get("id"), p.get("path")) != (pr["problem"], pr["id"], pr["path"]):
-        raise Bad("it is about another problem, id or path than this pull request's")
+    signed = [(s.get("name"), s.get("digest", {}).get("sha256")) for s in st.get("subject", [])]
+    if sorted(signed) != sorted(files.items()) or p.get("files") != files:
+        raise Bad("it is about other files than the ones in this pull request")
+    if (p.get("problem"), p.get("id")) != (pr["problem"], pr["id"]):
+        raise Bad("it is about another problem or id than this pull request's")
     signer = cert.get("buildSignerDigest")
     if p.get("checkerCommit") != signer:
         raise Bad("its statement names another checker than the one that signed it")
@@ -118,12 +124,12 @@ def run_number(statement):
 
 
 def attestations(file, head_repo, head_sha):
-    """Results that pass GitHub's own checks, oldest first, or None if there are none."""
+    """Results about a file that pass GitHub's own checks, oldest first, or None if there are none."""
     try:
         out = subprocess.run(["gh", "attestation", "verify", file, "--repo", head_repo,
                               "--cert-identity", SIGNER_URI, "--source-digest", head_sha,
                               "--deny-self-hosted-runners", "--predicate-type", TYPE,
-                              "--format", "json"], capture_output=True, text=True, timeout=30)
+                              "--limit", "100", "--format", "json"], capture_output=True, text=True, timeout=30)
     except subprocess.TimeoutExpired:
         raise RuntimeError("gh attestation verify took too long") from None
     if out.returncode != 0:
@@ -142,17 +148,17 @@ def signature(results, statement):
                 if r["verificationResult"]["statement"].get("predicate") is statement)
 
 
-def decide(results, pr, digest, same_checker):
+def decide(results, pr, files, same_checker):
     """(state, statement, when it was signed, reason) for the first accepted result that
     fits, or else the last rejected one, or the state and the reason when none fits. The
-    states are accepted, rejected, old, missing and invalid. `old` means that the file has to
-    be checked once more, because the checker changed."""
+    states are accepted, rejected, old, missing and invalid. `old` means that the submission
+    has to be checked once more, because the checker changed."""
     if not results:
         return "missing", None, "", ""
     reasons, rejected, old = [], None, None
     for r in results:
         try:
-            p = judge(r, pr, digest, same_checker)
+            p = judge(r, pr, files, same_checker)
             if p["verdict"]["accepted"]:
                 return "accepted", p, signed_at(r), ""
             rejected = "rejected", p, signed_at(r), ""
