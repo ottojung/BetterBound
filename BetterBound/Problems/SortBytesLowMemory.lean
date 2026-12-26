@@ -19,7 +19,7 @@ theorem oneAnswer : problem.OneAnswer := SortBytes.oneAnswer
 
 /-- The reference program's proof for `sort-bytes` is one here too. -/
 theorem reference_certified : Certified problem reference 162932420 1 :=
-  { SortBytes.reference_certified with behaves := by decide +kernel }
+  { SortBytes.reference_certified with behaves := by change Program.Without makers reference; decide +kernel }
 
 /-- What the site says about the problem. -/
 def entry : Entry where

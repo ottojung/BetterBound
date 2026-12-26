@@ -394,6 +394,20 @@ theorem shorter_log {a b : Int} {n : Nat} (h : a.natAbs ≤ n ∨ b.natAbs ≤ n
 @[wp] theorem shorter_zero {a : Int} : shorter a 0 = 0 := by simp [shorter]
 @[wp] theorem zero_shorter {a : Int} : shorter 0 a = 0 := by simp [shorter]
 
+/-- The binary digits of a product are at most those of both numbers together. -/
+theorem log2_mul_le (a b : Nat) : (a * b).log2 ≤ a.log2 + b.log2 + 1 := by
+  by_cases h0 : a * b = 0
+  · rw [h0]; exact Nat.zero_le _
+  · refine Nat.le_of_lt_succ ((Nat.log2_lt h0).mpr ?_)
+    rw [show (a.log2 + b.log2 + 1).succ = (a.log2 + 1) + (b.log2 + 1) by omega, Nat.pow_add]
+    exact Nat.mul_lt_mul'' Nat.lt_log2_self Nat.lt_log2_self
+
+/-- A larger number has no fewer digits. -/
+theorem log2_mono {a b : Nat} (h : a ≤ b) : a.log2 ≤ b.log2 := by
+  by_cases h0 : a = 0
+  · subst h0; exact Nat.zero_le _
+  · exact (Nat.le_log2 (by omega)).mpr (Nat.le_trans (Nat.log2_self_le h0) h)
+
 /-- The logarithm is below a straight line, for averages. -/
 theorem log2_le_line (k n : Nat) : 2 ^ k * n.log2 ≤ 2 ^ k * (k - 1) + n := by
   by_cases h0 : n = 0

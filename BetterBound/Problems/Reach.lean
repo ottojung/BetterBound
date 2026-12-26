@@ -49,12 +49,7 @@ theorem roads_length {n : ℕ} (m : Map n) : (roadsOf m).length ≤ (n + 1) * (n
 theorem bound (v m : ℕ) (hm : m ≤ v * v) : v * perRound v m + v + v.log2 + 16 ≤
     Lists.polyAt [16, 20, 0, 29] v + Lists.polyAt [1, 3, 0, 4] v * v.log2 := by
   have hl : m.log2 ≤ 2 * v.log2 + 1 := by
-    rcases Nat.eq_zero_or_pos m with rfl | h0
-    · simp
-    · refine Nat.le_of_lt_succ ((Nat.log2_lt h0.ne').mpr (lt_of_le_of_lt hm ?_))
-      have h : v < 2 ^ (v.log2 + 1) := Nat.lt_log2_self
-      calc v * v < 2 ^ (v.log2 + 1) * 2 ^ (v.log2 + 1) := Nat.mul_lt_mul'' h h
-        _ = _ := by rw [← pow_add]; congr 1; ring
+    have := log2_mono hm; have := log2_mul_le v v; omega
   calc _ ≤ v * ((v * v) * (27 + 2 * (2 * v.log2 + 1)) + 18 + (2 * v.log2 + 1) + v.log2) +
         v + v.log2 + 16 := by simp only [perRound, perRoad]; gcongr
     _ = _ := by simp only [Lists.polyAt]; ring
