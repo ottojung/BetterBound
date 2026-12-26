@@ -59,6 +59,12 @@ where
       | .num n => toString n
       | .vec id => "#(" ++ " ".intercalate ((s.heap.getD id []).map fun b => if b then "1" else "0") ++ ")"
 
+/-- The number that an expression comes to; `whose` names what it belongs to. -/
+def natOf (whose : Name) (e : Expr) : MetaM Nat := do
+  match ← whnf e with
+  | .lit (.natVal n) => return n
+  | e' => throwError "{whose}: {e} does not come to a number, only to {e'}"
+
 unsafe def find (module : Name) : MetaM Found := do
   let env ← getEnv
   let opts ← getOptions
