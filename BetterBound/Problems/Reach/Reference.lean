@@ -133,7 +133,7 @@ theorem rounds_fixed (roads : Roads) (k : Nat) (s : List Bool) (h : s.length < k
       omega
 
 theorem rounds_right {roads : Roads} {v : Nat} (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
-    (j : Nat) (hj : j < v) :
+    (j : Nat) (_ : j < v) :
     (rounds roads v ((List.replicate v false).set 0 true))[j]? = some true ↔ Drive roads 0 j := by
   generalize hs : (List.replicate v false).set 0 true = s
   have hl : s.length = v := by simp [← hs]
