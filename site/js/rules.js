@@ -17,7 +17,7 @@ export function rules(site, gh) {
     ${site.trial ? `<p class="story"><b>This starts with the public launch.</b> Until then, any board can start over.</p>` : ""}</div></section>
   <div class="wrap block guide">
     ${section("Lean gets a new version", "Records stay. Each one says which version checked it. If a version turns out to have let something false through, the records it checked are checked again.")}
-    ${section("A rule gets looser", "The board goes on. If programs may be longer one day, or the language gets a new operation, everything proved before is still true.")}
+    ${section("A rule gets looser", "The board goes on. If the language gets a new operation, everything proved before is still true.")}
     ${section("A problem has a mistake", "Its board closes and stays on the site, with every record and all the points. The repaired problem opens under a new name, with a board of its own.")}
     ${section("A record is false", "It is taken down, and the reason is public. The points of everybody else are worked out again as if it had never been there.")}
     ${section("Two people disagree", `<a href="https://github.com/${esc(owner)}">@${esc(owner)}</a> decides, in public. <a href="${gh("issues/new?template=trouble.yml")}">Say what is wrong</a>.`)}
