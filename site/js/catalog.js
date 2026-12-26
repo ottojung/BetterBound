@@ -19,8 +19,8 @@ export const newIssue = (site, form) => `https://github.com/${site.repository}/i
 
 export const words = (site, p) => site.words[p.id];
 
-// A problem with so few inputs that the checker runs a program on all of them, and
-// writes the proof itself.
+// A problem with so few inputs that Lean runs a program on all of them, and nobody has to
+// write a proof.
 export const noProof = (p) => p.inputsRun > 0;
 
 // The short facts under a problem's name; the search finds them too.
