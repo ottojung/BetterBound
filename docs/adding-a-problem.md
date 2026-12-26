@@ -14,7 +14,7 @@ such as `Josephus`, and `<id>` its name everywhere else, such as `josephus`.
 
 Then have the rest written:
 
-    lake build BetterBound.Problems
+    lake build BetterBound.ProblemInfo BetterBound.Problems
     lake env lean --run scripts/problem-facts.lean
 
 This reads the starting record, the size cap, the number of inputs and the starting program

@@ -5,7 +5,7 @@ import BetterBound.Semantics
 /-!
 # Everything the tools and the site know about the problems
 
-    lake build BetterBound.Problems
+    lake build BetterBound.ProblemInfo BetterBound.Problems
     lake env lean --run scripts/problem-facts.lean [DIR]
 
 A problem's own files say everything about it once (`BetterBound.Problems.Entry`). This

@@ -47,7 +47,7 @@ jobs:
         run: |
           lake env lean --run scripts/problem-facts.lean
           git add --intent-to-add .
-          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.Problems, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
+          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.ProblemInfo BetterBound.Problems, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
       - name: Checker on the test submissions
         run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
       - name: Checker on broken and hostile text forms
