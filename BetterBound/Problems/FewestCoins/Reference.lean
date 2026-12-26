@@ -1,89 +1,32 @@
-import BetterBound.ExecTactic
+import BetterBound.Reader
 import BetterBound.Problems.FewestCoins.Task
 
 /-!
 # The reference program for `fewest-coins`
 
-It pays with the largest coin as often as it can, then with the next one, and so
-on. For these four coins that is always best. It takes a coin's value away one
-cent at a time. This file uses only Lean's core library.
+It pays with the largest coin that fits, again and again. For these four coins that is always
+best. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.FewestCoins
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; the largest coin that fits
+(define (largest-coin cents)
+  (if (< cents 5)
+      1
+      (if (< cents 10)
+          5
+          (if (< cents 25) 10 25))))
+
+(define (pay cents coins)
+  (if (= cents 0)
+      coins
+      (pay (- cents (largest-coin cents)) (+ coins 1))))
+
 (define (fewest-coins cents)
-  (define zero 0)
-  (define coins 0)
-  (define left 0)
-  (define k 0)
-  ; take k away from left, one at a time, and stop when either is used up
-  (define (take)
-    (if (not (= k zero))
-        (if (not (= left zero))
-            (begin
-              (set! left (- left 1))
-              (set! k (- k 1))
-              (take)))))
-  ; pay with this coin for as long as there is enough left
-  (define (pay coin)
-    (set! left cents)
-    (set! k coin)
-    (take)
-    (if (= k zero)
-        (begin
-          (set! cents left)
-          (set! coins (+ coins 1))
-          (pay coin))))
-  (pay 25)
-  (pay 10)
-  (pay 5)
-  (pay 1)
-  coins)"
-
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-scheme_stmts reference
-
-theorem take_spec {a b c : Val} {Q R} : ∀ k n st,
-    (∀ st', st' ≤ st + 5 * min n k + 1 + 2 * min 1 (k - n) → Q ⟨[a, N 0, b, N (n - k), N (k - n), c], [], st'⟩) →
-    WP reference.stmt.take Q R ⟨[a, N 0, b, N n, N k, c], [], st⟩ := by
-  intro k
-  induction k with
-  | zero => intro n st hQ; wp_loop; wp_exact hQ (st + 1) (by omega)
-  | succ k ih =>
-    intro n st hQ
-    match n with
-    | 0 => wp_loop; wp_exact hQ (st + 3) (by omega)
-    | n + 1 => wp_loop; exact ih _ _ fun st' h => by wp_exact hQ st' (by omega)
-
-/-- `pay` with a coin of `c` cents pays `q` coins and leaves `r` cents. -/
-theorem pay_spec {c r : Nat} (hr : r < c) {Q R} : ∀ q n m l k st, n = q * c + r →
-    (∀ l k st', st' ≤ st + q * (5 * c + 8) + 5 * c + 6 → Q ⟨[N r, N 0, N (m + q), l, k, N c], [], st'⟩) →
-    WP reference.stmt.pay Q R ⟨[N n, N 0, N m, l, k, N c], [], st⟩ := by
-  intro q
-  induction q with
-  | zero =>
-    intro n m l k st hn hQ
-    obtain rfl : n = r := by omega
-    wp_loop
-    refine take_spec _ _ _ fun st' h => ?_
-    wp
-    exact hQ _ _ _ (by omega)
-  | succ q ih =>
-    intro n m l k st hn hQ
-    rw [Nat.succ_mul] at hn
-    wp_loop
-    refine take_spec _ _ _ fun st' h => ?_
-    wp
-    refine ih _ _ _ _ _ (by omega) fun l k st'' h' => ?_
-    rw [Nat.succ_mul] at hQ
-    wp_exact hQ l k st'' (by omega)
+  (pay cents 0))"
 
 /-- The number of coins the program pays. -/
 def greedy (n : Nat) : Nat := n / 25 + n % 25 / 10 + n % 25 % 10 / 5 + n % 25 % 10 % 5
@@ -117,31 +60,80 @@ theorem greedy_least (n k : Nat) (h : Pays k n) : greedy n ≤ k := by
   rw [show a + 5 * b + 10 * c + 25 * d = 25 * d + 10 * c + 5 * b + a by omega]
   omega
 
-/-- The reference program answers every amount of n cents in at most
-`133 n / 25 + 480` steps. -/
-theorem reference_spec (n : Nat) :
-    ∃ f, (run reference.code f (init n)).status = .halted ∧
-      25 * (run reference.code f (init n)).steps ≤ 133 * n + 12000 ∧
-      Correct n (run reference.code f (init n)) := by
-  have key : ∃ f, (run reference.code f (init n)).status = .halted ∧
-      (run reference.code f (init n)).steps ≤ 133 * (n / 25) + 480 ∧
-      Correct n (run reference.code f (init n)) := by
-    wp_program reference
-    refine pay_spec (Nat.mod_lt n (by omega : 0 < 25)) (n / 25) n _ _ _ _ (by omega) ?_
-    intro l k st1 h1
-    wp
-    refine pay_spec (Nat.mod_lt (n % 25) (by omega : 0 < 10)) (n % 25 / 10) (n % 25) _ _ _ _ (by omega) ?_
-    intro l k st2 h2
-    wp
-    refine pay_spec (Nat.mod_lt (n % 25 % 10) (by omega : 0 < 5)) (n % 25 % 10 / 5) (n % 25 % 10) _ _ _ _ (by omega) ?_
-    intro l k st3 h3
-    wp
-    refine pay_spec (r := 0) (by omega : 0 < 1) (n % 25 % 10 % 5) (n % 25 % 10 % 5) _ _ _ _ (by omega) ?_
-    intro l k st4 h4
-    wp
-    refine ⟨by simp only; omega, fun t h _ => ⟨greedy n, greedy_pays n, greedy_least n, ?_⟩⟩
-    rw [h 0 _ rfl, greedy, Nat.zero_add]
-  obtain ⟨f, h1, h2, h3⟩ := key
-  exact ⟨f, h1, by omega, h3⟩
+/-- The largest coin that fits is one of those that the program pays. -/
+theorem greedy_coin (m : Nat) : (0 < m → m < 5 → greedy m = greedy (m - 1) + 1) ∧
+    (5 ≤ m → m < 10 → greedy m = greedy (m - 5) + 1) ∧
+    (10 ≤ m → m < 25 → greedy m = greedy (m - 10) + 1) ∧
+    (25 ≤ m → greedy m = greedy (m - 25) + 1) := by
+  by_cases h : m < 25
+  · have : ∀ m, m < 25 → (0 < m → m < 5 → greedy m = greedy (m - 1) + 1) ∧
+        (5 ≤ m → m < 10 → greedy m = greedy (m - 5) + 1) ∧
+        (10 ≤ m → m < 25 → greedy m = greedy (m - 10) + 1) := by decide +kernel
+    have := this m h
+    exact ⟨this.1, this.2.1, this.2.2, by omega⟩
+  · refine ⟨by omega, by omega, by omega, fun _ => ?_⟩
+    have h1 : m % 25 = (m - 25) % 25 := by omega
+    have h2 : m / 25 = (m - 25) / 25 + 1 := by omega
+    unfold greedy; rw [h1, h2]; omega
+
+theorem coin_spec {m : Nat} (hm : m ≠ 0) (t : Nat) :
+    Calls reference 0 [.int m] ⟨[], t⟩ fun v s => ∃ c : Nat, v = .int c ∧ s.heap = [] ∧
+      c ≤ m ∧ 0 < c ∧ greedy m = greedy (m - c) + 1 ∧ s.steps ≤ t + 21 := by
+  have h1 : shorter m 5 ≤ 2 := shorter_le (by omega)
+  have h2 : shorter m 10 ≤ 3 := shorter_le (by omega)
+  obtain ⟨c1, c5, c10, c25⟩ := greedy_coin m
+  have h3 : shorter m 25 ≤ 4 := shorter_le (by omega)
+  enter
+  split
+  · exact ⟨1, rfl, by omega, by omega, c1 (by omega) (by omega), by omega⟩
+  split
+  · exact ⟨5, rfl, by omega, by omega, c5 (by omega) (by omega), by omega⟩
+  split
+  · exact ⟨10, rfl, by omega, by omega, c10 (by omega) (by omega), by omega⟩
+  · exact ⟨25, rfl, by omega, by omega, c25 (by omega), by omega⟩
+
+/-- What one coin costs, for an amount of `n` cents. -/
+def perCoin (n : Nat) : Nat := 29 + 2 * (n + 77).log2
+
+/-- The number of coins is much shorter than the amount. -/
+theorem log2_greedy {n k : Nat} (h : k ≤ greedy n) : k.log2 + 4 ≤ (n + 77).log2 := by
+  by_cases h0 : k = 0
+  · subst h0; exact (Nat.le_log2 (by omega)).mpr (by simp)
+  · refine (Nat.le_log2 (by omega)).mpr ?_
+    have := Nat.log2_self_le h0
+    rw [Nat.pow_add]; unfold greedy at h; omega
+
+/-- `pay` with `m` cents left of `n`. -/
+theorem pay_spec {n : Nat} (m : Nat) : ∀ k t, m ≤ n → k + greedy m = greedy n →
+    Calls reference 1 [.int m, .int k] ⟨[], t⟩ fun v s =>
+      v = .int (greedy n) ∧ s.steps ≤ t + greedy m * perCoin n + 5 := by
+  induction m using Nat.strongRecOn with
+  | ind m ih =>
+    intro k t hm hk
+    enter
+    split
+    · next h => subst h; exact ⟨congrArg (fun k : Nat => Val.int k) hk, by omega⟩
+    · next h =>
+      refine (coin_spec h _).mono ?_
+      rintro _ ⟨_, _⟩ ⟨c, rfl, rfl, h1, h2, h3, hs⟩
+      have h4 : longest m c (m - c : Nat) ≤ (n + 77).log2 :=
+        longest_log (by omega) (by omega) (by omega)
+      have h5 : longest k 1 (k + 1 : Nat) ≤ (k + 1).log2 :=
+        longest_log (by omega) (by omega) (by omega)
+      have h6 := log2_greedy (n := n) (k := k + 1) (by omega)
+      have h7 : (greedy (m - c) + 1) * perCoin n =
+          greedy (m - c) * perCoin n + (29 + 2 * (n + 77).log2) := Nat.succ_mul ..
+      step
+      rw [show (m : Int) - c = (m - c : Nat) by omega, h3, h7]
+      exact (ih (m - c) (by omega) (k + 1) _ (by omega) (by omega)).mono fun v s ⟨h8, h9⟩ =>
+        ⟨h8, by simp only at hs; omega⟩
+
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : reference.Answers (args n) fun d k =>
+    Correct n d ∧ k ≤ greedy n * perCoin n + 6 := by
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter
+  exact (pay_spec n 0 _ (Nat.le_refl _) (Nat.zero_add _)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.int _, h1, ⟨_, rfl, greedy_pays n, greedy_least n⟩, by omega⟩
 
 end BetterBound.Problems.FewestCoins
