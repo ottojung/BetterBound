@@ -34,12 +34,21 @@ binary digit.
 # Prices
 
 **One step for every expression that is evaluated.** `(+ i 1)` is three: the sum, `i`, and `1`.
-On top of that, three operations do an amount of work that depends on their values:
+On top of that, some operations do an amount of work that depends on their values:
 - making a vector (`make-vector`, `vector`, `number->vector`): one step per cell
 - `vector->number`: one step per cell
-- `+` and `-`: one step for each binary digit of the shorter number after its first. So adding 1 has
-  no extra, adding a number up to 255 has at most 7.
+- `+` and `-`: one step for each binary digit after the first, of the longest of three numbers: the
+  two that go in and the result. So `(+ 1 1)` is 4 and `(+ 255 1)` is 11.
+- `=` and `<`: one step for each binary digit of the shorter number after its first. Comparing with 0
+  or 1 has no extra.
 
-`=` and `<` have no extra, whatever the length of the numbers.
+Signs don't count: -6 is as long as 6.
+
+`Digits.lean` writes the last four operations as programs of the language itself with no arithmetic:
+only `if`, `let*`, calls, `#t` and `#f`, `vector`, and `vector-ref` at the places 0 and 1. It proves
+that they give the same answers and take at most 130 times (`+`, `-`) and 30 times (`=`, `<`) the
+steps above, for numbers of any length. Two prices stay assumptions: `vector-ref` and `vector-set!`
+cost the same at every place, and a vector is made or converted for one step per cell.
+
 A procedure's definition costs nothing. The score is the average number of steps over the problem's
 random inputs, exact constants count, and a submission must prove correctness and its bound in Lean.
