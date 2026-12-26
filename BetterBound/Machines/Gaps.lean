@@ -4,14 +4,17 @@ import BetterBound.Machines.WordRam
 /-!
 # Where the machines really differ
 
-The copies in `LogRam` and `WordRam` and the ones in the other direction lose a factor that grows
-like the number of digits of the numbers involved. This file shows two tasks for which that factor
-cannot be avoided by a better program.
+The copies in `WordRam` and in `Back` lose a factor that grows like the number of digits of the numbers
+involved. This file shows a task for each machine where one side really is faster by such a factor.
 
-* Adding `n` pairs of words. A word RAM does it in `8 * n + 4` instructions (`sums_fast`), and every
-  program of our language needs at least `n * w` steps (`sums_slow` in `NewNumbers`).
-* Checking `n` marks in a linked list. Our language does it in `12 * n + 10` steps (`all_fast`), and
-  every program of the RAM that pays for each digit pays for the address of every mark (`all_slow`).
+* Adding `n` pairs of numbers of `w` digits. The word RAM does it in `8 * n + 4` instructions, and each
+  program of our language needs at least `n * w` steps if the numbers and the sums are numbers of the
+  language and `w` is large enough. `sums_gap` says both about the same numbers.
+* Checking `n` marks. Our language does it in `12 * n + 10` steps when they are in a linked list
+  (`all_fast`). On the RAM that pays for each digit it costs about `n / 2 * log n` when each mark has a
+  cell of its own in the memory, wherever that is (`all_slow`), since each address must be paid for. This
+  is about marks in separate cells. A machine that reads its input from a tape, or marks that are packed
+  into fewer cells, are another matter.
 -/
 namespace BetterBound.Machines
 
@@ -111,6 +114,27 @@ theorem sums_fast (w : Nat) (x y : List Nat) (hl : x.length = y.length) (hw : 2 
 
 end WordRam
 
+/-- **Both about the same numbers.** For each program of our language there is a `w₀` such that for all
+`w` from there on there are `n` pairs of numbers of at most `w` digits that the word RAM, with words of
+`w + 1` digits, adds in `8 * n + 4` instructions, while the program takes at least `n * w` steps if all
+the sums are in its answer. -/
+theorem sums_gap (p : Program) : ∃ w₀, ∀ w n, w₀ ≤ w → 1 ≤ w → 2 * n ≤ 2 ^ w → ∃ x y : List Nat,
+    x.length = n ∧ y.length = n ∧
+    (∃ m, WordRam.Stops (w+1) WordRam.sums (x.length :: x ++ y) (8 * n + 4) m ∧
+      ∀ i a b, x[i]? = some a → y[i]? = some b → m (i + 1) = a + b) ∧
+    ∀ T, p.Answers [.nums x, .nums y]
+      (fun d t => (∀ (i a b : Nat), x[i]? = some a → y[i]? = some b → d.Has (a + b : Nat)) ∧ t ≤ T) →
+      n * w ≤ T := by
+  obtain ⟨w₀, h⟩ := sums_slow p
+  refine ⟨w₀, fun w n h1 h2 h3 => ?_⟩
+  obtain ⟨x, y, hx, hy, hlt, hs⟩ := h w n h1 h3
+  have e : 2 ^ (w+1) = 2 * 2 ^ w := Nat.pow_succ'
+  have : 2 ≤ 2 ^ w := Nat.pow_le_pow_right (n := 2) (by omega) h2
+  have hf := WordRam.sums_fast (w+1) x y (by omega) (by omega) fun i a b ha hb => by
+    have := hlt a (List.mem_append_left _ (List.mem_of_getElem? ha))
+    have := hlt b (List.mem_append_right _ (List.mem_of_getElem? hb)); omega
+  exact ⟨x, y, hx, hy, by rw [← hx]; exact hf, hs⟩
+
 /-! ## Checking marks in a linked list -/
 
 /-- Are all marks of the list set? -/
@@ -119,6 +143,8 @@ def allMarks : Program := scheme! "
   (if list
       (if (vector-ref list 0) (all-marks (vector-ref list 1)) #f)
       #t))"
+
+theorem allMarks_valid : allMarks.valid = true := by decide +kernel
 
 /-- **Our language checks a linked list of `n` marks in `12 * n + 10` steps.** -/
 theorem all_fast (l : List Bool) : allMarks.Answers [.digits l] fun d n =>
@@ -296,7 +322,8 @@ theorem addressCost_ge {l : List Nat} (hd : l.Nodup) : l.length / 2 * l.length.l
   change h * _ ≤ _
   omega
 
-/-- **The RAM that pays for each digit cannot check `n` marks that fast.** Let the marks be in `n`
+/-- **The RAM that pays for each digit cannot check `n` marks that fast when they are in cells of their
+own.** Let the marks be in `n`
 different cells `place 0`, `place 1`, ..., with anything at all in the other cells. Let the program `R`
 answer in cell 0: above 0 for the memory `m`, where all marks are set, and not above 0 if one of them
 is 0. Then its run on `m` costs at least `n / 2 * log n`, less a number that depends only on `R`. -/

@@ -9,7 +9,8 @@ namespace BetterBound.Machines
 
 mutual
 /-- With the memory `m`, the word `n` stands for the value `d`: `#f` is 0, `#t` is 1, a number is moved
-up by `K`, and a vector is the address of its length, behind which its cells lie. -/
+up by `K`, and a vector is the address of its length, behind which its cells lie. The word alone does not
+say which kind of value it is: the same word can be a number and an address. -/
 def Reads (K : Nat) (m : Nat → Nat) (n : Nat) : Data → Prop
   | .int z => (n : Int) = z + K
   | .bool b => n = b.toNat

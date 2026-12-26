@@ -361,7 +361,8 @@ theorem valid (M : Turing) : M.program.valid = true := by
 /-- **Every Turing machine can be copied step for step.** For each machine there is a program, and a
 number `C` that depends only on the machine, with this property: if the machine stops on the word `x`
 after `t` steps, then the program, given `x` as a linked list, answers with everything the machine
-has on its tapes at the end, in at most `C * (t + 1)` steps. -/
+has on its tapes at the end, in at most `C * (t + 1)` steps. Nothing
+is said about runs that never end. -/
 theorem copies (M : Turing) : ∃ (p : Program) (C : Nat), p.valid = true ∧
     ∀ x t c, M.Stops x t c →
       p.Answers [.word x] fun d n => d = c.data ∧ n ≤ C * (t + 1) := by

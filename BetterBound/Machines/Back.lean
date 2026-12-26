@@ -2,9 +2,16 @@ import BetterBound.Machines.Image
 /-!
 # The RAMs copy our programs
 
-For each program of the language there is a program of the word RAM that does the same with at most a
-constant number of instructions for each step, and a program of the RAM that pays for each digit. This
-holds as long as the numbers of the program fit into the words of the machine.
+For each program of the language there is a program of the word RAM that finds the same answer with at
+most a constant number of instructions for each step, as long as the numbers of the run fit into the
+words of the machine. On the RAM that pays for each digit it costs at most a constant times `log` more.
+
+A machine has only words, so numbers, `#t`, `#f` and vectors need a form there. A number `z` is stored
+as `z + M + 1`, where `M` is larger than all numbers of the run, and `M + 1` itself is a part of the
+input (`input` in `Image`). Every run that ends has such an `M` (`under_exists`). On the word RAM `M` can
+be chosen from the word length alone, since a larger `M` changes nothing but how long the words must be.
+The word for an answer has no sign of its own of what kind of value it is: `Reads` says that it is the
+right one when it is read as the answer.
 -/
 namespace BetterBound.Machines
 
@@ -14,11 +21,79 @@ def Under (M : Nat) : Val → Prop
   | _ => True
 
 /-- All numbers that come up when `p` runs with the input `args` lie between `-M` and `M`: those in the
-input, those that stand in the program, and the results of operations. -/
+input, those in the program that are reached, and the results of operations. -/
 def Program.Under (p : Program) (M : Nat) (args : List Data) : Prop :=
   let r := putAll args []
   (∀ v ∈ r.1, Machines.Under M v) ∧ (∀ cells ∈ r.2, ∀ v ∈ cells, Machines.Under M v) ∧
   ∃ g v H w, p[p.length - 1]? = some g ∧ Ev p (Machines.Under M) r.1 (.one g.body) r.2 [v] H w
+
+theorem Under.mono {M N : Nat} (h : M ≤ N) (v : Val) (hv : Under M v) : Under N v := by
+  cases v <;> simp only [Under] at *; omega
+/-- A run needs only finitely many numbers. -/
+theorem Ev.under {p : Program} {env c H vs H' w} (h : Ev p (fun _ => True) env c H vs H' w) :
+    ∃ M, Ev p (Under M) env c H vs H' w := by
+  have val (v : Val) : ∃ M, Under M v := by
+    cases v with
+    | int z => exact ⟨z.natAbs + 1, by simp [Under]⟩
+    | _ => exact ⟨0, trivial⟩
+  induction h with
+  | @int env n H h => obtain ⟨M, h⟩ := val (.int n); exact ⟨M, .int h⟩
+  | bool => exact ⟨0, .bool⟩
+  | var h => exact ⟨0, .var h⟩
+  | @op env o es vs v H H₁ H₂ n k _ h2 h3 ih =>
+    obtain ⟨M, h⟩ := ih; obtain ⟨N, h'⟩ := val v
+    exact ⟨max M N, .op (h.mono (Under.mono (Nat.le_max_left ..))) h2 (Under.mono (Nat.le_max_right ..) _ h')⟩
+  | call _ h2 h3 _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .call (h.mono (Under.mono (Nat.le_max_left ..))) h2 h3 (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | yes _ h2 _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .yes (h.mono (Under.mono (Nat.le_max_left ..))) h2 (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | no _ _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .no (h.mono (Under.mono (Nat.le_max_left ..))) (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | then_ _ h2 _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .then_ (h.mono (Under.mono (Nat.le_max_left ..))) h2 (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | not_ _ ih => obtain ⟨M, h⟩ := ih; exact ⟨M, .not_ h⟩
+  | bind _ _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .bind (h.mono (Under.mono (Nat.le_max_left ..))) (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | last _ ih => obtain ⟨M, h⟩ := ih; exact ⟨M, .last h⟩
+  | begin _ _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .begin (h.mono (Under.mono (Nat.le_max_left ..))) (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+  | nil => exact ⟨0, .nil⟩
+  | cons _ _ ih1 ih2 =>
+    obtain ⟨M, h⟩ := ih1; obtain ⟨N, h'⟩ := ih2
+    exact ⟨max M N, .cons (h.mono (Under.mono (Nat.le_max_left ..))) (h'.mono (Under.mono (Nat.le_max_right ..)))⟩
+
+theorem under_all (l : List Val) : ∃ M, ∀ v ∈ l, Under M v := by
+  induction l with
+  | nil => exact ⟨0, by simp⟩
+  | cons v l ih =>
+    obtain ⟨M, h⟩ := ih
+    obtain ⟨N, h'⟩ : ∃ M, Under M v := by
+      cases v with
+      | int z => exact ⟨z.natAbs + 1, by simp [Under]⟩
+      | _ => exact ⟨0, trivial⟩
+    refine ⟨max M N, fun u hu => ?_⟩
+    rcases List.mem_cons.mp hu with rfl | hu
+    · exact Under.mono (Nat.le_max_right ..) _ h'
+    · exact Under.mono (Nat.le_max_left ..) _ (h u hu)
+
+/-- **Every run that ends has such an `M`.** -/
+theorem Program.under_exists {p : Program} (hp : p.valid = true) {args Q} (h : p.Answers args Q) :
+    ∃ M, Program.Under p M args := by
+  obtain ⟨g, hg, hl, n, v, t, h1, _⟩ := h
+  obtain ⟨C, hC⟩ := exists_work hp (p.length - 1)
+  obtain ⟨w, h3, h4⟩ := hC g hg _ _ _ _ _ h1
+  obtain ⟨M1, e1⟩ := Ev.under (h3.mono fun _ _ => trivial)
+  obtain ⟨M2, e2⟩ := under_all (putAll args []).1
+  obtain ⟨M3, e3⟩ := under_all (putAll args []).2.flatten
+  refine ⟨max M1 (max M2 M3), fun v hv => Under.mono (by omega) _ (e2 v hv),
+    fun c hc v hv => Under.mono (by omega) _ (e3 v (List.mem_flatten.mpr ⟨c, hc, hv⟩)),
+    g, v, _, w, hg, e1.mono (Under.mono (by omega))⟩
 
 theorem Under.fits {M : Nat} {v : Val} (h : Under M v) : Fits (M + 1) v := by
   cases v <;> simp only [Under, Fits] at h ⊢; omega
@@ -194,12 +269,57 @@ theorem loads_ok {w : Nat} {R : List Instr} {x : List Nat} : ∀ n, n ≤ 2 ^ w 
                  · rw [ite_eq_left h, ite_eq_left (by omega)]
                  · rw [ite_eq_right h, ite_eq_right (by omega)]
 
+/-- There is no multiplication in the commands. -/
+theorem flat_plain {lo B w : Nat} (hB : B < 2 ^ w) (h : 1 < lo) (c : Cmd) : ∀ l, ∀ i ∈
+    ((wordTarget lo B w hB h).flat l c : List Instr), i.multiplies = false := by
+  induction c with
+  | skip => intro l i hi; cases hi
+  | seq a b iha ihb =>
+    intro l i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · exact iha _ i hi
+    · exact ihb _ i hi
+  | ifLess j k a b iha ihb =>
+    intro l i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · cases List.mem_singleton.mp hi; rfl
+    rcases List.mem_append.mp hi with hi | hi
+    · exact ihb _ i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · cases List.mem_singleton.mp hi; rfl
+    · exact iha _ i hi
+  | «while» j k a iha =>
+    intro l i hi
+    rcases List.mem_append.mp hi with hi | hi
+    · cases List.mem_singleton.mp hi; rfl
+    rcases List.mem_append.mp hi with hi | hi
+    · cases List.mem_singleton.mp hi; rfl
+    rcases List.mem_append.mp hi with hi | hi
+    · exact iha _ i hi
+    · cases List.mem_singleton.mp hi; rfl
+  | _ => intro l i hi; cases List.mem_singleton.mp hi; rfl
+
+theorem loads_plain (n : Nat) : ∀ i ∈ loads n, i.multiplies = false := by
+  induction n with
+  | zero => intro i hi; cases hi
+  | succ n ih =>
+    intro i hi
+    simp only [loads, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with hi | rfl | rfl
+    · exact ih i hi
+    · rfl
+    · rfl
+
 /-- **The word RAM copies each program of the language with a constant number of instructions for each
-step**, as long as the words are long enough for the input, the steps and the numbers. The answer is
-then in cell 5. -/
+step.** For each program `p` there are a program `R` of the word RAM, without multiplication, and a
+number `C`, both depending only on `p`, with this property. Let `p` answer the input `args` with `d`
+after `T` steps, and let all numbers of the run lie between `-M` and `M`. If the words have room for the
+size of the input plus `C * (T + M + 1)`, then all of the input consists of such words, and `R` stops
+after at most `C * (T + 1)` instructions with the answer `d` in cell 5. -/
 theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo C : Nat),
-    ∀ (args : List Data) (M T w : Nat) (d : Data), p.Answers args (fun e t => e = d ∧ t = T) →
+    (∀ i ∈ R, i.multiplies = false) ∧ ∀ (args : List Data) (M T w : Nat) (d : Data), p.Answers args (fun e t => e = d ∧ t = T) →
       Program.Under p M args → (input lo (M + 1) args).length + C * (T + M + 1) < 2 ^ w →
+      (∀ a ∈ input lo (M + 1) args, a < 2 ^ w) ∧
       ∃ t m, Stops w R (input lo (M + 1) args) t m ∧ t ≤ C * (T + 1) ∧ Reads (M + 1) m (m 5) d := by
   obtain ⟨C, hC, h⟩ := lowMain_ok hp
   obtain ⟨L, hL⟩ := tame_lowAll p p.length (p.length - 1) 5 (Nat.le_refl _)
@@ -209,7 +329,13 @@ theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo
   let code (B w : Nat) (hB : B < 2 ^ w) : List Instr := (wordTarget lo B w hB (by omega)).flat (2 * lo) (lowMain p)
   have same : ∀ B w hB, code B w hB = code 0 0 (by decide) := fun B w hB => flat_same hB _ _ _ _
   refine ⟨loads lo ++ (code 0 0 (by decide) ++ [.const 6 5, .store 6 5]), lo, 2 * C + 2 * lo + 4,
-    fun args M T w d ha hu hw => ?_⟩
+    fun i hi => ?_, fun args M T w d ha hu hw => ?_⟩
+  · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hi
+    rcases hi with hi | hi | rfl | rfl
+    · exact loads_plain _ i hi
+    · exact flat_plain _ _ _ _ i hi
+    · rfl
+    · rfl
   have hk : args.length = k := Program.Answers.arity ha
   have hlen : lo ≤ (input lo (M + 1) args).length := by
     have hl : (putAll args []).1.length = args.length := (putAll_spec args []).2.length
@@ -225,6 +351,11 @@ theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo
   generalize hx : input lo (M + 1) args = x at *
   let B := x.length + C * (T + 1) + 4 * (M + 1)
   have hB : B < 2 ^ w := by omega
+  refine ⟨fun a ha => ?_, ?_⟩
+  · obtain ⟨i, hi⟩ := List.getElem?_of_mem ha
+    have := hsmall i
+    rw [List.getD_eq_getElem?_getD, hi] at this
+    simp only [Option.getD_some] at this; omega
   let s : Store := ⟨fun i => if i < lo then x.getD i 0 else 0, fun i => x.getD i 0⟩
   have hs : Small B s := by
     refine ⟨?_, ?_, fun i => ?_, fun i => ?_⟩
@@ -277,13 +408,20 @@ theorem len_mul_le (a b : Nat) : len (a * b : Nat) ≤ (len a + 1) * len b := by
   have h3 := Nat.mul_le_mul_left (len a) h1
   rw [Nat.add_mul]; omega
 
-/-- **The RAM that pays for each digit copies each program of the language**, and each step costs at
-most a constant times as much as the longest number has digits. The answer is then in cell 5. -/
+/-- **The RAM that pays for each digit copies each program of the language**, and a step costs at most
+a constant times as much as the size of the input, the number of steps and the largest number together
+have digits. For each program `p` there are a program `R` of the machine and a number `C`, both depending
+only on `p`, with this property. Let `p` answer the input `args` with `d` after `T` steps, and let all
+numbers of the run lie between `-M` and `M`. Then `R` comes to its end at the cost of at most
+`C * (T + 1) * log (n + T + M)`, where `n` is the size of the input as words, and the answer `d` is in
+cell 5. Below `lo` there are cells for the work of the machine, which mean nothing at the end. -/
 theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo C : Nat),
     ∀ (args : List Data) (M T : Nat) (d : Data), p.Answers args (fun e t => e = d ∧ t = T) →
       Program.Under p M args → let x := input lo (M + 1) args
-      ∃ t m, Stops R (x.map Int.ofNat) t m ∧ t ≤ C * (T + 1) * len (x.length + T + M : Nat) ∧
-        Reads (M + 1) (fun a => (m a).toNat) (m 5).toNat d := by
+      ∃ (t : Nat) (m : Nat → Int) (m' : Nat → Nat),
+        Halts (step R) (start (x.map Int.ofNat)) t ⟨R.length, m⟩ ∧
+        t ≤ C * (T + 1) * len (x.length + T + M : Nat) ∧
+        (∀ a, a = 5 ∨ lo ≤ a → m a = m' a) ∧ Reads (M + 1) m' (m' 5) d := by
   obtain ⟨C, hC, h⟩ := lowMain_ok hp
   obtain ⟨L, hL⟩ := tame_lowAll p p.length (p.length - 1) 5 (Nat.le_refl _)
   let k := (p[p.length - 1]?.map (·.params.length)).getD 0
@@ -316,7 +454,11 @@ theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo
       rw [List.getElem?_eq_none]; rw [g2, ← same B, Nat.zero_add]; exact Nat.le_refl _
     simp only [step, this]
   obtain ⟨u, u1, u2⟩ := g1 0 _ (.stop hstop)
-  refine ⟨u, g'.mem, ⟨_, u2⟩, ?_, ?_⟩
+  have hline : g' = ⟨(code 0).length, g'.mem⟩ := by
+    have : g'.line = (code 0).length := by rw [g2, ← same B, Nat.zero_add]; rfl
+    rw [← this]; rfl
+  refine ⟨u, g'.mem, fun a => if a = 5 then s'.reg 5 else s'.mem a, by rw [← hline]; exact u2, ?_,
+    fun a ha => ?_, ?_⟩
   · have u1 : u ≤ 2 * (3 * len B) * t + 0 := u1
     have b1 : B ≤ (C + 8) * (x.length + T + M) := by
       have := Nat.mul_le_mul_left C (show T + 1 ≤ x.length + T + M by omega)
@@ -326,9 +468,11 @@ theorem copies_us (p : Program) (hp : p.valid = true) : ∃ (R : List Instr) (lo
       _ ≤ 2 * (3 * ((len (C + 8 : Nat) + 1) * len (x.length + T + M : Nat))) * (C * (T + 1)) :=
         Nat.mul_le_mul (Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ b2)) r2
       _ = _ := by rw [show 6 = 2 * 3 from rfl]; ac_rfl
-  · have h5 : g'.mem 5 = s'.reg 5 := g3 5 (by omega) (by omega)
-    rw [h5]
-    exact r3 _ fun a ha => by change (g'.mem a).toNat = _; rw [g4 a ha]; rfl
+  · dsimp only
+    split
+    · next h => subst h; exact g3 5 (by omega) (by omega)
+    · next h => exact g4 a (by omega)
+  · exact r3 _ fun a ha => ite_eq_right (by omega)
 
 end LogRam
 end BetterBound.Machines

@@ -7,10 +7,13 @@ import BetterBound.Machines.Valid
 The RAM of S. A. Cook and R. A. Reckhow, "Time bounded random access machines", Journal of Computer
 and System Sciences 7 (1973), with their logarithmic cost: an instruction costs as much as the
 numbers it handles have digits. The input is in the first cells at the start, and the output is what
-the memory holds at the end, so there are no instructions for reading and printing.
+the memory holds at the end, so there are no instructions for reading and printing, and the first cells
+have to be paid for like all others. The machine also stops at an address below 0, which `copies` treats
+like any other end.
 
-`copies` says that for each program of this machine there is a program of our language that does the
-same in at most a constant times as many steps.
+`copies` says that for each program of this machine there is a program of our language that ends with the
+same memory, whenever the machine stops, in at most a constant times as many steps, after `n * log n` for
+putting the input into the memory.
 -/
 namespace BetterBound.Machines
 
@@ -397,7 +400,11 @@ theorem valid (R : List Instr) {z : Proc} (h : z = main ∨ z = main') : (progra
 this machine there is a program of our language, and a number `C` that depends only on `R`, with this
 property: if `R` stops on the numbers `x` at the cost `t`, then the program, given `x` as a linked
 list, answers with everything `R` has in its memory at the end, in at most `C * (t + 1)` steps, and
-`C * n * log n` more to put the `n` numbers of the input into the memory. -/
+`C * n * log n` more to put the `n` numbers of the input into the memory.
+
+Each number of `x` is given by its sign and the linked list of its digits, not as a number of the
+language, and so are the numbers in the answer, which is a tree with the cells of the memory. Nothing is
+said about runs of the machine that never end. -/
 theorem copies (R : List Instr) : ∃ (p : Program) (C : Nat), p.valid = true ∧
     ∀ x t m, Stops R x t m →
       p.Answers [.list (x.map .whole)] fun d n => (∃ tree : Tree, d = tree.data ∧ tree.Is m) ∧
@@ -431,7 +438,7 @@ theorem copies (R : List Instr) : ∃ (p : Program) (C : Nat), p.valid = true �
   simp only at h4
   omega
 
-/-- The same when the memory is there from the start, as a tree: nothing is added to `C * (t + 1)`. -/
+/-- The same when the memory is there from the start, as a tree of such numbers: nothing is added to `C * (t + 1)`. -/
 theorem copies_memory (R : List Instr) : ∃ (p : Program) (C : Nat), p.valid = true ∧
     ∀ (tree : Tree) (m : Nat → Int) t c, tree.Is m → Halts (step R) ⟨0, m⟩ t c →
       p.Answers [tree.data] fun d n => (∃ tree' : Tree, d = tree'.data ∧ tree'.Is c.mem) ∧

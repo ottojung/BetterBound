@@ -11,8 +11,8 @@ and every cell of the memory holds a word of `w` binary digits, and every instru
 instructions are the usual ones: addition, subtraction, digit by digit "and", "or" and "exclusive
 or", shifts by any distance, and multiplication. The same program works for every `w`.
 
-`copies` says that for each program without multiplication there is a program of our language that
-takes at most a constant times `w` steps for each instruction. With multiplication it is `w * w`.
+`copies` says that for each program without multiplication there is a program of our language that ends
+with the same memory, whenever the machine stops, and takes at most a constant times `w` steps for each instruction. With multiplication it is `w * w`.
 -/
 namespace BetterBound.Machines.WordRam
 
@@ -512,7 +512,10 @@ program `R` of the word RAM there is one program of our language for all word le
 instructions, with words of `w` digits. Then the program, given `x` as a linked list and `w` as a
 list of marks, answers with everything `R` has in its memory at the end, in at most
 `C * w * (t + n + 1)` steps, where `n` is the number of words in `x`. If `R` multiplies, `w * w`
-takes the place of `w`. -/
+takes the place of `w`.
+
+Each word of `x` is given by the linked list of its digits, not as a number of the language, and so are
+the words in the answer, which is a tree with the cells of the memory. -/
 theorem copies (R : List Instr) : ∃ (p : Program) (C : Nat), p.valid = true ∧
     ∀ w x t m, 1 ≤ w → x.length ≤ 2 ^ w → (∀ a ∈ x, a < 2 ^ w) → Stops w R x t m →
       p.Answers [.list (x.map .nat), .marks w] fun d n =>

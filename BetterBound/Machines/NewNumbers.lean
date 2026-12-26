@@ -440,7 +440,7 @@ theorem hard_in {w n : Nat} (hn : 2 * n ≤ 2 ^ w) : DataIn (Below w) (.nums (ha
 /-- **No program of our language adds pairs of words faster than about one step per digit.** For each
 program there is a `w₀` such that for all `w` from there on and all `n` up to `2 ^ w / 2` there are two
 vectors of `n` numbers with at most `w` binary digits for which this holds: if the answer has the `n`
-sums in it, in whatever arrangement, then the program takes at least `n * w` steps. -/
+sums in it as numbers, wherever they are, then the program takes at least `n * w` steps. -/
 theorem sums_slow (p : Program) : ∃ w₀, ∀ w n, w₀ ≤ w → 2 * n ≤ 2 ^ w → ∃ x y : List Nat,
     x.length = n ∧ y.length = n ∧ (∀ a ∈ x ++ y, a < 2 ^ w) ∧
     ∀ T, p.Answers [.nums x, .nums y]
