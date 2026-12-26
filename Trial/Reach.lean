@@ -190,14 +190,14 @@ include hH
 def perRoad (m : Nat) : Nat := 30 + 2 * m.log2
 
 /-- What one round costs, with `v` towns and `m` roads. -/
-def perRound (v m : Nat) : Nat := m * perRoad m + 21 + m.log2 + 2 * v.log2
+def perRound (v m : Nat) : Nat := m * perRoad m + 21 + m.log2 + v.log2
 
 theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     (n k t : Nat) (hk : k + n = roads.length) (seen : List Bool) (hs : seen.length = v) :
     Calls reference 0 [.vec id, .vec H.length, .int k] ⟨H ++ [seen.map .bool], t⟩ fun _ s =>
       s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧ s.steps ≤ t + n * perRoad roads.length + roads.length.log2 + 6 := by
   obtain ⟨cells, h1, h2, h3⟩ := hH
-  have he : extra k roads.length ≤ roads.length.log2 := extra_log (by omega) (by omega)
+  have he : shorter k roads.length ≤ roads.length.log2 := shorter_log (by omega)
   induction n generalizing k t seen with
   | zero =>
     enter [keep h1, h2]
@@ -208,7 +208,7 @@ theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     have hk' : k < roads.length := by omega
     obtain ⟨i, h4, h5⟩ := h3 k hk'
     obtain ⟨ha, hb⟩ := hr _ (List.getElem_mem hk')
-    have he1 : extra k 1 ≤ roads.length.log2 := extra_log (by omega) (by omega)
+    have he1 : longer k 1 ≤ roads.length.log2 := longer_log (by omega) (by omega)
     have hm : (n + 1) * perRoad roads.length =
         n * perRoad roads.length + (30 + 2 * roads.length.log2) := Nat.succ_mul ..
     have hc : (seen.map Val.bool)[roads[k].1]? = some (.bool seen[roads[k].1]) := by simp [hs, ha]
@@ -219,7 +219,7 @@ theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
           s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧
             s.steps ≤ t + ((n + 1) * perRoad roads.length + (roads.length.log2 + 6)) :=
       (ih (k + 1) t' (by omega) seen' (by rw [hl, ← (grows_look _ _).1, hs])
-        (extra_log (by omega) (by omega))).mono fun v s h =>
+        (shorter_log (by omega))).mono fun v s h =>
           ⟨by rw [h.1, List.drop_eq_getElem_cons hk', hl]; rfl, by omega⟩
     split
     · next hf => exact next _ _ (by simp [look, hs, ha, hf]) (by omega)
@@ -235,13 +235,11 @@ theorem rounds_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
         s.steps ≤ t + n * perRound v roads.length + 5 := by
   induction n generalizing t seen with
   | zero =>
-    have h0 : extra 0 0 = 0 := by decide
-    enter; simp [rounds, h0]
+    enter; simp [rounds]
   | succ n ih =>
-    have h1 : extra 0 (n + 1 : Nat) ≤ v.log2 := extra_log (by omega) (by omega)
-    have h2 : extra (n + 1 : Nat) 1 ≤ v.log2 := extra_log (by omega) (by omega)
+    have h2 : longer (n + 1 : Nat) 1 ≤ v.log2 := longer_log (by omega) (by omega)
     have hm : (n + 1) * perRound v roads.length = n * perRound v roads.length +
-      (roads.length * perRoad roads.length + 21 + roads.length.log2 + 2 * v.log2) := Nat.succ_mul ..
+      (roads.length * perRoad roads.length + 21 + roads.length.log2 + v.log2) := Nat.succ_mul ..
     enter
     rw [ite_eq_left (by omega)]
     refine (follow_spec hH v hr roads.length 0 _ (by omega) seen hs).mono ?_
@@ -275,7 +273,7 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   simp only [List.getElem?_eq_getElem hi, Option.some.injEq] at hr
   refine ⟨by omega, _, get_last, .bool _, ?_, .bool _, rfl, ⟨_, rfl, hr⟩, ?_⟩
   · rw [show ((v : Int) - 1).toNat = v - 1 by omega]; simp [hi]
-  · have h1 : extra v 1 ≤ v.log2 := extra_log (by omega) (by omega)
+  · have h1 : longer v 1 ≤ v.log2 := longer_log (by omega) (by omega)
     simp only at h ⊢; omega
 end Steps.Reach
 #print axioms Steps.Reach.spec

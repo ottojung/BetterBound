@@ -185,76 +185,66 @@ theorem rest_spec (h : Num H v n) {Q : Val → State → Prop}
 
 /-! ## Comparing -/
 
-theorem same_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val}, a < 2 ^ k → b < 2 ^ k →
+/-- `same?` stops where the shorter number ends. -/
+theorem same_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val}, a < 2 ^ k ∨ b < 2 ^ k →
     Num H v a → Num H w b → Calls digits 3 [v, w] ⟨H, t⟩ fun r s =>
       r = .bool (a = b) ∧ s.heap = H ∧ s.steps ≤ t + 24 * k + 6 := by
-  induction k with
-  | zero =>
-    intro a b t v w ha hb hv hw
-    obtain rfl : a = 0 := by simpa using ha
-    obtain rfl : b = 0 := by simpa using hb
-    rw [num_zero] at hv hw; subst hv hw
-    enter; simp
-  | succ k ih =>
-    intro a b t v w ha hb hv hw
-    rw [Nat.pow_succ] at ha hb
-    by_cases ha0 : a = 0
-    · subst ha0; rw [num_zero] at hv; subst hv
-      by_cases hb0 : b = 0
-      · subst hb0; rw [num_zero] at hw; subst hw; enter; exact ⟨by simp, by omega⟩
-      · obtain ⟨j, w', rfl, -, -⟩ := (num_pos (by omega)).mp hw
-        enter; exact ⟨by simp; omega, by omega⟩
-    · obtain ⟨i, v', rfl, h1, h2⟩ := (num_pos (by omega)).mp hv
-      by_cases hb0 : b = 0
-      · subst hb0; rw [num_zero] at hw; subst hw
-        enter; exact ⟨by simp; omega, by omega⟩
-      · obtain ⟨j, w', rfl, h3, h4⟩ := (num_pos (by omega)).mp hw
-        enter [h1, h3, differ_iff]
-        have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
-        split
-        · next h =>
-          have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
-          refine (ih (by omega) (by omega) h2 h4).mono fun r s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
-          rw [e1]; congr 1; rw [decide_eq_decide]; omega
-        · next h =>
-          have h : ¬(a % 2 = 1 ↔ b % 2 = 1) := by simpa using h
-          exact ⟨by rw [eq_comm, decide_eq_false_iff_not]; omega, by omega⟩
+  induction k using Nat.strongRecOn with | _ k ih => ?_
+  intro a b t v w hab hv hw
+  by_cases ha0 : a = 0
+  · subst ha0; rw [num_zero] at hv; subst hv
+    by_cases hb0 : b = 0
+    · subst hb0; rw [num_zero] at hw; subst hw; enter; exact ⟨by simp, by omega⟩
+    · obtain ⟨j, w', rfl, -, -⟩ := (num_pos (by omega)).mp hw
+      enter; exact ⟨by simp; omega, by omega⟩
+  · obtain ⟨i, v', rfl, h1, h2⟩ := (num_pos (by omega)).mp hv
+    by_cases hb0 : b = 0
+    · subst hb0; rw [num_zero] at hw; subst hw
+      enter; exact ⟨by simp; omega, by omega⟩
+    · obtain ⟨j, w', rfl, h3, h4⟩ := (num_pos (by omega)).mp hw
+      obtain ⟨k, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by cases k <;> simp at hab ⊢; omega⟩
+      rw [Nat.pow_succ] at hab
+      enter [h1, h3, differ_iff]
+      have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
+      split
+      · next h =>
+        have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
+        refine (ih k (by omega) (by omega) h2 h4).mono fun r s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
+        rw [e1]; congr 1; rw [decide_eq_decide]; omega
+      · next h =>
+        have h : ¬(a % 2 = 1 ↔ b % 2 = 1) := by simpa using h
+        exact ⟨by rw [eq_comm, decide_eq_false_iff_not]; omega, by omega⟩
 
-theorem smaller_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val} {r : Bool}, a < 2 ^ k → b < 2 ^ k →
+/-- So does `smaller?`. -/
+theorem smaller_spec (k : Nat) : ∀ {a b t : Nat} {v w : Val} {r : Bool}, a < 2 ^ k ∨ b < 2 ^ k →
     Num H v a → Num H w b → Calls digits 4 [v, w, .bool r] ⟨H, t⟩ fun x s =>
       x = .bool (a < b ∨ a = b ∧ r = true) ∧ s.heap = H ∧ s.steps ≤ t + 30 * k + 6 := by
-  induction k with
-  | zero =>
-    intro a b t v w r ha hb hv hw
-    obtain rfl : a = 0 := by simpa using ha
-    obtain rfl : b = 0 := by simpa using hb
-    rw [num_zero] at hv hw; subst hv hw
-    enter; simp
-  | succ k ih =>
-    intro a b t v w r ha hb hv hw
-    rw [Nat.pow_succ] at ha hb
-    by_cases ha0 : a = 0
-    · subst ha0; rw [num_zero] at hv; subst hv
-      by_cases hb0 : b = 0
-      · subst hb0; rw [num_zero] at hw; subst hw; enter; exact ⟨by simp, by omega⟩
-      · obtain ⟨j, w', rfl, -, -⟩ := (num_pos (by omega)).mp hw
-        enter; exact ⟨by simp; omega, by omega⟩
-    · obtain ⟨i, v', rfl, h1, h2⟩ := (num_pos (by omega)).mp hv
-      by_cases hb0 : b = 0
-      · subst hb0; rw [num_zero] at hw; subst hw
-        enter; exact ⟨by simp; omega, by omega⟩
-      · obtain ⟨j, w', rfl, h3, h4⟩ := (num_pos (by omega)).mp hw
-        enter [h1, h3, differ_iff]
-        have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
-        split
-        · next h =>
-          have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
-          refine (ih (by omega) (by omega) h2 h4).mono fun x s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
-          rw [e1]; congr 1; rw [decide_eq_decide]; cases r <;> simp <;> omega
-        · next h =>
-          have h : ¬(a % 2 = 1 ↔ b % 2 = 1) := by simpa using h
-          refine (ih (by omega) (by omega) h2 h4).mono fun x s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
-          rw [e1]; congr 1; rw [decide_eq_decide, decide_eq_true_eq]; omega
+  induction k using Nat.strongRecOn with | _ k ih => ?_
+  intro a b t v w r hab hv hw
+  by_cases ha0 : a = 0
+  · subst ha0; rw [num_zero] at hv; subst hv
+    by_cases hb0 : b = 0
+    · subst hb0; rw [num_zero] at hw; subst hw; enter; exact ⟨by simp, by omega⟩
+    · obtain ⟨j, w', rfl, -, -⟩ := (num_pos (by omega)).mp hw
+      enter; exact ⟨by simp; omega, by omega⟩
+  · obtain ⟨i, v', rfl, h1, h2⟩ := (num_pos (by omega)).mp hv
+    by_cases hb0 : b = 0
+    · subst hb0; rw [num_zero] at hw; subst hw
+      enter; exact ⟨by simp; omega, by omega⟩
+    · obtain ⟨j, w', rfl, h3, h4⟩ := (num_pos (by omega)).mp hw
+      obtain ⟨k, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by cases k <;> simp at hab ⊢; omega⟩
+      rw [Nat.pow_succ] at hab
+      enter [h1, h3, differ_iff]
+      have h5 : (if decide (a % 2 = 1) = true then 5 else 3) ≤ 5 := by split <;> decide
+      split
+      · next h =>
+        have h : a % 2 = 1 ↔ b % 2 = 1 := by simpa using h
+        refine (ih k (by omega) (by omega) h2 h4).mono fun x s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
+        rw [e1]; congr 1; rw [decide_eq_decide]; cases r <;> simp <;> omega
+      · next h =>
+        have h : ¬(a % 2 = 1 ↔ b % 2 = 1) := by simpa using h
+        refine (ih k (by omega) (by omega) h2 h4).mono fun x s ⟨e1, e2, e3⟩ => ⟨?_, e2, by omega⟩
+        rw [e1]; congr 1; rw [decide_eq_decide, decide_eq_true_eq]; cases r <;> simp <;> omega
 
 /-! ## Adding and subtracting -/
 
@@ -477,9 +467,14 @@ def Whole (H : List (List Val)) (v : Val) (z : Int) : Prop :=
   ∃ i w, v = .vec i ∧ H[i]? = some [.bool (z < 0), w] ∧ Num H w z.natAbs
 
 /-- More binary digits than either number has. -/
-theorem lt_pow (x y : Int) : x.natAbs < 2 ^ (extra x y + 1) ∧ y.natAbs < 2 ^ (extra x y + 1) := by
+theorem lt_pow (x y : Int) : x.natAbs < 2 ^ (longer x y + 1) ∧ y.natAbs < 2 ^ (longer x y + 1) := by
   have := Nat.lt_log2_self (n := max x.natAbs y.natAbs)
-  unfold extra; omega
+  unfold longer; omega
+
+theorem lt_pow_or (x y : Int) :
+    x.natAbs < 2 ^ (shorter x y + 1) ∨ y.natAbs < 2 ^ (shorter x y + 1) := by
+  have := Nat.lt_log2_self (n := min x.natAbs y.natAbs)
+  unfold shorter; omega
 
 /-- The sign `s` and the size `n` of `z`: for 0 the sign may be either. -/
 def Sign (s : Bool) (n : Nat) (z : Int) : Prop := z = if s then -(n : Int) else n
@@ -516,7 +511,7 @@ theorem addSigned_spec {a b k : Nat} {x y : Int} {s r : Bool} (ha : a < 2 ^ k) (
       exact ⟨⟨_, by rw [e1, List.append_assoc]⟩, e2, by simp at h3; omega⟩
   · next h =>
     have h : s ≠ r := by simpa using h
-    refine (smaller_spec k ha hb hv hw).mono ?_
+    refine (smaller_spec k (.inl ha) hv hw).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, rfl, e3⟩
     step
     simp only at e3
@@ -547,7 +542,7 @@ variable {x y : Int}
 
 theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 12 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x + y) ∧ st.steps ≤ t + 320 * (1 + extra x y) := by
+      Whole st.heap u (x + y) ∧ st.steps ≤ t + 320 * (1 + longer x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
@@ -556,7 +551,7 @@ theorem add_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 13 [v, w] ⟨H, t⟩ fun u st => (∃ H', st.heap = H ++ H') ∧
-      Whole st.heap u (x - y) ∧ st.steps ≤ t + 320 * (1 + extra x y) := by
+      Whole st.heap u (x - y) ∧ st.steps ≤ t + 320 * (1 + longer x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3]
@@ -567,7 +562,7 @@ theorem subtract_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 14 [v, w] ⟨H, t⟩ fun u st => u = .bool (x = y) ∧ st.heap = H ∧
-      st.steps ≤ t + 60 * (1 + extra x y) := by
+      st.steps ≤ t + 60 * (1 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   enter [h1, h3, differ_iff]
@@ -575,7 +570,7 @@ theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
   split
   · next h =>
     have h : x < 0 ↔ y < 0 := by simpa using h
-    refine (same_spec _ (lt_pow x y).1 (lt_pow x y).2 h2 h4).mono fun u st ⟨e1, e2, e3⟩ =>
+    refine (same_spec _ (lt_pow_or x y) h2 h4).mono fun u st ⟨e1, e2, e3⟩ =>
       ⟨?_, e2, by omega⟩
     rw [e1]; congr 1; rw [decide_eq_decide]; omega
   · next h =>
@@ -584,17 +579,17 @@ theorem equal_spec (hv : Whole H v x) (hw : Whole H w y) :
 
 theorem less_spec (hv : Whole H v x) (hw : Whole H w y) :
     Calls digits 15 [v, w] ⟨H, t⟩ fun u st => u = .bool (x < y) ∧ st.heap = H ∧
-      st.steps ≤ t + 60 * (1 + extra x y) := by
+      st.steps ≤ t + 60 * (1 + shorter x y) := by
   obtain ⟨i, v', rfl, h1, h2⟩ := hv
   obtain ⟨j, w', rfl, h3, h4⟩ := hw
   by_cases hx : x < 0 <;> by_cases hy : y < 0 <;> simp only [hx, hy, decide_true, decide_false] at h1 h3 <;>
     enter [h1, h3]
-  · refine (smaller_spec _ (lt_pow x y).2 (lt_pow x y).1 h4 h2).mono fun u st ⟨e1, e2, e3⟩ =>
+  · refine (smaller_spec _ (lt_pow_or x y).symm h4 h2).mono fun u st ⟨e1, e2, e3⟩ =>
       ⟨?_, e2, by omega⟩
     rw [e1]; congr 1; rw [decide_eq_decide]; simp; omega
   · exact ⟨by simp; omega, by omega⟩
   · exact ⟨by simp; omega, by omega⟩
-  · refine (smaller_spec _ (lt_pow x y).1 (lt_pow x y).2 h2 h4).mono fun u st ⟨e1, e2, e3⟩ =>
+  · refine (smaller_spec _ (lt_pow_or x y) h2 h4).mono fun u st ⟨e1, e2, e3⟩ =>
       ⟨?_, e2, by omega⟩
     rw [e1]; congr 1; rw [decide_eq_decide]; simp; omega
 

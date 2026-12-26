@@ -243,13 +243,13 @@ def Op.Runs (o : Op) (args : List Val) (s : State) (Q : Val → State → Prop) 
 @[wp] theorem op_runs {o : Op} {args} :
     (∃ v t, o.run args s = some (v, t) ∧ Q v t) ↔ o.Runs args s Q := Iff.rfl
 @[wp] theorem runs_add {a b : Int} : Op.add.Runs [.int a, .int b] s Q ↔
-    Q (.int (a + b)) (s.pay (extra a b)) := ex_some
+    Q (.int (a + b)) (s.pay (longer a b)) := ex_some
 @[wp] theorem runs_sub {a b : Int} : Op.sub.Runs [.int a, .int b] s Q ↔
-    Q (.int (a - b)) (s.pay (extra a b)) := ex_some
+    Q (.int (a - b)) (s.pay (longer a b)) := ex_some
 @[wp] theorem runs_eq {a b : Int} : Op.eq.Runs [.int a, .int b] s Q ↔
-    Q (.bool (a = b)) (s.pay (extra a b)) := ex_some
+    Q (.bool (a = b)) (s.pay (shorter a b)) := ex_some
 @[wp] theorem runs_lt {a b : Int} : Op.lt.Runs [.int a, .int b] s Q ↔
-    Q (.bool (a < b)) (s.pay (extra a b)) := ex_some
+    Q (.bool (a < b)) (s.pay (shorter a b)) := ex_some
 @[wp] theorem runs_vector {vs : List Val} : Op.vector.Runs vs s Q ↔
     Q (.vec s.heap.length) ⟨s.heap ++ [vs], s.steps + vs.length⟩ := by
   simp only [Op.Runs, Op.run, State.new, ex_some]
@@ -316,19 +316,34 @@ theorem bool_eq_false {c : Prop} [Decidable c] : (Val.bool (decide c) = .bool fa
 /-! What the length of numbers adds to the cost of `+`, `-`, `=` and `<`. -/
 
 /-- Numbers with at most `k + 1` binary digits cost at most `k` more. -/
-theorem extra_le {a b : Int} {k : Nat} (ha : a.natAbs < 2 ^ (k + 1)) (hb : b.natAbs < 2 ^ (k + 1)) :
-    extra a b ≤ k := by
-  unfold extra
+theorem longer_le {a b : Int} {k : Nat} (ha : a.natAbs < 2 ^ (k + 1)) (hb : b.natAbs < 2 ^ (k + 1)) :
+    longer a b ≤ k := by
+  unfold longer
   by_cases h0 : max a.natAbs b.natAbs = 0
   · rw [h0]; exact Nat.zero_le _
   · exact Nat.le_of_lt_succ ((Nat.log2_lt h0).mpr (by omega))
 
 /-- Numbers up to `n` cost at most as much as `n`. -/
-theorem extra_log {a b : Int} {n : Nat} (ha : a.natAbs ≤ n) (hb : b.natAbs ≤ n) :
-    extra a b ≤ n.log2 :=
-  extra_le (Nat.lt_of_le_of_lt ha Nat.lt_log2_self) (Nat.lt_of_le_of_lt hb Nat.lt_log2_self)
+theorem longer_log {a b : Int} {n : Nat} (ha : a.natAbs ≤ n) (hb : b.natAbs ≤ n) :
+    longer a b ≤ n.log2 :=
+  longer_le (Nat.lt_of_le_of_lt ha Nat.lt_log2_self) (Nat.lt_of_le_of_lt hb Nat.lt_log2_self)
 
-@[wp] theorem extra_zero_one : extra 0 1 = 0 := by decide
+theorem shorter_le {a b : Int} {k : Nat} (h : a.natAbs < 2 ^ (k + 1) ∨ b.natAbs < 2 ^ (k + 1)) :
+    shorter a b ≤ k := by
+  unfold shorter
+  by_cases h0 : min a.natAbs b.natAbs = 0
+  · rw [h0]; exact Nat.zero_le _
+  · exact Nat.le_of_lt_succ ((Nat.log2_lt h0).mpr (by omega))
+
+theorem shorter_log {a b : Int} {n : Nat} (h : a.natAbs ≤ n ∨ b.natAbs ≤ n) :
+    shorter a b ≤ n.log2 :=
+  shorter_le (h.imp (Nat.lt_of_le_of_lt · Nat.lt_log2_self) (Nat.lt_of_le_of_lt · Nat.lt_log2_self))
+
+/-- Comparing with 0 costs nothing more. -/
+@[wp] theorem shorter_zero {a : Int} : shorter a 0 = 0 := by simp [shorter]
+@[wp] theorem zero_shorter {a : Int} : shorter 0 a = 0 := by simp [shorter]
+
+@[wp] theorem longer_zero_one : longer 0 1 = 0 := by decide
 
 /-- The logarithm is below a straight line, for averages. -/
 theorem log2_le_line (k n : Nat) : 2 ^ k * n.log2 ≤ 2 ^ k * (k - 1) + n := by

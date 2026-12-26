@@ -20,14 +20,14 @@ theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
     Calls reference 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
       v = .bool ((x.drop i).contains true) ∧
         s.steps ≤ t + k * round x.length + x.length.log2 + 6 := by
-  have he : extra i x.length ≤ x.length.log2 := extra_log (by omega) (by omega)
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
   induction k generalizing i t with
   | zero =>
     enter
     simp [show i = x.length by omega] at he ⊢; omega
   | succ k ih =>
     have hi : i < x.length := by omega
-    have h1 : extra i 1 ≤ x.length.log2 := extra_log (by omega) (by omega)
+    have h1 : longer i 1 ≤ x.length.log2 := longer_log (by omega) (by omega)
     have hr : (k + 1) * round x.length = k * round x.length + (14 + 2 * x.length.log2) :=
       Nat.succ_mul ..
     have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
@@ -35,7 +35,7 @@ theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
     rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
     split
     · next h =>
-      exact (ih (i + 1) _ (by omega) (extra_log (by omega) (by omega))).mono fun v s ⟨h1, h2⟩ =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
         ⟨by rw [h1, h]; simp, by omega⟩
     · next h =>
       have h : x[i] = true := by simpa using h

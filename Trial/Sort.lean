@@ -118,21 +118,20 @@ theorem swap_spec (D : List Nat) (c y : Nat) (R : List Nat) (t : Nat) :
   simp [nums]
 
 /-- What one place costs in a pass over a list of `m` numbers: 48 steps, 7 of them for
-comparing two numbers below 256, and four operations on places. -/
-def place (m : Nat) : Nat := 48 + 4 * m.log2
+comparing two numbers below 256, and three subtractions from a place. -/
+def place (m : Nat) : Nat := 48 + 3 * m.log2
 
 /-- From place `D.length` down, with the rest `y :: R` already done. -/
 theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R : List Nat) (t : Nat), D.length = n →
     Small D → y < 256 →
     Calls reference 1 [.vec 0, .int D.length] ⟨[nums (D ++ y :: R)], t⟩ fun _ s =>
-      s.heap = [nums (D.foldr front (y :: R))] ∧ s.steps ≤ t + n * place m + m.log2 + 4 := by
+      s.heap = [nums (D.foldr front (y :: R))] ∧ s.steps ≤ t + n * place m + 4 := by
   induction n with
   | zero =>
     intro D y R t hD _ _
     rw [List.eq_nil_of_length_eq_zero hD]
     enter
-    have h0 : extra 0 0 = 0 := by decide
-    simp; omega
+    simp
   | succ n ih =>
     intro D y R t hD hs hy
     obtain ⟨D, c, rfl⟩ : ∃ D' c, D = D' ++ [c] := by
@@ -145,10 +144,9 @@ theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R :
     have h0 : (nums (D ++ c :: y :: R))[D.length]? = some (.int c) := by simp [nums]
     have h1 : (nums (D ++ c :: y :: R))[D.length + 1]? = some (.int y) := by simp [nums]
     have ih := ih (by omega)
-    have he : extra y c ≤ 7 := extra_le (by omega) (by omega)
-    have h2 : extra 0 (D.length + 1 : Nat) ≤ m.log2 := extra_log (by omega) (by omega)
-    have h3 : extra (D.length + 1 : Nat) 1 ≤ m.log2 := extra_log (by omega) (by omega)
-    have hr : (n + 1) * place m = n * place m + (48 + 4 * m.log2) := Nat.succ_mul ..
+    have he : shorter y c ≤ 7 := shorter_le (by omega)
+    have h3 : longer (D.length + 1 : Nat) 1 ≤ m.log2 := longer_log (by omega) (by omega)
+    have hr : (n + 1) * place m = n * place m + (48 + 3 * m.log2) := Nat.succ_mul ..
     simp only [List.length_append, List.length_cons, List.length_nil, List.append_assoc,
       List.cons_append, List.nil_append, List.foldr_append, List.foldr_cons, List.foldr_nil, front]
     enter [h0, h1]
@@ -164,10 +162,9 @@ theorem pass_spec (m n : Nat) (hm : n ≤ m) : ∀ (D : List Nat) (y : Nat) (R :
 
 theorem pass_all (l : List Nat) (hl : Small l) (t : Nat) :
     Calls reference 1 [.vec 0, .int ((l.length : Int) - 1)] ⟨[nums l], t⟩ fun _ s =>
-      s.heap = [nums (pass l)] ∧ s.steps ≤ t + l.length * place l.length + l.length.log2 + 4 := by
+      s.heap = [nums (pass l)] ∧ s.steps ≤ t + l.length * place l.length + 4 := by
   rcases List.eq_nil_or_concat l with rfl | ⟨D, c, rfl⟩
-  · have h0 : extra 0 (-1) = 0 := by decide
-    enter; simp [pass, h0]
+  · enter; simp [pass]
   · rw [List.concat_eq_append] at hl ⊢
     rw [show ((D ++ [c]).length : Int) - 1 = (D.length : Nat) by simp]
     refine (pass_spec (D ++ [c]).length _ (by simp) D c [] t rfl (fun a ha => hl a (by simp [ha]))
@@ -176,7 +173,7 @@ theorem pass_all (l : List Nat) (hl : Small l) (t : Nat) :
     have := h.2; omega
 
 /-- What one pass costs in all, over a list of `m` numbers. -/
-def onePass (m : Nat) : Nat := m * place m + 22 + 4 * m.log2
+def onePass (m : Nat) : Nat := m * place m + 22 + 2 * m.log2
 
 theorem passes_spec (k : Nat) : ∀ (l : List Nat) (t : Nat), Small l → k ≤ l.length →
     Calls reference 2 [.vec 0, .int k] ⟨[nums l], t⟩ fun v s => v = .vec 0 ∧
@@ -184,15 +181,13 @@ theorem passes_spec (k : Nat) : ∀ (l : List Nat) (t : Nat), Small l → k ≤ 
   induction k with
   | zero =>
     intro l t _ _
-    have h0 : extra 0 0 = 0 := by decide
-    enter; simp [passes]; omega
+    enter; simp [passes]
   | succ k ih =>
     intro l t hl hk
-    have h1 : extra (k + 1 : Nat) 0 ≤ l.length.log2 := extra_log (by omega) (by omega)
-    have h2 : extra (k + 1 : Nat) 1 ≤ l.length.log2 := extra_log (by omega) (by omega)
-    have h3 : extra l.length 1 ≤ l.length.log2 := extra_log (by omega) (by omega)
+    have h2 : longer (k + 1 : Nat) 1 ≤ l.length.log2 := longer_log (by omega) (by omega)
+    have h3 : longer l.length 1 ≤ l.length.log2 := longer_log (by omega) (by omega)
     have hr : (k + 1) * onePass l.length =
-        k * onePass l.length + (l.length * place l.length + 22 + 4 * l.length.log2) := Nat.succ_mul ..
+        k * onePass l.length + (l.length * place l.length + 22 + 2 * l.length.log2) := Nat.succ_mul ..
     enter
     refine (pass_all l hl _).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, hs⟩

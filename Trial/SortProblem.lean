@@ -26,9 +26,9 @@ noncomputable def problem : Problem where
 
 /-- Bubble sort, by the number of steps on average. -/
 theorem reference_certified :
-    Certified problem reference (BetterBound.Lists.polyMean 1000 [4608, 31744, 45057, 1]) 512 := by
-  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt [4608, 31744, 45057, 1]
-      (x : List (Fin 256)).length : ℕ) : ℝ≥0∞) / (512 : ℕ)) _ _
+    Certified problem reference (BetterBound.Lists.polyMean 1000 [18432, 86016, 159746, 3]) 2048 := by
+  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt [18432, 86016, 159746, 3]
+      (x : List (Fin 256)).length : ℕ) : ℝ≥0∞) / (2048 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · change List (Fin 256) at x
     have h := spec (x.map Fin.val) (by
@@ -39,12 +39,18 @@ theorem reference_certified :
     · rw [h1, h2]; simp only [list, Shows]
       exact ⟨_, _, rfl, rfl, showsAll_nats _ _⟩
     · rw [List.length_map] at h3
-      have := log2_le_line 11 x.length
+      have l := log2_le_line 11 x.length
       generalize x.length = n at *
       simp only [onePass, place] at h3
-      simp [BetterBound.Lists.polyAt, List.range_succ]
-      norm_num at this
-      nlinarith [Nat.mul_le_mul_left (n * n) this, Nat.mul_le_mul_left n this]
+      rw [show BetterBound.Lists.polyAt [18432, 86016, 159746, 3] n =
+        18432 + 86016 * n + 159746 * n ^ 2 + 3 * n ^ 3 by
+          simp [BetterBound.Lists.polyAt, List.range_succ]]
+      norm_num at l
+      generalize n.log2 = g at *
+      have h4 : n * (2048 * g) ≤ n * (20480 + n) := Nat.mul_le_mul_left n l
+      have h5 : 2048 * (n * (48 + 3 * g) + 22 + 2 * g) ≤
+          3 * (n * (20480 + n)) + 98304 * n + 45056 + 2 * (20480 + n) := by nlinarith
+      nlinarith [Nat.mul_le_mul_left n h5]
   · rw [Problem.mean_div]
     gcongr
     exact (BetterBound.Lists.expect_length (Fin 256) 1000 _).trans_le

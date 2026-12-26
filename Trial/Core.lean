@@ -72,16 +72,19 @@ def bools : List Val → Option (List Bool)
 def State.new (s : State) (cells : List Val) : Val × State :=
   (.vec s.heap.length, ⟨s.heap ++ [cells], s.steps + cells.length⟩)
 
-/-- One step for every binary digit of the longer number after its first. -/
-def extra (a b : Int) : Nat := Nat.log2 (max a.natAbs b.natAbs)
+/-- The binary digits of the longer number after its first. -/
+def longer (a b : Int) : Nat := Nat.log2 (max a.natAbs b.natAbs)
+
+/-- The binary digits of the shorter number after its first. -/
+def shorter (a b : Int) : Nat := Nat.log2 (min a.natAbs b.natAbs)
 
 /-- What an operation does. No result means that the program stops with an error. -/
 def Op.run (o : Op) (args : List Val) (s : State) : Option (Val × State) :=
   match o, args with
-  | .add, [.int a, .int b] => some (.int (a + b), s.pay (extra a b))
-  | .sub, [.int a, .int b] => some (.int (a - b), s.pay (extra a b))
-  | .eq, [.int a, .int b] => some (.bool (a = b), s.pay (extra a b))
-  | .lt, [.int a, .int b] => some (.bool (a < b), s.pay (extra a b))
+  | .add, [.int a, .int b] => some (.int (a + b), s.pay (longer a b))
+  | .sub, [.int a, .int b] => some (.int (a - b), s.pay (longer a b))
+  | .eq, [.int a, .int b] => some (.bool (a = b), s.pay (shorter a b))
+  | .lt, [.int a, .int b] => some (.bool (a < b), s.pay (shorter a b))
   | .makeVector, [.int n, v] =>
     if 0 ≤ n then some (s.new (List.replicate n.toNat v)) else none
   | .vector, vs => some (s.new vs)
