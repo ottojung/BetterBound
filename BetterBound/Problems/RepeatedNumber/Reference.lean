@@ -1,163 +1,45 @@
-import BetterBound.ExecTactic
+import BetterBound.Problems.Pairs
+import BetterBound.Reader
 import BetterBound.Problems.RepeatedNumber.Task
 
 /-!
 # The reference program for `repeated-number` and `repeated-number-in-place`
 
-It compares every number with every later one, all 16 digits each time, and never
-stops early. It makes no vector, as `repeated-number-in-place` asks. This file
-uses only Lean's core library.
+It compares every number with every later one, and stops at the first two that are equal. It
+makes no vector, as `repeated-number-in-place` asks. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.RepeatedNumber
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (repeated-number row)
-  (define len (vector-length row))
-  (define one 1)
-  (define first 0)
-  (define after 0)
-  (define p 0)
-  (define q 0)
-  (define a 0)
-  (define b 0)
-  (define same 0)
-  (define found 0)
-  ; compare the digits from p up to after with those from q on
-  (define (compare)
-    (if (not (= p after))
-        (begin
-          (set! a (vector-ref row p))
-          (set! b (vector-ref row q))
-          (if (not (= a b))
-              (set! same 0))
-          (set! p (+ p 1))
-          (set! q (+ q 1))
-          (compare))))
-  ; compare the number at first with every number from q on
-  (define (each-later)
-    (if (not (= q len))
-        (begin
-          (set! p first)
-          (set! same 1)
-          (compare)
-          (if (= same one)
-              (set! found 1))
-          (each-later))))
-  (define (each-first)
-    (if (not (= first len))
-        (begin
-          (set! after (+ first 16))
-          (set! q after)
-          (each-later)
-          (set! first after)
-          (each-first))))
-  (each-first)
-  found)"
+def reference : Program := scheme! "
+; is n at place i or at one after it?
+(define (later? n xs i)
+  (if (= i (vector-length xs))
+      #f
+      (if (= n (vector-ref xs i))
+          #t
+          (later? n xs (+ i 1)))))
 
-theorem reference_valid : reference.valid = true := by decide +kernel
+; is a number from place i on there again later?
+(define (scan xs i)
+  (if (= i (vector-length xs))
+      #f
+      (if (later? (vector-ref xs i) xs (+ i 1))
+          #t
+          (scan xs (+ i 1)))))
 
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
+(define (repeated-number xs)
+  (scan xs 0))"
 
-scheme_stmts reference
-
-section Loops
-
-variable {xs : List Nat} (hxs : ∀ n ∈ xs, n < 65536) {Q R : Env → Prop}
-include hxs
-
-omit hxs in
-/-- `compare` with `m` more digits of number `i` and number `j` to compare. -/
-theorem compare_spec {i j n n' : Nat} (hn : At (numbersRow 16 xs) (i * 16) 16 n)
-    (hn' : At (numbersRow 16 xs) (j * 16) 16 n') {l f : Val} : ∀ m k a b s st, k + m = 16 → s ≤ 1 →
-    (∀ a b s' st', s' ≤ 1 →
-      (s' = 1 ↔ s = 1 ∧ ∀ t, k ≤ t → t < 16 → bit (digits 16 n) t = bit (digits 16 n') t) →
-      st' ≤ st + 9 * m + 1 →
-      Q ⟨[.vec 0, l, N 1, N (i * 16), N (i * 16 + 16), N (i * 16 + 16), N (j * 16 + 16), a, b, N s', f],
-        [numbersRow 16 xs], st'⟩) →
-    WP reference.stmt.compare Q R ⟨[.vec 0, l, N 1, N (i * 16), N (i * 16 + 16), N (i * 16 + k),
-      N (j * 16 + k), a, b, N s, f], [numbersRow 16 xs], st⟩ := by
-  have i1 := hn.inside
-  have i2 := hn'.inside
-  intro m
-  induction m with
-  | zero =>
-    intro k a b s st hk hs hQ
-    obtain rfl : k = 16 := by omega
-    wp_loop
-    exact hQ _ _ _ _ hs (by simp; intros; omega) (by omega)
-  | succ m ih =>
-    intro k a b s st hk hs hQ
-    have e1 := hn.same k (by omega)
-    have e2 := hn'.same k (by omega)
-    have key : (∀ t, k ≤ t → t < 16 → bit (digits 16 n) t = bit (digits 16 n') t) ↔
-        bit (numbersRow 16 xs) (i * 16 + k) = bit (numbersRow 16 xs) (j * 16 + k) ∧
-        ∀ t, k + 1 ≤ t → t < 16 → bit (digits 16 n) t = bit (digits 16 n') t := by
-      rw [e1, e2]
-      constructor
-      · exact fun h => ⟨h k (Nat.le_refl _) (by omega), fun t h1 h2 => h t (by omega) h2⟩
-      · rintro ⟨h, h'⟩ t h1 h2
-        rcases Nat.lt_or_eq_of_le h1 with h1 | rfl
-        · exact h' t h1 h2
-        · exact h
-    rw [key] at hQ
-    wp_loop <;> refine ih (k + 1) _ _ _ _ (by omega) (by omega) fun a b s' st' h1 h2 h3 => ?_ <;>
-      refine hQ _ _ _ _ h1 ?_ (by clear h2 key; omega) <;> rw [h2]
-    · simp [h_2]
-    · simp [h_2]
-
-/-- `each-later` with the numbers `ys` still to come. -/
-theorem later_spec {i : Nat} (hi : i < xs.length) : ∀ ys j q p a b s f st,
-    q = j * 16 → xs.drop j = ys → j + ys.length = xs.length → f ≤ 1 →
-    (∀ p a b s f' st', f' ≤ 1 → (f' = 1 ↔ f = 1 ∨ xs[i] ∈ ys) → st' ≤ st + 151 * ys.length + 1 →
-      Q ⟨[.vec 0, N (xs.length * 16), N 1, N (i * 16), N (i * 16 + 16), p, N (xs.length * 16), a, b,
-        s, N f'], [numbersRow 16 xs], st'⟩) →
-    WP reference.stmt.«each-later» Q R ⟨[.vec 0, N (xs.length * 16), N 1, N (i * 16),
-      N (i * 16 + 16), p, N q, a, b, s, N f], [numbersRow 16 xs], st⟩ := by
-  intro ys
-  induction ys with
-  | nil =>
-    intro j q p a b s f st hq hy hj hf hQ
-    subst hq
-    simp only [List.length_nil] at hj hQ
-    wp_loop
-    wp_exact hQ _ _ _ _ f (st + 1) hf (by simp) (by omega)
-  | cons n ys ih =>
-    intro j q p a b s f st hq hy hj hf hQ
-    subst hq
-    simp only [List.length_cons] at hj hQ
-    have hlt : j < xs.length := by omega
-    rw [List.drop_eq_getElem_cons hlt] at hy
-    injection hy with hn hy
-    have hx := at_numbersRow (w := 16) hlt
-    rw [hn] at hx
-    wp_loop
-    refine compare_spec (at_numbersRow hi) hx 16 0 _ _ 1 _ rfl (by omega) ?_
-    intro a b s st₁ h1 h2 h3
-    have h2 : s = 1 ↔ xs[i] = n := by
-      rw [h2]
-      constructor
-      · exact fun h => digits_inj (hxs _ (List.getElem_mem hi)) (hn ▸ hxs _ (List.getElem_mem hlt))
-          fun k hk => h.2 k (by omega) hk
-      · rintro h; exact ⟨rfl, fun t _ _ => by rw [h]⟩
-    wp <;> refine ih (j + 1) _ _ _ _ _ _ _ (by omega) hy (by omega) (by omega) fun p a b s f' st' h4 h5 h6 => ?_ <;>
-      refine hQ _ _ _ _ _ _ h4 ?_ (by clear h5 h2; omega) <;> rw [h5, List.mem_cons]
-    · simp [h2.mp h_2]
-    · have : xs[i] ≠ n := fun h => h_2 (h2.mpr h)
-      simp [this]
-
-omit hxs in
-theorem repeated_cons (n : Nat) (ys : List Nat) : Repeated (n :: ys) ↔ n ∈ ys ∨ Repeated ys := by
+theorem repeated_cons (n : Nat) (x : List Nat) : Repeated (n :: x) ↔ n ∈ x ∨ Repeated x := by
   constructor
   · rintro ⟨m, a, b, c, h⟩
-    match a with
-    | [] =>
+    cases a with
+    | nil =>
       simp only [List.nil_append, List.cons_append, List.cons.injEq] at h
       exact .inl (by rw [h.1, h.2]; simp)
-    | a₀ :: a =>
+    | cons _ a =>
       simp only [List.cons_append, List.cons.injEq] at h
       exact .inr ⟨m, a, b, c, by simpa using h.2⟩
   · rintro (h | ⟨m, a, b, c, h⟩)
@@ -165,65 +47,76 @@ theorem repeated_cons (n : Nat) (ys : List Nat) : Repeated (n :: ys) ↔ n ∈ y
       exact ⟨n, [], b, c, rfl⟩
     · exact ⟨m, n :: a, b, c, by rw [h]; rfl⟩
 
-/-- `each-first` with the numbers `ys` still to come. The bound on the steps is
-stated twice over, because the pairs are half of the square. -/
-theorem first_spec : ∀ ys i r e p q a b s f st,
-    r = i * 16 → xs.drop i = ys → i + ys.length = xs.length → f ≤ 1 →
-    (∀ e p q a b s f' st', f' ≤ 1 → (f' = 1 ↔ f = 1 ∨ Repeated ys) →
-      2 * st' ≤ 2 * st + 151 * ys.length * ys.length + 2 →
-      Q ⟨[.vec 0, N (xs.length * 16), N 1, N (xs.length * 16), e, p, q, a, b, s, N f'],
-        [numbersRow 16 xs], st'⟩) →
-    WP reference.stmt.«each-first» Q R ⟨[.vec 0, N (xs.length * 16), N 1, N r,
-      e, p, q, a, b, s, N f], [numbersRow 16 xs], st⟩ := by
-  intro ys
-  induction ys with
-  | nil =>
-    intro i r e p q a b s f st hr hy hi hf hQ
-    subst hr
-    simp only [List.length_nil] at hi hQ
-    have : ¬ Repeated [] := by rintro ⟨n, a, b, c, h⟩; simp at h
-    wp_loop
-    wp_exact hQ _ _ _ _ _ _ f (st + 1) hf (by simp [this]) (by omega)
-  | cons n ys ih =>
-    intro i r e p q a b s f st hr hy hi hf hQ
-    subst hr
-    have hsq : 151 * (ys.length + 1) * (ys.length + 1) =
-        151 * ys.length * ys.length + 302 * ys.length + 151 := by
-      simp only [Nat.mul_add, Nat.add_mul]; omega
-    simp only [List.length_cons] at hi hQ
-    rw [hsq] at hQ
-    have hlt : i < xs.length := by omega
-    rw [List.drop_eq_getElem_cons hlt] at hy
-    injection hy with hn hy
-    wp_loop
-    refine later_spec hxs hlt ys (i + 1) _ _ _ _ _ _ _ (by omega) hy (by omega) hf ?_
-    intro p a b s f₁ st₁ h1 h2 h3
-    rw [hn] at h2
-    wp
-    refine ih (i + 1) _ _ _ _ _ _ _ _ _ (by omega) hy (by omega) h1 ?_
-    intro e p q a b s f' st' h4 h5 h6
-    refine hQ _ _ _ _ _ _ _ _ h4 ?_ (by clear h5 h2; omega)
-    rw [h5, h2, repeated_cons, or_assoc]
+theorem not_repeated_nil : ¬ Repeated [] := by rintro ⟨n, a, b, c, h⟩; simp at h
 
-end Loops
+/-- What comparing two numbers costs in a list of `n` numbers: 35 steps, 15 of them for
+numbers below 65,536, and two operations on numbers up to `n`. -/
+def pair (n : Nat) : Nat := 35 + 2 * n.log2
 
-/-- The reference program answers every list of n numbers in at most
-`151 n² / 2 + 13` steps. -/
-theorem reference_spec (xs : List Nat) (hxs : ∀ n ∈ xs, n < 65536) :
-    ∃ f, (run reference.code f (init xs)).status = .halted ∧
-      2 * (run reference.code f (init xs)).steps ≤ 151 * xs.length * xs.length + 26 ∧
-      Correct xs (run reference.code f (init xs)) := by
-  have key : ∃ f, (run reference.code f (init xs)).status = .halted ∧
-      (run reference.code f (init xs)).steps ≤ (151 * xs.length * xs.length + 26) / 2 ∧
-      Correct xs (run reference.code f (init xs)) := by
-    wp_program reference
-    rw [length_numbersRow]
-    refine first_spec hxs xs 0 _ _ _ _ _ _ _ _ _ (by omega) rfl (by omega) (by omega) ?_
-    intro e p q a b s f st h1 h2 h3
-    wp
-    exact ⟨by clear h2; simp only; omega,
-      fun t ht _ => flag_answers h1 (by rw [h2]; simp) (ht 0 _ rfl)⟩
-  obtain ⟨f, h1, h2, h3⟩ := key
-  exact ⟨f, h1, by omega, h3⟩
+theorem later_spec (n : Nat) (hn : n < 65536) (x : List Nat) (k i t : Nat) (hk : i + k = x.length) :
+    Calls reference 0 [.int n, .vec 0, .int i] ⟨[x.map fun n : Nat => .int n], t⟩ fun v s =>
+      v = .bool ((x.drop i).contains n) ∧ s.heap = [x.map fun n : Nat => .int n] ∧
+        s.steps ≤ t + k * pair x.length + x.length.log2 + 8 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have h2 : shorter n x[i] ≤ 15 := shorter_le (by omega)
+    have hr : (k + 1) * pair x.length = k * pair x.length + (35 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map fun n : Nat => Val.int n)[i]? = some (.int x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h => exact ⟨by rw [List.contains_cons, beq_iff_eq.mpr h, Bool.true_or], by omega⟩
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2, h3⟩ =>
+        ⟨by rw [h1, List.contains_cons, beq_eq_false_iff_ne.mpr h, Bool.false_or], h2, by omega⟩
+
+/-- What each number costs beside its pairs, twice over. -/
+def extra (n : Nat) : Nat := 23 + 6 * n.log2
+
+/-- The bound is stated twice over, because the pairs are half of the square. -/
+theorem scan (x : List Nat) (hx : ∀ a ∈ x, a < 65536) (k i t : Nat) (hk : i + k = x.length) :
+    Calls reference 1 [.vec 0, .int i] ⟨[x.map fun n : Nat => .int n], t⟩ fun v s =>
+      ∃ b, v = .bool b ∧ (b = true ↔ Repeated (x.drop i)) ∧
+        2 * s.steps ≤ 2 * t + k * k * pair x.length + k * extra x.length + 2 * x.length.log2 + 16 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega, not_repeated_nil] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hp : pair x.length = 35 + 2 * x.length.log2 := rfl
+    have hr : (k + 1) * extra x.length = k * extra x.length + (23 + 6 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hq := square_succ k (pair x.length)
+    have hc : (x.map fun n : Nat => Val.int n)[i]? = some (.int x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, repeated_cons]
+    refine (later_spec x[i] (hx _ (List.getElem_mem hi)) x k (i + 1) _ (by omega)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h2⟩
+    simp only at h2
+    step
+    split
+    · next h =>
+      refine (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨b, h3, h4, h5⟩ =>
+        ⟨b, h3, by rw [h4]; simp_all, by omega⟩
+    · next h => exact ⟨by simp_all, by omega⟩
+
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Nat) (hx : ∀ a ∈ x, a < 65536) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ 2 * n ≤
+      x.length * x.length * pair x.length + x.length * extra x.length + 2 * x.length.log2 + 18 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_nats]
+  enter
+  exact (scan x hx x.length 0 _ (by omega)).mono fun v s ⟨b, h1, h2, h3⟩ =>
+    ⟨.bool b, h1, Data.says_bool h2, by omega⟩
 
 end BetterBound.Problems.RepeatedNumber
