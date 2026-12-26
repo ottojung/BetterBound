@@ -57,8 +57,9 @@ theorem reference_certified :
       exact scaled _ _ h3
   · rw [Problem.mean_div]
     gcongr
-    exact (BetterBound.Lists.expect_length (Fin 256) 1000 _).trans_le
-      (BetterBound.Lists.expect_polyAt_le 1000 _)
+    refine (le_of_eq (BetterBound.Lists.expect_length (Fin 256) 1000 fun n =>
+      ((BetterBound.Lists.polyAt [18432, 86016, 159746, 3] n : ℕ) : ℝ≥0∞))).trans ?_
+    exact BetterBound.Lists.expect_polyAt_le 1000 [18432, 86016, 159746, 3]
 
 #print axioms reference_certified
 
