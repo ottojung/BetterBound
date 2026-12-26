@@ -50,6 +50,89 @@ inductive Ev (p : Program) (fit : Val → Prop) :
   | cons {env e es v vs H H₁ H₂ n m} : Ev p fit env (.one e) H [v] H₁ n →
       Ev p fit env (.many es) H₁ vs H₂ m → Ev p fit env (.many (e :: es)) H (v :: vs) H₂ (n + m)
 
+theorem Ev.mono {p : Program} {fit fit' : Val → Prop} (hf : ∀ v, fit v → fit' v) {env c H vs H' w}
+    (h : Ev p fit env c H vs H' w) : Ev p fit' env c H vs H' w := by
+  induction h with
+  | int h => exact .int (hf _ h)
+  | bool => exact .bool
+  | var h => exact .var h
+  | op _ h2 h3 ih => exact .op ih h2 (hf _ h3)
+  | call _ h2 h3 _ ih1 ih2 => exact .call ih1 h2 h3 ih2
+  | yes _ h2 _ ih1 ih2 => exact .yes ih1 h2 ih2
+  | no _ _ ih1 ih2 => exact .no ih1 ih2
+  | then_ _ h2 _ ih1 ih2 => exact .then_ ih1 h2 ih2
+  | not_ _ ih => exact .not_ ih
+  | bind _ _ ih1 ih2 => exact .bind ih1 ih2
+  | last _ ih => exact .last ih
+  | begin _ _ ih1 ih2 => exact .begin ih1 ih2
+  | nil => exact .nil
+  | cons _ _ ih1 ih2 => exact .cons ih1 ih2
+
+/-- There is only one way to run. -/
+theorem Ev.unique {p : Program} {fit : Val → Prop} {env c H vs H' w} (h : Ev p fit env c H vs H' w) :
+    ∀ {vs₂ H₂ w₂}, Ev p fit env c H vs₂ H₂ w₂ → vs = vs₂ ∧ H' = H₂ ∧ w = w₂ := by
+  induction h with
+  | int | bool | nil => intro _ _ _ h; cases h; exact ⟨rfl, rfl, rfl⟩
+  | var h => intro _ _ _ h'; cases h' with | var h' => cases h.symm.trans h'; exact ⟨rfl, rfl, rfl⟩
+  | op _ h2 _ ih =>
+    intro _ _ _ h'
+    cases h' with | op k1 k2 _ => ?_
+    obtain ⟨rfl, rfl, rfl⟩ := ih k1
+    cases h2.symm.trans k2; exact ⟨rfl, rfl, rfl⟩
+  | call _ h2 _ _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with | call k1 k2 _ k4 => ?_
+    obtain ⟨rfl, rfl, rfl⟩ := ih1 k1
+    cases h2.symm.trans k2
+    obtain ⟨h, rfl, rfl⟩ := ih2 k4; exact ⟨h, rfl, rfl⟩
+  | yes _ h2 _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with
+    | yes k1 _ k3 =>
+      obtain ⟨_, rfl, rfl⟩ := ih1 k1
+      obtain ⟨h, rfl, rfl⟩ := ih2 k3; exact ⟨h, rfl, rfl⟩
+    | no k1 => cases (ih1 k1).1; exact absurd rfl h2
+  | no _ _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with
+    | yes k1 k2 => cases (ih1 k1).1; exact absurd rfl k2
+    | no k1 k3 =>
+      obtain ⟨_, rfl, rfl⟩ := ih1 k1
+      obtain ⟨h, rfl, rfl⟩ := ih2 k3; exact ⟨h, rfl, rfl⟩
+  | then_ _ h2 _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with
+    | then_ k1 _ k3 =>
+      obtain ⟨_, rfl, rfl⟩ := ih1 k1
+      obtain ⟨h, rfl, rfl⟩ := ih2 k3; exact ⟨h, rfl, rfl⟩
+    | not_ k1 => cases (ih1 k1).1; exact absurd rfl h2
+  | not_ _ ih =>
+    intro _ _ _ h'
+    cases h' with
+    | then_ k1 k2 => cases (ih k1).1; exact absurd rfl k2
+    | not_ k1 => obtain ⟨_, rfl, rfl⟩ := ih k1; exact ⟨rfl, rfl, rfl⟩
+  | bind _ _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with | bind k1 k2 => ?_
+    obtain ⟨h, rfl, rfl⟩ := ih1 k1
+    cases h
+    obtain ⟨h, rfl, rfl⟩ := ih2 k2; exact ⟨h, rfl, rfl⟩
+  | last _ ih =>
+    intro _ _ _ h'
+    cases h' with | last k1 => ?_
+    obtain ⟨h, rfl, rfl⟩ := ih k1; exact ⟨h, rfl, rfl⟩
+  | begin _ _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with | begin k1 k2 => ?_
+    obtain ⟨_, rfl, rfl⟩ := ih1 k1
+    obtain ⟨h, rfl, rfl⟩ := ih2 k2; exact ⟨h, rfl, rfl⟩
+  | cons _ _ ih1 ih2 =>
+    intro _ _ _ h'
+    cases h' with | cons k1 k2 => ?_
+    obtain ⟨h, rfl, rfl⟩ := ih1 k1
+    obtain ⟨h', rfl, rfl⟩ := ih2 k2
+    cases h; cases h'; exact ⟨rfl, rfl, rfl⟩
+
 /-- What an operation costs does not depend on the steps before it. -/
 theorem run_shift {o : Op} {vs : List Val} {H : Heap} {k : Nat} {v : Val} {t : State}
     (h : o.run vs ⟨H, k⟩ = some (v, t)) :
