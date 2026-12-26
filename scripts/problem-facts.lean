@@ -6,7 +6,7 @@ import Tools.Verdict
 /-!
 # Everything the tools and the site know about the problems
 
-    lake build BetterBound.Problems Tools.Runner Tools.Verdict
+    lake build BetterBound.ProblemInfo BetterBound.Problems Tools
     lake env lean --run scripts/problem-facts.lean [DIR]
 
 A problem's own files say everything about it once (`BetterBound.Entry`). This tool goes
