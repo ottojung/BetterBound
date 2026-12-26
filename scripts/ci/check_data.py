@@ -17,6 +17,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 F = fractions.Fraction
+sys.set_int_max_str_digits(0)  # sums of points can have any number of digits
+# What is kept of a submission: its two files, the program as an R5RS file, and the ledger's entry.
+FILES = {"program.scm", "proof.lean", "r5rs.scm", "verdict.json"}
 
 
 def ledger(problem, led, folder):
@@ -28,14 +31,14 @@ def ledger(problem, led, folder):
             bad.append(f"{pid}: {what}")
 
     want(led["problem"] == pid, "the ledger names another problem")
-    # A lower price can make the starting program cheaper later. The board keeps its own start.
+    # A better proof can lower the starting bound later. The board keeps its own start.
     want(F(led["initialRecord"]) >= F(problem["initialRecord"]), "the ledger starts below the starting program")
     record, balances, ids = F(led["initialRecord"]), {}, []
     for s in led["submissions"]:
         sid, bound = s["id"], F(s["bound"])
         v = s["verdict"]
         want(v["accepted"] is True and v["problem"] == pid, f"{sid} has no accepting verdict for this problem")
-        want(F(v["num"], v["den"]) == bound, f"{sid} has another bound than its verdict")
+        want(F(v["bound"]) == bound, f"{sid} has another bound than its verdict")
         want(len(v["checkers"]) == 2, f"{sid} was not accepted by two proof checkers")
         want(F(s["recordBefore"]) == record, f"{sid} starts from another record than the one before it left")
         points = max(record - bound, 0)
@@ -45,9 +48,7 @@ def ledger(problem, led, folder):
             balances[s["account"]] = balances.get(s["account"], 0) + points
         ids.append(sid)
         files = set(os.listdir(os.path.join(folder, sid))) if os.path.isdir(os.path.join(folder, sid)) else set()
-        # The first three records were made before results were signed.
-        want(files - {"signature.json"} in ({"Submission.lean", "program.scm", "verdict.json"},
-                                            {"Submission.scm", "program.scm", "verdict.json"}), f"{sid} does not have its files")
+        want(files - {"signature.json"} == FILES, f"{sid} does not have its files")
     want(len(set(ids)) == len(ids), "an id is used twice")
     want(F(led["record"]) == record, "the record is not the lowest bound")
     want({b["account"]: F(b["points"]) for b in led["balances"]} == balances

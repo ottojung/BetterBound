@@ -6,6 +6,14 @@ export function rat(s) {
   return { n: BigInt(n), d: d ? BigInt(d) : 1n };
 }
 
+// The same fraction in lowest terms.
+export function lowest(s) {
+  const { n, d } = rat(s);
+  let [a, b] = [n < 0n ? -n : n, d];
+  while (b) [a, b] = [b, a % b];
+  return { n: n / a, d: d / a };
+}
+
 export function cmp(a, b) {
   const x = rat(a), y = rat(b), l = x.n * y.d, r = y.n * x.d;
   return l < r ? -1 : l > r ? 1 : 0;

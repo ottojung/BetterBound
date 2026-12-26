@@ -1,87 +1,54 @@
 ; Better Bound, three-friends: the problem's reference program.
-; The problem's starting record is 329144 steps on average.
+; The problem's starting record is 206659 steps on average.
 ;
-; This file runs in any R5RS Scheme. vector->number and number->vector are not
-; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
-; number's bits go least significant first. To run the program, call it on
-; its input. For example, this prints 1:
-;   (write (three-friends (vector 1 1 1 1 0 0 1 1 0 1 0 1 0 1 1 0 0 0 0 0 0)))
+; This file runs in any R5RS Scheme. vector->number and number->vector are not part of
+; R5RS, so they are defined first. For example, this prints #f:
+;   (write (three-friends 3 (vector (vector 0 1) (vector 1 2))))
 
 (define (vector->number v)
   (let loop ((i (- (vector-length v) 1)) (n 0))
     (if (< i 0)
         n
-        (loop (- i 1) (+ (* 2 n) (vector-ref v i))))))
+        (loop (- i 1)
+              (+ n n (let ((b (vector-ref v i)))
+                       (if (eq? b #t) 1 (if (eq? b #f) 0 (vector-ref v -1)))))))))
 
 (define (number->vector n)
   (if (< n 0)
-      (vector-ref (vector) 0)
-      (let ((v (make-vector (let count ((m n) (k 0))
-                               (if (= m 0) k (count (quotient m 2) (+ k 1))))
-                             0)))
-        (let fill ((m n) (i 0))
-          (if (= m 0)
-              v
-              (begin
-                (vector-set! v i (remainder m 2))
-                (fill (quotient m 2) (+ i 1))))))))
-
-(define (three-friends row)
-  (define v 0)
-  (define bit 0)
-  (define one 1)
-  (define a 0)
-  (define b 0)
-  (define c 0)
-  (define row-a 0)
-  (define a-b 0)
-  (define a-c 0)
-  (define b-c 0)
-  (define known 0)
-  (define found 0)
-  (define (count)
-    (set! bit (vector-ref row v))
-    (if (= bit one)
-        (begin
-          (set! v (+ v 1))
-          (count))))
-  (define (third)
-    (if (not (= c v))
-        (begin
-          (if (= known one)
-              (begin
-                (set! bit (vector-ref row a-c))
-                (if (= bit one)
+      (vector-ref (vector) n)
+      (let count ((m n) (k 0))
+        (if (= m 0)
+            (let ((v (make-vector k #f)))
+              (let fill ((m n) (i 0))
+                (if (= m 0)
+                    v
                     (begin
-                      (set! bit (vector-ref row b-c))
-                      (if (= bit one)
-                          (set! found 1))))))
-          (set! c (+ c 1))
-          (set! a-c (+ a-c 1))
-          (set! b-c (+ b-c 1))
-          (third))))
-  (define (second)
-    (if (not (= b v))
-        (begin
-          (set! known (vector-ref row a-b))
-          (set! c 0)
-          (set! a-c row-a)
-          (third)
-          (set! b (+ b 1))
-          (set! a-b (+ a-b 1))
-          (second))))
-  (define (first)
-    (if (not (= a v))
-        (begin
-          (set! b 0)
-          (set! b-c (+ v 1))
-          (second)
-          (set! row-a a-b)
-          (set! a (+ a 1))
-          (first))))
-  (count)
-  (set! a-b (+ v 1))
-  (set! row-a a-b)
-  (first)
-  found)
+                      (if (= (remainder m 2) 1) (vector-set! v i #t))
+                      (fill (quotient m 2) (+ i 1))))))
+            (count (quotient m 2) (+ k 1))))))
 
+(define (mark pairs a marked k)
+  (if (< k (vector-length pairs))
+      (let* ((pair (vector-ref pairs k)))
+        (if (= (vector-ref pair 0) a)
+            (vector-set! marked (vector-ref pair 1) #t))
+        (mark pairs a marked (+ k 1)))))
+
+(define (two? pairs marked k)
+  (if (< k (vector-length pairs))
+      (let* ((pair (vector-ref pairs k)))
+        (if (if (vector-ref marked (vector-ref pair 0))
+                (vector-ref marked (vector-ref pair 1))
+                #f)
+            #t
+            (two? pairs marked (+ k 1))))
+      #f))
+
+(define (look people pairs a found)
+  (if (= a people)
+      found
+      (let* ((marked (make-vector people #f)))
+        (mark pairs a marked 0)
+        (look people pairs (+ a 1) (if (two? pairs marked 0) #t found)))))
+
+(define (three-friends people pairs) (look people pairs 0 #f))

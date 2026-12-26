@@ -1,84 +1,79 @@
-import BetterBound.Problems.Entry
-import BetterBound.Expectations
+import BetterBound.Entry
 import BetterBound.Problems.Reach.Reference
 
 /-!
 # Problem `reach`: can you drive from the first town to the last?
 
-* **Input:** a map of v towns: v 1s, a 0, then a grid of v · v bits, row by row,
-  where the bit in row i, column j is 1 if there is a one-way road from town i to
-  town j. Register 0 refers to that row. Every other register holds 0.
-* **Correct answer:** register 0 holds 1 if you can drive from town 0 to town
-  v − 1 along the roads, and 0 if you cannot.
-* **Distribution:** maps have 16 towns on average: v − 1 has probability
-  (1/16) · (15/16)^(v − 1). Each road is there with probability 1/8, all
-  independently: an input gives each road a number from 0 to 7, and the road is
-  there when its number is 0.
-* **Reference program:** marks town 0, then sweeps all the roads v times, marking
-  the end of every road that starts at a marked town (`Reach/Reference.lean`).
-  It takes at most `8 v³ + 6 v² + 13 v + 25` steps. A cost of at most v^d has
-  mean at most d! · 16^d, so its score is at most 199,913, which is the starting
-  record B₀.
+* **Distribution:** maps have 16 towns on average: v towns have probability
+  (1/16) · (15/16)^(v − 1). For each pair of towns there is a road from the first to the
+  second with probability 1/8, all independently.
+* **Reference program:** marks the towns that can be reached, following every road v times
+  (`Reach/Reference.lean`).
 -/
-
-open scoped ENNReal
 
 namespace BetterBound.Problems.Reach
 
-open BetterBound
+/-- A map of n + 1 towns: a number from 0 to 7 for each pair of towns. -/
+abbrev Map (n : ℕ) := List.Vector (Fin 8) ((n + 1) * (n + 1))
 
-/-- A map of n + 1 towns: a number from 0 to 7 for each road. -/
-abbrev Roads (n : ℕ) := List.Vector (Fin 8) ((n + 1) * (n + 1))
+/-- There is a road where the number is 0, so for one pair in eight. -/
+def roadsOf {n : ℕ} (m : Map n) : Roads :=
+  ((List.finRange ((n + 1) * (n + 1))).filter fun k => m.get k = 0).map
+    fun k => (k.val / (n + 1), k.val % (n + 1))
 
-/-- The grid of roads: a road is there when its number is 0. -/
-def grid {n : ℕ} (r : Roads n) : List Bool := r.toList.map fun e => decide (e = 0)
-
-/-- The problem: submissions are programs in a subset of R5RS. -/
+/-- The problem. -/
 noncomputable def problem : Problem where
-  Input := Σ n, Roads n
-  init x := init (x.1 + 1) (grid x.2)
-  Correct x s := Correct (x.1 + 1) (grid x.2) s
-  dist := Sized.geomUniform Roads 15
-  sizeCap := 10240
+  Input := Σ n, Map n
+  args x := args (x.1 + 1) (roadsOf x.2)
+  Correct x := Correct (x.1 + 1) (roadsOf x.2)
+  dist := Sized.geomUniform Map 15
 
-/-- If every run on a map of v towns halts correctly within the polynomial `cs`
-of v (lowest coefficient first), the program is correct and its score is at
-most `Lists.polyMean 15 cs`. -/
-theorem certify_of_poly (p : Scheme.Program) (cs : List ℕ) (hvalid : p.valid = true)
-    (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ v (roads : List Bool), 1 ≤ v → roads.length = v * v → ∃ f,
-      (run p.code f (init v roads)).status = .halted ∧
-      (run p.code f (init v roads)).steps ≤ Lists.polyAt cs v ∧
-      Correct v roads (run p.code f (init v roads))) :
-    Certified problem p (Lists.polyMean 15 cs) 1 := by
-  refine certify_of_bound problem p (fun x => (Lists.polyAt cs (x.1 + 1) : ℝ≥0∞)) _ 1
-    hvalid hsize trivial (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h (x.1 + 1) (grid x.2) (by omega) (by simp [grid])
-    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · rw [Nat.cast_one, div_one]
-    exact Sized.expect_poly_succ_le Roads 15 _ cs (fun _ => le_rfl)
+theorem oneAnswer : problem.OneAnswer := fun _ _ _ => Data.Says.unique
 
-/-- The reference program's certificate: its score is at most 199,913 = B₀. -/
-theorem reference_certified : Certified problem reference 199913 1 :=
-  certify_of_poly reference [25, 13, 6, 8] reference_valid reference_size fun v roads hv hr => by
-    obtain ⟨f, hh, hs, hc⟩ := reference_spec v roads hv hr
-    refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
-    simp [Lists.polyAt, List.range_succ]
-    ring
+/-- The size of an input, which decides how likely it is. -/
+def size (x : problem.Input) : ℕ := x.1
+
+theorem sizedBy : SizedBy problem size 15 := sizedBy_sized Map 15
+
+theorem roads_in {n : ℕ} (m : Map n) : ∀ r ∈ roadsOf m, r.1 < n + 1 ∧ r.2 < n + 1 := by
+  intro r hr
+  simp only [roadsOf, List.mem_map] at hr
+  obtain ⟨k, -, rfl⟩ := hr
+  exact ⟨Nat.div_lt_of_lt_mul k.isLt, Nat.mod_lt _ (by omega)⟩
+
+theorem roads_length {n : ℕ} (m : Map n) : (roadsOf m).length ≤ (n + 1) * (n + 1) := by
+  rw [roadsOf, List.length_map]
+  exact (List.length_filter_le _ _).trans (by simp)
+
+/-- The program's bound in the number of towns alone. -/
+theorem bound (v m : ℕ) (hm : m ≤ v * v) : v * perRound v m + v + v.log2 + 16 ≤
+    Lists.polyAt [16, 20, 0, 29] v + Lists.polyAt [1, 3, 0, 4] v * v.log2 := by
+  have hl : m.log2 ≤ 2 * v.log2 + 1 := by
+    have := log2_mono hm; have := log2_mul_le v v; omega
+  calc _ ≤ v * ((v * v) * (27 + 2 * (2 * v.log2 + 1)) + 18 + (2 * v.log2 + 1) + v.log2) +
+        v + v.log2 + 16 := by simp only [perRound, perRoad]; gcongr
+    _ = _ := by simp only [Lists.polyAt]; ring
+
+/-- The reference program takes at most 1,380,064 steps on average. -/
+theorem reference_certified : Certified problem reference 1380064 1 :=
+  sizedBy.certify (Lists.succP [16, 20, 0, 29]) (Lists.succP [1, 3, 0, 4]) 1 1 6
+    (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec _ _ (by omega) (roads_in x.2)).mono fun d n ⟨h1, h2⟩ => ⟨h1, by
+      rw [Lists.polyAt_succP, Lists.polyAt_succP, one_mul]
+      exact le_trans h2 (bound _ _ (roads_length x.2))⟩)
+    (by decide +kernel)
 
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "reach"
   title := "Can you drive from the first town to the last?"
-  summary := "The program takes a map of v towns with one-way roads: a vector of v 1s, \
-    a 0, then a grid of v * v bits, row by row, where the bit in row i, \
-    column j is 1 if there is a road from town i to town j. It returns 1 if \
-    you can drive from town 0 to town v - 1, and 0 if you cannot. Maps have \
-    16 towns on average: v - 1 has probability (1/16) * (15/16)^(v - 1). \
-    Each road is there with probability 1/8, all independently."
+  summary := "A map has towns 0, 1, ..., v - 1 and one-way roads between them. The program \
+    takes v and a vector of roads. Each road is a vector of two towns: the one it starts in \
+    and the one it ends in. The program returns #t if you can drive from town 0 to town \
+    v - 1, and #f otherwise. Maps have 16 towns on average: v towns have probability \
+    (1/16) * (15/16)^(v - 1). For each two towns a and b, equal or not, there is a road from \
+    a to b with probability 1/8, all independently."
   budget := 2000000
-  sample := .bits "1110010001000"
-  oneAnswer := true
-  forbids := []
+  sample := [.int 3, .vec [.nums [0, 1], .nums [1, 2]]]
 
 end BetterBound.Problems.Reach

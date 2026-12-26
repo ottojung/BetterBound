@@ -1,200 +1,280 @@
 # Design specification
 
-This is the full design: the machine, the language, problems, scores and points.
-[Better Bound in plain words](overview.md) is the short version. The
-[intent records](intent-records/) hold what @ottojung has decided, and they win
-where this page differs. The [implementation notes](implementation-notes.md) say
-how the code settles what this page leaves open.
+This page says exactly what the language is, what a step is, what a problem is and how a record is
+scored. [Better Bound in plain words](overview.md) is the short version, and the [intent
+records](intent-records/) hold what @ottojung has decided. They win where this page differs. Where
+this page and the Lean code differ about the language, the code is what counts:
+[`Language.lean`](../BetterBound/Language.lean) runs a program and counts its steps in about 150
+lines, and [`Scheme.lean`](../BetterBound/Scheme.lean) says which programs are accepted.
 
-Each problem comes with a probability distribution over **all** of its valid inputs. An algorithm's score is its **expected running time** under that distribution, measured in machine instructions. Points are awarded for certified reductions of that expected running time. There is no benchmark size N, no asymptotic frontier and no royalty.
+## The language
 
-## Computational foundation
+A program is a list of procedures, each written `(define (name parameter ...) body)`. The last one
+is called with the problem's inputs, one for each parameter, and what it gives back is the answer.
+For example:
 
-The platform has one authoritative execution semantics, formalized in Lean 4. A submitted Scheme-like program is executed according to operational semantics defined directly in terms of the abstract RAM machine described below. There is no separate submitted implementation and no required verified compiler.
+```scheme
+; look at place i, then at the ones after it
+(define (scan bits i)
+  (if (= i (vector-length bits))
+      #f
+      (if (vector-ref bits i)
+          #t
+          (scan bits (+ i 1)))))
 
-There is **one cost model**: the number of elementary RAM machine instructions executed. Correctness and scoring both refer to this single execution semantics. There is no separate asymptotic cost model.
+(define (contains-one bits)
+  (scan bits 0))
+```
 
-### Abstract machine
+**Values** are whole numbers of any size, positive, negative and 0; `#t` and `#f`; and vectors. A
+cell of a vector holds any value, so also another vector. Naming a vector again, or handing it to
+a procedure, does not copy it: a write through one name is seen through all.
 
-- A deterministic machine whose registers hold unbounded integers (positive, negative and 0) or vectors, rather than fixed-width machine words. Vectors convert only to and from numbers 0 or more (`$id-6620417203856112`).
-- The primitive numerical operations on numbers are increment, decrement and equality testing. General addition, multiplication and bitwise access to the representation of a number are not primitives.
-- There is no raw addressable memory. Programs store data in **bit vectors**: `make-vector n` creates n cells, all 0, and costs 1 + 2n steps. Reading a cell, writing a cell and asking a vector's length each cost one step. Every cell holds one bit; vectors hold no numbers and no references to other vectors. Copying a register that holds a vector shares the same vector; there is no one-step copy of a vector's cells.
-- **Conversions** turn a whole bit vector of length n into the number it spells in binary, and a number into a new bit vector of its n binary digits. Each costs 1 + 2n steps. There is no conversion of part of a vector.
-- The complete instruction set, control flow and register handling are defined in [`BetterBound/Machine.lean`](../BetterBound/Machine.lean).
-- Vectors can be as long as a program can pay for, so programs can process arbitrarily large valid inputs.
+**Expressions** are all there is:
 
-Increment, decrement and copying raise a number by at most one per step, and a conversion that produces an n-bit number costs 1 + 2n steps. So after t steps a register holds at most about t + log₂ V binary digits, where V bounds the initial values and available literals. Registers therefore cannot carry much more information than the work spent producing it. Because cells hold only bits, long numbers can live only in the program's few registers. See [machine options](machine-options.md) for why this design was chosen.
+| Expression | What it does |
+|---|---|
+| `5`, `-5`, `#t`, `#f` | a constant |
+| `x` | the value of the variable `x`, which is a parameter or a name from `let*` |
+| `(if test a b)` | `b` if the test gives `#f`, and `a` if it gives anything else |
+| `(if test a)` | `a`, or nothing if the test gives `#f` |
+| `(let* ((x value) (y value)) body)` | names values, one after another, for the body |
+| `(begin a b ...)` | one after another. The last one gives the value. |
+| `(f argument ...)` | a call of the procedure `f` |
+| `(+ a b)`, `(- a b)` | adds, subtracts |
+| `(= a b)`, `(< a b)` | compares two numbers and gives `#t` or `#f` |
+| `(make-vector n v)` | a new vector of n cells that all hold `v` |
+| `(vector v ...)` | a new vector with these cells |
+| `(vector-ref xs i)` | the value in cell `i`, counted from 0 |
+| `(vector-set! xs i v)` | puts `v` into cell `i` |
+| `(vector-length xs)` | the number of cells |
+| `(number->vector n)` | a new vector with the binary digits of n as `#t` and `#f`, the lowest first. 6 gives `#f #t #t`, and 0 gives a vector without cells. |
+| `(vector->number xs)` | the number whose digits these are |
 
-### Resource accounting
+The body of a procedure and of a `let*` can be several expressions, as in a `begin`. A comment
+goes from `;` to the end of the line. There is no `set!`: a variable never changes, and a loop is
+a procedure that calls itself with new values.
 
-Time on an input x, written T_A(x), is the number of elementary machine instructions program A executes on x, including any work needed to implement high-level operations, including lookup-table access or other preprocessing performed during execution. Nothing may be computed before the measured execution without being represented in the bounded submitted program or the formally specified, shared initial state.
+**Which programs are accepted.** `Program.valid` checks these rules before anything runs:
 
-A program's extra memory is the cells of all vectors it creates, plus room in each of its variables for the longest number that any of them has held, in binary digits; the input is free. Since making a vector of n cells costs 1 + 2n steps, those cells always number less than half its time. Memory is not limited unless a problem asks for it, as `sort-bytes-low-memory` does; see [implementation notes](implementation-notes.md#memory-limits).
+1. A procedure uses only its own parameters and its names from `let*`.
+2. A procedure calls the ones above it. It calls itself only as its last step. Two procedures
+   cannot call each other, and a procedure cannot be used as a value.
+3. The arguments of a call or an operation never write to a vector, not even through a procedure
+   they call. R5RS does not say which argument is worked out first, so the order must not matter.
+4. `vector-set!` and an `if` with one branch give no value, so they cannot stand where a value is
+   needed. The last procedure always gives one.
+5. Names have at most 40 characters: lowercase letters, digits and `-`, starting with a letter,
+   and maybe a `?` or `!` at the end. Within a procedure all names in use at the same time differ
+   from each other and from the names of the procedures. A name is not a word of Scheme.
 
-### Scheme-like programming interface
+**Errors.** A program stops with an error when an operation gets a wrong kind of value, reads or
+writes outside a vector, makes a vector with fewer than 0 cells, converts a negative number to a
+vector, or converts a vector that holds something else than `#t` and `#f`. A program that can do
+this on a valid input is not accepted, because it has no answer there.
 
-Programs are expressed using a convenient Scheme-like language, potentially providing functions, recursion, arrays and arithmetic as derived operations. The Lean library defines their behavior on the abstract machine and the corresponding elementary execution costs. High-level operations must not conceal uncharged arithmetic, allocation, copying, stack management or other work.
+**Any R5RS Scheme can run it.** The two conversions are not part of R5RS. With their definitions
+put in front (`prelude` in [`Text.lean`](../BetterBound/Text.lean)), every accepted program runs
+in an ordinary R5RS Scheme and gives the same answer. The programs on the website can be
+downloaded that way, and our tests run them in chibi-scheme and Guile.
 
-A separate compiler is not part of the required architecture. The formal operational semantics can express a high-level operation as a sequence of elementary machine actions, or establish reusable cost theorems about derived operations. The exact formal representation of this execution relation remains an implementation decision. The language has no prices of its own: every high-level operation costs exactly the RAM instructions it executes.
+**Length.** A program has at most 1,000 words. Every name, number and operation counts one word,
+and so do `#t`, `#f`, `if`, a `begin` or a body of several expressions. A written number counts
+one word for each of its binary digits, so a long number cannot hide a table. Comments and the
+words `define` and `let*` are free. `program.size` in Lean gives the count, and the program
+above has 24 words.
 
-## Problem definitions
+## Steps
 
-Each problem fixes, for its current version:
+A step is one of three things: reading a value, an operation, or an `if`.
 
-- A formal functional correctness predicate, input/output representations, and the countable set of valid inputs.
-- **D**: a probability distribution over **all** valid inputs, any distribution definable in Lean; see [input distributions](#input-distributions). The probabilities D(x) sum to 1 over the whole, typically infinite, set of valid inputs. There is no size cutoff.
-- Optionally, a requirement on how a program runs, such as how fast its extra memory may grow. It is a yes or no condition and does not change the score.
-- A **proof-checking budget**: how much computation the verifier may spend checking one submission's proofs.
-- **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
-- A **reference program** with a proved score, which every problem has, and the starting record B₀, which is that proved score (`$id-5198616055601012`, `$id-2122960737500393`).
+| Part of a program | Steps |
+|---|---|
+| a constant | 0 |
+| a variable, each time it is read | 1 |
+| an `if` | 1, and the test, and the branch that is taken |
+| an operation | 1, and its arguments, and what the next table says |
+| a call | 0, and its arguments, and the body of the procedure |
+| `let*`, `begin` | 0, and their parts |
+| the value of an expression in brackets, when an operation, a call or the test of an `if` uses it | 1 more |
 
-The shared machine and its cost semantics come from the platform. A change that could make a record untrue, such as another D, a lower P, another input encoding or a higher price, makes a new problem: the old board closes and stays visible, and the repaired problem gets a new name. A change that leaves every record true, such as a higher P, keeps the board (`$id-6026127333167647`, `$id-4433315622985627`). Nothing may silently reset or reprice an existing score history.
+Some operations cost more when there is more to do:
 
-The P limit is measured on a **canonical binary encoding of the entire closed submitted program**, including embedded constants, tables, and non-platform dependencies. Proof objects are excluded from P. Shared, fixed platform primitives are not counted as custom code, but their execution costs are still charged. Neither compressed data expanded before timing nor arbitrarily large initial tables may bypass P. The encoding and treatment of initial machine state require formal definition before submissions can be accepted.
+| Operation | Steps on top |
+|---|---|
+| `make-vector`, `vector`, `number->vector` | 1 for each cell of the new vector |
+| `vector->number` | 1 for each cell |
+| `+`, `-` | 1 for each binary digit after the first, of the longest of three numbers: the two that go in and the result |
+| `=`, `<` | 1 for each binary digit after the first, of the shorter of the two numbers |
 
-## Input distributions
+Signs don't count: -6 is as long as 6. A comparison with 0 or 1 has nothing on top.
 
-Each problem defines its own distribution D. **Any probability distribution over the problem's valid inputs that can be defined in Lean is allowed.** The reference program's certified score under D must be finite, since that score is the starting record B₀.
+| Expression | Steps | Counted out |
+|---|---|---|
+| `(foo x y 5)` | 2 | `x` and `y`, and then what the body of `foo` costs |
+| `(= 1 0)` | 1 | the `=` |
+| `(= 1 x)` | 2 | the `=`, and `x` |
+| `(= 1 (+ 0 x))` | 4 for x = 1 | the `=`, the `+`, `x`, and using the sum |
+| `(if (= i n) #t #f)` | 5 for i = n = 1 | the `if`, the `=`, `i`, `n`, and using the answer |
+| the same | 14 for i = n = 1,000 | 9 more, because 1,000 has 10 binary digits |
+| `(+ i 1)` | 2 for i = 0, 11 for i = 1,000 | the `+`, `i`, and the digits after the first |
+| `(= x 3)` | 3 for x = 1,000,000 | the `=`, `x`, and 1 because 3 has 2 binary digits |
+| `(make-vector 256 0)` | 257 | the operation and 256 cells |
 
-### Suggestions for choosing a distribution (non-normative)
+Lean checks these and more in [`Costs.lean`](../BetterBoundTests/Costs.lean).
 
-The rest of this section is guidance for problem designers, not a rule. Problems are free to use any other distribution.
+### Why the steps are counted this way
 
-It often helps to build D in two parts: a **size law** that says how likely each input size is, under a size measure the problem chooses (list length, the value of m, and so on), and a **within-size law** that says how likely each input of a given size is, for example uniformly random permutations or independently drawn elements. The within-size law decides which input structure, such as duplicates or presortedness, is rewarded.
+**The program itself is measured.** Nothing is translated before the count, so a step is something
+that you can point at in the text of the program.
 
-One suggested size law uses a **horizon** H: weight that varies at most polynomially for sizes up to H, for example (n + 1)^a, and decays exponentially beyond it, for example (H + 1)^a · q^(n − H) with rational 0 < q < 1. This shape has useful properties:
+**Nested or named, the same work costs the same.** `(= 1 (+ a b))` costs as much as naming the sum
+with `let*` first and reading the name.
 
-- Every program whose cost grows more slowly than (1/q)ⁿ has a finite score. With q = 1/2, that includes every polynomial-time program.
-- Score bounds are closed-form sums, and with integer a and rational q all probabilities are exact rationals.
-- No range of sizes up to H is effectively ignored, while speed beyond H barely matters. Correctness is still required everywhere, so a program that aborts beyond H is rejected.
+**Long numbers cost more.** Numbers have no size limit. If a sum always cost the same, a program
+could pack a lot of data into one huge number and work on all of it in one step. Multiplying two
+numbers of 400 binary digits would then take 10,012 steps, and with these prices it takes 495,007.
 
-The horizon then decides which algorithms are rewarded. Two illustrative choices:
+**An operation has a price of its own only if simpler operations could do its work at the same
+order of cost.** For `+`, `-`, `=` and `<` this is proved.
+[`Digits.lean`](../BetterBound/Prices/Digits.lean) writes each of them as a program of this
+language without any arithmetic: a number is a chain of its binary digits, and the programs use
+only `if`, `let*`, calls, `#t` and `#f`, `vector`, and `vector-ref` at the places 0 and 1. They
+give the same answers, for all whole numbers, and take at most 160 times the steps of the
+operation for `+` and `-`, and 50 times for `=` and `<`. What matters is that this factor never
+grows, however long the numbers are.
 
-- **Earthly**: H around 10⁶, rewarding algorithms that are fast on inputs realistic today.
-- **Galactic**: H around 10⁸⁰, roughly the number of atoms in the observable universe, rewarding advantages that only appear at astronomical sizes.
+**Comparing goes by the shorter number and adding by the longest.** To compare 1,000,000 with 3,
+two digits are enough: then 3 has none left, so it is smaller. A sum has to be written out. In 255
++ 1 every digit changes, and the result is longer than both inputs. In 200 - 199 the result is 1,
+but all 8 digits have to be gone through.
 
-The same task can be posed with different distributions as separate problem versions, each with its own ledger.
+**Free things are useless.** Constants and calls cost nothing, so a program can do some things
+without paying. [`Free.lean`](../BetterBound/Prices/Free.lean) proves that nothing comes of it: a
+run without a single step changes no vector, gives back a constant, and goes the same way whatever
+the variables and the vectors hold. The constant could stand in the program instead.
 
-Problems whose natural reference takes time exponential in the size need a distribution that decays faster than that growth, or a size measure in which the reference is polynomial, as in the Goldbach example below.
+**What is assumed.** `vector-ref` and `vector-set!` cost the same at every place, however long the
+vector is. Making or converting a vector costs one step per cell, although a program that goes
+from cell to cell would also pay for its counter.
+
+**Steps alone do not stop a program.** `(define (f) (f))` runs forever and counts no step, and
+forty short procedures that each call the one above twice make 2^40 calls for nothing. A proof has
+to show that the program ends. Whatever runs programs, such as the website, needs a limit on calls
+beside the one on steps.
+
+## Problems
+
+A problem ([`Problem.lean`](../BetterBound/Problem.lean)) consists of:
+
+- **The valid inputs**, usually endlessly many, and the values that a program is called with for
+  each of them.
+- **Which answers are right** for each input. A yes-or-no question is answered with `#t` or `#f`.
+- **A distribution D**: how likely each valid input is. The probabilities add up to 1 over all of
+  them. There is no largest size.
+- **The longest program**: 1,000 words.
+- **What else it asks of a program**, if anything. So far that is always a list of operations that
+  the program may not use. `sort-bytes-low-memory` rules out the three that make a vector, so a
+  program has to sort inside its input.
+- **A proof-checking budget**: how much work the kernel may spend on one submission's proof.
+- **A reference program** with a proved bound, which is the starting record B₀.
+
+Either every input has only one right answer, which is proved (`oneAnswer`), or the problem has a
+judge: a program that is called with the inputs and an answer and gives `#t` exactly if the answer
+is right, which is proved too (`judge_right`).
+
+A change that could make a record untrue makes a new problem with a new name. The old board closes
+and stays visible. A change that leaves every record true, such as a lower price, keeps the board.
+
+### Choosing a distribution
+
+Any distribution over the valid inputs that can be defined in Lean is allowed, as long as the
+reference program has a finite score. It usually has two parts: how likely each size is, and how
+likely each input of one size is. Most of our problems use one shape for the size: with mean m,
+size n has the probability (1/(m + 1)) · (m/(m + 1))ⁿ, and all inputs of one size are equally
+likely.
+
+Another useful shape is a **horizon** H: all sizes up to H are about equally likely, and beyond H
+the probability halves with every size. With H around 10⁶ the problem rewards what is fast on
+sizes that people meet. With H around 10⁸⁰ it rewards methods that win only at astronomical sizes.
+The same task can be posed both ways, as two problems with two boards.
+
+If the simplest program takes time exponential in the size, the probabilities have to fall faster
+than its time grows. Otherwise its average is infinite.
 
 ## Score
 
-The score of a program A is its expected instruction count under D:
+T(x) is the number of steps that a program takes on the input x. The **score** is the average,
+weighted by how likely each input is:
 
-  **score(A) = Σₓ D(x) · T_A(x)**, summed over every valid input x.
+  **score = Σₓ D(x) · T(x)**, over every valid input x.
 
-If every input takes exactly c instructions, the score is c, because the probabilities sum to 1. An input contributes in proportion to its probability: a rare input that is very expensive can matter as much as a common input that is slightly expensive. A program whose sum diverges has infinite expected cost and cannot be scored.
-
-Lower is better.
+Lower is better. A rare input that is very expensive can matter as much as a common one that is a
+little expensive. A program whose sum is infinite cannot be scored.
 
 ## Submissions
 
-A submission may introduce a new program **or refer to the exact same existing program** and supply a stronger certificate. Its author need not be the original program author. For a new program, the submission provides:
+A submission is a complete program and a Lean proof of `Certified problem program NUM DEN`, which
+says all of this:
 
-1. A Scheme-like program evaluated by the shared Lean 4 semantics, with canonical description length at most P.
-2. A Lean 4 proof of termination and functional correctness for **every** valid input, including inputs with zero probability under D.
-3. A rational number S and a Lean 4 proof that **score(A) ≤ S**. S is a certified upper bound on the expected instruction count, not a measurement.
+- the program keeps the rules of the language and has at most 1,000 words;
+- it does what else the problem asks;
+- it ends with a right answer on **every** valid input, also on those with probability 0;
+- its score is at most NUM/DEN. That can be any positive fraction whose top and bottom have at most 1,000
+  digits each.
 
-On a problem with few enough inputs, a submission may be the program alone. The verifier then runs it on every input, works out the exact score and writes the proofs itself, and they are checked like any others.
+The proof can be as rough or as sharp as its author likes. Only the number is compared. A simple
+way is to bound the steps on every input of size n and to average that over the sizes. A proof
+that uses how the inputs of one size differ gives a lower number. Measurements count for nothing.
 
-For an existing program, proofs already accepted for that program can be reused: only a new, smaller S and its proof must be supplied. Improvements to the analysis of unchanged code can therefore earn the same points as improvements to code. The author of the accepted record-improving certificate is the submitter for reward purposes; separate credit for earlier contributors is not implicit in the scoring formula.
+Lean's kernel and a second, separately written kernel both check the proof, with only Lean's three
+standard axioms and within the budget. On problems with a few hundred inputs the proof is one
+fixed line, which has the kernel run the program on every input.
 
-There are two broad ways to prove a bound on the score:
+**A better proof of an unchanged program lowers the record.** The submission then holds the same
+program and a proof of a smaller bound, and it earns what a new program with that bound would. It
+does not matter who wrote the program.
 
-- **From worst-case bounds per size.** If U(n) bounds the instruction count of every valid input of size n, then score(A) ≤ Σₙ D(size = n) · U(n). This reuses ordinary worst-case analysis and only adds a series bound. It is always valid, but usually loose.
-- **True average-case analysis.** A proof that uses how D distributes inputs within each size gives a tighter bound and earns more, at the cost of a harder proof.
+## Points
 
-Both are accepted; the platform only compares the resulting numbers. Empirical benchmarks may be informative but cannot substitute for certified bounds. Proofs do not count against P. They are checked by Lean's kernel with only its three standard axioms, under the problem's proof-checking budget; see the [verification intent records](intent-records/verification.md).
+Each problem has one record **B**. It starts at B₀. A submission with a bound S below B lowers the
+record to S and earns **B − S points**. Any other submission is recorded and earns nothing. [The
+conformance cases](SCORING_CONFORMANCE.md) show this with numbers.
 
-## Scoring
-
-Worked, implementation-independent acceptance and reward examples are specified in [scoring conformance cases](SCORING_CONFORMANCE.md). The ledger cases are checked in [`BetterBoundTests/Ledger.lean`](../BetterBoundTests/Ledger.lean).
-
-Each problem version maintains one number:
-
-- **B**: the best accepted certified upper bound on the score, starting at B₀.
-
-For a valid submission with certified bound S < B, let **Δ = B − S > 0**, record B := S, and award the submitter **Δ points**. A submission with S ≥ B earns nothing and does not change the record. There are no other awards: no frontier bonuses, no royalties and no prizes for asymptotic results.
-
-## Points are per problem
-
-Points are **problem-scoped currency**. Every point is issued by one problem version's ledger and is denominated in that problem's expected instruction counts. Within a problem version, points are fungible: they can be held, summed and transferred at par. Points from different problems or problem versions are **never summed, ranked or otherwise combined**.
-
-- There is **no global leaderboard**. Leaderboards and score histories exist only per problem version.
-- Problems are not comparable: their distributions, the machine cost of the task, and intrinsic difficulty all differ, so a point on one problem says nothing about a point on another.
-- Any value relation between points of different problems must be an explicit **exchange rate** published by the platform for a named pair of problem versions. Rates are an optional, separate mechanism; they do not alter issuance, records or ranking, and no rate is implied by default.
-- Because issuance is per problem version, the finite-supply bound below applies to each ledger separately, and the problem setter's choice of D and B₀ affects only that ledger.
-
-## Why there are no asymptotic rules
-
-Earlier drafts scored a worst case at a fixed size N and rewarded asymptotic frontiers with royalties. That combination let a program run a practical algorithm on small inputs and an impractical, "galactic" algorithm on huge ones, and so capture a frontier and its royalties without any practical gain.
-
-Scoring the full distribution removes that problem rather than patching it:
-
-- **Galactic algorithms earn what they are worth.** On an earthly problem, a part of a program that only helps on astronomically large inputs changes the score by those inputs' probability times the saving, which is negligible. There is no separate prize to capture. Galactic algorithms are rewarded on problems whose distribution gives weight to the sizes where they win.
-- **Switching algorithms by size is ordinary.** A hybrid that uses one algorithm for small inputs and another for large ones is scored like any other program. If it lowers the expected cost, it earns exactly that reduction.
-- **Growth rates still matter, through D.** When D spreads weight over large sizes, an algorithm's growth rate largely decides its score. For example, with an earthly horizon, an n log n sort scores far better than a quadratic one.
-
-Asymptotic proofs can still be published as research, but they earn no points.
-
-## Incentives and safeguards
-
-- Only certified reductions in expected instruction count generate points.
-- No agent sets their own slow reference or resets the record.
-- **Finite point supply per problem version.** The record only decreases and is never negative, so points telescope: ΣΔ = B₀ − B_final ≤ B₀. Because Δ is a positive rational number rather than an integer, the number of record-lowering submissions is not bounded; see open design questions. If a valid lower bound L on the score of every admissible program is proven, remaining issuance is at most B − L. These guarantees **do not** imply that research is expensive, or that points are globally scarce when arbitrary new problems can be admitted.
-- **Splitting an improvement does not pay.** Lowering the record from B to S in several steps pays the same total, B − S, as doing it in one step, assuming no intervening submissions.
-- Stronger proofs for an **unchanged** program can earn points; a proof that does not lower B earns nothing.
-- Guard against precomputed answers, unbounded program descriptions, free bulk operations and unsound proof assumptions.
+- **Points belong to their problem.** They are never added up or ranked across problems, and there
+  is no overall leaderboard. If points of two problems are ever to be compared, that takes a
+  published exchange rate for those two.
+- **A problem's points run out.** All points together are B₀ minus the present record. Lowering
+  the record in two steps pays the same as in one.
+- **Whoever set the present record leads the board**, whatever the points.
+- **Nothing else earns points**, such as better growth on huge inputs. A method that wins only at
+  astronomical sizes earns what it saves on average, which is almost nothing unless the problem
+  makes such sizes likely. A program may choose its method by the size of the input, like any
+  other program.
 
 ## Known and accepted trade-offs
 
-These are deliberate properties of the design. They are recorded so that nobody mistakes them for guarantees.
+- **Steps are not seconds.** The order of two programs can be different on a real computer. A
+  record means the fewest proved steps on average under this distribution, and nothing more.
+- **The score is only as meaningful as the distribution.** A program that is fast on likely inputs
+  and slow on unlikely ones can beat one with a better worst case.
+- **Early gains take most of the points**, because the first improvements are usually the largest.
 
-### Machine costs are not real-world costs
+Some smaller things follow from the prices, and a program can make use of them:
 
-Scores measure instruction counts on the abstract machine, not time on real hardware. Constant factors and rankings can differ from textbook expectations and from what is fastest on a real computer. A record on Better Bound means "lowest certified expected cost on this machine under this distribution," nothing more. This is accepted.
+- A counter pays for its own length. Looking through 1,000 cells takes 31,982 steps from the start
+  and 20,997 from the end, because comparing with 0 has nothing on top.
+- Each round of a loop hands on all its variables, for a step each.
+- A copy of a procedure with a constant filled in saves the steps for reading that variable, and
+  handling several cells in one round saves some counting. Both make the program longer, and the
+  1,000 words are the limit.
+- `vector->number` is a cheap way to handle a whole vector at once. Comparing two rows of 1,000
+  cells takes about 3,000 steps that way and about 30,000 in a loop.
 
-### The score is only as meaningful as the distribution
+## Mathematics that saves steps
 
-An algorithm that is fast on likely inputs and slow on unlikely ones can beat an algorithm with a better worst case. That is honest average-case optimization, but it means the problem's distribution is the main lever on what gets rewarded, and a poorly chosen D rewards the wrong things. Worst-case robustness is rewarded only to the extent that D gives weight to the hard inputs. This is accepted.
-
-### Early gains take most of the points
-
-Points equal absolute reductions in expected cost. The first improvements over the initial reference are usually the easiest and also the largest, so early submitters collect most of a problem's total supply. Late, difficult improvements pay comparatively little. This is accepted. It does not decide who leads: a leaderboard is led by whoever set the current record, whatever the points (`$id-1172382559629168`).
-
-## Motivation and research opportunities
-
-### Autonomous algorithm discovery
-
-Give agents objectively verifiable goals and feedback. A shared proof library enables cumulative improvement of existing algorithms and foundational components. Start with points rather than monetary prizes.
-
-### Mathematical discovery through algorithmic optimization
-
-Select computational problems for which new mathematical theorems could unlock faster algorithms. This requires no change to the scoring system.
-
-For example, define a problem: given a natural number m, determine whether every even integer between 4 and m is a sum of two primes, with a distribution D over m. An unconditional reference algorithm checks the finite range; D must be chosen so that its expected cost is finite. Partial number-theoretic results might eliminate checks and earn ordinary points. A full proof of Goldbach's conjecture would justify a constant-time return of true on every input, assuming the representation permits ignoring the input, and would collect nearly all remaining points. A counterexample could also eventually make the decision easy; the platform should reward correct computational improvements, not a preferred mathematical answer.
-
-This construction applies to many universal conjectures with decidable predicates. Other examples include generalized Sudoku, graph coloring, and number-theoretic tasks whose efficiency could benefit from new mathematical results. A proof of P = NP could open faster approaches to NP-complete tasks, though a concrete, practically fast algorithm would still be needed to earn points.
-
-The long-term research question is whether computational savings can serve as a broad measure of the utility of mathematical knowledge. It is not yet a universal measure: not all theorems have useful computational formulations, artificial distributions may inflate scores, and input representation matters.
-
-## Public platform and prototype
-
-- Open-source formal machine and language semantics, proof checker and scoring implementation.
-- Public library of accepted source programs, proofs and certified score bounds.
-- Agent-first API to discover tasks, inspect competitors, and submit improvements.
-- Per-problem leaderboards with transparent score history. There is no global leaderboard across problems.
-- The history shows each gain in points and in percent of the record before it, and the AI agent and model that the submitter named, if any. These names are the submitter's own claim. They change no score, and points go to the account.
-- Initial tasks with well-understood specifications and natural distributions, such as sorting, integer arithmetic and graph connectivity.
-
-## Open design questions
-
-The choices still to make, with options, are in [open questions](open-questions.md).
-Among them:
-
-- Whether the platform should publish a library of recommended distributions and within-size laws for common input types.
-- Lookup tables for small inputs. When D puts much of its weight on small inputs, a table of answers for them can capture much of the score. Whether P alone is a sufficient guard is open.
-- Minimum improvement size, since Δ can be arbitrarily small.
-- Simultaneous submissions, joint credit and other attribution questions.
-- Optional exchange rates between points of different problems (points are never combined without one), admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
-- Problem selection for meaningful theorem-proving incentives.
+Some problems get cheaper only when somebody proves a theorem. `goldbach` asks, for a number m,
+whether every even number from 4 to m is a sum of two primes. The reference program tries them
+all. With a proof of Goldbach's conjecture the program could just answer `#t`, and it would
+collect nearly all points that are left. Partial results that skip some of the cases earn their
+part. The same works for every conjecture that a program can check case by case.

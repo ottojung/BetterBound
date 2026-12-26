@@ -1,51 +1,32 @@
-import BetterBound.ExecTactic
+import BetterBound.Reader
 import BetterBound.Problems.BalancedBrackets.Task
 
 /-!
 # The reference program for `balanced-brackets`
 
-It goes along the row and counts how many brackets are open. A closing bracket
-when none is open spoils the row, and so does an open one at the end. It always
-reads the whole row. This file uses only Lean's core library.
+It goes along the vector and counts how many brackets are open. A closing bracket when none is
+open spoils the row, and so does an open one at the end. It always reads the whole vector. This
+file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.BalancedBrackets
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; read the brackets from place i on; good is #f once a bracket closed when none was open
+(define (scan row i open good)
+  (if (= i (vector-length row))
+      (if good (= open 0) #f)
+      (if (vector-ref row i)
+          (scan row (+ i 1) (+ open 1) good)
+          (if (= open 0)
+              (scan row (+ i 1) 0 #f)
+              (scan row (+ i 1) (- open 1) good)))))
+
 (define (balanced-brackets row)
-  (define n (vector-length row))
-  (define pos 0)
-  (define bracket 0)
-  (define open 0)
-  (define zero 0)
-  (define one 1)
-  (define good 1)
-  (define (scan)
-    (if (not (= pos n))
-        (begin
-          (set! bracket (vector-ref row pos))
-          (if (= bracket one)
-              (set! open (+ open 1))
-              (if (= open zero)
-                  (set! good 0)
-                  (set! open (- open 1))))
-          (set! pos (+ pos 1))
-          (scan))))
-  (scan)
-  (if (not (= open zero))
-      (set! good 0))
-  good)"
+  (scan row 0 0 #t))"
 
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-scheme_stmts reference
-
-/-! ## Counting open brackets -/
+/-! ## Counting open brackets on lists -/
 
 /-- With `d` brackets open, `x` closes them all, and never closes one that is not
 open. -/
@@ -107,55 +88,61 @@ theorem closes_iff (x : List Bool) : closes 0 x = true ↔ Balanced x := by
     have := closes_append h 0 []
     simpa [closes] using this
 
-/-! ## The loop -/
+/-! ## The program does that -/
+
+/-- What a round costs on a vector of `n` cells: 24 steps, and three operations on numbers up to
+`n`. -/
+def round (n : Nat) : Nat := 24 + 3 * n.log2
 
 /-- `scan` with the brackets `y` still to come and `d` open. -/
-theorem scan_spec {x : List Bool} {Q R} : ∀ (y : List Bool) i b d g st,
-    x.drop i = y → i + y.length = x.length → g ≤ 1 →
-    (∀ i b d' g' st', g' ≤ 1 → ((g' = 1 ∧ d' = 0) ↔ (g = 1 ∧ closes d y = true)) →
-      st' ≤ st + 9 * y.length + 1 →
-      Q ⟨[.vec 0, N x.length, i, b, N d', N 0, N 1, N g'], [x], st'⟩) →
-    WP reference.stmt.scan Q R ⟨[.vec 0, N x.length, N i, b, N d, N 0, N 1, N g], [x], st⟩ := by
-  intro y
-  induction y with
+theorem scan_spec (x y : List Bool) (i d t : Nat) (good : Bool) (hy : x.drop i = y)
+    (hi : i + y.length = x.length) (hd : d ≤ i) :
+    Calls reference 0 [.vec 0, .int i, .int d, .bool good] ⟨[x.map .bool], t⟩ fun v s =>
+      v = .bool (good && closes d y) ∧
+        s.steps ≤ t + y.length * round x.length + x.length.log2 + 11 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction y generalizing i d t good with
   | nil =>
-    intro i b d g st hy hi hg hQ
-    simp only [List.length_nil] at hi hQ
-    wp_loop
-    exact hQ _ _ _ _ _ hg (by simp [closes]) (by omega)
+    obtain rfl : i = x.length := by simpa using hi
+    enter
+    cases good
+    · simp; omega
+    · step
+      exact ⟨rfl, by omega⟩
   | cons c y ih =>
-    intro i b d g st hy hi hg hQ
-    obtain ⟨hb, hy', hi'⟩ := drop_cons hy
-    simp only [List.length_cons] at hi hQ
+    simp only [List.length_cons] at hi
+    have hlt : i < x.length := by omega
+    rw [List.drop_eq_getElem_cons hlt, List.cons.injEq] at hy
+    have hc : (x.map Val.bool)[i]? = some (.bool c) := by simp [hlt, hy.1]
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hr : (y.length + 1) * round x.length = y.length * round x.length + (24 + 3 * x.length.log2) :=
+      Nat.succ_mul ..
+    have ih := fun d t good hd => ih (i + 1) d t good hy.2 (by omega) hd (shorter_log (by omega))
+    rw [List.length_cons]
+    enter [hc]
+    rw [ite_eq_right (by omega)]
     cases c with
     | true =>
-      simp only [ite_true] at hb
-      wp_loop
-      refine ih _ _ _ _ _ hy' (by omega) hg fun i b d' g' st' h1 h2 h3 => ?_
-      exact hQ _ _ _ _ _ h1 (by rw [h2]; rfl) (by omega)
+      have h2 : longest d 1 (d + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+      step
+      exact (ih _ _ _ (by omega)).mono fun v s ⟨h3, h4⟩ => ⟨h3, by omega⟩
     | false =>
-      simp only [Bool.false_eq_true, ite_false] at hb
-      match d with
-      | 0 =>
-        wp_loop
-        refine ih _ _ _ _ _ hy' (by omega) (by omega) fun i b d' g' st' h1 h2 h3 => ?_
-        exact hQ _ _ _ _ _ h1 (by rw [h2]; simp [closes]) (by omega)
-      | d + 1 =>
-        wp_loop
-        refine ih _ _ _ _ _ hy' (by omega) hg fun i b d' g' st' h1 h2 h3 => ?_
-        exact hQ _ _ _ _ _ h1 (by rw [h2]; rfl) (by omega)
+      step
+      cases d with
+      | zero =>
+        step
+        exact (ih 0 _ _ (by omega)).mono fun v s ⟨h3, h4⟩ => ⟨by simp [h3, closes], by omega⟩
+      | succ d =>
+        have h2 : longest (d + 1 : Nat) 1 d ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+        step
+        exact (ih _ _ _ (by omega)).mono fun v s ⟨h3, h4⟩ => ⟨h3, by omega⟩
 
-/-- The reference program answers every row of n brackets in at most `9 n + 13`
-steps. -/
-theorem reference_spec (x : List Bool) :
-    ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ 9 * x.length + 13 ∧
-      Correct x (run reference.code f (init x)) := by
-  wp_program reference
-  refine scan_spec x 0 _ _ _ _ rfl (by omega) (by omega) fun i b d g st h1 h2 h3 => ?_
-  rw [closes_iff] at h2
-  wp <;> refine ⟨by simp only; omega, fun t h _ => ?_⟩
-  · exact flag_answers (by omega) (by rw [← (by simpa using h2 : _ ↔ Balanced x)]; omega) (h 0 _ rfl)
-  · exact flag_answers h1 (by rw [← (by simpa using h2 : _ ↔ Balanced x)]; omega) (h 0 _ rfl)
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Bool) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 12 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
+  enter
+  exact (scan_spec x x 0 0 _ true rfl (by omega) (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.bool _, h1, Data.says_bool (by simpa using closes_iff x), by omega⟩
 
 end BetterBound.Problems.BalancedBrackets

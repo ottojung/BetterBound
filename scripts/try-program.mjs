@@ -1,33 +1,62 @@
 // Runs a program the way a problem's page does: on every input of a problem that
 // has few of them, and on 100 random inputs of any other problem. Needs only Node.
 //
-//     node scripts/try-program.mjs PROBLEM FILE.scm
+//     node scripts/try-program.mjs PROBLEM program.scm
+//     node scripts/try-program.mjs PROBLEM program.scm "INPUTS"
+//
+// The second form runs it on one input, written as on the page, such as "12 (+ 1 5)".
+//
+//     node scripts/try-program.mjs --proof PROBLEM program.scm > proof.lean
+//
+// On a problem whose every input is run, this writes the proof as well, and says what it found
+// on the error output. Lean runs the program on all inputs again when it checks that proof.
 //
 // Where every input is run, the average is the one that the checker will find. The answers
-// are compared with those of the starting program, which is proved right. Where that is
-// too slow for the usual inputs, smaller ones are compared.
+// are compared with those of the starting program, which is proved right, or given to a
+// program that is proved to tell right answers from wrong ones. Where that is too slow for the
+// usual inputs, smaller ones are compared. It ends with 0 if nothing went wrong.
 import { readFileSync } from "node:fs";
 import { attempt } from "../site/js/attempt.js";
 import { alone } from "../site/js/scheme.js";
+import { proofFor } from "../site/js/proof.js";
 
-const [id, file] = process.argv.slice(2);
+const MOST = 300000; // steps in all that Lean runs in a few minutes
+const args = process.argv.slice(2), proof = args[0] === "--proof";
+if (proof) args.shift();
+const [id, file, input = null] = args;
 const p = JSON.parse(readFileSync(new URL("../site/problems.json", import.meta.url))).find((x) => x.id === id);
 if (!p || !file) {
-  console.error(id && !p ? `no problem is called ${id}` : "usage: node scripts/try-program.mjs PROBLEM FILE.scm");
+  console.error(id && !p ? `no problem is called ${id}` : 'usage: node scripts/try-program.mjs [--proof] PROBLEM program.scm ["INPUTS"]');
   process.exit(2);
 }
+const say = proof ? console.error : console.log;
+const count = (n) => n.toLocaleString("en-US");
 const proved = alone(readFileSync(new URL(`../site/programs/${id}.scm`, import.meta.url), "utf8"));
-const r = attempt({ facts: p, program: readFileSync(file, "utf8"), proved, input: null, draws: 100, patience: 20000 }, () => {});
-if (r.refused) console.log(`This program cannot run: ${r.refused}.`);
-else if (r.input !== undefined) {
-  console.log(`Wrong on the input ${r.input || "(empty)"}: ${r.fault || `the program answers ${r.say}. The right answer is ${r.should}.`}`);
+const r = attempt({ facts: p, program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
+const wrong = () => `The program answers ${r.say}.${r.should ? ` ${p.judge ? "A" : "The"} right answer is ${r.should}.` : ""}`;
+
+if (r.problem) say(r.problem);
+else if (r.refused) say(`This program cannot run: ${r.refused}.`);
+else if (r.input !== undefined) say(`${r.limit ? "Stopped" : "Wrong"} on the input ${r.input}\n${r.fault || wrong()}`);
+else if (r.fault) say(r.limit ? r.fault : `The program stopped with an error. ${r.fault}`);
+else if (input !== null) {
+  say(`${count(r.steps)} ${r.steps === 1 ? "step" : "steps"} on this input.`);
+  say(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong. ${wrong()}` : `The answer is ${r.say}. Checking that takes too long for an input this large.`);
 } else {
-  console.log(`Steps on average over ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
-  const compared = r.checked + r.small, smaller = r.small ? `${r.small} smaller ones` : "";
-  console.log(r.other ? `It answers as the starting program does on ${compared - r.other} of ${compared} inputs. On the rest it may be right too: there can be more than one right answer.`
-    : r.checked === r.done ? "Right on all of them."
-    : compared ? `Right on ${[r.checked ? `${r.checked} of them` : "", smaller].filter(Boolean).join(" and on ")}. The rest are too large to check here.`
+  say(`Steps on average over ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
+  const smaller = r.small ? `${r.small} smaller ones` : "";
+  say(r.checked === r.done ? "Right on all of them."
+    : r.checked + r.small ? `Right on ${[r.checked ? `${r.checked} of them` : "", smaller].filter(Boolean).join(" and on ")}. The rest are too large to check here.`
     : "Whether it is right cannot be told: checking takes too long for inputs this large.");
-  console.log(`Its machine code has ${r.bytes.toLocaleString("en-US")} bytes, of ${p.sizeCap.toLocaleString("en-US")} at most.`);
 }
-process.exit(r.done ? 0 : 1);
+if (r.words) say(`The program has ${count(r.words)} words, of ${count(p.maxSize)} at most.`);
+let failed = r.problem || r.refused || r.fault || r.input !== undefined || r.right === false;
+if (proof && !failed) {
+  if (r.exact && r.steps <= MOST) console.log(proofFor(p, `${r.steps}/${r.done}`));
+  else {
+    failed = true;
+    say(r.exact ? `That is more than ${count(MOST)} steps in all, too many for this proof. A program this slow needs another one.`
+      : `${id} has too many inputs to run them all, so its proof.lean has to be written by hand.`);
+  }
+}
+process.exit(failed ? 1 : 0);

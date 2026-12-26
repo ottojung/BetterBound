@@ -1,58 +1,43 @@
-import BetterBound.Problems.Entry
-import BetterBound.Problems.Certify
+import BetterBound.Entry
 import BetterBound.Problems.ThreeInARow.Reference
 
 /-!
 # Problem `three-in-a-row`: has this player won at noughts and crosses?
 
-* **Input:** a board of 3 by 3 squares, row by row, in a row of 9 bits that
-  register 0 refers to, 1 for a stone and 0 for none. Every other register
-  holds 0.
-* **Correct answer:** register 0 holds 1 if three stones stand in a row,
-  across, down or diagonally (`Won`), and 0 if not.
 * **Distribution:** all 512 boards are equally likely.
-* **Reference program:** looks at all eight lines
-  (`ThreeInARow/Reference.lean`). The kernel runs it on all 512 boards: it
-  takes 33,280 steps in all, so its score is 33,280/512 = 65, which is the
-  starting record B₀.
+* **Reference program:** looks at one line after another (`ThreeInARow/Reference.lean`).
 -/
-
-open scoped ENNReal
 
 namespace BetterBound.Problems.ThreeInARow
 
-open BetterBound
-
-/-- The problem: submissions are programs in a subset of R5RS. -/
+/-- The problem. -/
 noncomputable def problem : Problem where
   Input := Fin 512
-  init x := init x.val
-  Correct x s := Correct x.val s
+  args x := args x
+  Correct x d := Correct x d
   dist := uniform (Fin 512)
-  sizeCap := 10240
 
-/-- The checker can run a program on every input, so a program needs no proof of its
-own. -/
+theorem oneAnswer : problem.OneAnswer := fun _ _ _ => Data.Says.unique
+
+/-- A program can be run on every input, so its proof is one line. -/
 theorem everyInput : listing.Covers problem where
   inputs := ⟨Equiv.refl _, fun x => ⟨(uniform_apply (Fin 512) x).trans (by rw [Fintype.card_fin]; rfl),
-    rfl, fun _ h => Datum.answers h⟩⟩
+    rfl, Data.says_bool decide_eq_true_iff⟩⟩
   behaves _ := trivial
 
-/-- The reference program's certificate: its score is at most 33,280/512 = 65 = B₀. -/
-theorem reference_certified : Certified problem reference 65 1 :=
-  everyInput.certify reference 1 (by decide +kernel)
+/-- The reference program's exact average. -/
+theorem reference_certified : Certified problem reference 15869 256 :=
+  everyInput.certify (by decide +kernel)
 
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "three-in-a-row"
   title := "Are there three in a row?"
-  summary := "A board has 3 by 3 squares, and a player has put a stone on some of \
-    them. The program takes a vector of 9 bits, the squares row by row, 1 for a stone \
-    and 0 for none. It returns 1 if three stones stand in a line, across, down or \
-    diagonally, and 0 otherwise. All 512 boards are equally likely."
+  summary := "A board has 3 by 3 squares, and a player has put a stone on some of them. The \
+    program takes a vector of the 9 squares, row by row, #t for a stone and #f for none. It \
+    returns #t if three stones stand in a line, across, down or diagonally, and #f \
+    otherwise. All 512 boards are equally likely."
   budget := 2000000
-  sample := .bits "100010001"
-  oneAnswer := true
-  forbids := []
+  sample := [.bits [true, false, false, false, true, false, false, false, true]]
 
 end BetterBound.Problems.ThreeInARow

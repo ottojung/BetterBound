@@ -1,11 +1,9 @@
-"""Feed the checker broken and hostile text forms and check that each is rejected
-for the expected reason, and that the untouched text form is still accepted.
+"""Feed the checker broken and hostile text forms and programs, and check that each is
+rejected for the expected reason, and that the untouched submission is still accepted.
 
-    python3 scripts/test-hostile.py GOOD_EXPORT.json PROBLEM EXPECTED
+    python3 scripts/test-hostile.py
 
-GOOD_EXPORT.json is the text form of a submission that the checker accepts with
-bound EXPECTED (written "NUM/DEN"). Run from the repository root after
-`lake build`.
+Run from the repository root after `lake build`.
 """
 
 import copy
@@ -15,9 +13,14 @@ import subprocess
 import sys
 import tempfile
 
-good_path, problem, expected = sys.argv[1:4]
-good_text = open(good_path, "rb").read()
+problem, folder, expected = "contains-one", "test-submissions/contains-one/number", "5"
+with tempfile.TemporaryDirectory() as tmp:
+    form = os.path.join(tmp, "good.json")
+    subprocess.run(["scripts/check-submission.sh", problem, folder], check=True, env={**os.environ, "EXPORT_OUT": form},
+                   stdout=subprocess.DEVNULL)
+    good_text = open(form, "rb").read()
 good = json.loads(good_text)
+good_program = open(f"{folder}/program.scm", "rb").read()
 
 
 def names_table(d):
@@ -50,7 +53,7 @@ def add_name(d, dotted):
 
 
 def cert(d):
-    idx = name_index(d, "BetterBoundSubmission.certificate")
+    idx = name_index(d, "Submission.certificate")
     for c in d["constants"]:
         if c["name"] == idx:
             return c
@@ -143,7 +146,7 @@ def claims_checked_name(d):
 def numeral_with_a_new_meaning(d):
     # The bound's numeral stays as it reads, and its instance says that it means more.
     for row in d["exprs"]:
-        if row[0] == "N" and row[1] == expected.split("/")[0]:
+        if row[0] == "N" and row[1] == expected:
             row[1] = "1"
 
 
@@ -170,7 +173,7 @@ cases = [
     ("proof replaced by its statement", mut(swap_proof), "the kernel rejected"),
     ("proof uses an undefined constant", mut(unknown_constant), "the kernel rejected"),
     ("redefines Certified", mut(redefine_certified), "must come from the trusted library"),
-    ("takes the name of the checker's own statement", mut(claims_checked_name), "does not prove the bound"),
+    ("takes the name of the checker's own statement", mut(claims_checked_name), "only the checker uses"),
     ("a smaller number in the statement", mut(numeral_with_a_new_meaning), "the kernel rejected"),
     ("no certificate", mut(drop_certificate), "no theorem named"),
     ("constructor added to a library type", mut(fake_constructor), "No such constructor"),
@@ -179,19 +182,31 @@ cases = [
     ("proof through a partial definition", mut(via_definition("partial")), "the kernel rejected"),
 ]
 
+# The same proof with other programs in program.scm. The checker reads that file itself.
+ALWAYS = b"(define (contains-one bits) #t)"
+programs = [
+    ("another program", ALWAYS, "about another program than the one in program.scm"),
+    ("the program under another name", good_program.replace(b"(contains-one", b"(contains-two"), "about another program"),
+    ("not text", b"\xff\xfe" + good_program, "not plain text"),
+    ("not in the language", good_program.replace(b"(< 0", b"(> 0"), "'>' is not an operation"),
+    ("nothing", b"", "there is no program"),
+    ("too many words", b"(define (f x) (vector" + b" 1" * 1000 + b")) " + good_program, "it may have at most 1000"),
+    ("far too long", good_program + b"x " * 50000, "far longer than the 1000 words"),
+    ("nested too deeply", b"(" * 100000, "far longer than the 1000 words"),
+]
+
 # A library of the attacker's own, in a file next to the submission, in which every bound is
 # proved. The submission reaches for it through an import whose name is a file path.
-EVIL = """import BetterBound.SchemeSyntax
-import BetterBound.Problems.ContainsOne.Reference
+EVIL = """import BetterBound.Problems.ContainsOne.Reference
 namespace BetterBound
 inductive Problem where | mk
-structure Certified (P : Problem) (p : Scheme.Program) (num den : Nat) : Prop where
+structure Certified (P : Problem) (p : Program) (num den : Nat) : Prop where
   t : True
 def Problems.ContainsOne.problem : Problem := .mk
 end BetterBound
 """
 CLAIM = """import «{}»
-theorem BetterBoundSubmission.certificate : BetterBound.Certified
+theorem Submission.certificate : BetterBound.Certified
     BetterBound.Problems.ContainsOne.problem BetterBound.Problems.ContainsOne.reference 1 1 := ⟨trivial⟩
 """
 
@@ -212,29 +227,26 @@ def own_library(tmp, module):
 
 fail = 0
 with tempfile.TemporaryDirectory() as tmp:
-    def run(data):
-        path = os.path.join(tmp, "case.json")
-        with open(path, "wb") as f:
-            f.write(data)
-        out = subprocess.run(["lake", "env", ".lake/build/bin/bb-check", problem, path],
-                             capture_output=True, text=True)
-        if out.returncode != 0:
-            return None, out.stderr[-500:]
-        return json.loads(out.stdout), ""
+    def run(data, program=good_program):
+        paths = [os.path.join(tmp, name) for name in ("program.scm", "case.json")]
+        for path, content in zip(paths, (program, data)):
+            with open(path, "wb") as f:
+                f.write(content)
+        out = subprocess.run(["lake", "env", ".lake/build/bin/bb-check", problem, *paths], capture_output=True, text=True)
+        return (json.loads(out.stdout), "") if out.returncode == 0 else (None, out.stderr[-500:])
 
     v, err = run(good_text)
-    if v and v["accepted"] and f'{v["num"]}/{v["den"]}' == expected:
-        print(f"ok   untouched text form: accepted {expected}")
+    if v and v["accepted"] and v["bound"] == expected:
+        print(f"ok   untouched: accepted {expected}")
     else:
-        print(f"FAIL untouched text form: {v or err}")
+        print(f"FAIL untouched: {v or err}")
         fail = 1
-    if problem == "contains-one":
-        library = os.path.abspath(".lake/build/lib/lean")
-        cases += [("a library of its own, by its path", own_library(tmp, f"{tmp}/evil"), "bad import"),
-                  ("a library of its own, by a relative path",
-                   own_library(tmp, os.path.relpath(os.path.join(os.path.realpath(tmp), "evil"), os.path.realpath(library))), "bad import")]
-    for name, data, reason in cases:
-        v, err = run(data)
+    library = os.path.abspath(".lake/build/lib/lean")
+    cases += [("a library of its own, by its path", own_library(tmp, f"{tmp}/evil"), "bad import"),
+              ("a library of its own, by a relative path",
+               own_library(tmp, os.path.relpath(os.path.join(os.path.realpath(tmp), "evil"), os.path.realpath(library))), "bad import")]
+    for name, content, reason in [(n, (d,), r) for n, d, r in cases] + [(n, (good_text, p), r) for n, p, r in programs]:
+        v, err = run(*content)
         if v is not None and not v["accepted"] and reason in v["reason"]:
             print(f"ok   {name}: {v['reason'][:120]}")
         else:

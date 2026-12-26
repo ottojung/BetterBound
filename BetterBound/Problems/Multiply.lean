@@ -1,71 +1,56 @@
-import BetterBound.Problems.Entry
-import BetterBound.Expectations
+import BetterBound.Entry
 import BetterBound.Problems.Multiply.Reference
 
 /-!
 # Problem `multiply`: multiply two numbers
 
-* **Input:** two numbers a and b with the same number w of binary digits: a row
-  of 2w bits that register 0 refers to, a's digits then b's, least significant
-  first. Every other register holds 0.
-* **Correct answer:** register 0 holds the number a · b.
-* **Distribution:** numbers have 100 digits on average. The number of digits is
-  w with probability (1/101) · (100/101)^w, and all pairs of numbers with that
-  many digits are equally likely.
-* **Reference program:** school multiplication in binary
-  (`Multiply/Reference.lean`). It takes at most `21 w² + 24 w + 20` steps. The
-  mean of w is 100 and the mean of w² is 20,100, so its score is at most
-  424,520, which is the starting record B₀.
+* **Distribution:** two numbers of up to w binary digits, that is, from 0 to 2^w − 1. The
+  number w has probability (1/101) · (100/101)^w, 100 on average, and all pairs of numbers
+  below 2^w are equally likely.
+* **Reference program:** goes through the binary digits of the first number and adds up
+  doubles of the second one (`Multiply/Reference.lean`).
 -/
-
-open scoped ENNReal
 
 namespace BetterBound.Problems.Multiply
 
-open BetterBound
+/-- Two numbers below 2^w. -/
+abbrev Pair (w : ℕ) := Fin (2 ^ w) × Fin (2 ^ w)
 
-/-- The problem: submissions are programs in a subset of R5RS. -/
+/-- The problem. -/
 noncomputable def problem : Problem where
-  Input := List (Bool × Bool)
-  init := init
-  Correct := Correct
-  dist := Lists.geomUniform (Bool × Bool) 100
-  sizeCap := 10240
+  Input := Σ w, Pair w
+  args x := args x.2.1 x.2.2
+  Correct x := Correct x.2.1 x.2.2
+  dist := Sized.geomUniform Pair 100
 
-/-- If every run on numbers of w digits halts correctly within `a w² + b w + c`
-steps, the program is correct and its score is at most `20,100 a + 100 b + c`. -/
-theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.valid = true)
-    (hsize : p.code.byteSize ≤ 10240)
-    (h : ∀ x : List (Bool × Bool), ∃ f, (run p.code f (init x)).status = .halted ∧
-      (run p.code f (init x)).steps ≤ a * x.length * x.length + b * x.length + c ∧
-      Correct x (run p.code f (init x))) :
-    Certified problem p (20100 * a + 100 * b + c) 1 := by
-  refine certify_of_bound problem p
-    (fun x => (a : ℝ≥0∞) * (x : List (Bool × Bool)).length * x.length + b * x.length + c) _ 1
-    hvalid hsize trivial (fun x => ?_) ?_
-  · obtain ⟨f, hh, hs, hc⟩ := h x
-    exact ⟨f, hh, by exact_mod_cast hs, hc⟩
-  · rw [Nat.cast_one, div_one]
-    refine le_trans (Lists.expect_quadratic_le (Bool × Bool) 100 _ a b c (fun _ => le_rfl))
-      (le_of_eq ?_)
-    push_cast; ring
+theorem oneAnswer : problem.OneAnswer := fun _ _ _ h h' => h.trans h'.symm
 
-/-- The reference program's certificate: its score is at most 424,520 = B₀. -/
-theorem reference_certified : Certified problem reference 424520 1 :=
-  certify_of_quadratic reference 21 24 20 reference_valid reference_size reference_spec
+/-- The size of an input, which decides how likely it is. -/
+def size (x : problem.Input) : ℕ := x.1
+
+theorem sizedBy : SizedBy problem size 100 := sizedBy_sized Pair 100
+
+/-- The program's bound, as polynomials in the number of digits and its logarithm. -/
+theorem bound (w : ℕ) : w * (round w + w) + w.log2 + w + 12 =
+    Lists.polyAt [12, 24, 3] w + Lists.polyAt [1, 2] w * (1 * w + 0).log2 := by
+  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
+
+/-- The reference program takes at most 64,233 steps on average. -/
+theorem reference_certified : Certified problem reference 64233 1 :=
+  sizedBy.certify [12, 24, 3] [1, 2] 1 0 7 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x.1 x.2.1 x.2.2 x.2.1.isLt x.2.2.isLt).mono
+      fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
+    (by decide +kernel)
 
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "multiply"
   title := "Multiply two numbers"
-  summary := "The program takes a vector holding two whole numbers a and b with the \
-    same number w of binary digits: a's digits, then b's digits, each least \
-    significant first. It returns the number a * b. The number of digits is \
-    w with probability (1/101) * (100/101)^w, so 100 digits on average, and \
-    all pairs of numbers with w digits are equally likely."
+  summary := "The program takes two whole numbers, a and b, and returns their product. Both \
+    have at most w binary digits, 100 on average: w has probability \
+    (1/101) * (100/101)^w, and a and b are any two numbers from 0 to 2^w - 1, all pairs \
+    equally likely."
   budget := 2000000
-  sample := .bits "011101"
-  oneAnswer := true
-  forbids := []
+  sample := [.int 12, .int 18]
 
 end BetterBound.Problems.Multiply

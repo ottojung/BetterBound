@@ -29,7 +29,7 @@ export function support(site, gh) {
     <section><h2>Easier proofs</h2><div>
       ${goals([
         `Proofs that you can write and check in the browser, as programs already are. Today you have to install ${site.setupGB} GB first.`,
-        "A library of ready-made facts about what loops and other common steps cost.",
+        "A larger library of ready-made facts about what loops and other common steps cost.",
         "Paid time for people who write new problems, and for experts who try to fool the checker.",
       ])}</div></section>
     <section><h2>Before you give</h2><div>

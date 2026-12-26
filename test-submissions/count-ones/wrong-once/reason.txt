@@ -1,1 +1,2 @@
-On the input (vector 1 1 1 1 1 1 1 1), the program returns 7, but the right answer is 8. It is wrong on 1 of the 256 inputs.
+Wrong on the input (vector #t #t #t #t #t #t #t #t)
+The program answers 7. The right answer is 8.

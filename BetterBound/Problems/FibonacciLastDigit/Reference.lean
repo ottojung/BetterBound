@@ -1,102 +1,73 @@
-import BetterBound.ExecTactic
+import BetterBound.Reader
+import BetterBound.Library.Counting
 import BetterBound.Problems.FibonacciLastDigit.Task
 
 /-!
 # The reference program for `fibonacci-last-digit`
 
-It keeps the last digits of two neighbouring Fibonacci numbers and moves both one
-place on, n times. It adds two digits by counting, and starts again at 0 when the
-count reaches ten. This file uses only Lean's core library.
+It keeps the last digits of two neighbouring Fibonacci numbers and moves both one place on,
+n times. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.FibonacciLastDigit
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; the last digit of the sum of two digits
+(define (add-digits a b)
+  (let* ((sum (+ a b)))
+    (if (< sum 10)
+        sum
+        (- sum 10))))
+
+; move the last digits of two neighbours one place on, left times
+(define (walk left this next)
+  (if (= left 0)
+      this
+      (walk (- left 1) next (add-digits this next))))
+
 (define (fibonacci-last-digit n)
-  (define zero 0)
-  (define ten 10)
-  (define this 0)
-  (define next 1)
-  (define sum 0)
-  (define left 0)
-  ; add left to sum, one at a time, and keep only the last digit
-  (define (add)
-    (if (not (= left zero))
-        (begin
-          (set! sum (+ sum 1))
-          (if (= sum ten)
-              (set! sum 0))
-          (set! left (- left 1))
-          (add))))
-  ; move both digits one place on, n times
-  (define (walk)
-    (if (not (= n zero))
-        (begin
-          (set! sum this)
-          (set! left next)
-          (add)
-          (set! this next)
-          (set! next sum)
-          (set! n (- n 1))
-          (walk))))
-  (walk)
-  this)"
+  (walk n 0 1))"
 
-theorem reference_valid : reference.valid = true := by decide +kernel
+theorem add_spec {a b : Nat} (ha : a < 10) (hb : b < 10) (t : Nat) :
+    Calls reference 0 [.int a, .int b] ⟨[], t⟩ fun v s =>
+      v = .int ((a + b) % 10 : Nat) ∧ s.heap = [] ∧ s.steps ≤ t + 20 := by
+  have h1 : longest a b (a + b : Nat) ≤ 4 := longest_le (by omega) (by omega) (by omega)
+  have h2 : shorter (a + b : Nat) 10 ≤ 3 := shorter_le (by omega)
+  enter
+  split
+  · next h => exact ⟨by rw [Val.int.injEq]; omega, by omega⟩
+  · next h =>
+    have h3 : longest (a + b : Nat) 10 ((a + b : Nat) - 10) ≤ 4 :=
+      longest_le (by omega) (by omega) (by omega)
+    exact ⟨by rw [Val.int.injEq]; omega, by omega⟩
 
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-scheme_stmts reference
-
-/-- `add` adds `k` to the digit `s`. -/
-theorem add_spec {n a b : Val} {Q R} : ∀ k s st, s < 10 →
-    (∀ st', st' ≤ st + 7 * k + 1 → Q ⟨[n, N 0, N 10, a, b, N ((s + k) % 10), N 0], [], st'⟩) →
-    WP reference.stmt.add Q R ⟨[n, N 0, N 10, a, b, N s, N k], [], st⟩ := by
-  intro k
+/-- `walk` moves the last digits of the numbers i and i + 1 on by `k` places. -/
+theorem walk_spec (k : Nat) : ∀ i t,
+    Calls reference 1 [.int k, .int (fib i % 10 : Nat), .int (fib (i + 1) % 10 : Nat)] ⟨[], t⟩
+      fun v s => v = .int (fib (i + k) % 10 : Nat) ∧ s.steps ≤ t + 31 * k + logs k + 5 := by
   induction k with
-  | zero =>
-    intro s st hs hQ
-    wp_loop
-    wp_exact hQ _ (Nat.le_refl _)
+  | zero => intro i t; enter; simp
   | succ k ih =>
-    intro s st hs hQ
-    wp_loop <;> refine ih _ _ (by omega) ?_ <;> intro st' h
-    · rw [show (0 + k) % 10 = (s + (k + 1)) % 10 by omega]; exact hQ _ (by omega)
-    · rw [show (s + 1 + k) % 10 = (s + (k + 1)) % 10 by omega]; exact hQ _ (by omega)
-
-/-- `walk` moves the digits of the numbers i and i + 1 on by `k` places. -/
-theorem walk_spec {Q R} : ∀ k i s l st,
-    (∀ b s l st', st' ≤ st + 72 * k + 1 → Q ⟨[N 0, N 0, N 10, N (fib (i + k) % 10), b, s, l], [], st'⟩) →
-    WP reference.stmt.walk Q R
-      ⟨[N k, N 0, N 10, N (fib i % 10), N (fib (i + 1) % 10), s, l], [], st⟩ := by
-  intro k
-  induction k with
-  | zero => intro i s l st hQ; wp_loop; exact hQ _ _ _ _ (by omega)
-  | succ k ih =>
-    intro i s l st hQ
-    wp_loop
-    refine add_spec _ _ _ (by omega) ?_
-    intro st' h
-    wp
+    intro i t
+    have h1 : longest (k + 1 : Nat) 1 k ≤ (k + 1).log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have h2 : logs (k + 1) = logs k + (k + 1).log2 := rfl
+    enter
+    refine (add_spec (by omega) (by omega) _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, hs⟩
+    step
     rw [show (fib i % 10 + fib (i + 1) % 10) % 10 = fib (i + 1 + 1) % 10 by
       rw [show fib (i + 1 + 1) = fib i + fib (i + 1) from rfl]; omega]
-    refine ih _ _ _ _ ?_
-    intro b s l st'' h'
-    rw [show i + 1 + k = i + (k + 1) by omega]
-    exact hQ _ _ _ _ (by omega)
+    exact (ih (i + 1) _).mono fun v s ⟨h3, h4⟩ =>
+      ⟨by rw [h3, show i + 1 + k = i + (k + 1) by omega], by simp only at hs; omega⟩
 
-/-- The reference program answers every number n in at most `72 n + 9` steps. -/
-theorem reference_spec (n : Nat) :
-    ∃ f, (run reference.code f (init n)).status = .halted ∧
-      (run reference.code f (init n)).steps ≤ 72 * n + 9 ∧
-      Correct n (run reference.code f (init n)) := by
-  wp_program reference
-  refine walk_spec n 0 _ _ _ ?_
-  intro b s l st h
-  wp
-  exact ⟨by simp only; omega, fun t h _ => by simpa [Correct, N] using h 0 _ rfl⟩
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : reference.Answers (args n) fun d k =>
+    Correct n d ∧ k ≤ 31 * n + logs n + 6 := by
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter
+  exact (walk_spec n 0 _).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.int _, h1, by rw [Nat.zero_add]; rfl, by omega⟩
 
 end BetterBound.Problems.FibonacciLastDigit

@@ -34,17 +34,12 @@ want("id-token" not in jobs["compile"]["permissions"] and "attestations" not in 
 names = [s.get("name") for s in jobs["check"]["steps"]]
 ifs = {s["name"]: s["if"] for s in jobs["check"]["steps"] if "if" in s}
 BUILD = "Build the checker and what it needs of the trusted library"
-want(jobs["check"]["needs"] == "identify" and "if" not in jobs["check"]
-     and jobs["compile"]["if"] == "needs.identify.outputs.kind == 'proof'"
+want(jobs["check"]["needs"] == "identify" and "if" not in jobs["check"] and "if" not in jobs["compile"]
      and names.index(BUILD) < names.index("Wait for the compile") < names.index("Fetch the compiled text"),
      "signing runs on its own machine, gets ready during the compile and waits for it")
-PROOF, GOING, AGAIN = "steps.id.outputs.kind == 'proof'", "steps.prove.outputs.refused != 'yes'", "steps.sign.outcome == 'failure'"
-want(ifs == {"Run a program without a proof on every input": "steps.id.outputs.kind == 'program'",
-             BUILD: GOING, "Wait for the compile": PROOF, "Fetch the compiled text": PROOF,
-             "Take the one file out of it": PROOF, "Build what else the compiled text names": PROOF,
-             "Check with both kernels": GOING, "Give the signing service a minute": AGAIN,
-             "Sign the result, second try": AGAIN},
-     "both kernels are skipped only for a program that is already turned down")
+AGAIN = "steps.sign.outcome == 'failure'"
+want(ifs == {"Give the signing service a minute": AGAIN, "Sign the result, second try": AGAIN},
+     "every submission goes through the same steps")
 want([s["name"] for s in jobs["check"]["steps"] if s.get("continue-on-error")] == ["Sign the result"],
      "no step can fail unnoticed but the first try at signing")
 for name, job in jobs.items():
@@ -60,15 +55,15 @@ for name, job in jobs.items():
                 want(w["repository"] == "ottojung/BetterBound" and w["ref"] == "${{ %s.outputs.sha }}" % own,
                      f"{name}: Better Bound's code at the signed commit")
 sign = [s for s in jobs["check"]["steps"] if s.get("uses", "").startswith("actions/attest")]
-want(len(sign) == 2 and sign[0]["with"] == sign[1]["with"] and sign[0]["with"]["subject-path"] == "signed/submission",
-     "it signs the submission file that the signing job copied itself")
+want(len(sign) == 2 and sign[0]["with"] == sign[1]["with"] and sign[0]["with"]["subject-path"] == "signed/*",
+     "it signs the two files that the signing job copied itself")
 last = jobs["check"]["steps"][-2:]
 want(last[0] is sign[1] and last[1]["name"] == "Accepted or turned down",
      "a refusal is signed first, and then turns the run red")
 run = " ".join(s.get("run", "") for s in jobs["check"]["steps"])
 want("needs.compile" not in run and "lean -o" not in run and "lake env lean " not in run, "the signing job never compiles submission code")
 # Another job of the same run can be on a machine that the caller owns, so what it
-# says is not trusted: the signing job works out the commit and the file by itself.
+# says is not trusted: the signing job works out the commit and the files by itself.
 want("needs.identify" not in str(jobs["check"]["steps"]) and "needs.compile" not in str(jobs["check"]["steps"]),
      "the signing job takes no value from another job")
 want([s.get("id") for s in jobs["check"]["steps"]][1] == "id"
@@ -77,8 +72,8 @@ want([s.get("id") for s in jobs["check"]["steps"]][1] == "id"
 idrun = jobs["identify"]["steps"][-1]["run"]
 want("job_workflow_sha" in idrun and "ottojung/BetterBound/.github/workflows/check.yml@" in idrun,
      "the commit comes from GitHub's signed token")
-most = json.load(open("config/submissions.json"))["maxFileBytes"]
-want(f"MOST = {most} " in idrun, "the check and the recording take files of the same size")
+most = json.load(open("config/submissions.json"))["maxBytes"]
+want(f"MOST = {most} " in idrun, "the check and the recording take submissions of the same size")
 want(submit["jobs"]["check"]["uses"] == "ottojung/BetterBound/.github/workflows/check.yml@main",
      "the Submit workflow calls Better Bound's copy, not the fork's own")
 
@@ -127,9 +122,39 @@ with tempfile.TemporaryDirectory() as d:
         with open(os.path.join(d, name), "w") as f:
             f.write(text)
         return modules.modules("contains-one", modules.imports(os.path.join(d, name)))
-    ours, tactic = "BetterBound.Problems.ContainsOne", "BetterBound.ExecTactic"
+    ours, tactic = "BetterBound.Problems.ContainsOne", "BetterBound.Certify"
     want(named("a.lean", f"import {ours} import {tactic}\n") == [ours, tactic], "the modules that a file imports are built")
-    want(named("a.json", json.dumps({"imports": [tactic, 3, "--help", "../x", "BetterBound.Nothing", "BetterBound.", "Tools.Check", "BetterBoundTests.R5RS", "A B"]}))
+    want(named("a.json", json.dumps({"imports": [tactic, 3, "--help", "../x", "BetterBound.Nothing", "BetterBound.", "Tools.Check", "BetterBoundTests.Costs", "A B"]}))
          == [ours, tactic], "and nothing else that it names")
-    want(named("a.scm", f"; import {tactic}\n") == [ours] and named("b.json", '{"imports": 1}') == [ours], "the problem's own module always is")
+    want(named("b.json", '{"imports": 1}') == [ours], "the problem's own module always is")
+
+# The submission is one folder with its two files, and nothing else is let through.
+PROGRAM = idrun[idrun.index("PYTHON'") + 7:idrun.rindex("PYTHON\n")].replace("\nmain()", "")
+look = {"__name__": "identify"}
+exec(PROGRAM, look)
+P, L, SMALL = "submissions/contains-one/a/program.scm", "submissions/contains-one/a/proof.lean", "x"
+for what, files, ok in [
+        ("both files", {P: SMALL, L: SMALL}, True), ("no proof", {P: SMALL}, False), ("no program", {L: SMALL}, False), ("nothing", {}, False),
+        ("a third file", {P: SMALL, L: SMALL, "submissions/contains-one/a/more.lean": SMALL}, False),
+        ("a file for another problem", {P: SMALL, L: SMALL, "submissions/reach/a/proof.lean": SMALL}, False),
+        ("files in two folders", {P: SMALL, "submissions/contains-one/b/proof.lean": SMALL}, False),
+        ("another file name", {P: SMALL, "submissions/contains-one/a/Proof.lean": SMALL}, False),
+        ("a folder too deep", {P.replace("/a/", "/a/b/"): SMALL, L.replace("/a/", "/a/b/"): SMALL}, False),
+        ("a bad name", {P.replace("/a/", "/A$/"): SMALL, L.replace("/a/", "/A$/"): SMALL}, False),
+        ("a link for a file", {P: SMALL, L: None}, False),
+        ("a link to a folder beside them", {P: SMALL, L: SMALL, "submissions/contains-one/b": None}, False)]:
+    with tempfile.TemporaryDirectory() as d:
+        for path, text in files.items():
+            os.makedirs(os.path.dirname(os.path.join(d, path)), exist_ok=True)
+            if text is None:
+                os.symlink("/etc" if path.endswith("/b") else "/etc/passwd", os.path.join(d, path))
+            else:
+                with open(os.path.join(d, path), "w") as f:
+                    f.write(text)
+        try:
+            found = look["submission"](d)
+        except SystemExit as err:
+            found = None
+            want(str(err).startswith("::error::"), f"identify says what is wrong with {what}")
+        want((found == "submissions/contains-one/a") if ok else found is None, f"identify {'takes' if ok else 'refuses'} {what}")
 sys.exit(fail)

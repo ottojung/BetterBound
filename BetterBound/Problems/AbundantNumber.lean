@@ -1,46 +1,50 @@
-import BetterBound.Problems.Entry
-import BetterBound.Problems.Certify
+import BetterBound.Entry
 import BetterBound.Problems.AbundantNumber.Reference
 
 /-!
 # Problem `abundant-number`: is this number abundant?
 
-* **Input:** a whole number n, 0 or more, in register 0. Every other register
-  holds 0, and there are no vectors.
-* **Correct answer:** register 0 holds 1 if the smaller numbers that divide n
-  add up to more than n (`Abundant`), and 0 if not.
-* **Distribution:** n has mean 100,000: n has probability (1/100,001) ·
-  (100,000/100,001)^n.
-* **Reference program:** tries every smaller number, and adds up those that
-  divide n (`AbundantNumber/Reference.lean`). It takes at most `10 n² + 12 n +
-  15` steps. The mean of n² is 20,000,100,000, so its score is at most
-  200,002,200,015, which is the starting record B₀.
+* **Distribution:** n has probability (1/100,001) · (100,000/100,001)^n, and its mean is
+  100,000.
+* **Reference program:** tries every smaller number, and adds up those that divide n
+  (`AbundantNumber/Reference.lean`).
 -/
-
-open scoped ENNReal
 
 namespace BetterBound.Problems.AbundantNumber
 
-open BetterBound
+open Divides
 
-/-- The problem: submissions are programs in a subset of R5RS. -/
+/-- The problem. -/
 noncomputable def problem : Problem where
   Input := ℕ
-  init := init
+  args := args
   Correct := Correct
   dist := Nats.geom 100000
-  sizeCap := 10240
+
+theorem oneAnswer : problem.OneAnswer := fun _ _ _ => Data.Says.unique
 
 /-- The size of an input, which decides how likely it is. -/
-def size : problem.Input → ℕ := id
+def size : problem.Input → ℕ := id (α := ℕ)
 
 theorem sizedBy : SizedBy problem size 100000 := sizedBy_nat 100000
 
-/-- The reference program's certificate: its score is at most 200,002,200,015 = B₀. -/
-theorem reference_certified : Certified problem reference 200002200015 1 :=
-  sizedBy.certify_quadratic 10 12 15 one_pos reference_valid reference_size
-    trivial (Meets.one (fun x : ℕ => reference_spec x)
-      fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
+/-- 200 times the program's bound, as polynomials in n and the logarithm of n. -/
+theorem bound (n : ℕ) :
+    200 * (tries (10 + n.log2) n 1 (n - 1) + n * perNumber n + 2 * n.log2 + 11) ≤
+      Lists.logsAt [[2200, 7165], [400, 2811], [0, 228]] n (1 * n + 0).log2 := by
+  have h1 := tries_all (10 + n.log2) n n.log2
+  have h2 := tries_mono (10 + n.log2) n 1 (j := n - 1) (k := 2 ^ (n.log2 + 1) - 1)
+    (by have := Nat.lt_log2_self (n := n); omega)
+  simp only [Lists.logsAt, Lists.polyAt, perNumber, one_mul, add_zero]
+  linarith
+
+/-- The reference program takes at most 63,363,765 steps on average. -/
+theorem reference_certified : Certified problem reference 63363765 1 :=
+  sizedBy.certify_logs 200 [[2200, 7165], [400, 2811], [0, 228]] 1 0 17
+    (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
+      ⟨h1, le_trans (Nat.mul_le_mul_left 200 h2) (bound x)⟩)
+    (by decide +kernel)
 
 /-- What the site says about the problem. -/
 def entry : Entry where
@@ -48,12 +52,10 @@ def entry : Entry where
   title := "Is this number abundant?"
   summary := "A number is abundant if the smaller numbers that divide it add up to \
     more than the number itself. The first one is 12, because 1 + 2 + 3 + 4 + 6 = 16. \
-    The program takes a whole number n, 0 or more, and returns 1 if n is abundant, and \
-    0 otherwise. The mean of n is 100,000: n has probability (1/100001) * \
+    The program takes a whole number n, 0 or more. It returns #t if n is abundant, and \
+    #f otherwise. The mean of n is 100,000: n has probability (1/100001) * \
     (100000/100001)^n."
   budget := 2000000
-  sample := .num 12
-  oneAnswer := true
-  forbids := []
+  sample := [.int 12]
 
 end BetterBound.Problems.AbundantNumber

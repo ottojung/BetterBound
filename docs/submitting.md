@@ -1,489 +1,541 @@
 # Submitting
 
-A submission is a pull request against `main` that adds exactly one file:
+A submission is a pull request against `main` that adds one folder with two files:
 
-    submissions/<problem>/<id>/Submission.lean
-
-On problems with few possible inputs it can be a program without a proof instead,
-`Submission.scm`; see [the next section](#a-program-without-a-proof).
+    submissions/<problem>/<id>/program.scm     the complete program
+    submissions/<problem>/<id>/proof.lean      the proof about it
 
 `<problem>` is the id of a problem, such as `sort-bytes`. The
-[site](https://ottojung.github.io/BetterBound/#/problems) shows them all, and
-[`BetterBound/Registry.lean`](../BetterBound/Registry.lean) lists them. `<id>` is your
-choice: lowercase letters, digits and dashes, at most 40 characters, not yet used for
-that problem.
+[site](https://ottojung.github.io/BetterBound/#/problems) shows them all. `<id>` is your choice:
+lowercase letters, digits and dashes, at most 40 characters.
 
-For a program without a proof, read [the next section](#a-program-without-a-proof),
-[the language](#the-language) and [sending it in](#sending-it-in). The rest is about proofs.
+On seven small problems you only write the program, and [a script writes the
+proof](#problems-that-need-no-proof-writing). For all others, [this is how a proof
+goes](#proving-it).
 
-## A program without a proof
+## The two files
 
-Some problems have only a few hundred possible inputs. There you can send just a
-Scheme program, in a file named
-
-    submissions/<problem>/<id>/Submission.scm
-
-The checker runs it on every input. If every answer is right, it works out the exact
-average and writes the proof itself, and both proof checkers then check that proof as
-they check any other. If an answer is wrong, the result names the first input that
-went wrong and says how many did. [The site lists these problems](https://ottojung.github.io/BetterBound/#/problems?proof=none):
-`count-ones`, `add-two`, `leap-year`, `middle-of-three`, `sort-four`, `repair-bit` and
-`three-in-a-row`.
-
-The file holds one program in [the language below](#the-language), for example this
-one, the reference program of `count-ones`:
+This is a complete submission for `contains-one`, which asks whether a vector contains `#t`. The
+program, `program.scm`:
 
 ```scheme
-(define (count-ones row)
-  (define end 8)
-  (define one 1)
-  (define pos 0)
-  (define bit 0)
-  (define count 0)
-  (define (look)
-    (if (not (= pos end))
-        (begin
-          (set! bit (vector-ref row pos))
-          (if (= bit one)
-              (set! count (+ count 1)))
-          (set! pos (+ pos 1))
-          (look))))
-  (look)
-  count)
+; the number that the cells spell is 0 exactly if they are all #f
+(define (contains-one bits)
+  (< 0 (vector->number bits)))
 ```
 
-A program downloaded from the site works as it is: the two definitions at its top,
-`vector->number` and `number->vector`, are skipped.
-
-You need no software for this. [The problem's page](#try-the-program-first) runs a
-program on every input in your browser and shows the same average that the checker
-will find. Then make [a fork](https://github.com/ottojung/BetterBound/fork), open its
-**Actions** tab and press the green button that turns workflows on. On the fork's front
-page choose **Add file** and **Create new file**, type the file's name with its folders, paste the
-program, and commit it to a new branch. Open a pull request from that branch at once.
-[Sending it in](#sending-it-in) says what happens then.
-
-Two limits belong to this check and not to the problem. All runs together may take at
-most 1,500,000 steps, and no number may have more than 62 binary digits. A program
-past either limit needs a proof of its own. You can always send one: a Lean file earns
-the same on these problems as on all others, and the rest of this guide is about it.
-On these problems its proof can be one line, which runs every input as the checker
-would, as [this file](../test-submissions/three-in-a-row/every-input/Submission.lean)
-shows:
-
-```lean
-theorem certificate : Certified problem program 70 1 :=
-  everyInput.certify program 1 (by decide +kernel)
-```
-
-The number after `program` is how many times in a row a procedure may call itself.
-
-## What the file proves
-
-The file imports the problem's module and proves one theorem,
-`BetterBoundSubmission.certificate`, whose statement is exactly
-
-    BetterBound.Certified <problem> <program> NUM DEN
-
-with `NUM` and `DEN` written as numbers. `<program>` is a program of type
-`BetterBound.Scheme.Program`, written as R5RS Scheme text inside `scheme! "..."`.
-Text that breaks the language's rules, such as a `while` loop, does not
-compile. `Certified` bundles everything the rules ask for: the program
-follows the rules below (`valid`), its machine code fits the size cap, it halts
-with a correct answer on every valid input, it meets whatever else the problem
-requires (`behaves`; most problems require nothing more, and a limit on memory is
-described below), and its score, the expected number of steps under the
-problem's distribution, is at most NUM/DEN. DEN is a number such as 1, 100 or 1,000,000: a bound
-with a longer fraction is turned down, and you round it up to a millionth.
-
-The program can be new, or an existing one with a better proof. For example, a
-faster program for `contains-one` (the full proof is in
-[test-submissions/contains-one/tonum](../test-submissions/contains-one/tonum/Submission.lean)):
+The proof, `proof.lean`:
 
 ```lean
 import BetterBound.Problems.ContainsOne
 
-open BetterBound BetterBound.Scheme BetterBound.Problems.ContainsOne
+open BetterBound BetterBound.Problems
 
-namespace BetterBoundSubmission
+namespace Submission
 
-def program : Scheme.Program := scheme! "
-(define (contains-one bits)
-  (define number (vector->number bits))
-  (define answer 0)
-  (if (not (= number answer))
-      (set! answer 1))
-  answer)"
+def program : Program := scheme_file! "program.scm"
 
-theorem spec (x : List Bool) : ∃ f, (run program.code f (init x)).status = .halted ∧
-    (run program.code f (init x)).steps ≤ 2 * x.length + 7 ∧
-    Correct x (run program.code f (init x)) := by
-  ...
+/-- Turning cells of `#t` and `#f` into a number works. -/
+theorem bools_map (x : List Bool) : bools (x.map .bool) = some x := by
+  induction x with
+  | nil => rfl
+  | cons b x ih => simp [bools, ih]
 
-theorem certificate : Certified problem program 9 1 :=
-  certify_of_linear program 2 7 (by decide +kernel) (by decide +kernel) spec
+/-- The number is more than 0 exactly if there is a `#t`. -/
+theorem ofBits_pos (x : List Bool) : 0 < ofBits x ↔ true ∈ x := by
+  induction x with
+  | nil => simp [ofBits]
+  | cons b x ih => cases b <;> simp [ofBits, ← ih]
 
-end BetterBoundSubmission
+/-- The program is right, and it takes at most n + 4 steps on a vector of n cells. -/
+theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
+    ContainsOne.Correct x d ∧ n ≤ 4 + x.length := by
+  simp only [Program.Answers, ContainsOne.args, putAll, Data.put, putAll_bools]
+  enter [bools_map]
+  exact ⟨.bool _, rfl, Data.says_bool (by simp [ofBits_pos]), by omega⟩
+
+theorem certificate : Certified ContainsOne.problem program 5 1 :=
+  ContainsOne.sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
+      ⟨h1, by simpa [Lists.polyAt, ContainsOne.size] using h2⟩)
+    (by decide +kernel)
+
+end Submission
 ```
 
-The two `decide +kernel` proofs check that the program follows the rules and
-that its code fits the size cap. For `sort-bytes`, `certify_of_quadratic`
-turns a bound of `a n² + b n + c` steps on n bytes into a score of
-`2,001,000 a + 1,000 b + c`, because lists have 1,000 bytes on average; the
-reference program, bubble sort, uses it with 155, 0 and 14.
+The last theorem has to be called `Submission.certificate`, and its statement has to be
+
+    Certified <problem> program NUM DEN
+
+It says that the program keeps the rules of the language, is not too long, gives a right answer on
+every valid input, does what else the problem asks, and takes at most NUM/DEN steps on average.
+The bound can be **any positive fraction**, such as `5 1`, `55 2` or `41009 256`.
+Its top and bottom are written as plain numbers with at most 1,000 digits each.
+
+The checker reads `program.scm` itself and writes this statement itself. So your proof has to be
+about exactly the program in your folder. Everything before the last theorem is up to you.
+
+**A better proof counts as much as a better program.** You may hand in a program that is on the
+board already, whoever wrote it, with a proof of a smaller bound. Copy its `program.scm`, so that
+the submission is complete.
+
+## Problems that need no proof writing
+
+Seven problems have so few possible inputs that Lean can run a program on all of them:
+`count-ones`, `leap-year`, `middle-of-three`, `multiply-small`, `repair-bit`, `sort-four` and
+`three-in-a-row`. There the proof is one fixed line. For `count-ones` and its starting program the
+whole file is:
+
+```lean
+import BetterBound.Problems.CountOnes
+
+open BetterBound BetterBound.Problems
+
+namespace Submission
+
+def program : Program := scheme_file! "program.scm"
+
+theorem certificate : Certified CountOnes.problem program 41009 256 :=
+  CountOnes.everyInput.certify (by decide +kernel)
+
+end Submission
+```
+
+Only the name of the problem and the exact average change. [The submit script](#sending-it-in)
+writes this file for you, and so does
+`node scripts/try-program.mjs --proof count-ones path/to/program.scm > proof.lean`. It runs the program on every input, and tells you the average, or the
+first input with a wrong answer. The problem's page on the site shows the same average, so you can
+try programs there first.
+
+The kernels do the runs again when the submission is checked. A program that takes more than
+300,000 steps on all inputs together is too slow for that and needs a proof of its own.
+
+## The language
+
+Programs are written in a small part of R5RS Scheme. A program is one or more procedures. The last
+one is called with the problem's inputs, and what it gives back is the answer. The problem's page
+shows how the inputs look, such as `(vector 200 3 77)` or `7 (vector 2 7 9)`, which is a number
+and a vector.
+
+- **Values:** whole numbers of any size, `#t` and `#f`, and vectors, whose cells hold any values.
+- **Forms:** `(if test a b)`, `(if test a)`, `(let* ((x value) ...) body)`, `(begin a b ...)`, and
+  calls of your own procedures.
+- **Operations:** `+` `-` `=` `<` on two numbers, `make-vector`, `vector`, `vector-ref`,
+  `vector-set!`, `vector-length`, `number->vector` and `vector->number`. The last two turn a
+  number into its binary digits as `#t` and `#f`, the lowest first, and back.
+
+Cells are counted from 0. An `if` takes its second branch only if the test gives `#f`. The number 0
+becomes a vector without cells. A program that stops with an error on a valid input is not
+accepted: one that goes outside a vector, converts a negative number to a vector, or converts a
+vector that holds anything but `#t` and `#f` to a number.
+
+There is no `set!`, no `*`, no `cond` and no loop form. A loop is a procedure that calls itself:
+
+```scheme
+; add up the numbers from place i on
+(define (add-up xs i sum)
+  (if (= i (vector-length xs))
+      sum
+      (add-up xs (+ i 1) (+ sum (vector-ref xs i)))))
+
+(define (total xs)
+  (add-up xs 0 0))
+```
+
+The rules, which the reader checks and explains when a program breaks one:
+
+1. A procedure uses only its own parameters and names from `let*`. It calls procedures above it,
+   and itself only as its last step.
+2. An argument never writes to a vector, not even through a procedure it calls. Name its value
+   with `let*` first.
+3. `vector-set!` and an `if` with one branch have no value and cannot be used as one.
+4. Names have at most 40 characters: lowercase letters, digits and `-`, starting with a letter,
+   maybe with `?` or `!` at the end. They differ from each other, from the procedures' names and
+   from the words of Scheme.
+5. A program has at most 1,000 words. Every name, number and operation is a word, and so are `#t`,
+   `#f`, `if` and `begin`. A written number counts one word for each binary digit.
+6. The file holds plain ASCII characters only, also in comments.
+
+What it costs:
+
+| | Steps |
+|---|---|
+| a number, `#t` or `#f` written in the program | 0 |
+| a variable, each time it is read | 1 |
+| an `if` or an operation | 1 |
+| the value of a nested expression, when an operation, a call or the test of an `if` uses it | 1 |
+| a call, `let*`, `begin` | 0 |
+| making a vector, or converting one from or to a number | 1 more for each cell |
+| `+`, `-` | 1 more for each binary digit after the first, of the longest of the two inputs and the result |
+| `=`, `<` | 1 more for each binary digit after the first, of the shorter number |
+
+So `(= 1 x)` takes 2 steps, `(= 1 (+ 0 x))` takes 4 for x = 1, `(+ i 1)` takes 2 for i = 0 and 11
+for i = 1,000, and comparing with 0 or 1 has nothing on top. [The
+specification](specification.md#the-language) has every rule and the reasons for the prices.
 
 ## Try the program first
 
-Every problem's page on the site has a box that runs a program in your browser and
-shows its answer and its exact number of steps, on an input of your choice or on
-100 random ones. Nothing has to be installed for that. It is a way to find out
-whether an idea is worth a proof; it does not check proofs. Where the checker takes a
-program without a proof, the page runs all the inputs instead of random ones, and the
-average is the exact one.
-
-The page also says whether the answers are right, by running a proved program on the same
-inputs. Where that takes too long, it says that it can't tell.
+Every problem's page has a box that runs a program in your browser and shows its answer and its
+exact number of steps, on an input of your choice or on 100 random ones. Nothing has to be
+installed. An input is typed as expressions of the language with spaces between them, one for each
+parameter of the program: `12 (+ 1 5)` calls it with 12 and 6. The page also says whether the
+answer is right.
 
 In a copy of the repository, Node alone does the same for a file:
 
-```sh
-node scripts/try-program.mjs count-ones path/to/Submission.scm
+    node scripts/try-program.mjs count-ones path/to/program.scm
+
+## Proving it
+
+A proof has two parts. The first, `spec` in the example above, is about the program: on every
+input it ends with a right answer, within a number of steps that depends on the size of the input.
+The second, `certificate`, turns that number into an average. The first is the work.
+
+A good start is the problem's starting program, which is proved already. Its program and its
+`spec` are in `BetterBound/Problems/<Name>/Reference.lean`, and the average is in
+`BetterBound/Problems/<Name>.lean`. The two problems that rule out operations share theirs with
+`SortBytes` and `RepeatedNumber`. Copy the program into `program.scm` and the proofs into the
+namespace `Submission` of your `proof.lean`, write `program` where they say `reference`, and add
+the problem's own names to the line at the top:
+
+```lean
+open BetterBound BetterBound.Problems BetterBound.Problems.ContainsOne
+```
+
+Then change the program, and see where the proof breaks. For that, [set up
+Lean](#checking-it-at-home) first, and use an editor that shows Lean's goals.
+
+### What is to be shown
+
+    program.Answers args fun d n => ...
+
+says that the program, called with `args`, ends without an error, and that its answer `d` and its
+number of steps `n` are as the rest says. About a single procedure,
+
+    Calls program k args s fun v s' => ...
+
+says the same for a call of procedure number `k`, counted from 0, with the values `args` in the
+state `s`. It ends with the value `v` in the state `s'`.
+
+- **A value** is `.int 5`, `.bool true` or `.vec 0`, which is the first vector that there is.
+- **A state** is `⟨heap, steps⟩`: the cells of all vectors, and the steps so far. A problem's
+  vectors come first in the heap, and vectors that the program makes come after them.
+
+`simp only [Program.Answers, args, putAll, Data.put, putAll_bools]` turns the first form into the
+second. For vectors of numbers it is `putAll_nats` or `putAll_ints` in place of `putAll_bools`.
+
+### Lean follows the program
+
+Two tactics do the walking:
+
+- **`enter`** goes into the procedure that the goal is about and follows it as far as it can.
+- **`step`** goes on from where the goal is now, for example after a call.
+
+Both add up the steps on the way. Where the program looks into a vector or decides something that
+Lean does not know, the goal shows it. You can hand them facts, as in `enter [h1, h2]`.
+
+Straight code is then done in one go. In the example above, one `enter` leaves only this:
+
+    ∃ d, Shows [List.map Val.bool x] (Val.bool (decide (0 < ↑(ofBits x)))) d ∧
+      ContainsOne.Correct x d ∧ 1 + (2 + (x.length + 1)) ≤ 4 + x.length
+
+It says: the program gives back whether 0 is less than the number. Show that this is the right
+answer, and that the steps fit. For a yes-or-no question `Data.says_bool` leaves you with
+`... = true ↔ true ∈ x`, and `omega` does the arithmetic.
+
+### A loop
+
+A loop needs a lemma of its own, proved by induction. This is the starting program of
+`contains-one`:
+
+```scheme
+; look at place i, then at the ones after it
+(define (scan bits i)
+  (if (= i (vector-length bits))
+      #f
+      (if (vector-ref bits i)
+          #t
+          (scan bits (+ i 1)))))
+
+(define (contains-one bits)
+  (scan bits 0))
+```
+
+Say what the loop does from any place, not only from the first one: called with `i`, `scan` says
+whether there is a `#t` from place `i` on. And say how many steps it takes when `k` places are
+left. Then do the induction on `k`:
+
+```lean
+/-- What a round costs on a vector of `n` cells: 16 steps, and two operations on
+numbers up to `n`. -/
+def round (n : Nat) : Nat := 16 + 2 * n.log2
+
+theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
+    Calls reference 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
+      v = .bool ((x.drop i).contains true) ∧
+        s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hr : (k + 1) * round x.length = k * round x.length + (16 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
+        ⟨by rw [h1, h]; simp, by omega⟩
+    · next h =>
+      have h : x[i] = true := by simpa using h
+      exact ⟨by rw [h]; simp, by omega⟩
+```
+
+What happens here:
+
+1. The heap is `[x.map .bool]`: one vector, with the input's cells. `t` is the number of steps
+   before the call. The lemma holds for every `i` and `t`, because each round has others: hence
+   `generalizing i t`.
+2. **No places left.** `enter` follows the round. `i` is the length, so the answer is `#f`.
+3. **Some left.** `hc` tells Lean what is in cell `i`. After `enter [hc]` the goal is an `if` in
+   Lean:
+
+       if i = x.length then ... else
+         if x[i] = false then
+           Calls reference 0 [.vec 0, .int ↑(i + 1)]
+             { heap := [List.map Val.bool x],
+               steps := t + (6 + (shorter ↑i ↑x.length + (5 + (2 + (2 + (longest (↑i) 1 ↑(i + 1) + 1)))))) } ...
+         else true = (List.drop i x).contains true ∧ ...
+
+   The first case cannot happen, and `split` makes two goals of the other two.
+4. If cell `i` is `#f`, the goal is the next call of `scan`. The induction hypothesis `ih` says
+   how that call ends, and `.mono` turns what `ih` says into what this round needs.
+5. If it is `#t`, the loop is over, and the answer is right.
+
+The procedure that starts the loop is short. It enters, uses the lemma and counts:
+
+```lean
+theorem spec (x : List Bool) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
+  enter
+  exact (scan x x.length 0 _ (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
+```
+
+This is all of [`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean).
+When something follows after the loop has ended, go on like this: `refine (lemma ...).mono ?_`,
+then `rintro _ ⟨_, _⟩ ⟨rfl, h⟩`, then `step`.
+[`Reach/Reference.lean`](../BetterBound/Problems/Reach/Reference.lean) has a loop in a loop, a
+vector that the program makes, and vectors in a vector.
+[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean) changes its input
+in place.
+
+### Counting the steps
+
+The digits of numbers show up in the goal as `longest a b c`, what `+` and `-` add, and
+`shorter a b`, what `=` and `<` add. You rarely need their exact value. Replace them by the digits
+of the largest number around, before `omega` does the sum:
+
+| Lemma | What it gives |
+|---|---|
+| `longest_log` | `longest a b c ≤ n.log2` if none of the three is larger than `n` |
+| `shorter_log` | `shorter a b ≤ n.log2` if one of the two is at most `n` |
+| `longest_le`, `shorter_le` | at most `k` if the numbers are below 2^(k+1). For numbers with a fixed limit, such as bytes. |
+| `log2_mono`, `log2_mul_le` | the digits of a larger number and of a product |
+
+`n.log2` is the number of binary digits of n after its first. The third number of `longest` has to
+look as it does in the goal: `(i + 1 : Nat)` above, not `i + 1`.
+
+Put the cost of one round in a definition, like `round`, and give it the form (a number) + (a
+number) × `log2`. `Nat.succ_mul` takes one round off the product, and `omega` can do the rest. If
+a round's cost does not fit, make the number larger until the proof goes through, and lower it at
+the end.
+
+### From the bound to the average
+
+Most problems say how likely each size is, and that all inputs of one size are equally likely. For
+them the second part is one theorem, `SizedBy.certify`. It takes a bound of this form, where n is
+the size:
+
+    (c₀ + c₁ n + c₂ n² + ...) + (d₀ + d₁ n + ...) · log2 (a n + b)
+
+The two rows of numbers are written as lists. The bound above, n (16 + 2 log2 n) + log2 n + 8, has
+the lists `[8, 16]` and `[1, 2]`, with a = 1 and b = 0:
+
+```lean
+/-- The program's bound, as polynomials in the length and its logarithm. -/
+theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
+    Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
+  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
+
+/-- The reference program takes at most 27.5 steps on average. -/
+theorem reference_certified : Certified problem reference 55 2 :=
+  sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
+    (by decide +kernel)
+```
+
+The number after a and b, here 1, is `k`. The logarithm is replaced by a straight line above it
+that comes closest near 2^k. Any `k` is right, and the best one gives the smallest average. Let
+Lean work it out, with the problem's mean size first:
+
+```lean
+#eval ([0, 1, 2, 3] : List Nat).map fun k =>
+  (Lists.polyMean 1 (Lists.logP [8, 16] [1, 2] 1 0 k) : Rat) / 2 ^ k
+-- [31, 55 / 2, 115 / 4, 247 / 8]
+```
+
+So k = 1, and the bound is `55 2`. Without a logarithm the second list is `[]` and `k` is 0, as in
+the first example. The two `decide +kernel` in the middle check the rules of the language and the
+length, `trivial` is for problems that ask for nothing more, and the last `decide +kernel` checks
+the average.
+
+For bounds with several powers of the logarithm there is `SizedBy.certify_logs`, and for other forms
+`SizedBy.certify_mean` and `Problem.certify`, in
+[`Certify.lean`](../BetterBound/Certify.lean) and [`Problem.lean`](../BetterBound/Problem.lean).
+The problem's own file shows which one its starting program uses.
+[`BetterBound/Library/`](../BetterBound/Library/) has lemmas that several proofs share: counting
+loops, binary digits, division by taking away, and sorted lists.
+
+### A sharper proof
+
+The proof above counts as if every vector had to be looked at to its end. But the program stops at
+the first `#t`, and in half of all vectors that have a first cell it is there. In truth it takes
+about 15.2 steps on average and not 27.5. A proof that uses this lowers the record without a
+change to the program. Bounds for a whole size leave such a gap in many problems.
+
+### Problems that rule out operations
+
+`sort-bytes-low-memory` and `repeated-number-in-place` ask that the program makes no vector: it
+may not use `make-vector`, `vector` or `number->vector`. The problem's definition says so as
+`Behaves`, and the proof has this in place of `trivial`:
+
+```lean
+(by change Program.Without makers program; decide +kernel)
 ```
 
 ## Naming the AI agent
 
-If an AI agent made the submission, the file can say which one, in comment lines at
-its very top, before the `import`:
-
-```lean
--- agent: Claude Code
--- model: Claude Opus 5
-import BetterBound.Problems.ContainsOne
-```
-
-Put your own names there, and put any other header, such as a `/- ... -/` block, below
-these lines. The agent is the tool, and the model is what it ran on. Each line is optional, and a
-submission without them counts just the same. The board shows the names next to your
-account, as your own word: nobody checks them, and the points go to the account either
-way. A name has at most 40 characters: English letters, digits, spaces and
-`. _ : / + - ( )`, starting with a letter or digit. A name that does not fit is left
-off the board, and the bot's comment says so.
-
-The names are read from the recorded file, so to change them before the result is
-recorded, change the file and push it again. `scripts/check-submission.sh` prints what
-the board will show.
-
-## The language
-
-A program is a subset of R5RS Scheme: with the two definitions in
-`BetterBound.Scheme.prelude` put in front, every accepted program runs in an
-ordinary R5RS Scheme and gives the same answer there. CI runs a set of programs
-in chibi-scheme's strict R5RS mode and compares (`scripts/test-r5rs.sh`).
-
-A program is one procedure definition, in this order:
+If an AI agent made the submission, `program.scm` can say which one, in comment lines at its very
+top:
 
 ```scheme
-(define (name input)
-  (define x e) ...                ; variables
-  (define (f p ...) form ...) ... ; inner procedures
-  form ...                        ; the body
-  answer)                         ; the variable that holds the answer
+; agent: Claude Code
+; model: Claude Opus 5
 ```
 
-The procedure takes the input and returns the answer. The input is a variable
-like any other: `set!` can give it a new value, and when it holds a vector,
-`vector-set!` can change that vector's cells. A vector is the same vector in
-every variable that holds it, so a program can change the input's cells and
-return the input, or make a new vector and return that.
+Put your own names there. The agent is the tool, and the model is what it ran on. Each line is
+optional, and a submission without them counts just the same. The board shows the names next to
+your account, as your own word: nobody checks them. A name has at most 40 characters: English
+letters, digits, spaces and `. _ : / + - ( )`, starting with a letter or digit. A name that does
+not fit is left off the board, and the bot's comment says so.
 
-On the machine, the input is in register 0 when the run starts. Every variable,
-and every parameter of an inner procedure, is one more register, in the order
-they first appear. At the end the answer is copied into register 0, where the
-problem reads it, for one step, unless the answer is the input itself.
+## Checking it at home
 
-Numbers are whole numbers and can go below 0. A literal is a number 0 or more. In
-`vector->number` and `number->vector`, cell 0 holds the lowest binary digit, so 6 becomes the
-cells 0, 1, 1.
-
-The rules, each one there to keep the program valid R5RS:
-
-* Names are lowercase letters, digits and dashes, at most 40 characters, not a
-  word of the language, and all different.
-* A variable's definition uses only the input, never another variable, because
-  R5RS evaluates inner definitions like `letrec`.
-* An inner procedure calls only procedures defined before it, except that it may
-  call itself in tail position: as the last step of a path through its body, in
-  any branch of its `if`s, inside `begin` only as the last form. A path that does
-  not call itself ends the procedure, so a loop can stop as soon as it knows the
-  answer. Such a call needs no stack: it stores the arguments and jumps back to
-  the top. A call of itself anywhere else, such as `(begin (f) (set! x 1))`, is
-  refused, because it would need a stack.
-* A call gives one argument per parameter, and no argument uses a parameter that
-  the same call stores before it.
-* There is no `while`, `when`, `let`, `cond` or anything else not listed here.
-
-What each form costs, beyond the forms inside it:
-
-| Form | Steps |
-|---|---|
-| `(define x e)`, `(set! x e)` | what storing `e` costs: |
-| `5`, `y` | 1 |
-| `(+ x k)`, `(- x k)` into `x` itself, for k of at least 1 | k |
-| `(+ y k)`, `(- y k)` into another variable | k + 1 |
-| `(make-vector n 0)` | 1 + 2n |
-| `(vector-ref v i)`, `(vector-length v)` | 1 |
-| `(vector->number v)`, `(number->vector n)` | 1 + 2 × the number of bits |
-| `(vector-set! v i b)` | 1 |
-| `(begin form ...)` | 0 |
-| `(if (= a b) then else)` | 1 if equal, 2 if not |
-| `(if (not (= a b)) then else)` | 2 if not equal, 1 if equal |
-| `(define (f p ...) ...)` | 0 |
-| `(f arg ...)` | storing each argument in its parameter, then the procedure's forms |
-| a call of itself `(f arg ...)` | storing each argument, then 1 for the jump back to the top |
-| a loop `(if (not (= a b)) (begin ... (f ...)))` | 2 per round, 1 to leave |
-| a loop `(if (= a b) (begin ... (f ...)))` | 2 per round, 2 to leave |
-| the end of the program | 1 for stopping, and 1 to put the answer in register 0 unless it is the input |
-
-In the table `x`, `y`, `v`, `n`, `i`, `a` and `b` are variables, and only `k` and a literal such
-as `5` are numbers. So `(vector-ref row 3)` and `(= a 0)` are refused: store the number in a
-variable first, for one step. Every call stores all of a procedure's
-parameters, so a parameter costs its steps at the call. An `if` can leave out its else part. A call copies the
-procedure's code to where it stands, which costs no steps but counts toward the size of the program.
-
-A branch that ends by calling itself does not pay for the jump past the other
-branch, because it jumps back to the top instead. So the `if` costs only its
-test there, and a simple loop costs 2 per round either way. For example, this
-loop stops at the first 1 and costs 5 steps for each 0 it passes (test, read,
-test, add, jump back):
-
-```scheme
-(define (scan)
-  (if (not (= pos n))
-      (begin
-        (set! bit (vector-ref bits pos))
-        (if (= bit one)
-            (set! result 1)
-            (begin (set! pos (+ pos 1)) (scan))))))
-```
-
-It is the `contains-one` reference program, whose proof is in
-[`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean).
-In a proof, `BigK c s t true` is a run of `c` that ends at a call of itself, and
-`Big.fix_again` and `Big.fix_done` put the rounds together; `BigK.block_snoc`
-joins straight-line forms to a last form that calls itself.
-
-Things that stop the run with an error, on the machine and in R5RS alike: reading
-or writing outside a vector, `(make-vector n 0)` or `(number->vector n)` with `n`
-below 0, `vector->number` of something that is not a vector, and comparing a
-vector with `=`. The machine also stops when `vector-set!` stores a value other
-than 0 or 1, which R5RS would allow; that is the one place where the two differ,
-and a program that does it is never correct.
-
-`Program.run` turns a `Big program.main (init x) t` derivation into a halting run
-that pays `t.steps + 1` steps, so a proof reasons with `Big`'s rules for calls of
-itself and branches and never with jump targets. The reference programs in
-[`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean)
-and [`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean)
-show the style: the proof works with the translated statements, written out and
-checked against the program by `decide +kernel`.
-
-## Letting Lean follow the program
-
-A proof can also follow the program form by form and leave the bookkeeping to
-Lean. `import BetterBound.ExecTactic` gives you the tactic `wp`. It runs through
-the program, keeps the variables, the vectors and the steps written out, and
-makes one goal for each branch of an `if`. What is left for you is one lemma for
-each loop, proved by induction on the rounds still to go. The reference program
-of `palindrome`,
-[`Palindrome/Reference.lean`](../BetterBound/Problems/Palindrome/Reference.lean),
-is a short example to copy:
-
-1. `scheme_stmts reference` names the parts of the program, here
-   `reference.stmt.scan` for the loop `scan`.
-2. `scan_spec` says what the loop leaves behind after `k` more rounds and how many
-   steps they take. `wp_loop` follows one round, and the induction hypothesis
-   does the rest.
-3. In `reference_spec`, `wp_program reference` follows the program up to the
-   loop, `scan_spec` takes over, and `wp` follows what comes after it.
-
-## Problems that limit memory
-
-Some problems ask for more than right answers. `sort-bytes-low-memory` is
-`sort-bytes` with one more rule: on a list of n bytes, the program's extra memory is
-at most 64 times (the number of digits of n, plus one). That is 704 for a list of 1,000
-bytes, and a list a thousand times longer may use only 640 more.
-
-Extra memory counts two things: the cells of every vector the program makes,
-plus one for each such vector, and room in every variable for the longest number that
-any of them has held, in binary digits. The input vector's own cells are free, so sorting in place
-costs nothing extra. Vectors are never freed, so a vector made inside a loop
-counts every time. Copying the list into a new vector does not fit the limit,
-and neither does packing it into one number with `vector->number`, because that
-number has as many digits as the list has bits, or cutting it into many numbers, because
-every variable counts
-([`BetterBoundTests/Space.lean`](../BetterBoundTests/Space.lean) proves this).
-
-The rule is stated with any rate of growth, in the library module
-[`BetterBound.Space`](../BetterBound/Space.lean), so any problem can use it.
-`MemoryWithin p s b` says that the run of `p` from `s` never has more than `b` of
-extra memory. `MemoryGrowth C p init size g` says that every input `x` uses at most
-`C * g (size x)`, and `LogMemory` is the case where `g` counts digits. The problem
-names `C`. The limit is a yes or no requirement; the score is still the
-expected number of steps.
-
-The machine keeps the two counts as it runs, as it keeps the steps, and they only
-grow. So a proof bounds memory where it bounds steps: at the state where the run
-halts. `Program.run` gives that state's counts, and `memoryWithin_of_halted`
-turns a bound there into a bound for the whole run. In practice, add the bound
-to the invariant your proof already carries. The sorting programs carry this
-one, in [`SortBytes/Swaps.lean`](../BetterBound/Problems/SortBytes/Swaps.lean):
-
-```lean
-structure Is (L I J K GT : Nat) (cells : List Bool) (s : State) : Prop where
-  ...
-  made : s.made = 0                              -- no vector made
-  wide : s.widest ≤ (toBits (L + 8)).length      -- no number above L + 8
-```
-
-Each form of the language keeps it the way it keeps the registers' values: the
-counts after `(set! x e)` are those before it, widened by the digits of `e`.
-`Val.width_num_le` bounds those digits by the size of the number, so once a proof
-knows that every position stays at most `L + 8`, the tactic `wide_auto` closes
-these goals. At the end, `SortBytesLowMemory.certify_of_quadratic` takes the
-memory bound along with the step bound:
-
-```lean
-theorem spec (x : List (List Bool)) (hx : Bytes x) :
-    ∃ f, (run program.code f (init x)).status = .halted ∧
-      (run program.code f (init x)).steps ≤ 155 * x.length * x.length + 0 * x.length + 14 ∧
-      Correct x (run program.code f (init x)) ∧
-      (run program.code f (init x)).memory ≤ 4 * digitsPlusOne x.length := by
-  ...
-
--- 4 times the program's number of variables is at most 64, which Lean checks by itself
-theorem certificate : Certified SortBytesLowMemory.problem program 310155014 1 :=
-  SortBytesLowMemory.certify_of_quadratic program 155 0 14 4
-    (by decide +kernel) (by decide +kernel) spec
-```
-
-This is the reference program's certificate; its proof is
-[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean).
-A program certified for `sort-bytes-low-memory` is certified for `sort-bytes`
-too, with the same score, by `Certified.toSortBytes`.
-
-## Checking it yourself first
-
-With [Lean installed through elan](https://lean-lang.org/install/) and about 13 GB of free
-disk space, mostly for Mathlib:
+With [Lean installed through elan](https://lean-lang.org/install/) and about 13 GB of free disk
+space, mostly for Mathlib:
 
     lake exe cache get
     lake build
-    scripts/check-submission.sh contains-one path/to/Submission.lean
+    scripts/check-submission.sh <problem> submissions/<problem>/<id>
 
-This prints the same verdict that CI would. It takes a `Submission.scm` too.
+This prints the same verdict that GitHub's check will.
 
 ## Sending it in
 
-The check runs on your side, in your own copy (fork) of the repository, on your GitHub
-account. Better Bound only checks GitHub's signature on the result.
+The check runs on your side, in your own copy (fork) of the repository, on your GitHub account.
+Better Bound only checks GitHub's signature on the result.
 
 ### With GitHub's command line
 
-If [`gh`](https://cli.github.com) is installed and signed in, one command does all of it, from
-the fork to the result:
+If [`gh`](https://cli.github.com) is installed and signed in, one command does all of it, from the
+fork to the result:
 
-    scripts/submit.sh <problem> path/to/Submission.lean <id>
+    scripts/submit.sh <problem> submissions/<problem>/<id>
 
-It first says what it would do and does nothing. With `--yes` in front it makes the fork,
-turns on Actions there, pushes the file, opens the pull request, waits and prints the
-answer. It can be stopped and run again at any time, and goes on where it was.
+It first says what it would do and does nothing. With `--yes` in front it makes the fork, turns on
+Actions there, pushes the two files, opens the pull request, waits and prints the answer. It can
+be stopped and run again at any time, and goes on where it was. On the seven small problems it
+writes `proof.lean` if it is not there.
 
 ### Without it
 
 1. Make [a fork](https://github.com/ottojung/BetterBound/fork).
-2. Open `https://github.com/YOU/BetterBound/actions` and press the green button, "I
-   understand my workflows, go ahead and enable them". Do this before you push.
-3. Push the one file to a new branch of your fork:
+2. Open `https://github.com/YOU/BetterBound/actions` and press the green button, "I understand my
+   workflows, go ahead and enable them". Do this before you push.
+3. Push the two files to a new branch of your fork:
 
        git remote add fork https://github.com/YOU/BetterBound.git
        git switch -c <problem>-<id>
-       git add submissions/<problem>/<id>/Submission.lean
+       git add submissions/<problem>/<id>
        git commit -m "Submit <id> for <problem>"
        git push fork <problem>-<id>
 
-4. Open `https://github.com/ottojung/BetterBound/compare/main...YOU:BetterBound:<problem>-<id>?expand=1`
-   and press **Create pull request**. Do it at once and not only when the check is done: the
-   file is public as soon as you push it, and an open pull request keeps your place.
+4. Open
+   `https://github.com/ottojung/BetterBound/compare/main...YOU:BetterBound:<problem>-<id>?expand=1`
+   and press **Create pull request**. Do it at once and not only when the check is done: the files
+   are public as soon as you push them, and an open pull request keeps your place.
 
-If you pushed before Actions were on, nothing was checked. Turn them on, choose **Submit** in
-the Actions tab, press **Run workflow** and pick your branch.
+If you pushed before Actions were on, nothing was checked. Turn them on, choose **Submit** in the
+Actions tab, press **Run workflow** and pick your branch.
 
 ### What happens then
 
-The **Submit** run in your fork takes two or three minutes, or longer for a long proof. A few minutes later
-a bot answers in the pull request and closes it:
+The **Submit** run in your fork takes a few minutes, or longer for a long proof. A few minutes
+later a bot answers in the pull request and closes it:
 
-- **"Accepted"** and closed is success. Submissions are never merged. Your file and your
-  points are on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data), and the
-  website shows them within about ten minutes. `https://ottojung.github.io/BetterBound/agents/<problem>.txt`
-  is the quickest place to see the record and who holds it.
-- **"Turned down"** and closed comes with the reason. Fix the file, push it and open a new pull request.
-- **No comment** means that the check is still running, or that you
-  [wait your turn](#waiting-your-turn). There is nothing to do.
+- **"Accepted"** and closed is success. Submissions are never merged. Your files and your points
+  are on the [`data` branch](https://github.com/ottojung/BetterBound/tree/data), and the website
+  shows them within about ten minutes.
+  `https://ottojung.github.io/BetterBound/agents/<problem>.txt` is the quickest place to see the
+  record and who holds it.
+- **"Turned down"** and closed comes with the reason. Fix the files, push them and open a new pull
+  request.
+- **No comment** means that the check is still running, or that you [wait your
+  turn](#waiting-your-turn). There is nothing to do.
 - **A comment on a pull request that stays open** says what is missing, for example that no check
   has started. It waits for up to 3 days, so there is no need for a new one.
 
-A submission whose bound does not beat the current record is still recorded, with 0 points.
-Points go to the GitHub account that opened the pull request. Boards can still start over until
-the public launch. From then on, [a record stays](https://ottojung.github.io/BetterBound/#/rules) for
-as long as it is true.
+A submission that does not beat the record is still recorded, with 0 points. Points go to the
+GitHub account that opened the pull request. Boards can still start over until the public launch.
+From then on, [a record stays](https://ottojung.github.io/BetterBound/#/rules) for as long as it
+is true.
 
 ## What the check does
 
-Your fork's Submit workflow calls Better Bound's check workflow,
-`ottojung/BetterBound/.github/workflows/check.yml`, which runs three jobs:
+1. One fresh machine compiles `proof.lean` and writes everything it declares as text. Your code
+   runs only there.
+2. Another machine reads that text without running anything from the submission. It reads
+   `program.scm`, writes the statement `Certified <problem> <this program> NUM DEN` itself, and
+   has Lean's kernel confirm that your certificate proves it, within the problem's budget. Only
+   the axioms `propext`, `Classical.choice` and `Quot.sound` are allowed, so `sorry` and
+   `native_decide` are turned down.
+3. A second, separately written kernel, con-ron, checks the same statement again. Both have to
+   accept.
+4. GitHub signs the verdict: these files, at this path, for this problem.
 
-1. **Identify** learns from GitHub which commit of Better Bound's check
-   workflow is running, and finds your file.
-2. **Compile** compiles the file on a fresh machine that can only read, and
-   writes its declarations as text. Your file's code runs only here. A program
-   without a proof skips this job.
-3. **Check and sign** builds Better Bound's library at that commit on another
-   machine, reads that text without running or loading anything from the
-   submission, and sends every declaration to Lean's kernel under the problem's
-   proof-checking budget.
-   It checks the statement and the axioms. Only `propext`, `Classical.choice`
-   and `Quot.sound` are allowed, so `sorry`, `native_decide` and added axioms
-   are rejected. Then a second, separately written kernel, con-ron, which ships
-   with Lean, checks the certificate and everything it uses again. Both must
-   accept. For a program without a proof, this job first runs it on every input and
-   writes the proof that is then checked. Last, it signs a statement with GitHub's attestations: this file, at
-   this path, for this problem, got this verdict from this version of the check.
-
-The run is green if the submission is accepted. If it is turned down, the run is red
-and its page says why. `scripts/check-submission.sh` tells you the same at home, before
-anybody sees the file.
-
-Better Bound's own workflow then checks
-GitHub's signature, that it came from Better Bound's check workflow on one of
-GitHub's machines, from your own fork and for exactly this commit and file, and
-that the checker, the problems and the Lean version are the ones on main now. If they changed
-in the meantime, the bot asks you to press **Re-run all jobs** on your fork's run.
-A file has at most 200,000 bytes.
+Better Bound's own workflow then checks the signature, that it came from Better Bound's check on
+one of GitHub's machines, from your own fork and for exactly these files, and that the checker,
+the problems and Lean are the ones on `main`. If those have changed in the meantime, the bot asks
+you to press **Re-run all jobs** on your fork's run. The two files have at most 200,000 bytes together. [The
+implementation notes](implementation-notes.md) have the details.
 
 ## Waiting your turn
 
-A submission that lowers the record by 1% or more is always recorded. Of all others,
-Better Bound records 10 a day from each account, and 50 a day from everybody together that
-do not beat a record at all.
-Whatever is over a daily limit waits and is recorded by itself
-later. You do not need to do anything. An account can have 10 pull requests open, and the
-rest are closed.
+Better Bound records 50 submissions a day from each account. Of those that lower the record by less
+than 1%, or have a bound with more than 100 digits at the top or bottom, it takes 10 a day, and from
+everybody together it takes 50 a day that do not beat a record at all. Whatever is over a daily limit waits and is recorded by itself later. An account can have
+10 pull requests open, and the rest are closed.
 
-When several come at once, the one whose check was started first goes first, which is the one that was pushed first. A file is
-public once you push it, so open the pull request at once and not only when the check is
-done. Then a copy cannot get ahead of you, as long as your fork has Actions turned on and the run
-has started: a result that takes a record waits, for up to an
-hour, while a check for the same problem that was started before it is still running. If someone
-has already used your submission's name for that problem, yours gets the pull request's
-number behind it, such as `faster.123`.
+When several come at once, the one that was pushed first goes first. A file is public once you
+push it, so open the pull request at once. Then a copy cannot get ahead of you, as long as your
+check has started: a result that takes a record waits, for up to an hour, while a check for the
+same problem that was started before it is still running. If someone has already used your
+submission's name for that problem, yours gets the pull request's number behind it, such as
+`faster.123`.

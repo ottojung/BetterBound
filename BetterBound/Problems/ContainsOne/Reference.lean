@@ -1,185 +1,63 @@
-import BetterBound.SchemeSyntax
+import BetterBound.Reader
+import BetterBound.Problems.ContainsOne.Task
 
 /-!
 # The reference program for `contains-one`
 
-It scans the bits from the first, and stops at the first 1. This file uses only
-Lean's core library.
-
-The proofs reason about the statement the program translates to
-(`Scheme.Program.main`), where each variable is a register numbered in the order
-the program names it: 0 `bits`, the input; 1 `n`, its length; 2 `pos`, the
-position; 3 `bit`, the bit read; 4 `one`; 5 `result`.
+It looks at one place after another and stops at the first `#t`. This file uses only Lean's
+core library.
 -/
 
 namespace BetterBound.Problems.ContainsOne
 
-open BetterBound BetterBound.Lang BetterBound.Scheme
+/-- The reference program. -/
+def reference : Program := scheme! "
+; look at place i, then at the ones after it
+(define (scan bits i)
+  (if (= i (vector-length bits))
+      #f
+      (if (vector-ref bits i)
+          #t
+          (scan bits (+ i 1)))))
 
-set_option linter.unusedSimpArgs false
-
-/-! ## The problem's input and answer -/
-
-/-- Register 0 refers to vector 0, the input; every other register holds 0. -/
-def initRegs : Reg → Val := fun r => if r = 0 then .vec 0 else .num 0
-
-/-- The machine state at the start of a run on input `x`. -/
-def init (x : List Bool) : State := State.init initRegs [x]
-
-/-- The right answer: 1 if some bit is 1, and 0 otherwise. -/
-def answer (x : List Bool) : Nat := if true ∈ x then 1 else 0
-
-/-- A final state is correct if register 0 holds the right answer. -/
-def Correct (x : List Bool) (s : State) : Prop := s.regs 0 = .num (answer x : Int)
-
-/-! ## The program -/
-
-/-- The reference program: look at the bits from the first, and stop at the
-first 1. `scan` calls itself only while the bit it read is 0. -/
-def reference : Scheme.Program := scheme! "
 (define (contains-one bits)
-  (define n (vector-length bits))
-  (define pos 0)
-  (define bit 0)
-  (define one 1)
-  (define result 0)
-  (define (scan)
-    (if (not (= pos n))
-        (begin
-          (set! bit (vector-ref bits pos))
-          (if (= bit one)
-              (set! result 1)
-              (begin
-                (set! pos (+ pos 1))
-                (scan))))))
-  (scan)
-  result)"
+  (scan bits 0))"
 
-/-! ## Its proof -/
+/-- What a round costs on a vector of `n` cells: 16 steps, and two operations on
+numbers up to `n`. -/
+def round (n : Nat) : Nat := 16 + 2 * n.log2
 
-/-- What holds at the top of the loop, at position `i`, with answer `a`. -/
-structure AtLoop (x : List Bool) (i a : Nat) (s : State) : Prop where
-  status : s.status = .running
-  heap : s.heap = [x]
-  r0 : s.regs 0 = .vec 0
-  r1 : s.regs 1 = .num (x.length : Int)
-  r2 : s.regs 2 = .num (i : Int)
-  r4 : s.regs 4 = .num 1
-  r5 : s.regs 5 = .num (a : Int)
-
-/-- What `scan` translates to: one look at a bit, where the call of itself
-becomes `again`. Registers: 0 `bits`, 1 `n`, 2 `pos`, 3 `bit`, 4 `one`,
-5 `result`. -/
-def scanBody : Stmt :=
-  .ite (.ne 2 1)
-    (.seq (.op (.read 3 0 2)) (.ite (.eq 3 4) (.op (.const 5 1)) (.seq (.op (.inc 2)) .again)))
-    .skip
-
-theorem reference_main : reference.main =
-    .seq (Stmt.block [.op (.len 1 0), .op (.const 2 0), .op (.const 3 0), .op (.const 4 1),
-      .op (.const 5 0), .fix scanBody]) (.op (.copy 0 5)) := by decide +kernel
-
-theorem body_zero {x : List Bool} {i : Nat} {s : State} (h : AtLoop x i 0 s)
-    (hi : i < x.length) (hb : x[i]? = some false) :
-    ∃ u, BigK scanBody s u true ∧ AtLoop x (i + 1) 0 u ∧ u.steps = s.steps + 5 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
-  have hne : (i : Int) ≠ (x.length : Int) := by omega
-  have hr : (exec (Op.read 3 0 2).instr (tick s 1)).regs 3 = .num 0 := by
-    simp [exec, State.cells?, State.next, setReg, h2, h3, h5, hb]
-  have hone : (exec (Op.read 3 0 2).instr (tick s 1)).regs 4 = .num 1 := by
-    simp [exec, State.cells?, State.next, setReg, h2, h3, h5, h6, hb]
-  refine ⟨_, BigK.ite_ne_true h5 h4 hne (BigK.seq (BigK.op _ _ ?_)
-    (BigK.ite_eq_false hr hone (by decide) (BigK.seq (BigK.op _ _ ?_) (BigK.again _ ?_)))),
-    ?_, ?_⟩
-  · simp [exec, State.cells?, State.next, h1, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h1, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h1, h2, h3, h5, hb]
-  · constructor <;> simp [exec, State.cells?, State.next, setReg, h1, h2, h3, h4, h5, h6, h7, hb]
-  · simp [exec, State.cells?, State.next, setReg, h2, h3, h5, hb] <;> omega
-
-theorem body_one {x : List Bool} {i : Nat} {s : State} (h : AtLoop x i 0 s)
-    (hi : i < x.length) (hb : x[i]? = some true) :
-    ∃ u, Big scanBody s u ∧ u.status = .running ∧ u.regs 5 = .num 1 ∧
-      u.steps = s.steps + 5 := by
-  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := h
-  have hne : (i : Int) ≠ (x.length : Int) := by omega
-  have hr : (exec (Op.read 3 0 2).instr (tick s 1)).regs 3 = .num 1 := by
-    simp [exec, State.cells?, State.next, setReg, h2, h3, h5, hb]
-  have hone : (exec (Op.read 3 0 2).instr (tick s 1)).regs 4 = .num 1 := by
-    simp [exec, State.cells?, State.next, setReg, h2, h3, h5, h6, hb]
-  refine ⟨_, BigK.ite_ne_true h5 h4 hne (BigK.seq (BigK.op _ _ ?_)
-    (BigK.ite_eq_true hr hone rfl (BigK.op _ _ ?_))), ?_, ?_, ?_⟩
-  · simp [exec, State.cells?, State.next, h1, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h1, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h1, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h2, h3, h5, hb]
-  · simp [exec, State.cells?, State.next, setReg, h2, h3, h5, hb] <;> omega
-
-theorem scan_spec (x : List Bool) : ∀ k i s, AtLoop x i 0 s → i + k = x.length →
-    (∀ j, j < i → x[j]? = some false) →
-    ∃ t, Big (.fix scanBody) s t ∧ t.status = .running ∧ t.regs 5 = .num (answer x) ∧
-      t.steps ≤ s.steps + 5 * k + 1 := by
-  intro k
-  induction k with
+theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
+    Calls reference 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
+      v = .bool ((x.drop i).contains true) ∧
+        s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
   | zero =>
-    intro i s hs hik hpre
-    have hi : i = x.length := by omega
-    subst hi
-    have hno : true ∉ x := by
-      intro hm
-      obtain ⟨j, hj, hxj⟩ := List.getElem_of_mem hm
-      have := hpre j hj
-      rw [List.getElem?_eq_getElem hj, hxj] at this
-      simp at this
-    refine ⟨tick s 1, Big.fix_done (Big.ite_ne_false hs.r2 hs.r1 rfl (Big.skip _)),
-      by simp [hs.status], by simp [hs.r5, answer, hno], by simp⟩
+    enter
+    simp [show i = x.length by omega] at he ⊢; omega
   | succ k ih =>
-    intro i s hs hik hpre
     have hi : i < x.length := by omega
-    cases hb : x[i] with
-    | true =>
-      have hb' : x[i]? = some true := by rw [List.getElem?_eq_getElem hi, hb]
-      obtain ⟨u, hu, hu1, hu5, hus⟩ := body_one hs hi hb'
-      have hm : true ∈ x := by rw [← hb]; exact List.getElem_mem hi
-      exact ⟨u, Big.fix_done hu, hu1, by simp [hu5, answer, hm], by omega⟩
-    | false =>
-      have hb' : x[i]? = some false := by rw [List.getElem?_eq_getElem hi, hb]
-      obtain ⟨u, hu, hu1, hus⟩ := body_zero hs hi hb'
-      obtain ⟨t, ht, ht1, ht2, hts⟩ := ih (i + 1) u hu1 (by omega)
-        (by
-          intro j hj
-          rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hj | rfl
-          · exact hpre j hj
-          · exact hb')
-      exact ⟨t, Big.fix_again hu ht, ht1, ht2, by omega⟩
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hr : (k + 1) * round x.length = k * round x.length + (16 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
+        ⟨by rw [h1, h]; simp, by omega⟩
+    · next h =>
+      have h : x[i] = true := by simpa using h
+      exact ⟨by rw [h]; simp, by omega⟩
 
-/-- The state after the program's five definitions. -/
-def setup (x : List Bool) : State :=
-  exec (Op.const 5 0).instr (exec (Op.const 4 1).instr (exec (Op.const 3 0).instr
-    (exec (Op.const 2 0).instr (exec (Op.len 1 0).instr (init x)))))
-
-/-- The reference program answers every string of length n in at most `5n + 8`
-steps. -/
-theorem reference_spec (x : List Bool) :
-    ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ 5 * x.length + 8 ∧
-      Correct x (run reference.code f (init x)) := by
-  have hs0 : AtLoop x 0 0 (setup x) := by
-    constructor <;> simp [setup, exec, init, State.init, initRegs, State.cells?, State.next, setReg]
-  have hst : (setup x).steps = 5 := by
-    simp [setup, exec, init, State.init, initRegs, State.cells?, State.next]
-  obtain ⟨t, ht, ht1, ht2, hts⟩ := scan_spec x x.length 0 _ hs0 (by omega) (by intro j hj; omega)
-  have hb : Big reference.main (init x) (exec (Op.copy 0 5).instr t) := by
-    rw [reference_main]
-    refine Big.seq (Big.block_cons (Big.op _ _ ?_) (Big.block_cons (Big.op _ _ ?_)
-      (Big.block_cons (Big.op _ _ ?_) (Big.block_cons (Big.op _ _ ?_)
-        (Big.block_cons (Big.op _ _ ?_) (Big.block_cons ht (Big.skip _))))))) (Big.op _ _ ?_)
-    all_goals simp [exec, init, State.init, initRegs, State.cells?, State.next, setReg, ht1]
-  obtain ⟨f, hf, hfs, hfr, -, -⟩ := Program.run hb rfl rfl
-  refine ⟨f, hf, ?_, ?_⟩
-  · rw [hfs]
-    have : (exec (Op.copy 0 5).instr t).steps = t.steps + 1 := by simp [exec, State.next]
-    omega
-  · simp [Correct, hfr, exec, State.next, setReg, ht2]
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Bool) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
+  enter
+  exact (scan x x.length 0 _ (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
 
 end BetterBound.Problems.ContainsOne

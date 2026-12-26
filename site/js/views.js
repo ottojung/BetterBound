@@ -1,5 +1,5 @@
 // The front page, one page per problem, one per submission.
-import { cmp, num, plain, pointWord, percent } from "./num.js";
+import { cmp, num, plain, short, pointWord, percent } from "./num.js";
 import { esc, day, time, person, madeBy, withAgent } from "./text.js";
 import { handoff } from "./agents.js";
 import { entries, rows, sample, topics, address, FEW, noProof } from "./catalog.js";
@@ -47,7 +47,7 @@ export function home(site) {
     ${meter()}
   </div></section>
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
-    <p>A step is one small operation, such as reading a bit or adding 1. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
+    <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
     <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
     ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, k]) =>
@@ -82,7 +82,7 @@ function exact(gh, p, w, version) {
   return `<section class="full exact"><h2>The exact problem</h2>
       <p>${esc(p.summary)}</p>
       ${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}
-      <p class="aside">Programs of up to ${p.sizeCap.toLocaleString("en-US")} bytes. Defined in Lean as <a href="${gh(`blob/${version}/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Proposed by ${person(w.by)}.</p>
+      <p class="aside">Programs of up to ${p.maxSize.toLocaleString("en-US")} words. Defined in Lean as <a href="${gh(`blob/${version}/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Proposed by ${person(w.by)}.</p>
     </section>`;
 }
 
@@ -120,7 +120,7 @@ export function problem(site, gh, id) {
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
-    <p class="story">${noProof(p) ? `<b>No proof needed.</b> Send a program, and the checker runs it on all ${p.inputsRun} possible inputs.`
+    <p class="story">${noProof(p) ? `<b>No proof needed.</b> You write the program, and Lean runs it on all ${p.inputsRun} possible inputs.`
       : "To beat it, send a program and a Lean proof of its average."} <a href="#/submit/${esc(p.id)}">How to send it</a></p>
   </div></section>
   <div class="wrap page">
@@ -150,7 +150,7 @@ export function submission(site, gh, pid, sid) {
   const p = [...site.problems, ...site.closed.map((c) => c.problem)].find((x) => x.id === pid), l = site.ledgers[pid];
   const s = p && l.submissions.find((x) => x.id === sid);
   if (!s) return missing("submission");
-  const v = s.verdict || {}, file = `submissions/${pid}/${sid}/${s.file}`, won = cmp(s.points, "0") > 0;
+  const v = s.verdict || {}, file = (name) => gh(`blob/data/submissions/${pid}/${sid}/${name}`), won = cmp(s.points, "0") > 0;
   const then = { ...l, record: s.recordAfter, submissions: l.submissions.slice(0, l.submissions.indexOf(s) + 1) };
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
@@ -165,9 +165,8 @@ export function submission(site, gh, pid, sid) {
   <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`)}
     <h2>Details</h2><dl class="rows">
       ${madeBy(s) ? row("Made with", madeBy(s)) : ""}
-      ${s.file.endsWith(".scm")
-        ? row("Program", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a><small>Sent without a proof. The checker ran all ${p.inputsRun} inputs.</small>`)
-        : row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a>`)}
+      ${short(s.bound).exact ? "" : row("Exact average", `${esc(s.bound)}<small>What was proved, ${plain(s.bound)} steps</small>`)}
+      ${row("As it was sent", `<a href="${file("program.scm")}">program.scm</a> and <a href="${file("proof.lean")}">proof.lean</a>${noProof(p) ? `<small>Lean ran the program on all ${p.inputsRun} inputs.</small>` : ""}`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
       ${row("Checked by", `${(v.checkers || []).map(esc).join(" and ") || "Lean's kernel"}<small><a href="${gh(`blob/data/submissions/${pid}/${sid}/verdict.json`)}">The full verdict</a>${s.signed ? `, <a href="${gh(`blob/data/submissions/${pid}/${sid}/signature.json`)}">GitHub's signature on it</a>` : ""} and <a href="${gh("blob/main/scripts/reproduce.sh")}">a script that repeats the check</a></small>`)}</dl></div>` };
 }

@@ -4,12 +4,12 @@
 
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
-program.scm, which the checker wrote from the program it certified, is copied to
+program, as the file for any R5RS Scheme that the checker wrote, is copied to
 data/programs/<problem>/<id>.scm for viewing and download. The agent and the
-model that a submission names are read from its own file (scripts/made_with.py);
-both are null in site.json when it names none. Every problem's
-reference program is in site/programs/<problem>.scm. A problem whose board is closed
-is in site/closed.json (scripts/close-problem.py) and keeps its ledger.
+model that a submission names are read from its program.scm (scripts/made_with.py);
+both are null in site.json when it names none. Every problem's reference program
+is in site/programs/<problem>.scm. A problem whose board is closed is in
+site/closed.json (scripts/close-problem.py) and keeps its ledger.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
 agents/<problem>.txt for each problem.
@@ -56,7 +56,7 @@ def queue(data):
     limits = json.load(open(os.path.join(ROOT, "config", "submissions.json")))
     path = os.path.join(data, "queue.json")
     last = json.load(open(path)) if os.path.exists(path) else {}
-    return {"paused": limits["paused"], "perAccountPerDay": limits["perAccountPerDay"],
+    return {"paused": limits["paused"], **{k: limits[k] for k in ("perAccountPerDay", "mostPerAccountPerDay", "othersPerDay")},
             "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
 
 
@@ -89,16 +89,12 @@ def main():
     for pid, led in ledgers.items():
         for s in led["submissions"]:
             folder = os.path.join(args.data, "submissions", pid, s["id"])
-            # a file with a proof, or a program alone that the checker wrote the proof for
-            s["file"] = next(n for n in ("Submission.lean", "Submission.scm")
-                             if os.path.exists(os.path.join(folder, n)))
-            with open(os.path.join(folder, s["file"]), "rb") as f:
+            with open(os.path.join(folder, "program.scm"), "rb") as f:
                 s.update(made_with.read(f.read())[0])
             s["signed"] = os.path.exists(os.path.join(folder, "signature.json"))
-            src = os.path.join(folder, "program.scm")
             dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(src, dst)
+            shutil.copyfile(os.path.join(folder, "r5rs.scm"), dst)
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     owner, name = repository.split("/")
     site = {

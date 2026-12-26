@@ -2,15 +2,14 @@
 
     python3 scripts/made_with.py FILE      prints what the board will show
 
-The submitted file may name them in comment lines at its very top, before
+A submission's program.scm may name them in comment lines at its very top, before
 anything else, each on its own line and each optional:
 
-    -- agent: Claude Code
-    -- model: Claude Opus 5
+    ; agent: Claude Code
+    ; model: Claude Opus 5
 
-A Scheme file does the same with `;` in place of `--`. The lines are part of the
-file, so the signature on the check result covers them, and the file on the
-data branch is their only record. They are the submitter's own word. Nothing
+The lines are part of the file, so the signature on the check result covers them, and the
+file on the data branch is their only record. They are the submitter's own word. Nothing
 checks them, and they decide nothing: points go to the GitHub account.
 
 The text is untrusted. A name has at most 40 characters, from a set that cannot
@@ -22,7 +21,7 @@ import re
 import sys
 
 LONGEST = 40
-LINE = re.compile(r"(?:--+|;+)\s*(agent|model)\s*:(.*)", re.IGNORECASE)
+LINE = re.compile(r";+\s*(agent|model)\s*:(.*)", re.IGNORECASE)
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._:/+()-]*")
 ALLOWED = (f"a name has at most {LONGEST} characters: English letters, digits, spaces "
            "and . _ : / + - ( ), starting with a letter or digit")
@@ -34,7 +33,7 @@ def read(source):
     seen = set()
     for line in source.decode("utf-8", "replace").removeprefix("\ufeff").splitlines():
         line = line.strip()
-        if line and not line.startswith(("--", ";")):
+        if line and not line.startswith(";"):
             break
         m = LINE.fullmatch(line)
         if not m or m.group(1).lower() in seen:

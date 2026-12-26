@@ -1,120 +1,61 @@
 ; Better Bound, grid-product: the problem's reference program.
-; The problem's starting record is 8416134 steps on average.
+; The problem's starting record is 1385148 steps on average.
 ;
-; This file runs in any R5RS Scheme. vector->number and number->vector are not
-; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
-; number's bits go least significant first. To run the program, call it on
-; its input. For example, this prints #(0 1 1 1):
-;   (write (grid-product (vector 1 1 0 1 1 0 1 1 0 1 1)))
+; This file runs in any R5RS Scheme. vector->number and number->vector are not part of
+; R5RS, so they are defined first. For example, this prints #(#(#f #t) #(#t #t)):
+;   (write (grid-product (vector (vector #t #t) (vector #f #t)) (vector (vector #t #f) (vector #t #t))))
 
 (define (vector->number v)
   (let loop ((i (- (vector-length v) 1)) (n 0))
     (if (< i 0)
         n
-        (loop (- i 1) (+ (* 2 n) (vector-ref v i))))))
+        (loop (- i 1)
+              (+ n n (let ((b (vector-ref v i)))
+                       (if (eq? b #t) 1 (if (eq? b #f) 0 (vector-ref v -1)))))))))
 
 (define (number->vector n)
   (if (< n 0)
-      (vector-ref (vector) 0)
-      (let ((v (make-vector (let count ((m n) (k 0))
-                               (if (= m 0) k (count (quotient m 2) (+ k 1))))
-                             0)))
-        (let fill ((m n) (i 0))
-          (if (= m 0)
-              v
-              (begin
-                (vector-set! v i (remainder m 2))
-                (fill (quotient m 2) (+ i 1))))))))
+      (vector-ref (vector) n)
+      (let count ((m n) (k 0))
+        (if (= m 0)
+            (let ((v (make-vector k #f)))
+              (let fill ((m n) (i 0))
+                (if (= m 0)
+                    v
+                    (begin
+                      (if (= (remainder m 2) 1) (vector-set! v i #t))
+                      (fill (quotient m 2) (+ i 1))))))
+            (count (quotient m 2) (+ k 1))))))
 
-(define (grid-product row)
-  (define k 0)
-  (define one 1)
-  (define x 0)
-  (define y 0)
-  (define acc 0)
-  (define t 0)
-  (define i 0)
-  (define j 0)
-  (define l 0)
-  (define pa 0)
-  (define pb 0)
-  (define rowa 0)
-  (define colb 0)
-  (define sb 0)
-  (define kk 0)
-  (define out 0)
-  (define answer 0)
-  (define (count)
-    (set! x (vector-ref row k))
-    (if (= x one)
-        (begin
-          (set! k (+ k 1))
-          (count))))
-  (define (add-k)
-    (if (not (= t k))
-        (begin
-          (set! pb (+ pb 1))
-          (set! t (+ t 1))
-          (add-k))))
-  (define (square)
-    (if (not (= i k))
-        (begin
-          (set! pb kk)
-          (set! t 0)
-          (add-k)
-          (set! kk pb)
-          (set! pb sb)
-          (set! t 0)
-          (add-k)
-          (set! sb pb)
-          (set! i (+ i 1))
-          (square))))
-  (define (dot)
-    (if (not (= l k))
-        (begin
-          (set! x (vector-ref row pa))
-          (set! y (vector-ref row pb))
-          (if (= x one)
-              (if (= y one)
-                  (if (= acc one)
-                      (set! acc 0)
-                      (set! acc 1))))
-          (set! pa (+ pa 1))
-          (set! t 0)
-          (add-k)
-          (set! l (+ l 1))
-          (dot))))
-  (define (cols)
-    (if (not (= j k))
-        (begin
-          (set! acc 0)
-          (set! l 0)
-          (set! pa rowa)
-          (set! pb colb)
-          (dot)
-          (vector-set! answer out acc)
-          (set! out (+ out 1))
-          (set! colb (+ colb 1))
-          (set! j (+ j 1))
-          (cols))))
-  (define (rows)
-    (if (not (= i k))
-        (begin
-          (set! j 0)
-          (set! colb sb)
-          (cols)
-          (set! pb rowa)
-          (set! t 0)
-          (add-k)
-          (set! rowa pb)
-          (set! i (+ i 1))
-          (rows))))
-  (count)
-  (set! sb (+ k 1))
-  (set! rowa sb)
-  (square)
-  (set! answer (make-vector kk 0))
-  (set! i 0)
-  (rows)
-  answer)
+(define (both? x y) (if x y #f))
 
+(define (differ? x y) (if x (if y #f #t) y))
+
+(define (cell row b j l odd)
+  (if (< l (vector-length row))
+      (cell row
+            b
+            j
+            (+ l 1)
+            (differ? odd
+                     (both? (vector-ref row l) (vector-ref (vector-ref b l) j))))
+      odd))
+
+(define (fill-row row b new j)
+  (if (< j (vector-length new))
+      (begin
+        (vector-set! new j (cell row b j 0 #f))
+        (fill-row row b new (+ j 1)))
+      new))
+
+(define (fill-grid a b new i)
+  (if (< i (vector-length a))
+      (let* ((row (fill-row (vector-ref a i)
+                            b
+                            (make-vector (vector-length a) #f)
+                            0)))
+        (vector-set! new i row)
+        (fill-grid a b new (+ i 1)))
+      new))
+
+(define (grid-product a b) (fill-grid a b (make-vector (vector-length a) #f) 0))

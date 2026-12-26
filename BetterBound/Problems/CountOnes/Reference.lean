@@ -1,34 +1,23 @@
-import BetterBound.SchemeSyntax
+import BetterBound.Reader
 import BetterBound.Problems.CountOnes.Task
 
 /-!
 # The reference program for `count-ones`
 
-It goes along the row, one bit after another, and adds 1 for each 1. This file uses
-only Lean's core library.
+It looks at one place after another and counts. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.CountOnes
 
-open BetterBound
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (count-ones row)
-  (define end 8)
-  (define one 1)
-  (define pos 0)
-  (define bit 0)
-  (define count 0)
-  (define (look)
-    (if (not (= pos end))
-        (begin
-          (set! bit (vector-ref row pos))
-          (if (= bit one)
-              (set! count (+ count 1)))
-          (set! pos (+ pos 1))
-          (look))))
-  (look)
-  count)"
+def reference : Program := scheme! "
+; look at place i, then at the ones after it
+(define (look bits i count)
+  (if (= i 8)
+      count
+      (look bits (+ i 1) (if (vector-ref bits i) (+ count 1) count))))
+
+(define (count-ones bits)
+  (look bits 0 0))"
 
 end BetterBound.Problems.CountOnes

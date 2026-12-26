@@ -7,7 +7,7 @@ Run from the repository root after `lake build bb-ledger`.
 """
 
 import datetime
-import hashlib
+import fractions
 import json
 import os
 import shutil
@@ -30,8 +30,8 @@ import databranch  # noqa: E402
 import github  # noqa: E402
 
 calls = []
-settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerAccount": 3,
-            "looksPerSweep": 10, "waitDays": 3, "maxFileBytes": 1000}
+settings = {"paused": False, "perAccountPerDay": 3, "mostPerAccountPerDay": 1000, "othersPerDay": 4, "openPerAccount": 3,
+            "looksPerSweep": 10, "waitDays": 3, "maxBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
 fork_runs = {}  # the runs in a fork for a commit; without an entry one is running since it was pushed
 clock_age = 1  # days since the clocks were renewed
@@ -47,32 +47,33 @@ def run_at(stamp):
     return int(datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp())
 
 
-def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True, signed="2026-12-25T10:00:00Z",
+def pull(number, who, path, program=b"(define (f x) x)\n", num=None, den=1, accepted=True, signed="2026-12-25T10:00:00Z",
          opened=None, pushed=None, **changes):
-    """Open a pull request, with a signed result if num is given. The check of its file was
-    started when it was pushed, by default just before it was signed."""
+    """Open a pull request that adds the two files of a submission in the folder `path`, with a
+    signed result if num is given. Its check was started when it was pushed, by default just
+    before it was signed."""
     uid = ACCOUNTS.setdefault(who, 100 + len(ACCOUNTS))
     stamp = opened or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     pulls[number] = {
         "number": number, "createdAt": stamp, "baseRefName": "main", "headRefOid": f"{number:040x}",
-        "changedFiles": 1, "author": {"login": who, "databaseId": uid},
+        "changedFiles": 2, "author": {"login": who, "databaseId": uid},
         "headRepository": {"databaseId": uid * 10, "nameWithOwner": f"{who}/fork"},
-        "files": {"nodes": [{"path": path, "changeType": "ADDED"}]}, "labels": {"nodes": []}, **changes}
-    files[f"{number:040x}"] = source
+        "files": {"nodes": [{"path": f"{path}/{name}", "changeType": "ADDED"} for name in submissions.NAMES]}, "labels": {"nodes": []}, **changes}
+    files[f"{number:040x}"] = {"program.scm": program, "proof.lean": b"import X\n"} if isinstance(program, bytes) else program
     if num is not None:
-        _, problem, sid, _ = path.split("/")
+        _, problem, sid = path.split("/")
         v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
-             "num": num, "den": den, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "bound": str(fractions.Fraction(num, den)), "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
-        digest = hashlib.sha256(source).hexdigest()
+        digests = verify.digests(files[f"{number:040x}"])
         results[f"{number:040x}"] = [{"attestation": {"bundle": {"signed": number}}, "verificationResult": {
             "signature": {"certificate": {
                 "buildSignerURI": verify.SIGNER_URI, "buildSignerDigest": "1" * 40, "runnerEnvironment": "github-hosted",
                 "sourceRepositoryURI": f"https://github.com/{who}/fork", "sourceRepositoryIdentifier": str(uid * 10),
                 "sourceRepositoryOwnerIdentifier": str(uid), "sourceRepositoryDigest": f"{number:040x}"}},
             "verifiedTimestamps": [{"timestamp": signed}],
-            "statement": {"predicateType": verify.TYPE, "subject": [{"digest": {"sha256": digest}}], "predicate": {
-                "problem": problem, "id": sid, "path": path, "submissionSha256": digest, "checkerCommit": "1" * 40,
+            "statement": {"predicateType": verify.TYPE, "subject": [{"name": n, "digest": {"sha256": d}} for n, d in digests.items()], "predicate": {
+                "problem": problem, "id": sid, "files": digests, "checkerCommit": "1" * 40,
                 "lean": "Lean 4", "mathlib": "m", "exportSha256": "00", "run": f"https://github.com/{who}/fork/actions/runs/{run_at(pushed or signed)}", "verdict": v}}}}]
 
 
@@ -143,9 +144,10 @@ def fake_file(repo, path, ref, token=None, limit=None):
     calls.append(("FILE", path, ref))
     if isinstance(files[ref], Exception):
         raise files[ref]
-    if limit is not None and len(files[ref]) > limit:
+    content = files[ref][os.path.basename(path)]
+    if len(content) > limit:
         raise github.TooLarge()
-    return files[ref]
+    return content
 
 
 github.call, github.raw_file = fake_call, fake_file
@@ -186,8 +188,8 @@ def sweep():
     return {int(p.split("/")[-2]): b["body"] for m, p, b in calls if m == "POST" and p.endswith("/comments")}
 
 
-def submit(problem, sid, author, num, name="Submission.lean", source=b"import X\n"):
-    pull(1, author, f"submissions/{problem}/{sid}/{name}", source, num)
+def submit(problem, sid, author, num, program=b"(define (f x) x)\n"):
+    pull(1, author, f"submissions/{problem}/{sid}", program, num)
     return sweep().get(1, "")
 
 
@@ -206,7 +208,7 @@ check("a result on contains-one is recorded", led and led["record"] == "10")
 submit("sort-bytes", "b", "bob", 50)
 led = on_data("problems", "sort-bytes", "ledger.json")
 check("a result on sort-bytes is recorded at once", led and led["record"] == "50"
-      and led["balances"] == [{"account": "bob", "points": "310154964"}])
+      and led["balances"] == [{"account": "bob", "points": str(int(next(p["initialRecord"] for p in databranch.problems() if p["id"] == "sort-bytes")) - 50)}])
 check("the submitter heard about it, and the pull request is closed",
       any(m == "POST" and p.endswith("/issues/1/comments") and "Accepted" in b["body"] for m, p, b in calls if b) and not pulls)
 check("the website is rebuilt", any(p.endswith("/pages.yml/dispatches") for _, p, _ in calls))
@@ -217,28 +219,28 @@ import made_with  # noqa: E402
 
 none = {"agent": None, "model": None}
 for what, source, names, bad in [
-    ("both names", b"-- agent: Claude Code\n-- model:  Claude  Opus 5 \nimport X\n", {"agent": "Claude Code", "model": "Claude Opus 5"}, []),
-    ("only a model, in Scheme", b"\n;; Model: qwen3:32b\n(define (f x) x)\n", {"agent": None, "model": "qwen3:32b"}, []),
-    ("no names", b"-- a submission\nimport X\n", none, []),
-    ("an empty line", b"-- agent:\nimport X\n", none, []),
-    ("a line below the top", b"import X\n-- agent: Claude Code\n", none, []),
-    ("the first of two", b"-- agent: One\n-- agent: Two\n", {"agent": "One", "model": None}, []),
-    ("an empty line before a filled one", b"-- agent:\n-- agent: One\n", {"agent": "One", "model": None}, []),
-    ("markup", b"-- agent: <b>x</b>\n-- model: Fine 1.0\n", {"agent": None, "model": "Fine 1.0"}, ["agent"]),
-    ("the guide's own placeholder", b"-- agent: <your AI agent, such as Claude Code>\n", none, ["agent"]),
-    ("a mention", b"-- model: @someone\n", none, ["model"]),
-    ("a link", b"-- agent: https://example.org\n", none, ["agent"]),
-    ("40 characters", b"-- agent: " + b"x" * 40, {"agent": "x" * 40, "model": None}, []),
-    ("41 characters", b"-- agent: " + b"x" * 41, none, ["agent"]),
-    ("letters that only look like English", "-- agent: Сlaude".encode(), none, ["agent"]),
-    ("text turned around", "-- agent: a\u202eb".encode(), none, ["agent"]),
-    ("bytes that are not text", b"-- agent: \xff\xfe\n", none, ["agent"]),
+    ("both names", b"; agent: Claude Code\n; model:  Claude  Opus 5 \n(define (f x) x)\n", {"agent": "Claude Code", "model": "Claude Opus 5"}, []),
+    ("only a model", b"\n;; Model: qwen3:32b\n(define (f x) x)\n", {"agent": None, "model": "qwen3:32b"}, []),
+    ("no names", b"; a submission\n(define (f x) x)\n", none, []),
+    ("an empty line", b"; agent:\n(define (f x) x)\n", none, []),
+    ("a line below the top", b"(define (f x) x)\n; agent: Claude Code\n", none, []),
+    ("the first of two", b"; agent: One\n; agent: Two\n", {"agent": "One", "model": None}, []),
+    ("an empty line before a filled one", b"; agent:\n; agent: One\n", {"agent": "One", "model": None}, []),
+    ("markup", b"; agent: <b>x</b>\n; model: Fine 1.0\n", {"agent": None, "model": "Fine 1.0"}, ["agent"]),
+    ("the guide's own placeholder", b"; agent: <your AI agent, such as Claude Code>\n", none, ["agent"]),
+    ("a mention", b"; model: @someone\n", none, ["model"]),
+    ("a link", b"; agent: https://example.org\n", none, ["agent"]),
+    ("40 characters", b"; agent: " + b"x" * 40, {"agent": "x" * 40, "model": None}, []),
+    ("41 characters", b"; agent: " + b"x" * 41, none, ["agent"]),
+    ("letters that only look like English", "; agent: Сlaude".encode(), none, ["agent"]),
+    ("text turned around", "; agent: a\u202eb".encode(), none, ["agent"]),
+    ("bytes that are not text", b"; agent: \xff\xfe\n", none, ["agent"]),
 ]:
     check(f"names in the file: {what}", made_with.read(source) == (names, bad))
 
-said = submit("contains-one", "named", "carol", 9, source=b"-- agent: Claude Code\n-- model: `x`\nimport X\n")
+said = submit("contains-one", "named", "carol", 9, program=b"; agent: Claude Code\n; model: `x`\n(define (f x) x)\n")
 check("the comment names the agent and says which name is left out",
-      "the agent `Claude Code`." in said and "leaves out the file's model line" in said and "`x`" not in said)
+      "the agent `Claude Code`." in said and "leaves out program.scm's model line" in said and "`x`" not in said)
 check("the ledger is the same with or without names",
       set(on_data("problems", "contains-one", "ledger.json")["submissions"][-1])
       == set(led["submissions"][-1]))
@@ -249,43 +251,48 @@ shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]["cont
 check("the website gets both fields for every submission",
       [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
 
-# A program without a proof is kept as the file that was sent.
-submit("count-ones", "alone", "dave", 40, "Submission.scm", b"; agent: Claude Code\n(define (main x) 0)\n")
-check("a program without a proof is recorded",
-      on_data("problems", "count-ones", "ledger.json")["record"] == "40")
-subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
-                "--out", out], check=True)
-shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]
-check("the website says which kind of file each submission is",
-      [s["file"] for s in shown["count-ones"]["submissions"]] == ["Submission.scm"]
-      and shown["contains-one"]["submissions"][0]["file"] == "Submission.lean"
-      and shown["count-ones"]["submissions"][0]["agent"] == "Claude Code")
-
+# Both files are kept as they were sent, and the R5RS file that the checker made.
+check("the board keeps the files", {n: open(databranch.path("submissions", "contains-one", "a", n), "rb").read()
+      for n in ("program.scm", "proof.lean", "r5rs.scm")}
+      == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": b"(define (main) 0)\n"})
 check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
-      and shown["contains-one"]["submissions"][0]["signed"])
+      and shown[0]["signed"])
 
 check("the records add up", not check_data.check(databranch.DATA_DIR, databranch.boards()))
+
+# Bounds with a thousand digits, by two accounts in turn: nothing is rounded, and the answer stays short.
+for n in range(1, 7):
+    den = 10 ** 990 + n
+    pull(1, f"long{n % 2}", f"submissions/reach/n{n}", num=10 * den + 1, den=den)
+    said = sweep()[1]
+led = on_data("problems", "reach", "ledger.json")
+check("long fractions stay exact", led["record"] == f"{10 * den + 1}/{den}" and max(len(b["points"]) for b in led["balances"]) > 4300
+      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("and are told in short", "**about 10.0000**" in said and len(said) < 1000)
 
 # What cannot be used is answered once, closed, and never recorded.
 before = on_data("index.json")
 C1 = "submissions/contains-one/"
 late = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
 for what, want, args, changes in [
-    ("a wrong program", "On the input 3", (C1 + "w/Submission.scm",), {"num": 5, "accepted": False}),
-    ("two files", "changes 2 files", (C1 + "w/Submission.lean",), {"num": 5, "changedFiles": 2}),
-    ("a file next to it", "not at submissions/", (C1 + "w/other.lean",), {}),
-    ("a path that climbs", "not at submissions/", ("submissions/../contains-one/w/Submission.lean",), {}),
-    ("a name with a line break", "not at submissions/", (C1 + "w/Submission.lean\n",), {}),
-    ("a changed file", "adds a new file", (C1 + "a/Submission.lean",), {"num": 5, "files": {"nodes": [{"path": C1 + "a/Submission.lean", "changeType": "MODIFIED"}]}}),
-    ("another branch", "against the branch main", (C1 + "w/Submission.lean",), {"num": 5, "baseRefName": "data"}),
-    ("a deleted account", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "author": None}),
-    ("a deleted fork", "no longer exists", (C1 + "w/Submission.lean",), {"num": 5, "headRepository": None}),
-    ("an unknown problem", "no problem called", ("submissions/nothing/w/Submission.lean",), {"num": 5}),
-    ("a huge file", "larger than 1,000 bytes", (C1 + "w/Submission.lean", b"x" * 1001), {"num": 5}),
-    ("a file that is gone", "could not be read", (C1 + "w/Submission.lean", urllib.error.HTTPError("", 404, "", {}, None)), {"opened": late}),
-    ("somebody else's result", "does not belong to the account", (C1 + "w/Submission.lean",),
+    ("a wrong program", "On the input 3", (C1 + "w",), {"num": 5, "accepted": False}),
+    ("a third file", "changes 3 files", (C1 + "w",), {"num": 5, "changedFiles": 3}),
+    ("a program without a proof", "changes 1 file.", (C1 + "w",), {"changedFiles": 1, "files": {"nodes": [{"path": C1 + "w/program.scm", "changeType": "ADDED"}]}}),
+    ("a file with another name", "exactly two files", (C1 + "w",), {"files": {"nodes": [{"path": C1 + "w/" + n, "changeType": "ADDED"} for n in ("program.scm", "other.lean")]}}),
+    ("files in two folders", "exactly two files", (C1 + "w",), {"files": {"nodes": [{"path": C1 + n, "changeType": "ADDED"} for n in ("w/program.scm", "v/proof.lean")]}}),
+    ("a path that climbs", "exactly two files", ("submissions/../contains-one/w",), {}),
+    ("a name with a line break", "exactly two files", (C1 + "w\n",), {}),
+    ("a changed file", "adds two new files", (C1 + "a",), {"num": 5, "files": {"nodes": [{"path": C1 + "a/program.scm", "changeType": "MODIFIED"},
+                                                                                    {"path": C1 + "a/proof.lean", "changeType": "ADDED"}]}}),
+    ("another branch", "against the branch main", (C1 + "w",), {"num": 5, "baseRefName": "data"}),
+    ("a deleted account", "no longer exists", (C1 + "w",), {"num": 5, "author": None}),
+    ("a deleted fork", "no longer exists", (C1 + "w",), {"num": 5, "headRepository": None}),
+    ("an unknown problem", "no problem called", ("submissions/nothing/w",), {"num": 5}),
+    ("huge files", "more than 1,000 bytes together", (C1 + "w", b"x" * 995), {"num": 5}),
+    ("files that are gone", "could not be read", (C1 + "w", urllib.error.HTTPError("", 404, "", {}, None)), {"opened": late}),
+    ("somebody else's result", "does not belong to the account", (C1 + "w",),
      {"num": 5, "author": {"login": "mallory", "databaseId": 666}}),
-    ("no result after days", "in 3 days", (C1 + "w/Submission.lean",), {"opened": late}),
+    ("no result after days", "in 3 days", (C1 + "w",), {"opened": late}),
 ]:
     pull(1, "erin", *args, **changes)
     if not changes.get("accepted", True):
@@ -307,7 +314,7 @@ pulls.clear()
 S7 = f"{7:040x}"
 old = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
 new = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-pull(7, "erin", C1 + "slow/Submission.lean", opened=old)
+pull(7, "erin", C1 + "slow", opened=old)
 check("while the check is running nobody is told anything", not sweep() and 7 in pulls)
 check("the queue shows it", [(w["pr"], w["waitingFor"]) for w in on_data("queue.json")["waiting"]] == [(7, "their check")])
 sweep()
@@ -326,15 +333,15 @@ for n in range(3, 9):
     fork_runs[S7] = [{**a_run("completed", old, old, "failure"), "run_attempt": n}]
     sweep()
 check("but not for ever", len(told_before.pop(7)) == submissions.TELLS)
-pull(7, "erin", C1 + "slow/Submission.lean", opened=old)
+pull(7, "erin", C1 + "slow", opened=old)
 fork_runs[S7] = []
 told_before.clear()
 said = sweep().get(7, "")
 check("a check that never started: it is told how to start one", "No check has started" in said
       and "gh workflow run submit.yml -R erin/fork" in said and "{" not in said and not sweep())
-pull(7, "erin", C1 + "slow/Submission.lean")
+pull(7, "erin", C1 + "slow")
 check("but not in the first minutes", not sweep())
-pull(7, "erin", C1 + "slow/Submission.lean", num=20, opened=old)
+pull(7, "erin", C1 + "slow", num=20, opened=old)
 results[S7][0]["verificationResult"]["signature"]["certificate"]["buildSignerDigest"] = "2" * 40
 results[S7][0]["verificationResult"]["statement"]["predicate"]["checkerCommit"] = "2" * 40
 fork_runs[S7] = [a_run("completed", old, old, "success")]
@@ -343,19 +350,19 @@ check("a result from before the checker changed: it stays open and is told to ru
       "changed after your fork checked" in said and "Re-run all jobs" in said and 7 in pulls)
 del fork_runs[S7]
 labels = pulls[7]["labels"]
-pull(7, "erin", C1 + "slow/Submission.lean", num=20, labels=labels)
+pull(7, "erin", C1 + "slow", num=20, labels=labels)
 check("then it is recorded", "does not beat" in sweep()[7] and not pulls)
 
 # An id that somebody has already, on purpose or not.
-pull(8, "erin", C1 + "a/Submission.lean", num=21)
+pull(8, "erin", C1 + "a", num=21)
 check("a taken id gets the pull request's number", "stored as `a.8`" in sweep()[8]
       and on_data("problems", "contains-one", "ledger.json")["submissions"][-1]["id"] == "a.8")
 
 # The first signed result wins, whoever opened a pull request first.
-pull(10, "copycat", "submissions/add-two/copy/Submission.lean", num=30, signed="2026-12-25T10:20:00Z")
-pull(11, "first", "submissions/add-two/first/Submission.lean", num=30, signed="2026-12-25T10:00:00Z")
+pull(10, "copycat", "submissions/multiply/copy", num=30, signed="2026-12-25T10:20:00Z")
+pull(11, "first", "submissions/multiply/first", num=30, signed="2026-12-25T10:00:00Z")
 sweep()
-led = on_data("problems", "add-two", "ledger.json")
+led = on_data("problems", "multiply", "ledger.json")
 check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
 
 # A copy cannot overtake an original that waits, however many others there are and
@@ -364,7 +371,7 @@ check("a copy sent in under an older pull request gets nothing", [b["account"] f
 
 def flood(problem, first, labels=()):
     for n in range(first, first + 60):
-        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x/Submission.lean", opened=minutes_ago(200),
+        pull(n, f"f{n % 12}-{first}", f"submissions/{problem}/x", opened=minutes_ago(200),
              labels={"nodes": [{"name": name} for name in labels]})
 
 
@@ -372,8 +379,8 @@ settings["openPerAccount"] = 5
 settings["looksPerSweep"] = 4
 flood("leap-year", 100)
 flood("leap-year", 200, ["waiting"])
-pull(20, "thief", "submissions/leap-year/copy/Submission.lean", num=5, signed=minutes_ago(1))
-pull(300, "slow", "submissions/leap-year/orig/Submission.lean", num=5, signed=minutes_ago(20),
+pull(20, "thief", "submissions/leap-year/copy", num=5, signed=minutes_ago(1))
+pull(300, "slow", "submissions/leap-year/orig", num=5, signed=minutes_ago(20),
      labels={"nodes": [{"name": "waiting"}]})
 rounds = 0
 while not {"20", "300"} <= set(on_data("queue.json").get("held", {})) and rounds < 200:
@@ -390,8 +397,8 @@ check("and nothing is remembered about it", "300" not in on_data("queue.json")["
 pulls.clear()
 settings["looksPerSweep"] = 40
 flood("prime", 100)
-pull(20, "thief", "submissions/prime/copy/Submission.lean", num=5, signed=minutes_ago(1))
-pull(300, "slow", "submissions/prime/orig/Submission.lean", num=5, signed=minutes_ago(20))
+pull(20, "thief", "submissions/prime/copy", num=5, signed=minutes_ago(1))
+pull(300, "slow", "submissions/prime/orig", num=5, signed=minutes_ago(20))
 sweep()
 check("when one run can see all of them, the original has the record at once",
       [b["account"] for b in on_data("problems", "prime", "ledger.json")["balances"]] == ["slow"])
@@ -399,43 +406,43 @@ pulls.clear()
 
 # A copy whose check is faster than the original's.
 P = "submissions/palindrome/"
-pull(1, "slow", P + "orig/Submission.lean", opened=minutes_ago(11))
+pull(1, "slow", P + "orig", opened=minutes_ago(11))
 sweep()
-pull(2, "thief", P + "copy/Submission.lean", num=5, signed=minutes_ago(1), pushed=minutes_ago(10))
+pull(2, "thief", P + "copy", num=5, signed=minutes_ago(1), pushed=minutes_ago(10))
 sweep()
 check("a result waits while another one's check is running", 2 in pulls
       and [w["waitingFor"] for w in on_data("queue.json")["waiting"]] == ["their check", "a look at the others"])
-pull(1, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(0), pushed=minutes_ago(11))
+pull(1, "slow", P + "orig", num=5, signed=minutes_ago(0), pushed=minutes_ago(11))
 sweep()
 check("the one that was pushed first has the record",
       [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
-pull(1, "slow", P + "again/Submission.lean", opened=minutes_ago(600), committed=minutes_ago(20))
-pull(2, "thief", P + "copy2/Submission.lean", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
+pull(1, "slow", P + "again", opened=minutes_ago(600), committed=minutes_ago(20))
+pull(2, "thief", P + "copy2", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
 del results[f"{1:040x}"]
 sweep()
 check("also while the check of a new push to an old pull request is running", 2 in pulls)
 pulls.clear()
-pull(1, "thief", P + "shell/Submission.lean", num=4, signed=minutes_ago(61), pushed=minutes_ago(60 * 24 * 20))
-pull(2, "slow", P + "again/Submission.lean", num=4, signed=minutes_ago(65), pushed=minutes_ago(75))
+pull(1, "thief", P + "shell", num=4, signed=minutes_ago(61), pushed=minutes_ago(60 * 24 * 20))
+pull(2, "slow", P + "again", num=4, signed=minutes_ago(65), pushed=minutes_ago(75))
 sweep()
 check("a run from weeks ago that was started again is not the first",
       on_data("problems", "palindrome", "ledger.json")["submissions"][1]["account"] == "slow")
 pulls.clear()
-pull(77, "idle", P + "nothing/Submission.lean", opened=minutes_ago(200))
-pull(2, "honest", P + "better/Submission.lean", num=3, signed=minutes_ago(1))
+pull(77, "idle", P + "nothing", opened=minutes_ago(200))
+pull(2, "honest", P + "better", num=3, signed=minutes_ago(1))
 sweep()
 check("a pull request that has had no check for hours keeps nobody waiting", sorted(pulls) == [77])
 pulls.clear()
 for n, runs in enumerate([[], [a_run("completed", minutes_ago(30), minutes_ago(25), "failure")], [a_run("in_progress", minutes_ago(2))]]):
-    pull(77, "idle", P + "nothing/Submission.lean", opened=minutes_ago(30))
+    pull(77, "idle", P + "nothing", opened=minutes_ago(30))
     fork_runs[f"{77:040x}"] = runs
-    pull(2, "honest", P + f"better{n}/Submission.lean", num=300 - n, den=101, signed=minutes_ago(1), pushed=minutes_ago(4))
+    pull(2, "honest", P + f"better{n}", num=300 - n, den=101, signed=minutes_ago(1), pushed=minutes_ago(4))
     sweep()
     check(f"nor does one whose check {['never started', 'failed a while ago', 'started later'][n]}", sorted(pulls) == [77])
     pulls.clear()
-pull(77, "unlucky", P + "nothing/Submission.lean", opened=minutes_ago(30))
+pull(77, "unlucky", P + "nothing", opened=minutes_ago(30))
 fork_runs[f"{77:040x}"] = [a_run("completed", minutes_ago(30), minutes_ago(10), "failure")]
-pull(2, "thief", P + "nothing2/Submission.lean", num=2, signed=minutes_ago(1), pushed=minutes_ago(4))
+pull(2, "thief", P + "nothing2", num=2, signed=minutes_ago(1), pushed=minutes_ago(4))
 sweep()
 check("the author of a check that has just failed gets a moment to start it again", sorted(pulls) == [2, 77])
 pulls.clear()
@@ -444,27 +451,27 @@ fork_runs.clear()
 # Tricks to get ahead of a result that everybody can see waiting.
 P = "submissions/josephus/"
 results.clear()
-pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(30))
-pull(2, "slow", P + "orig/Submission.lean", num=5, signed=minutes_ago(5), pushed=minutes_ago(20))
+pull(1, "thief", P + "idle", opened=minutes_ago(30))
+pull(2, "slow", P + "orig", num=5, signed=minutes_ago(5), pushed=minutes_ago(20))
 sweep()
-pull(3, "thief", P + "copy/Submission.lean", num=5, signed=minutes_ago(1), pushed=minutes_ago(4))
+pull(3, "thief", P + "copy", num=5, signed=minutes_ago(1), pushed=minutes_ago(4))
 sweep()
 check("a copy waits behind the one that waits", {2, 3} <= set(pulls))
-pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
+pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
 sweep()
 check("a commit from the future holds nobody up", [b["account"] for b in on_data("problems", "josephus", "ledger.json")["balances"]] == ["slow"])
-pull(1, "thief", P + "idle/Submission.lean", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
-pull(2, "honest", P + "next/Submission.lean", num=4, signed=minutes_ago(1))
+pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
+pull(2, "honest", P + "next", num=4, signed=minutes_ago(1))
 check("nor does a date that is none", "Accepted" in sweep()[2])
 pulls.clear()
 settings["perAccountPerDay"] = 0
-pull(1, "slow", P + "bit/Submission.lean", num=399, den=100, signed=minutes_ago(9))
+pull(1, "slow", P + "bit", num=399, den=100, signed=minutes_ago(9))
 sweep()
 check("a small step over the daily limit waits", 1 in pulls)
 settings["perAccountPerDay"] = 1
 ledgers = submissions.recorded_today
-submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: 1}, 0)
-pull(2, "thief", P + "bitcopy/Submission.lean", num=399, den=100, signed=minutes_ago(3))
+submissions.recorded_today = lambda: ({ACCOUNTS["slow"]: (1, 1)}, 0)
+pull(2, "thief", P + "bitcopy", num=399, den=100, signed=minutes_ago(3))
 sweep()
 submissions.recorded_today = ledgers
 settings["perAccountPerDay"] = 3
@@ -474,16 +481,16 @@ pulls.clear()
 real_record, tries = submissions.record.record, []
 
 
-def fails_once(repo, sub, source):
+def fails_once(repo, sub, files):
     tries.append(sub["pr"])
     if len(tries) == 1:
         raise OSError("GitHub had a hiccup")
-    return real_record(repo, sub, source)
+    return real_record(repo, sub, files)
 
 
 submissions.record.record = fails_once
-pull(1, "slow", P + "three/Submission.lean", num=3, signed=minutes_ago(9))
-pull(2, "thief", P + "threecopy/Submission.lean", num=3, signed=minutes_ago(3))
+pull(1, "slow", P + "three", num=3, signed=minutes_ago(9))
+pull(2, "thief", P + "threecopy", num=3, signed=minutes_ago(3))
 try:
     sweep()
 except SystemExit:
@@ -498,7 +505,7 @@ pulls.clear()
 # A result that waits and can then not be read any more, as when its signature was deleted.
 flood("rule-30", 100)
 settings["looksPerSweep"] = 4
-pull(1, "gone", "submissions/rule-30/gone/Submission.lean", num=5, signed=minutes_ago(100), labels={"nodes": [{"name": "waiting"}]})
+pull(1, "gone", "submissions/rule-30/gone", num=5, signed=minutes_ago(100), labels={"nodes": [{"name": "waiting"}]})
 rounds, real_hold, submissions.HOLD = 0, submissions.HOLD, datetime.timedelta(hours=2)
 while "1" not in on_data("queue.json")["held"] and rounds < 200:
     sweep()
@@ -507,7 +514,7 @@ submissions.HOLD = real_hold
 for n in range(100, 160):
     del pulls[n]
 results[pulls[1]["headRefOid"]] = RuntimeError("the signed results could not be read")
-pull(2, "honest", "submissions/rule-30/real/Submission.lean", num=6, signed=minutes_ago(70))
+pull(2, "honest", "submissions/rule-30/real", num=6, signed=minutes_ago(70))
 sweep()
 check("the earlier one of two is waited for", 2 in pulls and "1" in on_data("queue.json")["held"])
 real_remember, submissions.REMEMBER = submissions.REMEMBER, datetime.timedelta(minutes=90)
@@ -520,7 +527,7 @@ pulls.clear()
 # A run that stops between the record and the answer is finished by the next one.
 real = submissions.close
 submissions.close = lambda *a: (_ for _ in ()).throw(OSError("the machine stopped"))
-pull(12, "gina", C1 + "halfway/Submission.lean", num=8)
+pull(12, "gina", C1 + "halfway", num=8)
 try:
     sweep()
     check("a run with a failure is red", False)
@@ -533,8 +540,8 @@ check("the next run finishes it", "Accepted" in sweep()[12] and not pulls
       and on_data("problems", "contains-one", "ledger.json") == mid)
 
 # One pull request that breaks something does not stop the others.
-pull(13, "hank", C1 + "poison/Submission.lean", RuntimeError("boom"))
-pull(14, "ivy", C1 + "fine/Submission.lean", num=7)
+pull(13, "hank", C1 + "poison", RuntimeError("boom"))
+pull(14, "ivy", C1 + "fine", num=7)
 try:
     sweep()
 except SystemExit:
@@ -545,11 +552,11 @@ pulls.clear()
 # A crowd. Whatever comes in, one run does a fixed amount of work and nobody is hidden.
 settings["looksPerSweep"] = 5
 for n in range(100, 700):
-    pull(n, "flood", f"submissions/sort-four/f{n}/Submission.lean", opened=minutes_ago(30))
+    pull(n, "flood", f"submissions/sort-four/f{n}", opened=minutes_ago(30))
 for n in range(700, 900):
-    pull(n, f"sock{n}", f"submissions/sort-four/s{n}/Submission.lean")
+    pull(n, f"sock{n}", f"submissions/sort-four/s{n}")
     pulls[n]["labels"]["nodes"].append({"name": "waiting"})
-pull(900, "honest", "submissions/sort-four/honest/Submission.lean", num=20)
+pull(900, "honest", "submissions/sort-four/honest", num=20)
 told = sweep()
 check("an honest one is not stuck behind 800 others", on_data("problems", "sort-four", "ledger.json") and 900 not in pulls)
 check(f"800 others cost {len(calls)} requests, not thousands", len(calls) < 60 and len(told) <= 5)
@@ -565,18 +572,18 @@ pulls.clear()
 # Two accounts with as many pull requests as they can have, and never a check.
 settings["looksPerSweep"], settings["openPerAccount"] = 20, 10
 for n in range(100, 120):
-    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}/Submission.lean", opened=minutes_ago(60))
+    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}", opened=minutes_ago(60))
     fork_runs[f"{n:040x}"] = []
 sweep()
 sweep()
 check(f"many that never start a check cost {len(calls)} requests a run", len(calls) <= 35 and len(pulls) == 20)
-pull(1, "honest", "submissions/sort-four/busy/Submission.lean", num=19)
+pull(1, "honest", "submissions/sort-four/busy", num=19)
 check("and keep nobody waiting", "Accepted" in sweep()[1])
 fork_runs.clear()
 pulls.clear()
 # The same, but their checks are kept from ending, and an hour in which the clock never misses.
 for n in range(100, 120):
-    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}/Submission.lean", opened=minutes_ago(60))
+    pull(n, f"idle{n % 2}", f"submissions/sort-four/i{n}", opened=minutes_ago(60))
 real_att, asked = verify.attestations, [0]
 verify.attestations = lambda *a: (asked.append(1), real_att(*a))[1]
 for run in range(24):
@@ -584,7 +591,7 @@ for run in range(24):
     asked.clear()
     sweep()
     left -= len(asked) + sum(p not in ("/graphql", "/rate_limit") for _, p, _ in calls)
-pull(1, "honest", "submissions/sort-four/busier/Submission.lean", num=18)
+pull(1, "honest", "submissions/sort-four/busier", num=18)
 said = [sweep().get(1, "") for _ in range(2)]
 check(f"nor can they use up an hour's requests, of which {left} are left", left > submissions.SPARE and "Accepted" in "".join(said))
 verify.attestations, left, rest = real_att, 1000, 0
@@ -595,16 +602,16 @@ pulls.clear()
 # More unrelated pull requests than are read at all, and one that GitHub cannot list.
 for n in range(1000, 4000):
     pull(n, "noise", "README.md")
-pull(4000, "honest", "submissions/sort-four/late/Submission.lean", num=10)
+pull(4000, "honest", "submissions/sort-four/late", num=10)
 sweep()
 check("a new one is seen behind 3,000 others", 4000 not in pulls)
-pull(2500, "honest", "submissions/sort-four/hidden/Submission.lean", num=9, labels={"nodes": [{"name": "waiting"}]})
+pull(2500, "honest", "submissions/sort-four/hidden", num=9, labels={"nodes": [{"name": "waiting"}]})
 sweep()
 check("and one that waits is seen in the middle of them", 2500 not in pulls)
 pulls.clear()
 for n in range(1, 60):
     pull(n, f"x{n}", "README.md", monstrous=n == 30)
-pull(60, "honest", "submissions/sort-four/later/Submission.lean", num=8)
+pull(60, "honest", "submissions/sort-four/later", num=8)
 sweep()
 check("one that GitHub cannot list does not hide the others", 60 not in pulls)
 pulls.clear()
@@ -622,23 +629,23 @@ def no_comments(method, path, body=None, token=None, **patience):
 
 github.call = no_comments
 for n in range(1, 9):
-    pull(n, f"y{n}", "submissions/nothing/x/Submission.lean")
-pull(20, "honest", "submissions/sort-four/latest/Submission.lean", num=7)
+    pull(n, f"y{n}", "submissions/nothing/x")
+pull(20, "honest", "submissions/sort-four/latest", num=7)
 for _ in range(6):
     sweep()
 check("pull requests that nobody can comment on are closed all the same", not pulls)
 github.call = real_call
 
 # GitHub answers only in part.
-pull(1, "nora", "submissions/sort-four/part/Submission.lean", num=6)
+pull(1, "nora", "submissions/sort-four/part", num=6)
 broken["errors"] = [{"message": "Something went wrong"}]
 check("a partial answer closes nothing", not sweep() and 1 in pulls)
 broken.clear()
 check("and the next run goes on", "Accepted" in sweep()[1])
 
 # A pull request that was recorded, opened again with another file.
-pull(1, "nora", "submissions/sort-four/part/Submission.lean", source=b"import Y\n", num=5)
-check("a recorded pull request does not take another file", "Open a new one" in sweep()[1] and not pulls
+pull(1, "nora", "submissions/sort-four/part", program=b"(define (g x) x)\n", num=5)
+check("a recorded pull request does not take other files", "Open a new one" in sweep()[1] and not pulls
       and on_data("problems", "sort-four", "ledger.json")["record"] == "6")
 
 # When GitHub says to stop, the run stops and nothing is lost.
@@ -652,33 +659,43 @@ def busy(*a, **k):
 settings["looksPerSweep"] = 10
 real_file, github.raw_file = github.raw_file, busy
 for n in range(1, 9):
-    pull(n, f"z{n}", f"submissions/fewest-coins/z{n}/Submission.lean", num=1000 >> n)
+    pull(n, f"z{n}", f"submissions/fewest-coins/z{n}", num=1000 >> n)
 sweep()
 check("GitHub is busy: the run stops asking", sum(m == "FILE" for m, _, _ in calls) == 1 and len(pulls) == 8)
 github.raw_file = real_file
 sweep()
 check("and the next one goes on", not pulls)
 
-# The limits for a day. They hold for what does not lower a record by a hundredth.
+# The limits for a day.
 R = "submissions/sort-bits/"
-pull(1, "jane", R + "first/Submission.lean", num=1000)
+pull(1, "jane", R + "first", num=1000)
 sweep()
 settings["openPerAccount"] = 9
 settings["othersPerDay"] = submissions.recorded_today()[1]
 for n in range(2, 6):
-    pull(n, "jane", f"{R}j{n}/Submission.lean", num=1000 - n)
-pull(6, "owner", "submissions/count-ones/own/Submission.lean", num=10 ** 6)
+    pull(n, "jane", f"{R}j{n}", num=1000 - n)
+pull(6, "owner", "submissions/count-ones/own", num=10 ** 6)
 told = sweep()
 check("an account over its daily limit waits, the owner does not",
       sorted(pulls) == [5] and "waits" in told[5] and on_data("queue.json")["waiting"][0]["waitingFor"] == "daily limit")
 renamed = {**pulls[5], "author": {"login": "janet", "databaseId": ACCOUNTS["jane"]}}
 pulls[5] = renamed
 check("another name for the same account does not help", not sweep() and 5 in pulls)
-pull(7, "jane", R + "leap/Submission.lean", num=900)
-check("a real step is always recorded", "Accepted" in sweep()[7])
+pull(7, "jane", R + "leap", num=900)
+check("a real step is recorded all the same", "Accepted" in sweep()[7])
+pull(8, "jane", R + "long", num=800 * 10 ** 100 + 1, den=10 ** 100)
+sweep()
+check("but not one with a very long fraction", 8 in pulls)
+pulls.pop(8)
+settings["mostPerAccountPerDay"] = submissions.recorded_today()[0][ACCOUNTS["jane"]][1]
+pull(9, "jane", R + "one-more", num=890)
+sweep()
+check("and there is a limit for all of an account's results", 9 in pulls)
+settings["mostPerAccountPerDay"] = 1000
+pulls.pop(9)
 pulls.clear()
-pull(1, "kim", R + "k1/Submission.lean", num=900)
-pull(2, "lee", R + "k2/Submission.lean", num=899)
+pull(1, "kim", R + "k1", num=900)
+pull(2, "lee", R + "k2", num=899)
 told = sweep()
 check("a day's worth of results that beat nothing: the next one waits", sorted(pulls) == [1] and "accepted" in told[1])
 check("and the smallest step still goes through", on_data("problems", "sort-bits", "ledger.json")["record"] == "899")
@@ -686,7 +703,7 @@ pulls.clear()
 
 # An account that takes over a name does not take over its points.
 ACCOUNTS["lee"] = 9999
-pull(1, "Lee", R + "k3/Submission.lean", num=880)
+pull(1, "Lee", R + "k3", num=880)
 pulls[1]["author"]["databaseId"], pulls[1]["headRepository"]["databaseId"] = 9999, 99990
 cert = results[pulls[1]["headRefOid"]][0]["verificationResult"]["signature"]["certificate"]
 cert.update(sourceRepositoryIdentifier="99990", sourceRepositoryOwnerIdentifier="9999")
@@ -695,7 +712,7 @@ check("a name that changed hands gets its own line",
       {"lee", "Lee#9999"} <= {b["account"] for b in on_data("problems", "sort-bits", "ledger.json")["balances"]})
 
 # GitHub does not answer about a result: that is not "no result", however old it is.
-pull(1, "mia", R + "m/Submission.lean", num=870, opened=late)
+pull(1, "mia", R + "m", num=870, opened=late)
 real_att, verify.attestations = verify.attestations, lambda *a: (_ for _ in ()).throw(RuntimeError("GitHub did not answer"))
 sweep()
 check("GitHub does not answer: nothing is closed", 1 in pulls)
@@ -745,14 +762,14 @@ clock, events, submissions.main_moved = [0.0], [], lambda: len(slept) in moves
 moves = []
 results.clear()
 submissions.time = type("Clock", (), {"monotonic": staticmethod(lambda: clock[0]), "sleep": staticmethod(sleep)})
-pull(1, "owner", C1 + "stay/Submission.lean", opened=minutes_ago(2))
+pull(1, "owner", C1 + "stay", opened=minutes_ago(2))
 
 
 def ended(num=None):
     def act():
         fork_runs[f"{1:040x}"] = [a_run("completed", minutes_ago(2), minutes_ago(0), "success")]
         if num:
-            pull(1, "owner", C1 + "stay/Submission.lean", num=num, opened=minutes_ago(2))
+            pull(1, "owner", C1 + "stay", num=num, opened=minutes_ago(2))
     return act
 
 
@@ -761,7 +778,7 @@ check("a run stays for a check that is running and records it at once", len(slep
 check("with nothing to wait for it does not stay", not a_whole_run() and not slept)
 fork_runs.clear()
 results.clear()
-pull(1, "owner", C1 + "stay2/Submission.lean", opened=minutes_ago(2))
+pull(1, "owner", C1 + "stay2", opened=minutes_ago(2))
 a_whole_run()
 check("it does not stay for ever", sum(slept) == submissions.STAY and 1 in pulls)
 looks = []
@@ -769,9 +786,9 @@ real_look, submissions.look = submissions.look, lambda: (looks.append(1), real_l
 a_whole_run(*[(n, lambda n=n: pull(100 + n, "noise", "README.md")) for n in range(1, 40)])
 check("new pull requests make it look again, but only so often", len(looks) == submissions.AGAINS)
 submissions.look = real_look
-pull(1, "owner", C1 + "stay2/Submission.lean", opened=minutes_ago(45))
+pull(1, "owner", C1 + "stay2", opened=minutes_ago(45))
 check("nor does it stay for a check that takes long", a_whole_run() == [] and not slept)
-pull(1, "owner", C1 + "stay2/Submission.lean", opened=minutes_ago(2))
+pull(1, "owner", C1 + "stay2", opened=minutes_ago(2))
 left = submissions.RESERVE
 a_whole_run()
 check("nor when it would use up the requests of the runs after it", not slept)
@@ -789,7 +806,7 @@ pulls.clear()
 
 # The pause.
 settings["paused"] = True
-pull(1, "mia", C1 + "paused/Submission.lean", num=6)
+pull(1, "mia", C1 + "paused", num=6)
 check("paused: nothing is recorded or said", not sweep() and on_data("queue.json")["paused"]
       and on_data("queue.json")["waiting"][0]["waitingFor"] == "pause")
 settings["paused"] = False
@@ -813,7 +830,7 @@ for what, change in [
     check(f"noticed in the records: {what}", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
 with open(path, "w") as f:
     f.write(good)
-os.remove(databranch.path("submissions", "contains-one", "a", "Submission.lean"))
+os.remove(databranch.path("submissions", "contains-one", "a", "proof.lean"))
 check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
 
 # A false record is taken off, and the others are judged as if it had never been there.
@@ -852,6 +869,20 @@ check("the website shows the closed board with its records", shown["closed"][0][
       and len(shown["ledgers"]["contains-one"]["submissions"]) == len(kept["submissions"])
       and "goes on as sort-bytes" in open(os.path.join(out, "agents", "contains-one.txt")).read())
 databranch.MAIN_DIR = ROOT
+
+# Starting anew empties the boards in one more commit, and forgets nothing.
+databranch.fetch()
+before = databranch.git("rev-parse", "HEAD", capture=True).stdout.strip()
+restart = [sys.executable, os.path.join(ROOT, "scripts", "ci", "start_boards.py"), "A test."]
+subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": remote})
+index = on_data("index.json")
+check("every board starts anew", [(e["id"], e["record"], e["issued"], e["submissions"]) for e in index]
+      == [(p["id"], p["initialRecord"], "0", 0) for p in databranch.problems()]
+      and sorted(os.listdir(databranch.DATA_DIR)) == [".git", "README.md", "index.json"]
+      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("on top of what was there", subprocess.run(["git", "-C", remote, "rev-parse", "data^"], capture_output=True, text=True).stdout.strip() == before)
+check("and a first record gets on a board", "Accepted" in submit("reach", "first", "alice", 5)
+      and [s["id"] for s in on_data("problems", "reach", "ledger.json")["submissions"]] == ["first"])
 
 # An unreachable data branch is not an empty one.
 subprocess.run(["git", "-C", databranch.DATA_DIR, "remote", "set-url", "origin", os.path.join(tmp, "nowhere.git")], check=True)

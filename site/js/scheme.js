@@ -1,21 +1,32 @@
-// Reads a program from its Scheme text and translates it into statements whose
-// steps the machine counts. This follows BetterBound/SchemeSyntax.lean,
-// Scheme.lean, Lang.lean and Encoding.lean, including the error messages. Those
-// files decide; CI compares the two (scripts/site/steps.mjs).
+// Reads a program from its Scheme text, says which rule it breaks, and measures it.
+// This follows BetterBound/Reader.lean, Scheme.lean and Behaves.lean, including the
+// error messages. Those files decide; scripts/site/steps.mjs compares the two.
 
-// A program that breaks one of the language's rules, with the reason.
+// A text that breaks one of the language's rules, with the reason.
 export class Refused extends Error {}
 const refuse = (why) => { throw new Refused(why); };
+
+// Everything here goes down into the text, so a text that goes too deep is refused.
+const reading = (f) => {
+  try { return f(); } catch (e) {
+    if (e instanceof RangeError) refuse("the brackets go too deep for this page to read");
+    throw e;
+  }
+};
 
 /* The text as lists of words */
 
 const show = (x) => (typeof x === "string" ? x : `(${x.map(show).join(" ")})`);
 
+// Words, brackets and comments, each with its place in the text.
+const WORDS = /;[^\n]*|[()]|[^() \t\r\n;]+/g;
+
 function parse(text) {
   const open = [[]];
-  for (const [token] of text.replace(/;[^\n]*/g, " ").matchAll(/[()]|[^() \t\r\n]+/g)) {
-    if (token === "(") open.push([]);
-    else if (token !== ")") open.at(-1).push(token);
+  for (const [word] of text.matchAll(WORDS)) {
+    if (word[0] === ";") continue;
+    if (word === "(") open.push([]);
+    else if (word !== ")") open.at(-1).push(word);
     else if (open.length === 1) refuse("there is a ')' too many");
     else { const list = open.pop(); open.at(-1).push(list); }
   }
@@ -23,267 +34,199 @@ function parse(text) {
   return open[0];
 }
 
-// The two definitions at the top of a downloaded program file. They are what
-// vector->number and number->vector mean in R5RS, not part of the program.
-const PRELUDE = parse(`
-(define (vector->number v)
-  (let loop ((i (- (vector-length v) 1)) (n 0))
-    (if (< i 0) n (loop (- i 1) (+ (* 2 n) (vector-ref v i))))))
-(define (number->vector n)
-  (if (< n 0)
-      (vector-ref (vector) 0)
-      (let ((v (make-vector (let count ((m n) (k 0))
-                               (if (= m 0) k (count (quotient m 2) (+ k 1)))) 0)))
-        (let fill ((m n) (i 0))
-          (if (= m 0) v
-              (begin (vector-set! v i (remainder m 2)) (fill (quotient m 2) (+ i 1))))))))`).map(show);
+/* Lists of words as expressions. The kinds, in `k`, are
 
-/* Lists of words as a program. A variable is its position in `vars`, which is
-   also its register; the input is variable 0. */
+     int n     bool b     var x      a variable is its position among the names in scope
+     op o es   call f es  a procedure is its position in the program
+     if c t e  e is null where there is no other branch
+     bind x e b           (let* ((x e)) b)
+     begin es                                                                              */
 
-const RESERVED = new Set(["define", "set!", "if", "begin", "not", "lambda", "let", "let*", "letrec", "do",
-  "cond", "case", "and", "or", "else", "quote", "quasiquote", "unquote",
-  "unquote-splicing", "delay", "define-syntax", "let-syntax", "letrec-syntax",
-  "syntax-rules", "make-vector", "vector-ref", "vector-set!", "vector-length",
-  "vector", "vector?", "vector-fill!", "vector->list", "list->vector",
-  "vector->number", "number->vector", "+", "-", "*", "/", "=", "<", ">", "<=",
-  ">=", "quotient", "remainder", "modulo", "abs", "min", "max", "zero?",
-  "number?", "integer?", "eq?", "eqv?", "equal?", "list", "car", "cdr", "cons",
-  "null?", "pair?", "length", "append", "reverse", "display", "write", "newline",
-  "error", "apply", "map", "for-each", "call-with-current-continuation",
-  "values", "call-with-values", "dynamic-wind", "eval", "exit", "load"]);
-const validName = (s) => /^[a-z][a-z0-9-]*[?!]?$/.test(s) && s.length <= 40 && !RESERVED.has(s);
+export const OPERATIONS = { "+": 2, "-": 2, "=": 2, "<": 2, "make-vector": 2, vector: null, "vector-ref": 2,
+  "vector-set!": 3, "vector-length": 1, "vector->number": 1, "number->vector": 1 }; // how many arguments
 
-const isNum = (s) => typeof s === "string" && /^[0-9]+$/.test(s);
-const isList = (x, head, length) => Array.isArray(x) && x[0] === head && x.length === length && x.every((y) => typeof y === "string");
-
-function variable(p, scope, s) {
-  const i = p.vars.indexOf(s);
-  if (i < 0) refuse(`'${s}' is not a defined variable`);
-  if (!scope.includes(i)) refuse(`'${s}' cannot be used here: it is a parameter of another procedure`);
-  return i;
-}
-
-function literal(s) {
-  if (!isNum(s)) refuse(`'${s}' should be a number written with digits`);
-  return BigInt(s);
-}
-
-function move(s) {
-  const k = literal(s);
-  if (!k) refuse(`adding or subtracting ${s} does nothing, so leave it out`);
-  return k;
-}
-
-function expr(p, scope, x) {
-  const v = (s) => variable(p, scope, s);
-  if (typeof x === "string") return isNum(x) ? { e: "lit", n: literal(x), reads: [] } : { e: "var", x: v(x) };
-  if (isList(x, "+", 3)) return { e: "add", x: v(x[1]), k: move(x[2]) };
-  if (isList(x, "-", 3)) return { e: "sub", x: v(x[1]), k: move(x[2]) };
-  if (isList(x, "make-vector", 3) && x[2] === "0") return { e: "mkvec", x: v(x[1]) };
-  if (isList(x, "vector-ref", 3)) return { e: "read", x: v(x[1]), i: v(x[2]) };
-  if (isList(x, "vector-length", 2)) return { e: "len", x: v(x[1]) };
-  if (isList(x, "vector->number", 2)) return { e: "toNum", x: v(x[1]) };
-  if (isList(x, "number->vector", 2)) return { e: "toBits", x: v(x[1]) };
-  return refuse(`not a value this language has: ${show(x)}. A value is a number, a variable, (+ x k), (- x k), `
-    + "(make-vector n 0), (vector-ref v i), (vector-length v), (vector->number v) or (number->vector n), "
-    + "where every argument is a variable except the k and the 0");
-}
-const reads = (e) => [e.x, e.i].filter((x) => x !== undefined);
-
-function test(p, scope, x) {
-  if (isList(x, "=", 3)) return { ne: false, a: variable(p, scope, x[1]), b: variable(p, scope, x[2]) };
-  if (Array.isArray(x) && x.length === 2 && x[0] === "not" && isList(x[1], "=", 3)) return { ...test(p, scope, x[1]), ne: true };
-  return refuse(`not a test this language has: ${show(x)}. A test is (= a b) or (not (= a b)) of two variables`);
-}
-
-function form(p, scope, x) {
-  if (Array.isArray(x) && typeof x[0] === "string") {
-    const [head, ...rest] = x, v = (s) => variable(p, scope, s);
-    if (head === "set!" && rest.length === 2 && typeof rest[0] === "string") return { f: "set", x: v(rest[0]), e: expr(p, scope, rest[1]) };
-    if (isList(x, "vector-set!", 4)) return { f: "write", v: v(x[1]), i: v(x[2]), b: v(x[3]) };
-    if (head === "begin") {
-      const forms = rest.map((y) => form(p, scope, y));
-      return forms.length ? { f: "begin", forms } : refuse("(begin) needs at least one form inside");
-    }
-    if (head === "if" && (rest.length === 2 || rest.length === 3)) {
-      return { f: "if", c: test(p, scope, rest[0]), t: form(p, scope, rest[1]), e: rest[2] === undefined ? null : form(p, scope, rest[2]) };
-    }
-    const i = p.fns.findIndex((f) => f.name === head);
-    if (i >= 0) return { f: "call", i, args: rest.map((y) => expr(p, scope, y)) };
-    refuse(`'${head}' is not a procedure defined before this point`);
+function expr(procs, names, x) {
+  const go = (y) => expr(procs, names, y);
+  if (typeof x === "string") {
+    if (x === "#t" || x === "#f") return { k: "bool", b: x === "#t" };
+    if (/^-?[0-9]+$/.test(x)) return { k: "int", n: BigInt(x) };
+    const i = names.indexOf(x);
+    return i < 0 ? refuse(`'${x}' is not a name in scope`) : { k: "var", x: i };
   }
-  return refuse(`not a form this language has: ${show(x)}`);
+  const [head, ...rest] = x;
+  if (typeof head !== "string") refuse(`not an expression: ${show(x)}`);
+  if (head === "if" && (rest.length === 2 || rest.length === 3)) {
+    const [c, t, e = null] = rest.map(go);
+    return { k: "if", c, t, e };
+  }
+  if (head === "let*" && Array.isArray(rest[0]) && !rest[0].length) refuse("let* has to give a value to at least one name");
+  if (head === "let*" && Array.isArray(rest[0])) return binds(procs, names, rest[0], rest.slice(1));
+  if (head === "begin") return { k: "begin", es: rest.map(go) };
+  const es = rest.map(go), f = procs.indexOf(head);
+  if (Object.hasOwn(OPERATIONS, head)) return { k: "op", o: head, es };
+  return f < 0 ? refuse(`'${head}' is not an operation, and not a procedure defined above`) : { k: "call", f, es };
 }
 
-// Whether a form keeps the rules on calls. In tail position of procedure
-// `self`, it may call that procedure too.
-function callsOk(p, x, self, tail) {
-  switch (x.f) {
-    case "begin": return x.forms.every((y, i) => callsOk(p, y, self, tail && i === x.forms.length - 1));
-    case "if": return callsOk(p, x.t, self, tail) && (!x.e || callsOk(p, x.e, self, tail));
-    case "call": {
-      const { params } = p.fns[x.i];
-      return (x.i < self || (tail && x.i === self)) && x.args.length === params.length
-        && x.args.every((a, k) => reads(a).every((y) => !params.slice(0, k).includes(y)));
+function binds(procs, names, bs, body) {
+  const values = [], scope = [...names];
+  for (const b of bs) {
+    if (!(Array.isArray(b) && b.length === 2 && typeof b[0] === "string")) refuse(`let* gives a value to a name, as in (x 5), not ${show(b)}`);
+    values.push([b[0], expr(procs, scope, b[1])]);
+    scope.push(b[0]);
+  }
+  return values.reduceRight((b, [x, e]) => ({ k: "bind", x, e, b }), forms(procs, scope, body));
+}
+
+const forms = (procs, names, es) => (es.length === 1 ? expr(procs, names, es[0]) : { k: "begin", es: es.map((e) => expr(procs, names, e)) });
+
+/* An expression as text again, for the messages */
+
+function text(e, procs, names) {
+  const go = (x) => text(x, procs, names), list = (head, es) => `(${[head, ...es.map(go)].join(" ")})`;
+  switch (e.k) {
+    case "int": return String(e.n);
+    case "bool": return e.b ? "#t" : "#f";
+    case "var": return names[e.x];
+    case "op": return list(e.o, e.es);
+    case "call": return list(procs[e.f], e.es);
+    case "if": return list("if", e.e ? [e.c, e.t, e.e] : [e.c, e.t]);
+    case "begin": return list("begin", e.es);
+    default: {
+      const done = [], scope = [...names];
+      let b = e;
+      for (; b.k === "bind"; b = b.b) { done.push(`(${b.x} ${text(b.e, procs, scope)})`); scope.push(b.x); }
+      return `(${["let*", `(${done.join(" ")})`, ...(b.k === "begin" ? b.es : [b]).map((x) => text(x, procs, scope))].join(" ")})`;
     }
+  }
+}
+
+/* The rules */
+
+// Whether an expression always gives a value, and whether it may write to a vector. `known`
+// says the same about the procedures.
+function gives(known, e) {
+  switch (e.k) {
+    case "op": return e.o !== "vector-set!";
+    case "call": return known[e.f]?.value ?? true;
+    case "if": return e.e !== null && gives(known, e.t) && gives(known, e.e);
+    case "bind": return gives(known, e.b);
+    case "begin": return e.es.length > 0 && gives(known, e.es.at(-1));
     default: return true;
   }
 }
+const parts = (e) => e.es || (e.k === "if" ? [e.c, e.t, ...(e.e ? [e.e] : [])] : e.k === "bind" ? [e.e, e.b] : []);
+const writes = (known, e) => (e.k === "op" && e.o === "vector-set!") || (e.k === "call" && (known[e.f]?.writes ?? false))
+  || parts(e).some((x) => writes(known, x));
 
-function program(x) {
-  if (!(Array.isArray(x) && x[0] === "define" && Array.isArray(x[1]) && x[1].length === 2 && x[1].every((y) => typeof y === "string"))) {
-    refuse("a program is one (define (name input) ...)");
-  }
-  const [name, input] = x[1], items = x.slice(2);
-  const p = { name, vars: [input], defs: [], fns: [], body: [], result: 0 };
-  let at = 0;
-  for (; at < items.length; at++) {
-    const item = items[at];
-    if (!Array.isArray(item) || item[0] !== "define") break;
-    if (item.length === 3 && typeof item[1] === "string") {
-      if (p.fns.length) refuse(`define '${item[1]}' before the procedures, so its value is ready`);
-      let e;
-      try { e = expr(p, [0], item[2]); } catch (err) {
-        if (!(err instanceof Refused)) throw err;
-        refuse(`the value of '${item[1]}' may only use the input '${input}': R5RS defines these together, so they cannot use each other`);
-      }
-      p.defs.push({ x: p.vars.push(item[1]) - 1, e });
-    } else if (item.length >= 2 && Array.isArray(item[1]) && typeof item[1][0] === "string") {
-      const [f, ...names] = item[1];
-      const params = names.map((y) => (typeof y === "string" ? p.vars.push(y) - 1 : refuse(`the parameters of '${f}' must be names`)));
-      const fn = { name: f, params, forms: [] };
-      p.fns.push(fn);
-      const scope = [0, ...p.defs.map((d) => d.x), ...params];
-      fn.forms = item.slice(2).map((y) => form(p, scope, y));
-      if (!fn.forms.length) refuse(`'${f}' needs at least one form in its body`);
-    } else break;
-  }
-  const rest = items.slice(at), result = rest.pop(), scope = [0, ...p.defs.map((d) => d.x)];
-  if (typeof result !== "string") refuse("the program must end with the name of the variable that holds the answer");
-  p.body = rest.map((y) => form(p, scope, y));
-  p.result = variable(p, scope, result);
+const RESERVED = new Set([...Object.keys(OPERATIONS), "define", "if", "let*", "begin", "quote", "lambda", "set!", "let",
+  "letrec", "cond", "case", "and", "or", "not", "do", "delay", "quasiquote", "unquote", "unquote-splicing", "else", "=>",
+  "define-syntax", "let-syntax", "letrec-syntax", "syntax-rules", "quotient", "remainder", "eq?"]);
+const validName = (s) => /^[a-z][a-z0-9-]*[?!]?$/.test(s) && s.length <= 40 && !RESERVED.has(s);
+const distinct = (names) => new Set(names).size === names.length;
 
-  const names = [name, ...p.vars, ...p.fns.map((f) => f.name)];
-  for (const n of names) {
-    if (!validName(n)) refuse(`'${n}' cannot be a name here: names are lowercase letters, digits and '-', start with a letter, may end in '?' or '!', and are not names R5RS or the prelude already use`);
-  }
-  if (new Set(names).size < names.length) refuse("every variable and procedure needs its own name");
-  p.fns.forEach((f, i) => {
-    if (!callsOk(p, { f: "begin", forms: f.forms }, i, true)) {
-      refuse(`'${f.name}' breaks a rule: a procedure calls only procedures defined before it, calls itself only as the last step of a branch (a tail call, which needs no stack), and a call gives one argument per parameter, where no argument uses a parameter that the same call sets before it`);
-    }
-  });
-  if (!p.body.every((y) => callsOk(p, y, p.fns.length, false))) {
-    refuse("the body breaks a rule: a call gives one argument per parameter, where no argument uses a parameter that the same call sets before it");
-  }
-  return p;
-}
-
-// Read and check a program from its text.
-export function read(text) {
-  try {
-    const found = parse(text), own = found.filter((x) => !PRELUDE.includes(show(x)));
-    if (own.length !== 1) refuse("the text must hold exactly one (define (name input) ...)");
-    return program(own[0]);
-  } catch (e) {
-    if (e instanceof RangeError) refuse("the program is nested too deeply for this page to read");
-    throw e;
-  }
-}
-
-// The program alone, out of a program file that starts with comments and the prelude.
-export const alone = (file) => file.slice(file.lastIndexOf("\n(define (") + 1).trimEnd() + "\n";
-
-/* The program as statements: single instructions, `block`, `if`, `fix` (a
-   procedure that calls itself) and `again` (such a call). A procedure's
-   statement is put in place wherever it is called. */
-
-const block = (list) => ({ s: "block", list });
-
-function store(x, e) {
-  switch (e.e) {
-    case "lit": return { s: "const", d: x, n: e.n };
-    case "var": return { s: "copy", d: x, a: e.x };
-    case "add": case "sub": {
-      const bump = { s: "bump", d: x, k: e.k, up: e.e === "add" };
-      return x === e.x ? bump : block([{ s: "copy", d: x, a: e.x }, bump]);
-    }
-    case "read": return { s: "read", d: x, a: e.x, i: e.i };
-    default: return { s: e.e, d: x, a: e.x };
-  }
-}
-
-function statement(p, env, x, self) {
-  switch (x.f) {
-    case "set": return store(x.x, x.e);
-    case "write": return { s: "write", a: x.v, i: x.i, b: x.b };
-    case "begin": return block(x.forms.map((y) => statement(p, env, y, self)));
-    case "if": return { s: "if", ...x.c, t: statement(p, env, x.t, self), e: x.e ? statement(p, env, x.e, self) : block([]) };
-    default: return block([...x.args.map((a, k) => store(p.fns[x.i].params[k], a)), x.i === self ? { s: "again" } : env[x.i]]);
-  }
-}
-
-const calls = (x, i) => (x.f === "begin" ? x.forms.some((y) => calls(y, i))
-  : x.f === "if" ? calls(x.t, i) || (x.e !== null && calls(x.e, i)) : x.f === "call" && x.i === i);
-
-export function translate(p) {
-  const env = [];
-  p.fns.forEach((f, i) => {
-    const s = block(f.forms.map((y) => statement(p, env, y, i)));
-    env.push(f.forms.some((y) => calls(y, i)) ? { s: "fix", b: s } : s);
-  });
-  return block([...p.defs.map((d) => store(d.x, d.e)), ...p.body.map((y) => statement(p, env, y, -1)),
-    ...(p.result === 0 ? [] : [{ s: "copy", d: 0, a: p.result }])]);
-}
-
-// Whether a program makes a vector or does something else a problem may forbid.
-const NAMES = { mkvec: "make-vector", toBits: "number->vector" };
-export function uses(s, names) {
-  switch (s.s) {
-    case "block": return s.list.some((x) => uses(x, names));
-    case "if": return uses(s.t, names) || uses(s.e, names);
-    case "fix": return uses(s.b, names);
-    default: return names.includes(NAMES[s.s]);
-  }
-}
-
-/* The size of the machine code, for the limit on a program's length */
-
-// The number of instructions. A procedure called in many places is counted once.
-function length(s, seen = new Map()) {
-  if (seen.has(s)) return seen.get(s);
-  const n = s.s === "block" ? s.list.reduce((sum, x) => sum + length(x, seen), 0)
-    : s.s === "if" ? length(s.t, seen) + length(s.e, seen) + 2
-      : s.s === "fix" ? length(s.b, seen) : s.s === "bump" ? Number(s.k) : 1;
-  seen.set(s, n);
-  return n;
-}
-
-// The bytes of a number written 7 bits to a byte.
-const bytes = (n) => { let k = 1; for (let m = BigInt(n) >> 7n; m > 0n; m >>= 7n) k++; return k; };
-
-// The number of bytes of the whole program's machine code, `halt` included. Past
-// `most` it stops counting and gives Infinity, because a short text can stand
-// for more code than fits in memory.
-export function size(main, most) {
-  const len = new Map();
-  if (length(main, len) >= most) return Infinity;
-  const at = (s, o, top) => {
-    switch (s.s) {
-      case "block": { let sum = 0; for (const x of s.list) { sum += at(x, o, top); o += len.get(x); } return sum; }
-      case "if": {
-        const [first, second] = s.ne ? [s.t, s.e] : [s.e, s.t], n = len.get(first);
-        return 1 + bytes(s.a) + bytes(s.b) + bytes(o + n + 2) + at(first, o + 1, top)
-          + 1 + bytes(o + n + len.get(second) + 2) + at(second, o + n + 2, top);
-      }
-      case "fix": return at(s.b, o, o);
-      case "again": return 1 + bytes(top);
-      case "bump": return Number(s.k) * (1 + bytes(s.d));
-      case "const": return 1 + bytes(s.d) + bytes(s.n);
-      default: return 1 + [s.d, s.a, s.i, s.b].reduce((sum, r) => (r === undefined ? sum : sum + bytes(r)), 0);
-    }
+// Goes through an expression in procedure number `self`, and says which rule it breaks.
+// `last` tells whether it is the last step of the procedure.
+function check(p, known, self, names, last, e) {
+  const procs = p.map((f) => f.name), said = (x) => text(x, procs, names);
+  const part = (what, x) => {
+    if (!gives(known, x)) refuse(`${said(x)} has no value, but ${what()} needs one`);
+    check(p, known, self, names, false, x);
   };
-  const total = at(main, 0, 0) + 1;
-  return total > most ? Infinity : total;
+  const args = () => e.es.forEach((x) => {
+    part(() => said(e), x);
+    if (writes(known, x)) refuse(`${said(x)} may change a vector, so it cannot stand inside ${said(e)}. Give its value a name with let* first`);
+  });
+  switch (e.k) {
+    case "op":
+      if (OPERATIONS[e.o] !== null && OPERATIONS[e.o] !== e.es.length) refuse(`${e.o} does not take ${e.es.length} arguments: ${said(e)}`);
+      args();
+      return;
+    case "call": {
+      const { name, params } = p[e.f];
+      if (params.length !== e.es.length) refuse(`${name} takes ${params.length} arguments, not ${e.es.length}: ${said(e)}`);
+      args();
+      if (!(e.f < self || (last && e.f === self))) refuse(`a procedure may call itself only as its last step: ${said(e)}`);
+      return;
+    }
+    case "if":
+      part(() => "the test of an if", e.c);
+      for (const x of e.e ? [e.t, e.e] : [e.t]) check(p, known, self, names, last, x);
+      return;
+    case "bind":
+      part(() => `the name ${e.x}`, e.e);
+      if (!validName(e.x)) refuse(`${e.x} cannot be used as a name`);
+      if (names.includes(e.x) || procs.includes(e.x)) refuse(`the name ${e.x} is already taken`);
+      check(p, known, self, [...names, e.x], last, e.b);
+      return;
+    case "begin":
+      if (!e.es.length) refuse("(begin) has nothing in it");
+      e.es.forEach((x, i) => check(p, known, self, names, last && i === e.es.length - 1, x));
+      return;
+    default:
+  }
 }
+
+function checkAll(p) {
+  if (!p.length) refuse("there is no program");
+  const names = p.map((f) => f.name), known = [];
+  if (!distinct(names)) refuse("two procedures have the same name");
+  for (const f of p) known.push({ value: gives(known, f.body), writes: writes(known, f.body) });
+  p.forEach((f, i) => {
+    for (const x of [f.name, ...f.params]) if (!validName(x)) refuse(`${x} cannot be used as a name`);
+    if (!distinct([...names, ...f.params])) refuse(`in ${f.name}, two parameters have the same name, or one is called like a procedure`);
+    try { check(p, known, i, f.params, true, f.body); } catch (e) {
+      throw e instanceof Refused ? new Refused(`in ${f.name}: ${e.message}`) : e;
+    }
+  });
+  if (!known.at(-1).value) refuse("the last procedure must always give back a value");
+}
+
+// Read and check a program from its text: a list of { name, params, body }.
+export const read = (source) => reading(() => {
+  const [odd] = source.replaceAll("\r\n", "\n").match(/[^ -~\n\t]/u) ?? [];
+  if (odd) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${odd.codePointAt(0)}`);
+  const p = [];
+  for (const x of parse(source)) {
+    const [define, head, ...body] = Array.isArray(x) ? x : [];
+    if (define !== "define" || !Array.isArray(head) || typeof head[0] !== "string") refuse(`a program is a list of (define (name parameter ...) body), not ${show(x)}`);
+    const [name, ...params] = head;
+    for (const y of params) if (typeof y !== "string") refuse(`not a name: ${show(y)}`);
+    try { p.push({ name, params, body: forms([...p.map((f) => f.name), name], params, body) }); } catch (e) {
+      throw e instanceof Refused ? new Refused(`in '${name}': ${e.message}`) : e;
+    }
+  }
+  checkAll(p);
+  return p;
+});
+
+// Expressions with spaces between them, such as "12 (+ 1 5)", each as a procedure without
+// parameters. That is how inputs are written.
+export const expressions = (source) => reading(() => parse(source).map((x) => {
+  const p = [{ name: "input", params: [], body: expr([], [], x) }];
+  check(p, [], 0, [], false, p[0].body);
+  if (!gives([], p[0].body)) refuse(`${show(x)} has no value`);
+  return p;
+}));
+
+/* A file that somebody downloaded begins with comments and with two definitions that an ordinary
+   Scheme needs. The program is what comes after them. */
+export function alone(file) {
+  let depth = 0, start = 0, end = 0;
+  for (const { 0: word, index } of file.matchAll(WORDS)) {
+    if (word === "(" && !depth++) start = index;
+    if (word === ")" && !--depth && /^\(define \((vector->number|number->vector) /.test(file.slice(start))) end = index + 1;
+  }
+  return `${file.slice(end).trim()}\n`;
+}
+
+/* Measures */
+
+const digits = (n) => (n < 0n ? -n : n).toString(2).length;
+const words = (e) => (e.k === "int" ? digits(e.n) : 1) + parts(e).reduce((sum, x) => sum + words(x), 0);
+// The number of words: every name, number and operation counts one, and a number one more
+// for each binary digit after its first.
+export const size = (p) => reading(() => p.reduce((sum, f) => sum + 1 + f.params.length + words(f.body), 0));
+
+const has = (e, names) => (e.k === "op" && names.includes(e.o)) || parts(e).some((x) => has(x, names));
+// Those of the operations `names` that the program uses.
+export const uses = (p, names) => names.filter((name) => p.some((f) => has(f.body, [name])));

@@ -1,14 +1,13 @@
 $id-7208010747233294
-title: Score is expected instruction count
+title: Score is the expected number of steps
 date: 2026/12/10
 source: @ottojung
 kind: requirement
 
-A program's score on a problem version is its expected number of machine
-instructions under the problem's distribution: the sum, over every valid
-input, of that input's probability times the instructions the program
-executes on it. Lower is better. A program whose sum diverges cannot be
-scored.
+A program's score on a problem is its expected number of steps under the
+problem's distribution: the sum, over every valid input, of that input's
+probability times the steps the program takes on it. Lower is better. A
+program whose sum diverges cannot be scored.
 
 $id-2327318495140252
 title: Submissions carry certified upper bounds
@@ -26,10 +25,10 @@ date: 2026/12/09
 source: @ottojung
 kind: requirement
 
-Each problem version keeps one record: the best accepted certified
-bound. A submission whose bound is below the record earns exactly the
-difference, and its bound becomes the record. Any other submission earns
-nothing and leaves the record unchanged.
+Each problem keeps one record: the best accepted certified bound. A
+submission whose bound is below the record earns exactly the difference,
+and its bound becomes the record. Any other submission earns nothing and
+leaves the record unchanged.
 
 $id-8067128669670670
 title: No asymptotic rewards
@@ -47,10 +46,10 @@ date: 2026/12/09
 source: @ottojung
 kind: requirement
 
-A submission may refer to an existing program and supply only a smaller
-certified bound, reusing the proofs already accepted for that program.
-It earns exactly what a new program with the same bound would earn. The
-submitter of the accepted certificate receives the points.
+A submission may hold a program that was submitted before, by anyone,
+with a proof of a smaller bound. It lowers the record and earns exactly
+what a new program with the same bound would. The submitter of the
+accepted proof receives the points.
 
 $id-7220307996280283
 title: Splitting an improvement does not pay
@@ -59,8 +58,8 @@ source: @ottojung
 kind: requirement
 
 Lowering the record in several steps earns the same total as lowering it
-in one step, so the points a problem version ever issues are at most its
-starting record.
+in one step, so the points a problem ever issues are at most its starting
+record.
 
 $id-0455168380250120
 title: Switching algorithms by input size is ordinary
