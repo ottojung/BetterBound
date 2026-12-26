@@ -27,13 +27,13 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
 
 /-- A bound on 3 times the steps, as polynomials in n and its logarithm. -/
 theorem bound (n : ℕ) : 8 * n + logs (n + 2) + 21 ≤
-    Lists.polyAt [20, 7] n + Lists.polyAt [3, 1] n * (1 * n + 2).log2 := by
+    Lists.logsAt [[20, 7], [3, 1]] n (1 * n + 2).log2 := by
   have := logs_le (n + 2)
-  simp only [Lists.polyAt, one_mul, add_zero, mul_zero, mul_one]; linarith
+  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, mul_one]; linarith
 
 /-- The reference program takes at most 6,002 steps on average. -/
 theorem reference_certified : Certified problem reference 6002 1 :=
-  sizedBy.certify_times 3 [20, 7] [3, 1] 1 2 10
+  sizedBy.certify_logs 3 [[20, 7], [3, 1]] 1 2 10
     (by decide +kernel) (by decide +kernel) trivial
     (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound x)⟩)
     (by decide +kernel)

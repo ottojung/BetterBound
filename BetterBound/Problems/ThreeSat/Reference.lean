@@ -1,6 +1,6 @@
 import BetterBound.Reader
 import BetterBound.Rules
-import BetterBound.Problems.BinaryDigits
+import BetterBound.Library.BinaryDigits
 import BetterBound.Problems.ThreeSat.Task
 
 /-!

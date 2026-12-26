@@ -119,9 +119,8 @@ theorem walk_two_le (n : ℕ) : (walk (costTwo n) n 0 : ℝ) ≤
 
 /-- 16,200,000 times the program's bound, as polynomials in n and the logarithm of n. -/
 theorem bound (n : ℕ) : 16200000 * (walk (costTwo n) n 0 + 6) ≤
-    Lists.polyAt [1109700000, 2483460000000, 1225] n +
-      Lists.polyAt [89100000, 297950400000, 147] n * (1 * n + 0).log2 +
-        Lists.polyAt [] n * (1 * n + 0).log2 ^ 2 := by
+    Lists.logsAt [[1109700000, 2483460000000, 1225], [89100000, 297950400000, 147]] n
+      (1 * n + 0).log2 := by
   have h1 := walk_two_le n
   have hn : √(n : ℝ) ^ 2 = n := Real.sq_sqrt n.cast_nonneg
   have hx := Real.sqrt_nonneg (n : ℝ)
@@ -151,14 +150,14 @@ theorem bound (n : ℕ) : 16200000 * (walk (costTwo n) n 0 + 6) ≤
       nlinarith
   have h5 : (16200000 * (walk (costTwo n) n 0 + 6) : ℝ) ≤
       1109700000 + n * (2483460000000 + n * 1225) +
-        (89100000 + n * (297950400000 + n * 147)) * n.log2 := by
+        n.log2 * (89100000 + n * (297950400000 + n * 147)) := by
     linarith
-  simp only [Lists.polyAt, one_mul, add_zero, mul_zero, zero_mul]
+  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, zero_mul]
   exact_mod_cast h5
 
 /-- The reference program takes at most 1,443,220,567,657,460 steps on average. -/
 theorem reference_certified : Certified problem reference 1443220567657460 1 :=
-  sizedBy.certify_sq 16200000 [1109700000, 2483460000000, 1225] [89100000, 297950400000, 147] []
+  sizedBy.certify_logs 16200000 [[1109700000, 2483460000000, 1225], [89100000, 297950400000, 147]]
     1 0 31 (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
       ⟨h1, le_trans (Nat.mul_le_mul_left _ h2) (bound x)⟩)

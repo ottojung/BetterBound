@@ -1,5 +1,5 @@
 import BetterBound.Reader
-import BetterBound.Problems.Counting
+import BetterBound.Library.Counting
 import BetterBound.Problems.DivisibleByThree.Task
 
 /-!

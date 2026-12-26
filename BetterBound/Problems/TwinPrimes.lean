@@ -32,10 +32,9 @@ theorem sizedBy : SizedBy problem size 1000000000 := sizedBy_nat 1000000000
 /-- 100 times the program's bound, as polynomials in n and the logarithm of n. -/
 theorem bound (n : ℕ) :
     100 * (2 * n * perNumber n + n * (13 + 3 * n.log2) + 3 * n.log2 + 40) ≤
-      Lists.polyAt [4000, 7300, 5160, 180] n +
-        Lists.polyAt [300, 1100, 4156, 1778] n * (1 * n + 0).log2 +
-          Lists.polyAt [0, 0, 760, 380] n * (1 * n + 0).log2 ^ 2 := by
-  simp only [Lists.polyAt, one_mul, add_zero, zero_add, mul_zero]
+      Lists.logsAt [[4000, 7300, 5160, 180], [300, 1100, 4156, 1778], [0, 0, 760, 380]] n
+        (1 * n + 0).log2 := by
+  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, zero_add, mul_zero]
   rcases n with _ | m
   · simp
   have h1 := tries_all (11 + 2 * (m + 1).log2) ((m + 1) * (m + 1) + 2 * (m + 1)) (m + 1).log2
@@ -54,8 +53,8 @@ theorem bound (n : ℕ) :
 /-- The reference program takes at most 26,576,884,887,180,322,482,023,131,034,105 steps on
 average. -/
 theorem reference_certified : Certified problem reference 26576884887180322482023131034105 1 :=
-  sizedBy.certify_sq 100 [4000, 7300, 5160, 180] [300, 1100, 4156, 1778] [0, 0, 760, 380] 1 0 31
-    (by decide +kernel) (by decide +kernel) trivial
+  sizedBy.certify_logs 100 [[4000, 7300, 5160, 180], [300, 1100, 4156, 1778], [0, 0, 760, 380]]
+    1 0 31 (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
       ⟨h1, le_trans (Nat.mul_le_mul_left _ h2) (bound x)⟩)
     (by decide +kernel)

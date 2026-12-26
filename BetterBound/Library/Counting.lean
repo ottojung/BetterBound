@@ -8,7 +8,7 @@ binary digits of these numbers cost `logs n` in all, a little less than n times 
 logarithm of n. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Problems
+namespace BetterBound
 
 /-- The sum of the logarithms of 1, 2, …, n. -/
 def logs : Nat → Nat
@@ -42,4 +42,4 @@ theorem logs_le (n : Nat) : logs n + n ≤ (n + 1) * n.log2 + 1 := by
     have h2 : n + 1 < 2 ^ ((n + 1).log2 + 1) := Nat.lt_log2_self
     rw [show n + 1 + 1 = n + 2 from rfl]; omega
 
-end BetterBound.Problems
+end BetterBound

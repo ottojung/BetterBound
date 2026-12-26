@@ -30,12 +30,12 @@ theorem sizedBy : SizedBy problem size 1000000 := sizedBy_nat 1000000
 
 /-- A bound on 1,000 times the steps, as a polynomial in n. -/
 theorem bound (n : ℕ) : 44 * n + 20501544 ≤
-    Lists.polyAt [20501544, 44] n + Lists.polyAt [] n * (0 * n + 0).log2 := by
-  simp only [Lists.polyAt]; omega
+    Lists.logsAt [[20501544, 44]] n (0 * n + 0).log2 := by
+  simp only [Lists.logsAt, Lists.polyAt]; omega
 
 /-- The reference program takes at most 64,502 steps on average. -/
 theorem reference_certified : Certified problem reference 64502 1 :=
-  sizedBy.certify_times 1000 [20501544, 44] [] 0 0 0
+  sizedBy.certify_logs 1000 [[20501544, 44]] 0 0 0
     (by decide +kernel) (by decide +kernel) trivial
     (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound x)⟩)
     (by decide +kernel)

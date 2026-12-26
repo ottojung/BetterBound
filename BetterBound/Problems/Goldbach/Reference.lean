@@ -1,4 +1,4 @@
-import BetterBound.Problems.Extend
+import BetterBound.Library.Extend
 import BetterBound.Problems.Goldbach.Task
 import BetterBound.Problems.Prime.Reference
 

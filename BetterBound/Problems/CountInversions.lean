@@ -31,12 +31,12 @@ theorem small (x : List (Fin 256)) : ∀ a ∈ x.map Fin.val, a < 256 := by
 
 /-- The program's bound, twice over, as polynomials in the length and its logarithm. -/
 theorem bound (n : ℕ) : n * n * pair n + n * extra n + 2 * n.log2 + 18 =
-    Lists.polyAt [18, 29, 35] n + Lists.polyAt [2, 9, 3] n * (1 * n + 0).log2 := by
-  simp only [Lists.polyAt, pair, extra, one_mul, add_zero]; ring
+    Lists.logsAt [[18, 29, 35], [2, 9, 3]] n (1 * n + 0).log2 := by
+  simp only [Lists.logsAt, Lists.polyAt, pair, extra, one_mul, add_zero]; ring
 
 /-- The reference program takes at most 69,504,145 steps on average. -/
 theorem reference_certified : Certified problem reference 69504145 1 :=
-  sizedBy.certify_times 2 [18, 29, 35] [2, 9, 3] 1 0 11 (by decide +kernel) (by decide +kernel)
+  sizedBy.certify_logs 2 [[18, 29, 35], [2, 9, 3]] 1 0 11 (by decide +kernel) (by decide +kernel)
     trivial
     (fun x => (spec _ (small x)).mono fun d n ⟨h1, h2⟩ => ⟨h1, by
       rw [show (List.map Fin.val x).length = size x from List.length_map _, bound] at h2

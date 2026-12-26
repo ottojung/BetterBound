@@ -1,4 +1,4 @@
-import BetterBound.Problems.Pairs
+import BetterBound.Library.Pairs
 import BetterBound.Reader
 import BetterBound.Problems.CountInversions.Task
 

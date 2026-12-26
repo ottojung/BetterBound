@@ -1,4 +1,4 @@
-import BetterBound.Problems.Sorted
+import BetterBound.Library.Sorted
 
 /-!
 # The task of `sort-bytes`

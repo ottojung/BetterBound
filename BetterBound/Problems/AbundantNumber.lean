@@ -31,17 +31,16 @@ theorem sizedBy : SizedBy problem size 100000 := sizedBy_nat 100000
 /-- 200 times the program's bound, as polynomials in n and the logarithm of n. -/
 theorem bound (n : ℕ) :
     200 * (tries (10 + n.log2) n 1 (n - 1) + n * perNumber n + 2 * n.log2 + 11) ≤
-      Lists.polyAt [2200, 7165] n + Lists.polyAt [400, 2811] n * (1 * n + 0).log2 +
-        Lists.polyAt [0, 228] n * (1 * n + 0).log2 ^ 2 := by
+      Lists.logsAt [[2200, 7165], [400, 2811], [0, 228]] n (1 * n + 0).log2 := by
   have h1 := tries_all (10 + n.log2) n n.log2
   have h2 := tries_mono (10 + n.log2) n 1 (j := n - 1) (k := 2 ^ (n.log2 + 1) - 1)
     (by have := Nat.lt_log2_self (n := n); omega)
-  simp only [Lists.polyAt, perNumber, one_mul, add_zero]
+  simp only [Lists.logsAt, Lists.polyAt, perNumber, one_mul, add_zero]
   linarith
 
 /-- The reference program takes at most 63,363,765 steps on average. -/
 theorem reference_certified : Certified problem reference 63363765 1 :=
-  sizedBy.certify_sq 200 [2200, 7165] [400, 2811] [0, 228] 1 0 17
+  sizedBy.certify_logs 200 [[2200, 7165], [400, 2811], [0, 228]] 1 0 17
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
       ⟨h1, le_trans (Nat.mul_le_mul_left 200 h2) (bound x)⟩)

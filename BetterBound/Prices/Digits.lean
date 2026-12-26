@@ -1,3 +1,4 @@
+import BetterBound.Library.BinaryDigits
 import BetterBound.Rules
 import BetterBound.Reader
 /-!
@@ -115,20 +116,6 @@ def digits : Program := scheme! "
       (if (vector-ref b 0) #f (smaller? (vector-ref a 1) (vector-ref b 1) #f))))"
 
 /-! ## Chains of digits -/
-
-theorem toBits_eq (n : Nat) : toBits n = if n = 0 then [] else decide (n % 2 = 1) :: toBits (n / 2) := by
-  have h : ∀ f g n, n ≤ f → n ≤ g → toBits.go f n = toBits.go g n := by
-    intro f
-    induction f with
-    | zero => intro g n h1 _; cases g <;> simp [toBits.go, show n = 0 by omega]
-    | succ f ih =>
-      intro g n h1 h2
-      cases g with
-      | zero => simp [toBits.go, show n = 0 by omega]
-      | succ g => simp only [toBits.go]; split; rfl; rw [ih g (n / 2) (by omega) (by omega)]
-  cases n with
-  | zero => rfl
-  | succ n => simp only [toBits, toBits.go]; rw [h n ((n + 1) / 2) _ (by omega) (by omega)]
 
 /-- In the heap `H`, the value `v` is a chain of the digits `l`. -/
 def Chain (H : List (List Val)) : Val → List Bool → Prop

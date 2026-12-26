@@ -1,5 +1,5 @@
 import BetterBound.Problems.AbundantNumber.Task
-import BetterBound.Problems.Divides
+import BetterBound.Library.Divides
 
 /-!
 # The reference program for `abundant-number`

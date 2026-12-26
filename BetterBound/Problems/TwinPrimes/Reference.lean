@@ -1,4 +1,4 @@
-import BetterBound.Problems.Divides
+import BetterBound.Library.Divides
 import BetterBound.Problems.TwinPrimes.Task
 
 /-!
