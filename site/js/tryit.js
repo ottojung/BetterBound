@@ -101,7 +101,7 @@ function color(box) {
   box.querySelector(".editor").classList.add("colored");
 }
 
-const key = (id) => `program for ${id}`;
+const key = (id) => `your program for ${id}`;
 function recall(id) { try { return localStorage.getItem(key(id)); } catch { return null; } }
 function keep(id, text) { try { if (text === null) localStorage.removeItem(key(id)); else localStorage.setItem(key(id), text); } catch { /* the browser keeps nothing */ } }
 
@@ -132,7 +132,7 @@ function run(box, many) {
   const cut = (why) => show({ problem: at.checking ? `${why}, while the answers were being checked. Run it again to see them.`
     : many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
     : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no average to show.`
-    : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
+    : `${why}${at.steps ? `, after more than ${big(at.steps)} steps` : ""}. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;
   see(box);
   worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
