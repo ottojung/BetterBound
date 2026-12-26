@@ -63,12 +63,14 @@ if path.startswith(f"repos/{FORK}"):
     if p == "/actions/workflows/submit.yml": done({"state": "active"}) if d["on"] else done(no, 1)
     if p == "/actions/workflows/submit.yml/runs":
         d["looks"] += 1
+        if d["lost"]: done({"workflow_runs": []})
         r = {"status": "in_progress", "conclusion": None, "id": 7, "html_url": "https://run/7"}
         if d["looks"] > 1: r.update(status="completed", conclusion="failure" if d["red"] else "success")
         done({"workflow_runs": [r]})
+    if p == "/actions/workflows/submit.yml/dispatches": d["lost"], d["looks"] = fields["ref"] not in d["branch"], 0; done({})
     if p == "/actions/runs/7/jobs": done({"jobs": [{"id": 8, "conclusion": "failure"}]})
     if p == "/check-runs/8/annotations": done([{"annotation_level": "failure", "message": m} for m in (d["red"], "Process completed with exit code 1.")])
-    if p == "/git/blobs": d["file"] = fields["content"]; done({"sha": "b10b" * 10})
+    if p == "/git/blobs": d["file"] = fields["content"]; done({"sha": "b10b"})
     if p == "/git/trees": d["tree"] = fields; done({"sha": "7ree"})
     if p == "/git/commits": d["commit"] = fields; done({"sha": "c0c0"})
     if p == "/git/refs": d["branch"] = fields["ref"]; done({})
@@ -81,7 +83,7 @@ if path == f"repos/{UP}/pulls":
 m = re.fullmatch(f"repos/{UP}/(pulls|issues)/([0-9]+)(/comments)?", path)
 if m:
     p = next(p for p in d["prs"] if p["number"] == int(m[2]))
-    if d["looks"] > 1 and p["state"] == "open" and d["answers"]:
+    if d["looks"] > 1 and not d["lost"] and p["state"] == "open" and d["answers"]:
         p["state"] = "closed"
     elif p["state"] == "closed" and p.get("new") and d["answers"] and m[3]:
         p["said"].append(d["answers"].pop(0))
@@ -110,9 +112,11 @@ with tempfile.TemporaryDirectory() as tmp:
     with open(f"{ROOT}/site/programs/count-ones.scm") as f, open(file, "w") as g:
         g.write(f.read())
 
+    BRANCH = "count-ones-mine-" + subprocess.run(["git", "hash-object", file], capture_output=True, text=True).stdout[:8]
+
     def play(*args, **start):
         if start or not os.path.exists(env["PLAY"]):
-            json.dump({"fork": False, "on": False, "stuck": False, "looks": 0, "red": "", "branch": "", "prs": [],
+            json.dump({"fork": False, "on": False, "stuck": False, "looks": 0, "lost": False, "red": "", "branch": "", "prs": [],
                        "answers": [], "calls": [], **start}, open(env["PLAY"], "w"))
         r = subprocess.run([f"{ROOT}/scripts/submit.sh", *args], env=env, capture_output=True, text=True, timeout=60)
         return r.returncode, r.stdout + r.stderr, json.load(open(env["PLAY"]))
@@ -127,7 +131,7 @@ with tempfile.TemporaryDirectory() as tmp:
           [(t["path"], t["mode"]) for t in d["tree"]["tree"]] == [("submissions/count-ones/mine/Submission.scm", "100644")]
           and d["tree"]["base_tree"] == "ba5e" and d["commit"]["parents"] == ["ba5e"]
           and base64.b64decode(d["file"]) == open(file, "rb").read(), str(d))
-    check("in one pull request to main", [(p["head"], p["base"]) for p in d["prs"]] == [("robin:count-ones-mine-b10bb10b", "main")])
+    check("in one pull request to main", [(p["head"], p["base"]) for p in d["prs"]] == [(f"robin:{BRANCH}", "main")])
     code, out, d = play("--yes", "count-ones", file)
     check("again: the same result, and nothing is done twice", code == 0 and GOOD in out and len(d["prs"]) == 1, out)
     code, out, d = play("--yes", "count-ones", file, "other", answers=[
@@ -135,9 +139,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a word in between is not the last word", "not accepted" not in out and "It waits." in out, out)
     code, out, d = play("--yes", "count-ones", file, red="Turned down: a sorry", fork=True)
     check("a red check: it says why and stops", code == 1 and "a sorry" in out and "Process completed" not in out, out)
-    old = {"number": 5, "state": "closed", "head": "robin:count-ones-mine-b10bb10b", "said": ["No result in 3 days.\n\nThis pull request is closed."]}
-    code, out, d = play("--yes", "count-ones", file, answers=[GOOD], fork=True, on=True, branch="refs/heads/count-ones-mine-b10bb10b", prs=[old])
+    code, out, d = play("--yes", "count-ones", file, red="unknown tactic", fork=True)
+    check("a check without a verdict: it says what can be done", code == 1 and "unknown tactic" in out and "gh run rerun 7" in out, out)
+    old = {"number": 5, "state": "closed", "head": f"robin:{BRANCH}", "said": ["No result in 3 days.\n\nThis pull request is closed."]}
+    code, out, d = play("--yes", "count-ones", file, answers=[GOOD], fork=True, on=True, branch=f"refs/heads/{BRANCH}", prs=[old])
     check("a pull request that was closed without a verdict is not used again", code == 0 and len(d["prs"]) == 2, out)
+    code, out, d = play("--yes", "count-ones", file, answers=[GOOD], fork=True, on=True, lost=True)
+    check("a check that does not start by itself is started", code == 0 and GOOD in out, out)
     code, out, d = play("--yes", "count-ones", file, stuck=True)
     check("Actions that cannot be turned on: it says what to press, and nothing is public",
           code == 1 and "green button" in out and not d["branch"] and not d["prs"], out)
