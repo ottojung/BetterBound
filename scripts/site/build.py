@@ -96,14 +96,14 @@ def main():
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copyfile(os.path.join(folder, "r5rs.scm"), dst)
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
-    owner, name = repository.split("/")
+    settings = json.load(open(os.path.join(ROOT, "config", "site.json")))
     site = {
-        "url": f"https://{owner.lower()}.github.io/{name}/",
+        "url": settings["url"],
         "setupGB": agent_text.SETUP_GB,
         "problems": problems,
         "words": words,
         "closed": closed,
-        "trial": json.load(open(os.path.join(ROOT, "config", "site.json")))["trial"],
+        "trial": settings["trial"],
         "ledgers": ledgers,
         "queue": queue(args.data),
         "dataCommit": args.data_commit,

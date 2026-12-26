@@ -6,6 +6,14 @@ kind: decision
 
 The public website is a static front end served by GitHub Pages.
 
+$id-6630184257741466
+title: The website's address is betterbound.net
+date: 2026/12/26
+source: @ottojung
+kind: decision
+
+The website is at betterbound.net, and GitHub Pages serves it there.
+
 $id-0676670997040023
 title: All data lives in the GitHub repository
 date: 2026/12/23

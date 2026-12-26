@@ -168,6 +168,12 @@ whole numbers of any size. The Schemes that people use have them.
 The site is a set of static files that GitHub Pages serves. `scripts/site/build.py` puts all
 records into it, so a visitor's browser asks GitHub for nothing.
 
+Its address is `url` in `config/site.json`, and the same in `scripts/submit.sh` and the guides. The
+domain itself is set in the repository's settings (Settings, Pages, Custom domain), because GitHub
+reads no `CNAME` file when a workflow publishes the site. The old address, on github.io, then sends
+visitors on to it. It is left in one name only, that of the signed check results (`TYPE` in
+`scripts/ci/verify.py`): the records so far are signed with it.
+
 - **Facts about problems** come from `site/problems.json`, which `scripts/problem-facts.lean`
   writes, and words from `site/words.json`. Every problem has every field in both, and no page
   asks which kind of problem it is.

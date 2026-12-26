@@ -1,6 +1,8 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { cmp, sub, ratio, lowest, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
@@ -396,6 +398,17 @@ assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words")
   assert.ok(EVENTS.every(([name], i) => name && at(DONE).events[i].named === 1));
   for (let t = 0, before = 1000; t < DONE; t += .05) { const { record } = at(t); assert.ok(record <= before); before = record; }
   assert.ok(EVENTS.every(([name]) => meter().includes(name)));
+}
+
+// The website has one address, and works in any folder of any domain. The old address is left
+// only in the name of the check's signed results: records are signed with that name.
+{
+  const { url } = JSON.parse(read("config/site.json")), old = /ottojung\.github\.io\/BetterBound(?!\/attestations\/)/i;
+  const files = (...paths) => execFileSync("git", ["ls-files", "-z", ...paths], { cwd: fileURLToPath(root), encoding: "utf8" }).split("\0").filter((f) => /\.(md|yml|py|sh|mjs|js|html|json|css|lean)$/.test(f));
+  for (const file of files()) assert.ok(!old.test(read(file)), `${file} has the old address`);
+  assert.ok(/^https:\/\/[^/]+\/$/.test(url) && read("scripts/submit.sh").includes(`\nsite=${url.slice(0, -1)}\n`), "config/site.json and scripts/submit.sh");
+  for (const file of ["README.md", "CONTRIBUTING.md", "AGENTS.md", "docs/submitting.md", ".github/ISSUE_TEMPLATE/config.yml"]) assert.ok(read(file).includes(url), file);
+  for (const file of files("site")) assert.ok(!/(?:href|src)=["']\/|(?:fetch|URL|url)\(["'`]?\/|from ["']\//.test(read(file)), `${file} asks for a file at the top of the domain`);
 }
 
 console.log("website checks passed");

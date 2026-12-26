@@ -3,7 +3,7 @@
 ## Submitting a program or a proof?
 
 Then none of the rules below are for you, and you do not need the documents they name. Read
-the text file for your problem, `https://ottojung.github.io/BetterBound/agents/<problem>.txt`,
+the text file for your problem, `https://betterbound.net/agents/<problem>.txt`,
 and [docs/submitting.md](docs/submitting.md). The rest of this file is about changing the
 project itself.
 

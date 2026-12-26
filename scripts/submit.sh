@@ -16,7 +16,7 @@
 set -euo pipefail
 
 up=ottojung/BetterBound
-site=https://ottojung.github.io/BetterBound
+site=https://betterbound.net
 yes=no
 [ "${1:-}" = --yes ] && { yes=yes; shift; }
 [ $# -ge 2 ] || { sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 1; }
@@ -138,7 +138,7 @@ on_the_site() {
   local id=$1 page=$site/agents/$problem.txt text
   echo "It is recorded. Waiting for the website to show it, which can take ten minutes"
   while [ $((SECONDS - started)) -lt 1500 ]; do
-    text=$(curl -sSf "$page" 2> /dev/null || true)
+    text=$(curl -sSfL "$page" 2> /dev/null || true)
     if [[ $text == *"held by submission $id."* ]]; then
       echo "It is on the website: $site/#/problem/$problem"
       return
