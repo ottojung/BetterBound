@@ -12,6 +12,11 @@ inductive Halts {α : Type} (next : α → Option (α × Nat)) : α → Nat → 
   | step {c c' d : α} {k t : Nat} : next c = some (c', k) → Halts next c' t d →
       Halts next c (k + t) d
 
+/-- A step of cost 1. -/
+theorem Halts.one {α : Type} {next : α → Option (α × Nat)} {c c' d : α} {t : Nat}
+    (h : next c = some (c', 1)) (h' : Halts next c' t d) : Halts next c (t + 1) d := by
+  rw [Nat.add_comm]; exact .step h h'
+
 /-- A machine does only one thing: it stops in one way, at one cost. -/
 theorem Halts.unique {α : Type} {next : α → Option (α × Nat)} {c d d' : α} {t t' : Nat}
     (h : Halts next c t d) (h' : Halts next c t' d') : t = t' ∧ d = d' := by

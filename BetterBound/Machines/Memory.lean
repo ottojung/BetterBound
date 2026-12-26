@@ -87,6 +87,9 @@ theorem toBits_inj {a b : Nat} : toBits a = toBits b ↔ a = b :=
 /-- Cell `i` of the memory `m` becomes `y`. -/
 def write {α : Type} (m : Nat → α) (i : Nat) (y : α) : Nat → α := fun j => if j = i then y else m j
 
+theorem write_apply {α : Type} (m : Nat → α) (i : Nat) (y : α) (j : Nat) :
+    write m i y j = if j = i then y else m j := rfl
+
 theorem Tree.Is.write {t : Tree} {m : Nat → Int} (h : t.Is m) (i : Nat) (y : Int) :
     (t.set y (toBits i)).Is (write m i y) := fun j => by
   rw [get_set, Machines.write, h j]; simp only [toBits_inj, eq_comm]
