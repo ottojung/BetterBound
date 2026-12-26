@@ -67,7 +67,7 @@ No recorded submission used any of these. The three on the boards were checked a
   pushing empty shells, a new one every few hours, and fill the last one with a copy of what
   someone else has just pushed. Such a shell can get ahead of the original. The published
   file then holds no proof, only code that fetches one, so anybody can see it, and the owner
-  can take the record back.
+  can take the record back (`scripts/ci/take_down.py`).
 - **A check that is kept running holds up a record** on its problem for up to an hour, if it was
   started before the record's own. Somebody who keeps starting such checks can cause that hour
   again and again.

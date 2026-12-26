@@ -29,7 +29,7 @@ export function how(site, gh) {
     <p class="intro">Every problem has a <b>record</b>: the fewest steps, on average, that a program is proved to take. Get below it, and each step you take off is a <b>point</b>.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
-    <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">What happens to records when something changes</a></p></div>
+    <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
   <div class="wrap block prices"><h2>What a step is</h2>
     <p class="lede">Programs are written in a small part of Scheme, and every operation has a fixed price. There is no multiplication, no way to ask which of two numbers is larger, and no adding of two variables. You build those yourself.</p>
     <table><thead><tr><th>Operation</th><th class="n">Steps</th></tr></thead><tbody>

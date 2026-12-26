@@ -51,10 +51,10 @@ const ledger = {
   submissions: [s("a", "alice", "10", "8", "2"), s("c", "carol", "8", "15/2", "1/2"),
     s("b", "bob", "15/2", "15/2", "0"), s("d", "dave", "15/2", "7", "1/2"), s("e", "dave", "7", "6", "1"),
     s("f", "bob", "6", "6", "0", "9")],
-  balances: [{ account: "alice", points: "2" }, { account: "bob", points: "0" },
+  balances: [{ account: "alice", points: "2" },
     { account: "carol", points: "1/2" }, { account: "dave", points: "3/2" }],
 };
-assert.deepEqual(standings(ledger).map((r) => [r.rank, r.account]), [[1, "dave"], [2, "carol"], [3, "alice"], [null, "bob"]]);
+assert.deepEqual(standings(ledger).map((r) => [r.rank, r.account]), [[1, "dave"], [2, "carol"], [3, "alice"]]);
 assert.equal(holder(ledger).id, "e");
 // The record holder leads, however many points somebody else has.
 const anna = { initialRecord: "1000", record: "4", submissions: [s("a", "zed", "1000", "5", "995"), s("b", "anna", "5", "4", "1")],

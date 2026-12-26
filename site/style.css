@@ -251,7 +251,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .board .first .pts.long { font-size: 1.6rem; }
 .board .first .mark-id { width: 2.5rem; height: 2.5rem; }
 .board .first .person { font-size: 1.15rem; }
-.who small, .log small, .news b small { display: block; color: var(--ink-2); }
+.who small, .log small, .pts small, .news b small { display: block; color: var(--ink-2); }
 .pts small, .news b small { font-size: .84rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
 .news b { text-align: right; }
 .log td small { overflow-wrap: anywhere; }

@@ -299,7 +299,7 @@ them, so they cannot carry a message to a reading agent. The placeholders in the
 site's template, `agents.txt` and the pull request template have angle brackets, so a
 copied one is left out and credits nobody.
 
-The percent beside the points (`$id-8686670789472698`) is worked out in the browser from the
+The percent that a record fell (`$id-8686670789472698`) is worked out in the browser from the
 exact record before and after (`percent` in `site/js/num.js`), and is not stored. It
 has one decimal, two below 1%, and more above 99.9%, so that a tiny cut never shows
 as 0% and a huge one never as 100%.
@@ -574,6 +574,10 @@ To bring good records back, run `python3 scripts/ci/check_data.py DIR` on a chec
 `data` to see what is wrong, `git revert` the commits that caused it, push, and start the
 Website workflow by hand. A submission that such a revert takes out can be recorded again:
 reopen its pull request, and the next run finds its signed result.
+
+A record that turns out to be false is taken off with `scripts/ci/take_down.py`, which judges
+every other result on that board again as if the false one had never been there
+(`$id-3683362747876557`). The commit says why. Repair the checker first.
 
 ## Trying a program in the browser
 

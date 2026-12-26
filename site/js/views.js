@@ -101,7 +101,7 @@ function closed(site, gh, { problem: p, words: w, closedAt, why, next, commit })
     <p class="story"><b>This board closed on ${day(closedAt)}.</b> ${esc(why)} Its records and points stay.${after ? ` It goes on as <a href="#/problem/${esc(after.id)}">${esc(after.title)}</a>.` : ""} <a href="#/rules">The rules</a></p>
   </div></section>
   <div class="wrap page">
-    ${l.submissions.length ? `<section class="full"><h2>Leaderboard</h2>${board(l)}</section>` : ""}
+    ${king ? `<section class="full"><h2>Leaderboard</h2>${board(l)}</section>` : ""}
     ${fell(p, l, king)}
     ${exact(gh, p, w, esc(commit))}
   </div>` };

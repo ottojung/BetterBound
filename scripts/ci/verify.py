@@ -136,8 +136,9 @@ def attestations(file, head_repo, head_sha):
 
 
 def signature(results, statement):
-    """The signed bundle that holds a statement, as `gh attestation verify --bundle` reads it."""
-    return next(r["attestation"]["bundle"] for r in results
+    """The signed bundle that holds a statement, as `gh attestation verify --bundle` reads it.
+    None if gh leaves it out: a record is not lost over that."""
+    return next((r.get("attestation") or {}).get("bundle") for r in results
                 if r["verificationResult"]["statement"].get("predicate") is statement)
 
 

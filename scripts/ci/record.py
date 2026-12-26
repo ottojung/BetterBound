@@ -30,6 +30,9 @@ def write_files(subdir, name, source, program, signature):
         f.write(source)
     with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
         f.write(program)
+    if signature is None:
+        print("::warning::GitHub's signature is missing, so this record is stored without it")
+        return
     with open(os.path.join(subdir, "signature.json"), "w") as f:
         json.dump(signature, f)
         f.write("\n")

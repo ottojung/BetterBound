@@ -816,6 +816,19 @@ with open(path, "w") as f:
 os.remove(databranch.path("submissions", "contains-one", "a", "Submission.lean"))
 check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
 
+# A false record is taken off, and the others are judged as if it had never been there.
+databranch.git("checkout", "-q", "--", ".")
+led = json.loads(good)
+false = next(s for s in led["submissions"] if s["points"] != "0")
+take_down = [sys.executable, os.path.join(ROOT, "scripts", "ci", "take_down.py"), databranch.DATA_DIR, "contains-one", false["id"]]
+check("a false record can be taken off", subprocess.run(take_down).returncode == 0)
+new = json.load(open(path))
+check("and the points are worked out again", len(new["submissions"]) == len(led["submissions"]) - 1
+      and new["submissions"][0]["recordBefore"] == new["initialRecord"] and new["record"] == led["record"]
+      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
+databranch.git("reset", "-q", "--hard")
+
 # A closed problem keeps its records, and nothing new gets on its board.
 databranch.git("checkout", "-q", "--", ".")
 own = os.path.join(tmp, "main-with-a-closed-board")

@@ -28,8 +28,9 @@ def ledger(problem, led, folder):
             bad.append(f"{pid}: {what}")
 
     want(led["problem"] == pid, "the ledger names another problem")
-    want(F(led["initialRecord"]) == F(problem["initialRecord"]), "the ledger starts from another record")
-    record, balances, ids = F(problem["initialRecord"]), {}, []
+    # A lower price can make the starting program cheaper later. The board keeps its own start.
+    want(F(led["initialRecord"]) >= F(problem["initialRecord"]), "the ledger starts below the starting program")
+    record, balances, ids = F(led["initialRecord"]), {}, []
     for s in led["submissions"]:
         sid, bound = s["id"], F(s["bound"])
         v = s["verdict"]
