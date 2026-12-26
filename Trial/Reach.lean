@@ -186,53 +186,76 @@ theorem holds_of_shows {H : Heap} {v : Val} {roads} (h : Shows H v (roadsData ro
 variable {H : Heap} {id : Nat} {roads : Roads} (hH : Holds H id roads)
 include hH
 
+/-- What one road costs in a round over `m` roads. -/
+def perRoad (m : Nat) : Nat := 30 + 2 * m.log2
+
+/-- What one round costs, with `v` towns and `m` roads. -/
+def perRound (v m : Nat) : Nat := m * perRoad m + 21 + m.log2 + 2 * v.log2
+
 theorem follow_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
     (n k t : Nat) (hk : k + n = roads.length) (seen : List Bool) (hs : seen.length = v) :
     Calls reference 0 [.vec id, .vec H.length, .int k] ⟨H ++ [seen.map .bool], t⟩ fun _ s =>
-      s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧ s.steps ≤ t + 30 * n + 6 := by
+      s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧ s.steps ≤ t + n * perRoad roads.length + roads.length.log2 + 6 := by
   obtain ⟨cells, h1, h2, h3⟩ := hH
+  have he : extra k roads.length ≤ roads.length.log2 := extra_log (by omega) (by omega)
   induction n generalizing k t seen with
-  | zero => enter [keep h1, h2]; simp [show ¬ k < roads.length by omega, round,
+  | zero =>
+    enter [keep h1, h2]
+    simp [show ¬ k < roads.length by omega, round,
       List.drop_of_length_le (show roads.length ≤ k by omega)]
+    omega
   | succ n ih =>
     have hk' : k < roads.length := by omega
     obtain ⟨i, h4, h5⟩ := h3 k hk'
     obtain ⟨ha, hb⟩ := hr _ (List.getElem_mem hk')
+    have he1 : extra k 1 ≤ roads.length.log2 := extra_log (by omega) (by omega)
+    have hm : (n + 1) * perRoad roads.length =
+        n * perRoad roads.length + (30 + 2 * roads.length.log2) := Nat.succ_mul ..
     have hc : (seen.map Val.bool)[roads[k].1]? = some (.bool seen[roads[k].1]) := by simp [hs, ha]
     enter [keep h1, h2, h4, keep h5, hk', hc, hs, hb]
-    have next (t') (ht : t' ≤ t + 30) := (ih (k + 1) t' (by omega)
-      (look seen roads[k]) (by rw [← (grows_look _ _).1, hs])).mono fun v s h =>
-        (⟨by rw [h.1, List.drop_eq_getElem_cons hk']; rfl, by omega⟩ :
+    have next (t' seen') (hl : seen' = look seen roads[k]) (ht : t' ≤ t + 30 + 2 * roads.length.log2) :
+        Calls reference 0 [.vec id, .vec H.length, .int (k + 1 : Nat)]
+          ⟨H ++ [seen'.map .bool], t'⟩ fun _ s =>
           s.heap = H ++ [(round (roads.drop k) seen).map .bool] ∧
-            s.steps ≤ t + (30 * (n + 1) + 6))
+            s.steps ≤ t + ((n + 1) * perRoad roads.length + (roads.length.log2 + 6)) :=
+      (ih (k + 1) t' (by omega) seen' (by rw [hl, ← (grows_look _ _).1, hs])
+        (extra_log (by omega) (by omega))).mono fun v s h =>
+          ⟨by rw [h.1, List.drop_eq_getElem_cons hk', hl]; rfl, by omega⟩
     split
-    · next hf => simpa [look, hs, ha, hf] using next _ (by omega)
+    · next hf => exact next _ _ (by simp [look, hs, ha, hf]) (by omega)
     · next hf =>
-      have hf : seen[roads[k].1] = true := by simpa using hf
-      simpa [look, hs, ha, hf, List.map_set] using next _ (by omega)
+      rw [show (seen.map Val.bool).set roads[k].2 (.bool true) =
+        (seen.set roads[k].2 true).map .bool by simp [List.map_set]]
+      exact next _ _ (by simp [look, hs, ha, hf]) (by omega)
 
 theorem rounds_spec (v : Nat) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v)
-    (n t : Nat) (seen : List Bool) (hs : seen.length = v) :
+    (n t : Nat) (hn : n ≤ v) (seen : List Bool) (hs : seen.length = v) :
     Calls reference 1 [.vec id, .vec H.length, .int n] ⟨H ++ [seen.map .bool], t⟩ fun _ s =>
       s.heap = H ++ [(rounds roads n seen).map .bool] ∧
-        s.steps ≤ t + n * (30 * roads.length + 21) + 5 := by
+        s.steps ≤ t + n * perRound v roads.length + 5 := by
   induction n generalizing t seen with
-  | zero => enter; simp [rounds]
+  | zero =>
+    have h0 : extra 0 0 = 0 := by decide
+    enter; simp [rounds, h0]
   | succ n ih =>
+    have h1 : extra 0 (n + 1 : Nat) ≤ v.log2 := extra_log (by omega) (by omega)
+    have h2 : extra (n + 1 : Nat) 1 ≤ v.log2 := extra_log (by omega) (by omega)
+    have hm : (n + 1) * perRound v roads.length = n * perRound v roads.length +
+      (roads.length * perRoad roads.length + 21 + roads.length.log2 + 2 * v.log2) := Nat.succ_mul ..
     enter
     rw [ite_eq_left (by omega)]
     refine (follow_spec hH v hr roads.length 0 _ (by omega) seen hs).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, h⟩
     step
-    refine (ih _ _ (by rw [← (grows_round _ _).1, hs])).mono fun _ s ⟨h1, h2⟩ => ⟨h1, ?_⟩
-    rw [Nat.succ_mul]; simp only at h; omega
+    refine (ih _ (by omega) _ (by rw [← (grows_round _ _).1, hs])).mono fun _ s ⟨h1, h2⟩ => ⟨h1, ?_⟩
+    simp only at h; omega
 omit hH
 
 /-- `reference` says whether you can drive from the first town to the last. -/
 theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 < v ∧ r.2 < v) :
     reference.Answers [.int v, roadsData roads] fun d n =>
       (∃ b, d = .bool b ∧ (b = true ↔ Drive roads 0 (v - 1))) ∧
-        n ≤ 30 * (v * roads.length) + 22 * v + 23 := by
+        n ≤ v * perRound v roads.length + v + v.log2 + 23 := by
   obtain ⟨-, hs⟩ := (roadsData roads).put_spec []
   obtain ⟨id, h1, hH⟩ := holds_of_shows hs
   simp only [Program.Answers, putAll, Data.put, h1]
@@ -243,7 +266,7 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   enter
   refine ⟨by simpa using hv, ?_⟩
   rw [hm]
-  refine (rounds_spec hH v hr v _ _ (by simp)).mono ?_
+  refine (rounds_spec hH v hr v _ (Nat.le_refl _) _ (by simp)).mono ?_
   rintro _ ⟨_, _⟩ ⟨rfl, h⟩
   have hl := rounds_length roads v ((List.replicate v false).set 0 true)
   have hi : v - 1 < (rounds roads v ((List.replicate v false).set 0 true)).length := by
@@ -252,7 +275,8 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   simp only [List.getElem?_eq_getElem hi, Option.some.injEq] at hr
   refine ⟨by omega, _, get_last, .bool _, ?_, .bool _, rfl, ⟨_, rfl, hr⟩, ?_⟩
   · rw [show ((v : Int) - 1).toNat = v - 1 by omega]; simp [hi]
-  · simp only [Nat.mul_add, Nat.mul_left_comm v 30] at h ⊢; omega
+  · have h1 : extra v 1 ≤ v.log2 := extra_log (by omega) (by omega)
+    simp only at h ⊢; omega
 end Steps.Reach
 #print axioms Steps.Reach.spec
 #eval Steps.Reach.reference.size

@@ -31,22 +31,30 @@ theorem roads_length {n : ℕ} (m : Map n) : (roadsOf m).length ≤ (n + 1) * (n
   rw [roadsOf, List.length_map]
   exact (List.length_filter_le _ _).trans (by simp)
 
-theorem reference_certified :
-    Certified problem reference (BetterBound.Lists.polyMean 15 [23, 22, 0, 30]) 1 := by
-  refine problem.certify reference
-    (fun x => (BetterBound.Lists.polyAt [23, 22, 0, 30] (x.1 + 1) : ℝ≥0∞)) _ _
+theorem reference_certified : Certified problem reference
+    (BetterBound.Lists.polyMean 15 [57344, 86048, 64, 102401, 0, 2]) 2048 := by
+  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt
+      [57344, 86048, 64, 102401, 0, 2] (x.1 + 1) : ℕ) : ℝ≥0∞) / (2048 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
-  · refine (spec (x.1 + 1) (roadsOf x.2) (by omega) (roads_in x.2)).mono fun d n ⟨h1, h2⟩ => ⟨h1, ?_⟩
-    have hl := Nat.mul_le_mul_left (x.1 + 1) (roads_length x.2)
-    have : n ≤ BetterBound.Lists.polyAt [23, 22, 0, 30] (x.1 + 1) := by
-      refine h2.trans ?_
-      simp only [BetterBound.Lists.polyAt, List.length_cons, List.length_nil, List.sum_range_succ,
-        List.range_succ, List.range_zero, List.nil_append, List.map_append, List.map_cons,
-        List.map_nil, List.sum_append, List.sum_cons, List.sum_nil]
-      norm_num
+  · refine (spec (x.1 + 1) (roadsOf x.2) (by omega) (roads_in x.2)).mono
+      fun d n ⟨h1, h2⟩ => ⟨h1, le_div_of (by norm_num) ?_⟩
+    have hm := roads_length x.2
+    generalize (roadsOf x.2).length = m at *
+    generalize x.1 + 1 = v at *
+    have l1 := log2_le_line 11 m
+    have l2 := log2_le_line 6 v
+    simp only [perRound, perRoad] at h2
+    simp [BetterBound.Lists.polyAt, List.range_succ]
+    norm_num at l1 l2
+    have h3 : m * (2048 * m.log2) ≤ (v * v) * (20480 + v * v) :=
+      Nat.mul_le_mul hm (by omega)
+    have h4 : 2048 * (m * (30 + 2 * m.log2) + 21 + m.log2 + 2 * v.log2) ≤
+        2 * ((v * v) * (20480 + v * v)) + 61440 * (v * v) + 43008 + (20480 + v * v) +
+          (20480 + 64 * v) := by
       nlinarith
-    exact_mod_cast this
-  · rw [Nat.cast_one, div_one]
+    nlinarith [Nat.mul_le_mul_left v h4]
+  · rw [Problem.mean_div]
+    gcongr
     exact BetterBound.Sized.expect_poly_succ_le Map 15 _ _ fun _ => le_rfl
 
 #print axioms reference_certified

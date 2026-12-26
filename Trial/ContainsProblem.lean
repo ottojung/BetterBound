@@ -11,17 +11,24 @@ noncomputable def problem : Problem where
   Input := List Bool
   args x := [.vec (x.map .bool)]
   Correct x d := d = .bool (x.contains true)
-  dist := BetterBound.BitStrings.d1
+  dist := BetterBound.Lists.geomUniform Bool 1
 
-/-- The scan takes at most 23 steps on average. -/
-theorem reference_certified : Certified problem reference 23 1 := by
-  refine problem.certify reference (fun x => (14 : ℕ) * (x : List Bool).length + (9 : ℕ)) _ _
+/-- The scan takes at most 26.5 steps on average. -/
+theorem reference_certified : Certified problem reference 53 2 := by
+  refine problem.certify reference
+    (fun x => ((2 * (x : List Bool).length * x.length + 29 * x.length + 18 : ℕ) : ℝ≥0∞) / (2 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · change List Bool at x
     simp only [Program.Answers, problem, putAll, Data.put, putAll_bools]
-    exact (spec x).mono fun v s ⟨h1, h2⟩ => ⟨.bool _, by simp only [Shows]; exact h1, rfl,
-      by exact_mod_cast h2⟩
-  · refine le_trans (BetterBound.BitStrings.expect_linear_le _ 14 9 fun _ => le_rfl) (le_of_eq ?_)
+    refine (spec x).mono fun v s ⟨h1, h2⟩ => ⟨.bool _, by simp only [Shows]; exact h1, rfl,
+      le_div_of (by norm_num) ?_⟩
+    have := log2_le_line 1 x.length
+    simp only [round] at h2
+    nlinarith
+  · rw [Problem.mean_div]
+    gcongr
+    refine le_trans (BetterBound.Lists.expect_quadratic_le Bool 1 _ 2 29 18
+      fun _ => by push_cast; exact le_rfl) (le_of_eq ?_)
     norm_num
 
 #print axioms reference_certified

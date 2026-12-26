@@ -243,13 +243,13 @@ def Op.Runs (o : Op) (args : List Val) (s : State) (Q : Val → State → Prop) 
 @[wp] theorem op_runs {o : Op} {args} :
     (∃ v t, o.run args s = some (v, t) ∧ Q v t) ↔ o.Runs args s Q := Iff.rfl
 @[wp] theorem runs_add {a b : Int} : Op.add.Runs [.int a, .int b] s Q ↔
-    Q (.int (a + b)) (s.pay (carry a b)) := ex_some
+    Q (.int (a + b)) (s.pay (extra a b)) := ex_some
 @[wp] theorem runs_sub {a b : Int} : Op.sub.Runs [.int a, .int b] s Q ↔
-    Q (.int (a - b)) (s.pay (carry a b)) := ex_some
+    Q (.int (a - b)) (s.pay (extra a b)) := ex_some
 @[wp] theorem runs_eq {a b : Int} : Op.eq.Runs [.int a, .int b] s Q ↔
-    Q (.bool (a = b)) s := ex_some
+    Q (.bool (a = b)) (s.pay (extra a b)) := ex_some
 @[wp] theorem runs_lt {a b : Int} : Op.lt.Runs [.int a, .int b] s Q ↔
-    Q (.bool (a < b)) s := ex_some
+    Q (.bool (a < b)) (s.pay (extra a b)) := ex_some
 @[wp] theorem runs_vector {vs : List Val} : Op.vector.Runs vs s Q ↔
     Q (.vec s.heap.length) ⟨s.heap ++ [vs], s.steps + vs.length⟩ := by
   simp only [Op.Runs, Op.run, State.new, ex_some]
@@ -313,10 +313,36 @@ end
 theorem bool_eq_false {c : Prop} [Decidable c] : (Val.bool (decide c) = .bool false) ↔ ¬ c := by
   simp
 
-/-- Adding or subtracting 1 costs nothing beyond the operation's own step. -/
-@[wp] theorem carry_one {a : Int} : carry a 1 = 0 := by
-  have : min a.natAbs 1 = 0 ∨ min a.natAbs 1 = 1 := by omega
-  rcases this with h | h <;> simp only [carry] <;> (show Nat.log2 (min a.natAbs 1) = 0) <;> rw [h] <;> decide
+/-! What the length of numbers adds to the cost of `+`, `-`, `=` and `<`. -/
+
+/-- Numbers with at most `k + 1` binary digits cost at most `k` more. -/
+theorem extra_le {a b : Int} {k : Nat} (ha : a.natAbs < 2 ^ (k + 1)) (hb : b.natAbs < 2 ^ (k + 1)) :
+    extra a b ≤ k := by
+  unfold extra
+  by_cases h0 : max a.natAbs b.natAbs = 0
+  · rw [h0]; exact Nat.zero_le _
+  · exact Nat.le_of_lt_succ ((Nat.log2_lt h0).mpr (by omega))
+
+/-- Numbers up to `n` cost at most as much as `n`. -/
+theorem extra_log {a b : Int} {n : Nat} (ha : a.natAbs ≤ n) (hb : b.natAbs ≤ n) :
+    extra a b ≤ n.log2 :=
+  extra_le (Nat.lt_of_le_of_lt ha Nat.lt_log2_self) (Nat.lt_of_le_of_lt hb Nat.lt_log2_self)
+
+@[wp] theorem extra_zero_one : extra 0 1 = 0 := by decide
+
+/-- The logarithm is below a straight line, for averages. -/
+theorem log2_le_line (k n : Nat) : 2 ^ k * n.log2 ≤ 2 ^ k * (k - 1) + n := by
+  by_cases h0 : n = 0
+  · subst h0; simp
+  have h := Nat.log2_self_le h0
+  by_cases hk : n.log2 < k
+  · exact Nat.le_trans (Nat.mul_le_mul_left _ (by omega)) (Nat.le_add_right _ _)
+  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Nat.le_of_not_lt hk)
+    rw [hd, Nat.pow_add] at h
+    have hp : d < 2 ^ d := Nat.lt_two_pow_self
+    have := Nat.mul_le_mul_left (2 ^ k) (show k + d ≤ k - 1 + 2 ^ d by omega)
+    rw [Nat.mul_add _ (k - 1)] at this
+    rw [hd]; omega
 
 /-! Vectors that the program makes come after the ones that are there. -/
 
@@ -339,6 +365,7 @@ theorem keep {α : Type} {h : List α} {i : Nat} {c : α} (hi : h[i]? = some c) 
 @[wp] theorem cast_eq_lit {a n : Nat} :
     ((a : Int) = no_index (OfNat.ofNat n)) = (a = OfNat.ofNat n) := by
   simp only [eq_iff_iff]; exact Int.natCast_inj (m := a) (n := OfNat.ofNat n)
+
 /-- Work out what is left to show about the code in front of the goal, using the
 facts in the brackets. -/
 syntax "step" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic

@@ -56,4 +56,15 @@ theorem Problem.certify (P : Problem) (p : Program) (g : P.Input → ℝ≥0∞)
     obtain ⟨g', h1, h2, k, v, t, h3, d, h4, -, h5⟩ := h x
     exact le_trans (iInf₂_le t.steps ⟨g', h1, h2, k, v, t, h3, d, h4, rfl⟩) h5
 
+/-- The mean of a fraction. -/
+theorem Problem.mean_div (P : Problem) (g : P.Input → ℝ≥0∞) (d : ℝ≥0∞) :
+    ∑' x, P.dist x * (g x / d) = (∑' x, P.dist x * g x) / d := by
+  simp only [div_eq_mul_inv, ← mul_assoc]; exact ENNReal.tsum_mul_right
+
+/-- `d` times the steps are at most `g`. -/
+theorem le_div_of {n d g : ℕ} (hd : 0 < d) (h : d * n ≤ g) : (n : ℝ≥0∞) ≤ (g : ℝ≥0∞) / d := by
+  rw [ENNReal.le_div_iff_mul_le (.inl (by exact_mod_cast hd.ne')) (.inl (ENNReal.natCast_ne_top d)),
+    mul_comm]
+  exact_mod_cast h
+
 end Steps

@@ -12,24 +12,38 @@ def reference : Program := scheme! "
 (define (contains-one bits)
   (scan bits 0))"
 
+/-- What a round costs on a vector of `n` cells: 14 steps, and two operations on
+numbers up to `n`. -/
+def round (n : Nat) : Nat := 14 + 2 * n.log2
+
 theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
     Calls reference 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
-      v = .bool ((x.drop i).contains true) ∧ s.steps ≤ t + 14 * k + 6 := by
+      v = .bool ((x.drop i).contains true) ∧
+        s.steps ≤ t + k * round x.length + x.length.log2 + 6 := by
+  have he : extra i x.length ≤ x.length.log2 := extra_log (by omega) (by omega)
   induction k generalizing i t with
   | zero =>
     enter
-    simp [show i = x.length by omega]
+    simp [show i = x.length by omega] at he ⊢; omega
   | succ k ih =>
-    enter
     have hi : i < x.length := by omega
-    have := ih (i + 1) (t + 14) (by omega)
-    simp only [List.drop_eq_getElem_cons hi]
-    cases h : x[i] <;> simp [h, hi, show i ≠ x.length by omega]
-    · exact this.mono fun v s ⟨h1, h2⟩ => ⟨by simpa using h1, by omega⟩
-    · omega
+    have h1 : extra i 1 ≤ x.length.log2 := extra_log (by omega) (by omega)
+    have hr : (k + 1) * round x.length = k * round x.length + (14 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (extra_log (by omega) (by omega))).mono fun v s ⟨h1, h2⟩ =>
+        ⟨by rw [h1, h]; simp, by omega⟩
+    · next h =>
+      have h : x[i] = true := by simpa using h
+      exact ⟨by rw [h]; simp, by omega⟩
 
 theorem spec (x : List Bool) : Calls reference 1 [.vec 0] ⟨[x.map .bool], 0⟩ fun v s =>
-    v = .bool (x.contains true) ∧ s.steps ≤ 14 * x.length + 9 := by
+    v = .bool (x.contains true) ∧
+      s.steps ≤ x.length * round x.length + x.length.log2 + 9 := by
   enter
   exact (scan x x.length 0 3 (by omega)).mono fun v s ⟨h1, h2⟩ => ⟨by simpa using h1, by omega⟩
 end Steps.Contains

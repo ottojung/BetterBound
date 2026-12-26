@@ -24,26 +24,31 @@ noncomputable def problem : Problem where
   Correct x d := ∃ l : List ℕ, d = list l ∧ l.Perm (x.map Fin.val) ∧ l.Pairwise (· ≤ ·)
   dist := BetterBound.Lists.geomUniform (Fin 256) 1000
 
-/-- Bubble sort takes at most 88,064,009 steps on average. -/
-theorem reference_certified : Certified problem reference 88064009 1 := by
-  refine problem.certify reference
-    (fun x => (44 : ℕ) * (x : List (Fin 256)).length * x.length + (20 : ℕ) * x.length + (9 : ℕ)) _ _
+/-- Bubble sort, by the number of steps on average. -/
+theorem reference_certified :
+    Certified problem reference (BetterBound.Lists.polyMean 1000 [4608, 31744, 45057, 1]) 512 := by
+  refine problem.certify reference (fun x => ((BetterBound.Lists.polyAt [4608, 31744, 45057, 1]
+      (x : List (Fin 256)).length : ℕ) : ℝ≥0∞) / (512 : ℕ)) _ _
     (by decide +kernel) (by decide +kernel) (fun x => ?_) ?_
   · change List (Fin 256) at x
-    have h := spec (x.map Fin.val)
+    have h := spec (x.map Fin.val) (by
+      intro n hn; obtain ⟨k, -, rfl⟩ := List.mem_map.mp hn; exact k.isLt)
     simp only [Program.Answers, problem, list, putAll, Data.put, putAll_nats]
     refine h.mono fun v s ⟨h1, h2, h3⟩ => ?_
-    have hp := passes_sorted (x.map Fin.val)
-    refine ⟨list _, ?_, ⟨_, rfl, hp.2, hp.1⟩, ?_⟩
+    refine ⟨list _, ?_, ⟨_, rfl, passes_perm _ _, passes_sorted _ _ rfl⟩, le_div_of (by norm_num) ?_⟩
     · rw [h1, h2]; simp only [list, Shows]
       exact ⟨_, _, rfl, rfl, showsAll_nats _ _⟩
     · rw [List.length_map] at h3
-      calc (s.steps : ℝ≥0∞) ≤ ((44 * (x.length * x.length) + 20 * x.length + 9 : ℕ) : ℝ≥0∞) := by
-            exact_mod_cast h3
-        _ = _ := by push_cast; ring
-  · refine le_trans (BetterBound.Lists.expect_quadratic_le (Fin 256) 1000 _ 44 20 9
-      fun _ => le_rfl) (le_of_eq ?_)
-    norm_num
+      have := log2_le_line 11 x.length
+      generalize x.length = n at *
+      simp only [onePass, place] at h3
+      simp [BetterBound.Lists.polyAt, List.range_succ]
+      norm_num at this
+      nlinarith [Nat.mul_le_mul_left (n * n) this, Nat.mul_le_mul_left n this]
+  · rw [Problem.mean_div]
+    gcongr
+    exact (BetterBound.Lists.expect_length (Fin 256) 1000 _).trans_le
+      (BetterBound.Lists.expect_polyAt_le 1000 _)
 
 #print axioms reference_certified
 
