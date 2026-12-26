@@ -172,6 +172,9 @@ main > :not(.band) .cut { stroke: var(--red-ink); }
 .case .tape { margin-top: 2rem; }
 .inset { margin-top: clamp(3rem, 7vw, 5rem); }
 .inset .handoff { margin-top: 1.6rem; }
+.strong .cols { gap: 2.4rem clamp(2rem, 5vw, 4.5rem); margin-block: 2rem .6rem; }
+.strong h3 { font-size: 1.35rem; color: var(--tape); }
+.strong .cols p { color: var(--on-band-2); }
 main:has(> .inset:last-child) + footer { margin-top: 0; border: 0; }
 
 /* The catalog */

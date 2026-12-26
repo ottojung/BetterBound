@@ -252,3 +252,16 @@ kind: requirement
 "We don't have to be super precise on the landing page." The ways to beat a
 record leave out the sharper proof, because it is "kind of not clear what
 that means", although "it is true technically".
+
+$id-5208837714690923
+title: How it works says what is good about Better Bound
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+The page "How it works" also sells the strong sides. Among them are the AGPL,
+under which contributors keep the credit for their algorithms and which means
+that the owner does not "dictate like what kind of like what happens to the
+code", the average over a distribution "compared to asymptotics", with
+galactic algorithms as one example, and a programming language in place of "a
+theoretical model such as Turing machines or RAM machines".
