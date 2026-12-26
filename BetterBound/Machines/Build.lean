@@ -130,6 +130,72 @@ theorem makes_ite {t e' : Expr} {b : Data} {c' : Nat} (h : Makes p env H e b c)
     have : (Expr.ite e t e').use = 1 := rfl
     simp only [State.pay] at h8; omega
 
+theorem makes_then {t e' : Expr} {b : Data} {c' : Nat} (h : Makes p env H e b c)
+    (hb : b.isTrue = true) (h1 : Makes p env H t d c') : Makes p env H (.ite e t e') d (c + c' + 2) :=
+  makes_ite h (fun _ => h1) fun h => by rw [hb] at h; cases h
+
+theorem makes_else {t e' : Expr} {b : Data} {c' : Nat} (h : Makes p env H e b c)
+    (hb : b.isTrue = false) (h1 : Makes p env H e' d c') : Makes p env H (.ite e t e') d (c + c' + 2) :=
+  makes_ite h (fun h => by rw [hb] at h; cases h) fun _ => h1
+
+/-! ## Procedures -/
+
+/-- The procedure `f`, called with the values `ds`, gives the value `d` in at most `c` steps, and
+changes no vector that was there before. -/
+def Does (p : Program) (f : Nat) (ds : List Data) (d : Data) (c : Nat) : Prop :=
+  ∀ (H : Heap) (vs : List Val) (t : Nat), ShowsAll H vs ds → Calls p f vs ⟨H, t⟩ fun v s =>
+    H <+: s.heap ∧ Shows s.heap v d ∧ s.steps ≤ t + c
+
+theorem Does.le {f : Nat} {ds : List Data} {c' : Nat} (h : Does p f ds d c) (hc : c ≤ c') :
+    Does p f ds d c' :=
+  fun H vs t hs => (h H vs t hs).mono fun _ _ ⟨h1, h2, h3⟩ => ⟨h1, h2, by omega⟩
+
+/-- It is enough to look at the body. -/
+theorem does_of {f : Nat} {ds : List Data} (g : Proc) (hf : p[f]? = some g)
+    (hl : ds.length = g.params.length) (h : ∀ H vs, ShowsAll H vs ds → Makes p vs H g.body d c) :
+    Does p f ds d c := fun H vs t hs =>
+  Calls.intro hf (hs.length.trans hl) <| (h H vs hs ⟨H, t⟩ (List.prefix_refl _)).mono
+    fun _ _ ⟨h1, h2, h3⟩ => ⟨h1, h2, by simp only at h3; omega⟩
+
+theorem makes_arg {ds : List Data} {x : Nat} (hs : ShowsAll H env ds) (hx : ds[x]? = some d) :
+    Makes p env H (.var x) d 1 := by
+  obtain ⟨v, h1, h2⟩ := hs.get hx
+  exact makes_var h1 h2
+
+theorem makes_call {f : Nat} {es : List Expr} {ds : List Data} {c' : Nat}
+    (h : MakesAll p env H es ds c) (hf : Does p f ds d c') :
+    Makes p env H (.call f es) d (c + c' + 1) := fun s hs => by
+  rw [wp_call]
+  refine WPa.mono (h s hs) fun vs t ⟨h1, h2, h3⟩ => ?_
+  refine (hf t.heap vs t.steps h2).mono fun v u ⟨h4, h5, h6⟩ => ⟨h1.trans h4, h5, ?_⟩
+  have : (Expr.call f es).use = 1 := rfl
+  omega
+
+/-- Find the value of an expression and what it costs, going through it from the outside in. -/
+syntax "makes" (" [" term,* "]")? : tactic
+macro_rules
+  | `(tactic| makes) => `(tactic| makes [])
+  | `(tactic| makes [$ts,*]) => do
+    let calls ← ts.getElems.mapM fun t => `(tactic| exact $t)
+    `(tactic| first
+      | exact makes_int | exact makes_bool | exact makes_nil
+      | exact makes_arg (by assumption) rfl
+      | (apply makes_cons; (focus makes [$ts,*]); (focus makes [$ts,*]))
+      | (apply makes_ref; (focus makes [$ts,*]); (focus rfl))
+      | (apply makes_vector; (focus makes [$ts,*]); (focus rfl))
+      | (apply makes_then; (focus makes [$ts,*]); (focus rfl); (focus makes [$ts,*]))
+      | (apply makes_else; (focus makes [$ts,*]); (focus rfl); (focus makes [$ts,*]))
+      | (apply makes_call; (focus makes [$ts,*]); (focus first $[| $calls:tactic]* | assumption)))
+
+/-- The same for a procedure: its steps are what its body costs. What is left to show is that the
+bound is large enough. -/
+syntax "does" (" [" term,* "]")? : tactic
+macro_rules
+  | `(tactic| does) => `(tactic| does [])
+  | `(tactic| does [$ts,*]) => `(tactic|
+      (refine does_of _ rfl rfl ?_; intro _ _ _; apply Makes.le
+       focus (dsimp only; makes [$ts,*])))
+
 /-! ## Choosing between many cases -/
 
 /-- `(if (= e n) (f n) ... (if (= e 1) (f 1) (f 0)))`, where `e` is a number up to `n`. -/

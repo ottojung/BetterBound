@@ -1,6 +1,5 @@
-import BetterBound.Machines.Build
+import BetterBound.Machines.Numbers
 import BetterBound.Machines.Halts
-import BetterBound.Prices.Digits
 /-!
 # Turing machines
 
@@ -67,11 +66,6 @@ def Stops (x : List (Fin (M.symbols + 1))) (t : Nat) (c : M.Config) : Prop :=
 end Turing
 
 /-! ## The same things as values of our language -/
-
-/-- A linked list: `(vector first rest)`, and `#f` for the empty list. -/
-def _root_.BetterBound.Data.list : List Data → Data
-  | [] => .bool false
-  | d :: ds => .vec [d, Data.list ds]
 
 /-- A linked list of symbols. -/
 def _root_.BetterBound.Data.word {n : Nat} (x : List (Fin n)) : Data := Data.list (x.map fun a => .int a.val)
@@ -294,8 +288,6 @@ theorem fine_first (h : Fine p g self names e) : Fine p g self names (first e) :
   fine_ite h (fine_ref h) fine_int
 theorem fine_rest (h : Fine p g self names e) : Fine p g self names (rest e) :=
   fine_ite h (fine_ref h) fine_bool
-theorem fine_vector {es : List Expr} (h : ∀ e ∈ es, Fine p g self names e) :
-    Fine p g self names (.op .vector es) := fine_op h rfl (by simp)
 theorem fine_act {a : Nat} (h : Fine p g self names e) (m : Move) :
     Fine p g self names (act e a m) := by
   cases m <;> refine fine_vector ?_ <;>
