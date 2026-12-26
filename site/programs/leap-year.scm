@@ -4,7 +4,7 @@
 ; This file runs in any R5RS Scheme. vector->number and number->vector are not
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
 ; number's bits go least significant first. To run the program, call it on
-; its input. For example, this prints 1:
+; its input. For example, this prints 0:
 ;   (write (leap-year 300))
 
 (define (vector->number v)
