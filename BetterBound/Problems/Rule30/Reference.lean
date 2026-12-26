@@ -1,85 +1,47 @@
-import BetterBound.ExecTactic
+import BetterBound.Reader
+import BetterBound.Problems.Counting
 import BetterBound.Problems.Rule30.Task
 
 /-!
 # The reference program for `rule-30`
 
-It makes a row of 2n + 3 cells, wide enough that nothing black reaches its ends,
-and plays all n steps on the whole row. A step goes along the row from the left
-and remembers the old colour of the cell it has just changed. This file uses only
-Lean's core library.
+It makes a row of 2n + 2 cells, wide enough that nothing black reaches the last one, and
+plays all n steps on the whole row. A step goes along the row from the left and remembers the
+old colour of the cell it has just changed. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.Rule30
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; whether a cell turns black, from the old colours of itself and its neighbours
+(define (turns-black? left here right)
+  (if left
+      (if here #f (if right #f #t))
+      (if here #t right)))
+
+; change the cells from place i on, where left is the old colour of the one before
+(define (sweep cells i left)
+  (if (< (+ i 1) (vector-length cells))
+      (let* ((here (vector-ref cells i)))
+        (vector-set! cells i (turns-black? left here (vector-ref cells (+ i 1))))
+        (sweep cells (+ i 1) here))))
+
+(define (play cells steps)
+  (if (< 0 steps)
+      (begin
+        (sweep cells 0 #f)
+        (play cells (- steps 1)))))
+
 (define (rule-30 n)
-  (define zero 0)
-  (define one 1)
-  (define width 3)
-  (define k 0)
-  (define cells 0)
-  (define last 0)
-  (define pos 0)
-  (define left 0)
-  (define here 0)
-  (define right 0)
-  ; width := 2 n + 3
-  (define (measure)
-    (if (not (= k n))
-        (begin
-          (set! k (+ k 1))
-          (set! width (+ width 2))
-          (measure))))
-  ; one step: here holds the old colour of the cell at pos, left the old colour
-  ; of the one before it
-  (define (sweep)
-    (if (not (= pos last))
-        (begin
-          (set! right (+ pos 1))
-          (set! right (vector-ref cells right))
-          (if (= here one)
-              (if (= left one)
-                  (vector-set! cells pos zero)
-                  (vector-set! cells pos one))
-              (if (= left right)
-                  (vector-set! cells pos zero)
-                  (vector-set! cells pos one)))
-          (set! left here)
-          (set! here right)
-          (set! pos (+ pos 1))
-          (sweep))))
-  (define (play)
-    (if (not (= k zero))
-        (begin
-          (set! k (- k 1))
-          (set! left 0)
-          (set! pos 1)
-          (set! here (vector-ref cells pos))
-          (sweep)
-          (play))))
-  (measure)
-  (set! cells (make-vector width 0))
-  (set! last (- width 1))
-  (set! pos (+ n 1))
-  (vector-set! cells pos one)
-  (play)
-  (set! pos (+ n 1))
-  (set! here (vector-ref cells pos))
-  here)"
-
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-scheme_stmts reference
+  (let* ((cells (make-vector (+ (+ n n) 2) #f)))
+    (vector-set! cells n #t)
+    (play cells n)
+    (vector-ref cells n)))"
 
 /-! ## The row of cells -/
 
-/-- After n steps, nothing further than n places from the middle is black. -/
+/-- After t steps, nothing further than t places from the middle is black. -/
 theorem black_far : ∀ (t : Nat) (i : Int), t < i.natAbs → black t i = false
   | 0, i, h => by simp only [black, decide_eq_false_iff_not]; omega
   | t + 1, i, h => by
@@ -87,152 +49,138 @@ theorem black_far : ∀ (t : Nat) (i : Int), t < i.natAbs → black t i = false
       black_far t (i + 1) (by omega)]
     rfl
 
-/-- The colour after `t` steps of cell `i` of the row, whose middle is cell
-n + 1. -/
-def colour (n t i : Nat) : Nat := if black t ((i : Int) - (n + 1)) = true then 1 else 0
+/-- The row in the middle of a step: the cells before place `p` have their colours after
+t + 1 steps, and the others still have those after `t` steps. The middle cell is at place n. -/
+def Mid (n t p : Nat) (row : List Bool) : Prop := row.length = 2 * n + 2 ∧
+  ∀ i, i < 2 * n + 2 → row[i]? = some (black (if i < p then t + 1 else t) ((i : Int) - n))
 
-theorem colour_le (n t i : Nat) : colour n t i ≤ 1 := by unfold colour; split <;> omega
+theorem Mid.next {n t p : Nat} {row : List Bool} (h : Mid n t p row) :
+    Mid n t (p + 1) (row.set p (black (t + 1) ((p : Int) - n))) := by
+  refine ⟨by simpa using h.1, fun i hi => ?_⟩
+  rw [List.getElem?_set, h.1]
+  split
+  · next e => subst e; rw [ite_eq_left hi, ite_eq_left (by omega)]
+  · next e =>
+    rw [h.2 i hi]
+    by_cases hp : i < p
+    · rw [ite_eq_left hp, ite_eq_left (by omega)]
+    · rw [ite_eq_right hp, ite_eq_right (by omega)]
 
-theorem colour_far {n t i : Nat} (ht : t ≤ n) (hi : i = 0 ∨ i = 2 * n + 2) : colour n t i = 0 := by
-  unfold colour; rw [black_far t _ (by omega)]; rfl
+/-- The last cell stays white, so a step is done when all cells before it are. -/
+theorem Mid.done {n t : Nat} {row : List Bool} (ht : t < n) (h : Mid n t (2 * n + 1) row) :
+    Mid n (t + 1) 0 row := by
+  refine ⟨h.1, fun i hi => ?_⟩
+  rw [h.2 i hi, ite_eq_right (Nat.not_lt_zero i)]
+  split
+  · rfl
+  · rw [black_far t _ (by omega), black_far (t + 1) _ (by omega)]
 
-/-- The rule, in numbers. -/
-theorem colour_next {n t i : Nat} (hi : 1 ≤ i) : colour n (t + 1) i =
-    if colour n t i = 1 then (if colour n t (i - 1) = 1 then 0 else 1)
-    else (if colour n t (i - 1) = colour n t (i + 1) then 0 else 1) := by
-  unfold colour
-  rw [show ((i - 1 : Nat) : Int) - (n + 1) = (i : Int) - (n + 1) - 1 by omega,
-    show ((i + 1 : Nat) : Int) - (n + 1) = (i : Int) - (n + 1) + 1 by omega, black]
-  cases black t ((i : Int) - (n + 1) - 1) <;> cases black t ((i : Int) - (n + 1)) <;>
-    cases black t ((i : Int) - (n + 1) + 1) <;> simp
+theorem start_row (n : Nat) : Mid n 0 0 ((List.replicate (2 * n + 2) false).set n true) := by
+  refine ⟨by simp, fun i hi => ?_⟩
+  rw [List.getElem?_set, List.length_replicate, List.getElem?_replicate, ite_eq_left hi]
+  simp only [black, Nat.not_lt_zero, ite_false]
+  split
+  · next e => subst e; rw [ite_eq_left hi]; simp
+  · next e => simp only [Option.some.injEq]; symm; rw [decide_eq_false_iff_not]; omega
 
-/-- In the middle of a step, with the cells before `p` already changed. -/
-structure Mid (n t p : Nat) (cs : List Bool) : Prop where
-  len : cs.length = 2 * n + 3
-  new : ∀ i, i < p → bit cs i = colour n (t + 1) i
-  old : ∀ i, p ≤ i → i < 2 * n + 3 → bit cs i = colour n t i
+/-! ## The program does that -/
 
-/-- Between two steps. -/
-structure Row (n t : Nat) (cs : List Bool) : Prop where
-  len : cs.length = 2 * n + 3
-  all : ∀ i, i < 2 * n + 3 → bit cs i = colour n t i
+/-- The heap with the cells of the row. -/
+def cells (row : List Bool) : Heap := [row.map .bool]
 
-theorem Mid.next {n t p x : Nat} {b : Bool} {cs : List Bool} (h : Mid n t p cs)
-    (hp : p < 2 * n + 2) (hx : colour n (t + 1) p = x) (hb : x = if b = true then 1 else 0) :
-    Mid n t (p + 1) (cs.set p b) := by
-  have hl := h.len
-  refine ⟨by simpa using hl, fun i hi => ?_, fun i h1 h2 => ?_⟩
-  · rw [bit_set (by omega)]
-    split
-    · next e => subst e; rw [hx, hb]
-    · exact h.new i (by omega)
-  · rw [bit_set (by omega), ite_eq_right (by omega)]
-    exact h.old i (by omega) h2
+theorem turns_spec (H : Heap) (a b c : Bool) (s : Nat) :
+    Calls reference 0 [.bool a, .bool b, .bool c] ⟨H, s⟩ fun v u =>
+      v = .bool (a ^^ (b || c)) ∧ u.heap = H ∧ u.steps ≤ s + 6 := by
+  enter
+  cases a <;> cases b <;> cases c <;> simp
 
-/-! ## The loops -/
-
-theorem measure_spec {n : Nat} {a b c d e f : Val} {Q R} : ∀ m k w st, k + m = n → w = 2 * k + 3 →
-    (∀ st', st' ≤ st + 6 * m + 1 →
-      Q ⟨[N n, N 0, N 1, N (2 * n + 3), N n, a, b, c, d, e, f], [], st'⟩) →
-    WP reference.stmt.measure Q R ⟨[N n, N 0, N 1, N w, N k, a, b, c, d, e, f], [], st⟩ := by
-  intro m
-  induction m with
+/-- `sweep` with `k` more cells to change. -/
+theorem sweep_spec {n t : Nat} (k : Nat) : ∀ i row s, i + k = 2 * n + 1 → Mid n t i row →
+    Calls reference 1 [.vec 0, .int i, .bool (black t ((i : Int) - n - 1))] ⟨cells row, s⟩
+      fun _ u => ∃ row', u.heap = cells row' ∧ Mid n t (2 * n + 1) row' ∧
+        u.steps + 4 * logs i ≤ s + 35 * k + 4 * logs (2 * n + 1) + 2 * (2 * n + 2).log2 + 9 := by
+  induction k with
   | zero =>
-    intro k w st hk hw hQ
-    obtain rfl : k = n := by omega
-    subst hw
-    wp_loop
-    exact hQ _ (by omega)
-  | succ m ih =>
-    intro k w st hk hw hQ
-    wp_loop
-    exact ih _ _ _ (by omega) (by omega) fun st' h => hQ _ (by omega)
+    intro i row s hi h
+    obtain rfl : i = 2 * n + 1 := by omega
+    have h1 : longest (2 * n + 1 : Nat) 1 (2 * n + 2 : Nat) ≤ (2 * n + 2).log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have h2 : shorter (2 * n + 2 : Nat) (2 * n + 2 : Nat) ≤ (2 * n + 2).log2 :=
+      shorter_log (by omega)
+    unfold cells
+    enter [h.1, Nat.lt_irrefl]
+    exact ⟨row, rfl, h, by omega⟩
+  | succ k ih =>
+    intro i row s hi h
+    have h1 : longest i 1 (i + 1 : Nat) ≤ (i + 1).log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have h2 : shorter (i + 1 : Nat) (2 * n + 2 : Nat) ≤ (i + 1).log2 := shorter_log (by omega)
+    have h3 : logs (i + 1) = logs i + (i + 1).log2 := rfl
+    have here : (row.map Val.bool)[i]? = some (.bool (black t ((i : Int) - n))) := by
+      rw [List.getElem?_map, h.2 i (by omega), ite_eq_right (Nat.lt_irrefl i)]; rfl
+    have right : (row.map Val.bool)[i + 1]? = some (.bool (black t ((i : Int) - n + 1))) := by
+      rw [List.getElem?_map, h.2 (i + 1) (by omega), ite_eq_right (by omega),
+        show ((i + 1 : Nat) : Int) - n = (i : Int) - n + 1 by omega]; rfl
+    unfold cells
+    enter [h.1, here, right]
+    rw [ite_eq_left (by omega)]
+    refine (turns_spec _ _ _ _ _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, hs⟩
+    step [h.1]
+    refine ⟨by omega, ?_⟩
+    have ih := fun s => ih (i + 1) _ s (by omega) h.next
+    unfold cells at ih
+    rw [show ((i + 1 : Nat) : Int) - n - 1 = (i : Int) - n by omega, List.map_set, black] at ih
+    exact (ih _).mono fun v u ⟨row', h4, h5, h6⟩ => ⟨row', h4, h5, by simp only at hs; omega⟩
 
-/-- `sweep` with `m` more cells to change. -/
-theorem sweep_spec {n t : Nat} {k : Val} {Q R} : ∀ m p cs l h r st, p + m = 2 * n + 2 → 1 ≤ p →
-    Mid n t p cs → l = colour n t (p - 1) → h = colour n t p →
-    (∀ cs p l h r st', Mid n t (2 * n + 2) cs → st' ≤ st + 13 * m + 1 →
-      Q ⟨[N n, N 0, N 1, N (2 * n + 3), k, .vec 0, N (2 * n + 2), p, l, h, r], [cs], st'⟩) →
-    WP reference.stmt.sweep Q R ⟨[N n, N 0, N 1, N (2 * n + 3), k, .vec 0, N (2 * n + 2),
-      N p, N l, N h, r], [cs], st⟩ := by
-  intro m
-  induction m with
-  | zero =>
-    intro p cs l h r st hp h1 hm hl hh hQ
-    obtain rfl : p = 2 * n + 2 := by omega
-    wp_loop
-    exact hQ _ _ _ _ _ _ hm (by omega)
-  | succ m ih =>
-    intro p cs l h r st hp h1 hm hl hh hQ
-    have hlen := hm.len
-    have hr := hm.old (p + 1) (by omega) (by omega)
-    have hn := colour_next (n := n) (t := t) h1
-    rw [← hl, ← hh, ← hr] at hn
-    wp_loop <;> refine ih _ _ _ _ _ _ (by omega) (by omega)
-      (hm.next (by omega) (by rw [hn]; repeat' split; all_goals first | omega | rfl) rfl) hh hr ?_ <;>
-      exact fun cs p l h r st' h1 h2 => hQ _ _ _ _ _ _ h1 (by omega)
+/-- What one step of the row costs. -/
+def perStep (n : Nat) : Nat := 35 * (2 * n + 1) + 4 * logs (2 * n + 1) + 3 * (2 * n + 2).log2 + 18
 
-/-- `play` with `m` more steps to go. -/
-theorem play_spec {n : Nat} {Q R} : ∀ m t cs p l h r st, t + m = n → Row n t cs →
-    (∀ cs p l h r st', Row n n cs → st' ≤ st + (26 * n + 20) * m + 1 →
-      Q ⟨[N n, N 0, N 1, N (2 * n + 3), N 0, .vec 0, N (2 * n + 2), p, l, h, r], [cs], st'⟩) →
-    WP reference.stmt.play Q R ⟨[N n, N 0, N 1, N (2 * n + 3), N m, .vec 0, N (2 * n + 2),
-      p, l, h, r], [cs], st⟩ := by
-  intro m
-  induction m with
+/-- `play` with `k` more steps to go. -/
+theorem play_spec {n : Nat} (k : Nat) : ∀ t row s, t + k = n → Mid n t 0 row →
+    Calls reference 2 [.vec 0, .int k] ⟨cells row, s⟩ fun _ u =>
+      ∃ row', u.heap = cells row' ∧ Mid n n 0 row' ∧ u.steps ≤ s + k * perStep n + 4 := by
+  induction k with
   | zero =>
-    intro t cs p l h r st ht hr hQ
+    intro t row s ht h
     obtain rfl : t = n := by omega
-    wp_loop
-    exact hQ _ _ _ _ _ _ hr (by omega)
-  | succ m ih =>
-    intro t cs p l h r st ht hr hQ
-    have hlen := hr.len
-    simp only [Nat.mul_succ] at hQ
-    have h0 : ∀ s, s ≤ n → colour n s 0 = 0 := fun s hs => colour_far hs (.inl rfl)
-    have h2 : ∀ s, s ≤ n → colour n s (2 * n + 2) = 0 := fun s hs => colour_far hs (.inr rfl)
-    wp_loop
-    refine sweep_spec (t := t) (2 * n + 1) 1 _ _ _ _ _ (by omega) (Nat.le_refl _) ⟨hr.len, ?_, ?_⟩
-      (h0 t (by omega)).symm (hr.all 1 (by omega)) ?_
-    · intro i hi
-      obtain rfl : i = 0 := by omega
-      rw [hr.all 0 (by omega), h0 _ (by omega), h0 _ (by omega)]
-    · exact fun i _ hi => hr.all i hi
-    · intro cs p l h r st' hm h
-      wp
-      refine ih (t + 1) _ _ _ _ _ _ (by omega) ⟨hm.len, fun i hi => ?_⟩ ?_
-      rotate_left
-      · exact fun cs p l h r st'' h1 h2 => hQ _ _ _ _ _ _ h1 (by omega)
-      by_cases hi' : i < 2 * n + 2
-      · exact hm.new i hi'
-      · obtain rfl : i = 2 * n + 2 := by omega
-        rw [hm.old _ (by omega) (by omega), h2 _ (by omega), h2 _ (by omega)]
+    enter
+    exact ⟨row, rfl, h, by omega⟩
+  | succ k ih =>
+    intro t row s ht h
+    have h1 : longest (k + 1 : Nat) 1 k ≤ (2 * n + 2).log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have h2 : (k + 1) * perStep n = k * perStep n + (35 * (2 * n + 1) + 4 * logs (2 * n + 1) +
+      3 * (2 * n + 2).log2 + 18) := Nat.succ_mul ..
+    have sweep := fun s => sweep_spec (t := t) (2 * n + 1) 0 row s (Nat.zero_add _) h
+    rw [black_far t _ (by omega)] at sweep
+    enter
+    rw [ite_eq_left (by omega)]
+    refine (sweep _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨row', rfl, h3, hs⟩
+    step
+    exact (ih (t + 1) row' _ (by omega) (h3.done (by omega))).mono fun v u ⟨r, h4, h5, h6⟩ =>
+      ⟨r, h4, h5, by simp only [show logs 0 = 0 from rfl] at hs; omega⟩
 
-/-- The reference program answers every number of steps n in at most
-`26 n² + 30 n + 28` steps of its own. -/
-theorem reference_spec (n : Nat) :
-    ∃ f, (run reference.code f (init n)).status = .halted ∧
-      (run reference.code f (init n)).steps ≤ 26 * n * n + 32 * n + 30 ∧
-      Correct n (run reference.code f (init n)) := by
-  wp_program reference
-  refine measure_spec n 0 _ _ (by omega) rfl fun st h => ?_
-  wp
-  refine play_spec n 0 _ _ _ _ _ _ (by omega) ⟨by simp, fun i hi => ?_⟩ ?_
-  · rw [bit_set (by simp; omega), bit_replicate]
-    unfold colour
-    simp only [black, decide_eq_true_eq]
-    by_cases h : n + 1 = i
-    · subst h; simp
-    · rw [ite_eq_right h, ite_eq_right (by omega)]
-  · intro cs p l h r st' hr h'
-    have hlen := hr.len
-    wp
-    refine ⟨?_, fun t h _ => ?_⟩
-    · rw [Nat.add_mul] at h'
-      simp only; omega
-    · have := hr.all (n + 1) (by omega)
-      refine flag_answers (bit_le _ _) ?_ (h 0 _ rfl)
-      rw [this, colour, show ((n + 1 : Nat) : Int) - (n + 1) = 0 by omega]
-      split <;> simp [*]
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : reference.Answers (args n) fun d k =>
+    Correct n d ∧ k ≤ n * perStep n + 2 * n + 2 * (2 * n + 2).log2 + 21 := by
+  have h1 : longest n n (n + n : Nat) ≤ (2 * n + 2).log2 :=
+    longest_log (by omega) (by omega) (by omega)
+  have h2 : longest (n + n : Nat) 2 (n + (n + 2) : Nat) ≤ (2 * n + 2).log2 :=
+    longest_log (by omega) (by omega) (by omega)
+  have h3 : ((List.replicate (n + (n + 2)) (Val.bool false)).set n (.bool true)) =
+      ((List.replicate (2 * n + 2) false).set n true).map .bool := by
+    rw [List.map_set, List.map_replicate, Nat.two_mul, Nat.add_assoc]
+  have play := fun s => play_spec n 0 _ s (Nat.zero_add n) (start_row n)
+  unfold cells at play
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter [h3, List.length_replicate]
+  refine ⟨by omega, (play _).mono ?_⟩
+  rintro _ ⟨_, _⟩ ⟨row, rfl, h, hs⟩
+  have middle : (row.map Val.bool)[n]? = some (.bool (black n 0)) := by
+    rw [List.getElem?_map, h.2 n (by omega), ite_eq_right (Nat.not_lt_zero n), Int.sub_self]; rfl
+  step [middle]
+  exact ⟨.bool _, rfl, Data.says_bool Iff.rfl, by simp only at hs; omega⟩
 
 end BetterBound.Problems.Rule30

@@ -1,22 +1,21 @@
-import BetterBound.Problems.Inputs
+import BetterBound.Data
 
 /-!
 # The task of `square-root`
 
-The program takes a whole number n and returns the largest whole number r with
-r · r at most n. This file uses only Lean's core library.
+The program takes a whole number n and returns the largest whole number r with r · r at most
+n. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.SquareRoot
 
-open BetterBound
+def args (n : Nat) : List Data := [.int n]
 
-/-- Register 0 holds the number n. -/
-def init (n : Nat) : State := numInit n
+/-- The answer is a number whose square is at most n, while the square of the next number is
+more than n. -/
+def Correct (n : Nat) (d : Data) : Prop :=
+  ∃ r : Nat, d = .int r ∧ r * r ≤ n ∧ n < (r + 1) * (r + 1)
 
-/-- A final state is correct if register 0 holds a number whose square is at most
-n, while the square of the next number is more than n. -/
-def Correct (n : Nat) (s : State) : Prop :=
-  ∃ r : Nat, r * r ≤ n ∧ n < (r + 1) * (r + 1) ∧ s.regs 0 = .num (r : Int)
+example : Correct 20 (.int 4) := ⟨4, rfl, by decide, by decide⟩
 
 end BetterBound.Problems.SquareRoot
