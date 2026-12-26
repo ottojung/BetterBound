@@ -101,7 +101,10 @@ theorem spec (n : Nat) : reference.Answers (args n) fun d t => Correct n d ∧
   simp only [Program.Answers, args, putAll, Data.put]
   enter
   match n with
-  | 0 => enter; exact ⟨.bool false, rfl, Data.says_bool (by simp [Abundant, divisorSum]), by simp [tries, shorter]⟩
+  | 0 =>
+    enter
+    exact ⟨.bool false, rfl, Data.says_bool (by simp [Abundant, divisorSum]),
+      by simp [tries, shorter]⟩
   | n + 1 =>
     refine (add_spec (n + 1) n 1 _ (by omega) (Nat.le_refl 1)).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, h⟩
@@ -109,6 +112,7 @@ theorem spec (n : Nat) : reference.Answers (args n) fun d t => Correct n d ∧
     have h1 : shorter (n + 1 : Nat) (divisorSum (n + 1)) ≤ (n + 1).log2 := shorter_log (by omega)
     have h2 := Nat.succ_mul n (perNumber (n + 1))
     simp only [Nat.succ_eq_add_one] at h h2
-    exact ⟨.bool _, rfl, Data.says_bool (by simp [Abundant]), by simp only [Nat.add_sub_cancel]; omega⟩
+    exact ⟨.bool _, rfl, Data.says_bool (by simp [Abundant]),
+      by simp only [Nat.add_sub_cancel]; omega⟩
 
 end BetterBound.Problems.AbundantNumber

@@ -30,10 +30,10 @@ theorem rounds_eq {x y : ℕ} (hx : 1 ≤ x) (hy : 1 ≤ y) : rounds x y =
   unfold rounds round
   rw [cost]
   rcases lt_trichotomy x y with h | rfl | h
-  · simp only [h, not_lt_of_gt h, if_true, if_false]; split_ifs <;> omega
+  · simp only [h, not_lt_of_gt h, ite_true, ite_false]; split_ifs <;> omega
   · have : cost (x - x) x = 5 := by rw [cost]; simp
-    simp only [lt_irrefl, if_false, this]; split_ifs <;> omega
-  · simp only [h, not_lt_of_gt h, if_true, if_false]; split_ifs <;> omega
+    simp only [lt_irrefl, ite_false, this]; split_ifs <;> omega
+  · simp only [h, not_lt_of_gt h, ite_true, ite_false]; split_ifs <;> omega
 
 /-- The first round on every pair of `A`, and the rounds on what it leaves. -/
 theorem sum_rounds (A : Finset (ℕ × ℕ)) (hA : ∀ p ∈ A, 1 ≤ p.1 ∧ 1 ≤ p.2) :
@@ -176,7 +176,7 @@ theorem all_le (n : ℕ) : all n 1 1 ≤ ∑ p ∈ mixed n, first n p.1 p.2 := b
     rw [sum_filter, sum_filter, ← sum_add_distrib,
       ← add_sum_erase _ (fun p => all n p.1 p.2) (mem_mixed.mpr (by simp; omega) : (1, 1) ∈ mixed n),
       ← add_sum_erase _ (fun p => _ + _) (mem_mixed.mpr (by simp; omega) : (1, 1) ∈ mixed n)]
-    simp only [lt_irrefl, if_false, zero_add]
+    simp only [lt_irrefl, ite_false, zero_add]
     gcongr with p hp
     split_ifs <;> omega
   omega
@@ -295,7 +295,8 @@ theorem sum_mixed (n : ℕ) (f g : ℕ → ℕ) : ∑ p ∈ mixed n, f p.1 * g p
 
 theorem all_le_sums (n : ℕ) : 2 * 10 ^ 18 * all n 1 1 ≤
     n ^ 2 * (18 * ∑ p ∈ mixed n, weight p.1 * weight p.2 +
-      (∑ p ∈ mixed n, weightLog n p.1 * weight p.2 + ∑ p ∈ mixed n, weight p.1 * weightLog n p.2)) := by
+      (∑ p ∈ mixed n, weightLog n p.1 * weight p.2 + ∑ p ∈ mixed n,
+        weight p.1 * weightLog n p.2)) := by
   refine le_trans (Nat.mul_le_mul_left _ (all_le n)) ?_
   rw [mul_sum, mul_sum, ← sum_add_distrib, ← sum_add_distrib, mul_sum]
   refine sum_le_sum fun p hp => ?_
@@ -323,7 +324,8 @@ theorem all_small : 2 * 10 ^ 18 * all 65535 1 1 ≤ 65535 ^ 2 * 3598311247390430
 
 theorem sum_range_succ_Icc (n : ℕ) (f : ℕ → ℕ) :
     ∑ i ∈ range (n + 1), f i = f 0 + ∑ i ∈ Icc 1 n, f i := by
-  rw [show range (n + 1) = insert 0 (Icc 1 n) by ext i; simp only [mem_range, mem_insert, mem_Icc]; omega,
+  rw [show range (n + 1) = insert 0 (Icc 1 n) by
+      ext i; simp only [mem_range, mem_insert, mem_Icc]; omega,
     sum_insert (by simp)]
 
 /-- What the program costs on all pairs together. -/
@@ -331,7 +333,7 @@ theorem sum_cost_eq (n : ℕ) : ∑ a ∈ range (n + 1), ∑ b ∈ range (n + 1)
     5 * (n + 1) + 9 * n + 23 * n ^ 2 + 2 * n * ∑ x ∈ Icc 1 n, x.log2 + 2 * all n 1 1 := by
   have h1 : ∀ b, cost 0 b = 5 := fun b => by rw [cost]; rfl
   have h2 : ∀ a ∈ Icc 1 n, cost a 0 = 9 := fun a ha => by
-    rw [mem_Icc] at ha; rw [cost, if_neg (by omega), if_pos rfl]
+    rw [mem_Icc] at ha; rw [cost, ite_eq_right (by omega), ite_eq_left rfl]
   have h3 : ∀ a b, cost a b = 5 + rounds a b := fun a b => by
     have : 5 ≤ cost a b := by rw [cost]; split_ifs <;> omega
     unfold rounds; omega

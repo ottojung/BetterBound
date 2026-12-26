@@ -78,7 +78,7 @@ theorem length_twos (v : ℕ) : 2 * (twos v).length + v = v * v := by
       · simp
       · simp [h, h.ne', h.not_gt]
     simp [this]
-  simp only [Finset.sum_add_distrib, ← h1, ← h2, Finset.sum_ite_eq, Finset.mem_univ, if_true,
+  simp only [Finset.sum_add_distrib, ← h1, ← h2, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at h3
   omega
 

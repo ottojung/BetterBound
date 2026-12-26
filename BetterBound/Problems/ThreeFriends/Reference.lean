@@ -127,7 +127,8 @@ theorem mark_spec (hH : Holds H id pairs) (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2
     have hk' : k < pairs.length := by omega
     obtain ⟨i, h4, h5⟩ := h3 k hk'
     obtain ⟨hb, hc⟩ := hv _ (List.getElem_mem hk')
-    have he1 : longest k 1 (k + 1 : Nat) ≤ pairs.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have he1 : longest k 1 (k + 1 : Nat) ≤ pairs.length.log2 :=
+      longest_log (by omega) (by omega) (by omega)
     have he2 : shorter pairs[k].1 a ≤ v.log2 := shorter_log (by omega)
     have hm : (n + 1) * perMark v pairs.length =
         n * perMark v pairs.length + (28 + 2 * pairs.length.log2 + v.log2) := Nat.succ_mul ..
@@ -165,9 +166,10 @@ theorem two_spec (hH : Holds H id pairs) (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2 
     have hk' : k < pairs.length := by omega
     obtain ⟨i, h4, h5⟩ := h3 k hk'
     obtain ⟨hb, hc⟩ := hv _ (List.getElem_mem hk')
-    have he1 : longest k 1 (k + 1 : Nat) ≤ pairs.length.log2 := longest_log (by omega) (by omega) (by omega)
-    have hm : (n + 1) * perLook pairs.length = n * perLook pairs.length + (29 + 2 * pairs.length.log2) :=
-      Nat.succ_mul ..
+    have he1 : longest k 1 (k + 1 : Nat) ≤ pairs.length.log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have hm : (n + 1) * perLook pairs.length =
+        n * perLook pairs.length + (29 + 2 * pairs.length.log2) := Nat.succ_mul ..
     have c1 : (s.map Val.bool)[pairs[k].1]? = some (.bool s[pairs[k].1]) := by simp [hs, hb]
     have c2 : (s.map Val.bool)[pairs[k].2]? = some (.bool s[pairs[k].2]) := by simp [hs, hc]
     have hd : (pairs.drop k).any (both s) =
@@ -196,7 +198,8 @@ theorem holds_append {H' : Heap} (hH : Holds H id pairs) : Holds (H ++ H') id pa
   exact ⟨cells, keep h1 _, h2, fun k h => by
     obtain ⟨i, h4, h5⟩ := h3 k h; exact ⟨i, h4, keep h5 _⟩⟩
 
-theorem look_spec (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2 < v) (n : Nat) : ∀ (H : Heap) (a t : Nat) (f : Bool),
+theorem look_spec (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2 < v) (n : Nat) :
+    ∀ (H : Heap) (a t : Nat) (f : Bool),
     Holds H id pairs → a + n = v →
     Calls reference 2 [.int v, .vec id, .int a, .bool f] ⟨H, t⟩ fun r s =>
       (∃ b, r = .bool b ∧ (b = true ↔ f = true ∨ ∃ a', a ≤ a' ∧ a' < v ∧ Of pairs a')) ∧
@@ -222,7 +225,8 @@ theorem look_spec (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2 < v) (n : Nat) : ∀ (H
     refine (mark_spec hH hv a pairs.length 0 _ (by omega) _ (by simp)).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, h1⟩
     step
-    refine (two_spec (holds_append hH) hv (by simp [length_markAll]) get_last pairs.length 0 _ (by omega)).mono ?_
+    refine (two_spec (holds_append hH) hv (by simp [length_markAll]) get_last pairs.length 0 _
+      (by omega)).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, rfl, h2⟩
     have h3 := any_both hv a
     simp only [List.drop_zero] at h1 h2 ⊢

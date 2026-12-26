@@ -143,7 +143,8 @@ theorem square_spec {N : Nat} (h : Heap) (l : Nat) : ∀ c t, l + c * c ≤ N �
         omega
       have h3 : inner N = 12 + N.log2 + (N.log2 + 1) / 2 := rfl
       by_cases ho : 2 * c + 1 ≤ l
-      · rw [ite_eq_left ho, fits_next ho, show (l : Int) - (2 * c + 1 : Nat) = (l - (2 * c + 1) : Nat) by omega]
+      · rw [ite_eq_left ho, fits_next ho,
+          show (l : Int) - (2 * c + 1 : Nat) = (l - (2 * c + 1) : Nat) by omega]
         rw [show (l : Int) - (2 * c + 1 : Nat) = (l - (2 * c + 1) : Nat) by omega] at h1
         refine (ih _ (by omega) (c + 1) _ (by omega)).mono fun v s ⟨⟨b, h4, h5⟩, h6, h7⟩ =>
           ⟨⟨b, h4, by rw [h5]; simp [show l ≠ 0 by omega]⟩, h6, by omega⟩

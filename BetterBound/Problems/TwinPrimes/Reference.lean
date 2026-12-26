@@ -210,7 +210,8 @@ theorem look_spec (n k : Nat) : ∀ x b e f t, n * n ≤ x → x + k = n * n + 2
     · next h9 => exact next f _ (by simp [h9]) (by unfold perNumber; omega)
     · split
       · next h9 => exact next f _ (by simp [h9]) (by unfold perNumber; omega)
-      · next h9 h10 => exact next true _ (by simp at h9 h10; simp [h9, h10]) (by unfold perNumber; omega)
+      · next h9 h10 =>
+        exact next true _ (by simp at h9 h10; simp [h9, h10]) (by unfold perNumber; omega)
 
 /-- The program is right, and this is how many steps it takes at most. -/
 theorem spec (n : Nat) : reference.Answers (args n) fun d t => Correct n d ∧

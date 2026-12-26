@@ -45,7 +45,8 @@ theorem walk_le {f : ℕ → ℕ} {a b x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h
     have hcx : (c : ℝ) ≤ x := abs_le_of_sq_le_sq' (by nlinarith [l.cast_nonneg (α := ℝ)]) hx |>.2
     rw [walk]
     split_ifs with h
-    · have hl' : ((l - (2 * c + 1) : ℕ) : ℝ) = l - (2 * c + 1) := by rw [Nat.cast_sub h]; push_cast; ring
+    · have hl' : ((l - (2 * c + 1) : ℕ) : ℝ) = l - (2 * c + 1) := by
+        rw [Nat.cast_sub h]; push_cast; ring
       have h2 := ih (l - (2 * c + 1)) (by omega) (c + 1) (by rw [hl']; push_cast; linarith)
       rw [hl'] at h2
       push_cast at h2 ⊢
