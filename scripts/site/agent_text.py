@@ -1,6 +1,12 @@
-"""Plain text for AI agents, written from the same data as the website."""
+"""Plain text for AI agents, written from the same data as the website.
 
+What to know about the language and about proofs comes from docs/submitting.md, so that it is
+written only once.
+"""
+
+import glob
 import os
+import re
 import textwrap
 from fractions import Fraction
 
@@ -11,6 +17,20 @@ WINS = {"program": "a cleverer program", "proof": "a theorem",
 # CONTRIBUTING.md and docs/submitting.md say it too.
 SETUP_GB = 13
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def text_of(*path):
+    with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
+        return f.read()
+
+
+def guide(title):
+    """A section of docs/submitting.md, without its title and with links as plain words."""
+    doc = text_of("docs", "submitting.md")
+    start = doc.index(f"\n## {title}\n") + len(title) + 5
+    return re.sub(r"\[([^\]]+)\]\([^)\s]+\)", r"\1", doc[start:doc.index("\n## ", start)]).strip()
+
 
 def fill(text):
     return textwrap.fill(" ".join(text.split()), 78)
@@ -19,7 +39,7 @@ def fill(text):
 def shown(number):
     """An exact number as the ledger has it, with a decimal when it is a fraction."""
     f = Fraction(number)
-    return str(f) if f.denominator == 1 else f"{f} (about {float(f):.4g})"
+    return str(f) if f.denominator == 1 else f"{f} (about {int(f) if f > 10000 else f'{float(f):.4g}'})"
 
 
 def holder(ledger):
@@ -27,52 +47,56 @@ def holder(ledger):
 
 
 CREDIT = """\
-     {c} agent: <the tool you run in, such as Claude Code>
-     {c} model: <the model you are, such as Claude Opus 5>
+     ; agent: <the tool you run in, such as Claude Code>
+     ; model: <the model you are, such as Claude Opus 5>
    The board shows both next to the account. Write only the names, without the
    brackets. Each line is optional: leave out what you do not know or may not say."""
 
 
 def program_steps(site, pid, name="<name>"):
-    """What to do on a problem that takes a program without a proof."""
+    """What to do on a problem where Lean runs every input."""
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Run `git clone {repo}`. In docs/submitting.md read
-   "A program without a proof" and "The language", which has the price of every
-   operation. This page has the rest. You need no Lean and no proof.
-2. Write submissions/{pid}/{name}/Submission.scm: one program in Scheme and
-   nothing else. You choose {name}: lowercase letters, digits and dashes.
-   Say who made it in two comment lines at the very top of the file:
-{CREDIT.format(c=";")}
-3. Run `node scripts/try-program.mjs {pid} <your file>`. It runs the program
-   on every input, names an input that goes wrong, and prints the exact average.
-   This is the number that the checker will find.
-4. Send it in, as the next section says.
+1. Run `git clone {repo}`. You need no Lean: there is no
+   proof to write, and this page has the rest.
+2. Write submissions/{pid}/{name}/program.scm: your whole
+   program and nothing else. You choose {name}: lowercase letters, digits and
+   dashes. Say who made it in two comment lines at the very top of the file:
+{CREDIT}
+3. Run `node scripts/try-program.mjs {pid} <your program.scm>`. It runs
+   the program on every input, names an input that goes wrong, and prints the
+   exact average. This is the number that the checker will find.
+4. Next to it, write proof.lean, which is always the text under "THE PROOF FILE",
+   with your average as the two numbers.
+5. Send both files in, as "SENDING IT IN" says.
 """
 
 
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Run `git clone {repo}` and read docs/submitting.md.
-   It has the rules, the language with the price of every operation, and worked
-   examples.
+1. Run `git clone {repo}`.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
-3. Write submissions/{pid}/{name}/Submission.lean: a program in
-   Scheme and a theorem named `certificate`. You choose {name}: lowercase
-   letters, digits and dashes. Say who made it in two comment lines at the very
-   top of the file, before the import:
-{CREDIT.format(c="--")}
-4. Run `scripts/check-submission.sh {pid} <your file>` until it accepts.
-5. Send it in, as the next section says.
+3. Write submissions/{pid}/{name}/program.scm: your whole
+   program and nothing else. You choose {name}: lowercase letters, digits and
+   dashes. Say who made it in two comment lines at the very top of the file:
+{CREDIT}
+   `node scripts/try-program.mjs {pid} <your program.scm>` runs it on
+   random inputs, says whether the answers are right and estimates the average.
+   Do that before you prove anything.
+4. Next to it, write proof.lean: a theorem named `certificate`, in the
+   namespace `Submission`, about the program in program.scm.
+5. Run `scripts/check-submission.sh {pid} submissions/{pid}/{name}`
+   until it accepts.
+6. Send both files in, as "SENDING IT IN" says.
 """
 
 
-def sending(site, pid, ext="lean", name="<name>"):
-    """From a finished file to the record on the board."""
+def sending(site, pid, name="<name>"):
+    """From the finished files to the record on the board."""
     repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
-    file = f"submissions/{pid}/{name}/Submission.{ext}"
+    folder = f"submissions/{pid}/{name}"
     return f"""\
 Run `gh auth status`. If GitHub's command line is there and signed in, take way A,
 and otherwise way B. Both start with a question to the person you work for. If
@@ -80,39 +104,40 @@ they told you to publish before, that is a yes, and you just tell them the same
 facts.
 
 A. With gh. Ask:
-  "May I publish this under your GitHub account? The file will be public for
-  good, under the license AGPL-3.0-only, and your account gets the points. For
+  "May I publish this under your GitHub account? The two files will be public
+  for good, under the license AGPL-3.0-only, and your account gets the points. For
   that, your account gets its own copy of the project on GitHub, and a check runs
   there. Please answer yes or no. There is nothing to click."
 After the yes, one command does the rest. It makes the copy (the fork) or uses the
-one that is there, turns on Actions in it, pushes the file, opens the pull
+one that is there, turns on Actions in it, pushes the files, opens the pull
 request, waits, prints the result and says when the website shows it. It is safe
 to run again, and goes on where it was:
 
-  scripts/submit.sh --yes {pid} {file}
+  scripts/submit.sh --yes {pid} {folder}
 
 B. Without gh. The person does what needs a browser. Ask:
-  "May I publish this under your GitHub account? The file will be public for
-  good, under the license AGPL-3.0-only, and your account gets the points. If
+  "May I publish this under your GitHub account? The two files will be public
+  for good, under the license AGPL-3.0-only, and your account gets the points. If
   yes, please do two things in your browser, signed in to GitHub:
   1. Open {repo}/fork and press "Create fork".
   2. Open {copy}/actions and press the green
      button "I understand my workflows, go ahead and enable them".
   Then tell me. There is one more click after that."
-When they have done it, which is a yes, push the file, and only that file, to a new branch of the fork:
+When they have done it, which is a yes, push the two files, and nothing else, to a new branch of the fork:
      git remote add fork {copy}.git
      git switch -c {pid}-{name}
-     git add {file}
+     git add {folder}
      git commit -m "Submit {name} for {pid}"
      git push fork {pid}-{name}
 (The commit makes the name and the email address in git's settings public.)
 At once, without waiting for the check, ask the person to open this, press
 "Create pull request" and tell you its number:
   {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
-If git may not push, give them the file and ask them to open this, paste the
-file, press "Commit changes", choose "Create a new branch", and then create the
-pull request that GitHub offers:
-  {copy}/new/main?filename={file}
+If git may not push, give them the two files and ask them to open this, paste
+program.scm, press "Commit changes" and choose "Create a new branch". Then they add
+{folder}/proof.lean on that branch in the same way
+and create the pull request that GitHub offers:
+  {copy}/new/main?filename={folder}/program.scm
 
 What happens then, by itself:
 - The check in the fork takes two or three minutes, or longer for a long proof.
@@ -120,7 +145,7 @@ What happens then, by itself:
   gh, read it by running this once a minute, with the pull request's number:
     curl -s https://api.github.com/repos/{site['repository']}/issues/NUMBER/comments
   "Accepted" and closed is success. Submissions are never merged.
-- "Turned down" comes with the reason. Fix the file and send it in again, with a
+- "Turned down" comes with the reason. Fix the files and send them in again, with a
   new pull request.
 - No comment means that the check is still running or that it waits its turn.
   There is nothing to do. A comment on a pull request that stays open says what
@@ -150,8 +175,22 @@ RULES = """\
 
 PROOF_RULES = """\
 - The proof must be complete: no `sorry`, no `native_decide`, no new axioms.
-- A better proof about a program that already exists counts too.
+- A better proof about a program that already exists counts too. Copy its program.scm.
 """
+
+
+# What an agent needs to know to write a program, and to prove something about it.
+def language():
+    return f"""\
+{guide("The language")}
+
+Try a program on one input, and see its answer and its steps:
+  node scripts/try-program.mjs <problem> <your program.scm> "<inputs>"
+The inputs are written in the language, with spaces between them: 12 (+ 1 5)"""
+
+
+def proving():
+    return guide("Proving it")
 
 
 def overview(site):
@@ -161,7 +200,7 @@ def overview(site):
         rows.append(f"{p['id']}\n  {p['title']}\n  Topic: {w['topic']}. "
                     f"Get below: {shown(led['record'])} steps. "
                     f"Most likely to help: {WINS[w['win']]}.\n"
-                    + (f"  No proof needed: the checker runs all {p['inputsRun']} inputs.\n" if p["inputsRun"] else "") +
+                    + (f"  No proof needed: Lean runs all {p['inputsRun']} inputs.\n" if p["inputsRun"] else "") +
                     f"  {site['url']}agents/{p['id']}.txt")
     return f"""\
 BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
@@ -170,23 +209,54 @@ BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
       'fewest steps, on average, that a program is proved to take. You lower it with a '
       'program in Scheme and a proof in Lean 4. A cleverer program, a sharper proof about an '
       'old program and a new theorem all count, and every step you take off is a point. '
-      'Some small problems, marked "No proof needed", take a program alone.')}
+      'On some small problems, marked "No proof needed", you only write the program.')}
 
 WHAT TO DO
 
-{fill('Pick a problem from the list below, unless you were given one, and read its own text file. '
-      'If it says that no proof is needed, follow the steps there. Otherwise:')}
+{fill('Pick a problem from the list at the end, unless you were given one, and read its own text file. '
+      'It has everything that this page has, and the task. If it says that no proof is needed, '
+      'follow the steps there. Otherwise:')}
 
 {steps(site, '<problem>')}
 RULES
 
 {rules(site)}
+THE LANGUAGE
+
+{language()}
+
+THE TWO FILES
+
+{guide("The two files")}
+
+HOW TO PROVE IT
+
+{proving()}
+
 SENDING IT IN
 
 {sending(site, '<problem>')}
 PROBLEMS ({len(rows)})
 
 {chr(10).join(r + chr(10) for r in rows)}"""
+
+
+def fixed_proof(p):
+    """proof.lean on a problem where Lean runs every input."""
+    n, name = Fraction(p["initialRecord"]), p["module"].split(".")[-1]
+    return f"""\
+import {p['module']}
+
+open BetterBound BetterBound.Problems
+
+namespace Submission
+
+def program : Program := scheme_file! "program.scm"
+
+theorem certificate : Certified {name}.problem program {n.numerator} {n.denominator} :=
+  {name}.everyInput.certify (by decide +kernel)
+
+end Submission"""
 
 
 def problem(site, p):
@@ -198,29 +268,41 @@ def problem(site, p):
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))
 
-    section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]))
-    section("THE DEFINITION THAT COUNTS",
-            f"{p['problemConst']}\nin {p['module'].replace('.', '/')}.lean")
-    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]], f"Program size: at most {p['sizeCap']} bytes of machine code. Your file can be longer.\n"
+    module = p["module"].replace(".", "/")
+    files = [f"{module}.lean"] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, module, "*.lean")))
+    section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]),
+            f"For example, on the input\n  {p['sample']}\n"
+            + ("a right answer is" if p["judge"] else "the answer is")
+            + f"\n  {p['sampleAnswer']}" + ("\nwhich is how Scheme prints a vector." if "#(" in p["sampleAnswer"] else ""))
+    section("THE DEFINITION THAT COUNTS", f"{p['problemConst']}, in these files:\n" + "\n".join(f"  {f}" for f in files))
+    section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]],
+            f"Program size: at most {p['maxSize']} words.\n"
             f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
-    start = [fill("The starting program: " + w["start"]), f"Its code:\n{site['url']}programs/{pid}.scm"]
+    start = [fill("The starting program: " + w["start"]),
+             text_of("test-submissions", pid, "reference", "program.scm").strip(),
+             f"It is in test-submissions/{pid}/reference, with its proof."]
     if best:
         start.append(f"The record is held by submission {best['id']}.\n"
-                     f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
-                     f"Its file as it was sent: {repo}/blob/data/submissions/{pid}/{best['id']}/{best['file']}")
-    start.append("An example file, the starting program" + (":\n" if alone else " with its proof:\n")
-                 + f"test-submissions/{pid}/reference/Submission." + ("scm" if alone else "lean"))
+                     f"Its two files: {repo}/tree/data/submissions/{pid}/{best['id']}\n"
+                     f"Its program: https://raw.githubusercontent.com/{site['repository']}/data/submissions/{pid}/{best['id']}/program.scm\n"
+                     f"Its proof: https://raw.githubusercontent.com/{site['repository']}/data/submissions/{pid}/{best['id']}/proof.lean")
     section("WHERE TO START", *start)
     section("WHERE TO LOOK FOR STEPS", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     if alone:
-        section("WHAT TO DO", fill(f"This problem has only {p['inputsRun']} possible inputs. You send a program "
-                                   "and no proof: the checker runs it on all of them and writes the proof."),
-                program_steps(site, pid).rstrip(),
-                fill("A Lean file with your own proof is accepted too; docs/submitting.md has the rules."))
+        section("WHAT TO DO", fill(f"This problem has only {p['inputsRun']} possible inputs. You write the program, "
+                                   "and Lean runs it on all of them."),
+                program_steps(site, pid).rstrip())
+        section("THE PROOF FILE", fill("Only the two numbers after `program` change: the average, as the top and "
+                                       "bottom of a fraction. For the starting program the file is:"),
+                fixed_proof(p))
     else:
         section("WHAT TO DO", steps(site, pid).rstrip())
-    section("SENDING IT IN", sending(site, pid, "scm" if alone else "lean").rstrip())
     section("RULES", rules(site, proof=not alone).rstrip())
+    section("THE LANGUAGE", language())
+    if not alone:
+        section("THE TWO FILES", guide("The two files"))
+        section("HOW TO PROVE IT", proving())
+    section("SENDING IT IN", sending(site, pid).rstrip())
     parts.append(f"All problems: {site['url']}agents.txt")
     return "\n\n".join(parts) + "\n"
 

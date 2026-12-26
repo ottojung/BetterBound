@@ -5,21 +5,21 @@
     "by": "ottojung",
     "topic": "Searching",
     "win": "program",
-    "plain": "Say whether a row of bits has a 1 anywhere in it.",
+    "plain": "Say whether a vector of #t and #f has a #t anywhere in it.",
     "examples": [
       [
-        "0 0 1 0",
-        "yes"
+        "(vector #f #f #t #f)",
+        "#t"
       ],
       [
-        "0 0 0",
-        "no"
+        "(vector #f #f)",
+        "#f"
       ]
     ],
-    "likely": "Half of the rows are empty, a quarter have one bit, an eighth have two. One step saved on the empty row is already half a point.",
-    "start": "It reads the bits one after another and stops at the first 1, which takes at most 5n + 8 steps for n bits. Its proof is short, so it is a good one to learn on.",
+    "likely": "Half of the vectors are empty, a quarter have one cell, an eighth have two. One step saved on the empty vector is already half a point.",
+    "start": "It looks at one cell after another and stops at the first #t. Its proof is short, so it is a good one to learn on.",
     "rules": [],
-    "hint": "There is an operation that takes in the whole row at once."
+    "hint": "There is an operation that takes in the whole vector at once."
   },
   "sort-bytes": {
     "featured": true,
@@ -30,14 +30,14 @@
     "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first.",
     "examples": [
       [
-        "200, 3, 77",
-        "3, 77, 200"
+        "(vector 200 3 77)",
+        "(vector 3 77 200)"
       ]
     ],
     "likely": "1,000 numbers on average, in random order. Half of the lists have fewer than 700, but a few have several thousand, and those cost the most.",
-    "start": "Bubble sort. It goes through the whole list once for every number in it: at most 155n² + 14 steps for n numbers.",
+    "start": "Bubble sort. It goes through the whole list once for every number in it and swaps neighbours that are out of order.",
     "rules": [],
-    "hint": "Radix sort needs less than a hundredth of the steps that bubble sort does, because it goes over the list only once for each of the 8 bits in a number. One step less per number in every pass takes off another 8,000."
+    "hint": "There are only 256 different numbers. A program that counts how often each one comes up needs less than a thousandth of the steps that bubble sort does."
   },
   "sort-bytes-low-memory": {
     "featured": false,
@@ -45,22 +45,22 @@
     "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
-    "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first, using only a little memory beyond the list itself.",
+    "plain": "Put a list of whole numbers from 0 to 255 in order, smallest first, without making a second list.",
     "examples": [
       [
-        "200, 3, 77",
-        "3, 77, 200"
+        "(vector 200 3 77)",
+        "(vector 3 77 200)"
       ]
     ],
-    "likely": "The same lists as in the problem without the limit, 1,000 numbers on average.",
-    "start": "The same bubble sort as in the problem without the memory limit. It takes at most 155n² + 14 steps and gets by with a few counters.",
+    "likely": "The same lists as in the problem without this rule, 1,000 numbers on average.",
+    "start": "The same bubble sort as in the problem without this rule. It only swaps numbers inside the list.",
     "rules": [
       {
-        "name": "Little extra memory",
-        "text": "Room for 704 bits besides the list when it has 1,000 numbers, and 64 more each time it is twice as long. Rearranging the list where it is costs nothing. Every variable counts as much as the longest number that any of them holds, so a copy of the list is too much, also when it is cut up into numbers."
+        "name": "No new vectors",
+        "text": "The program may not make a vector, which rules out make-vector, vector and number->vector. It has to sort inside the list it was given."
       }
     ],
-    "hint": "Insertion sort and heapsort both work inside the list with a few counters. Radix sort can do it too, if it splits the list in place one bit at a time."
+    "hint": "Insertion sort and heapsort both work inside the list, with a few counters."
   },
   "palindrome": {
     "featured": false,
@@ -68,19 +68,19 @@
     "by": "ottojung",
     "topic": "Text",
     "win": "program",
-    "plain": "Look at a row of bits and say whether it reads the same from left to right as from right to left.",
+    "plain": "Look at a vector of #t and #f and say whether it reads the same from both ends.",
     "examples": [
       [
-        "0 1 1 0",
-        "yes"
+        "(vector #f #t #t #f)",
+        "#t"
       ],
       [
-        "0 1 0 0",
-        "no"
+        "(vector #f #t #f #f)",
+        "#f"
       ]
     ],
-    "likely": "1,000 bits on average. Half of the rows are made to read the same both ways. The others are random, and most of those show a wrong pair within the first few bits.",
-    "start": "It compares every bit with its partner from the other end and never stops early: at most 9n + 10 steps for n bits.",
+    "likely": "1,000 cells on average. Half of the vectors are made to read the same both ways. The others are random, and most of those show a wrong pair within the first few cells.",
+    "start": "It compares every cell with its partner from the other end and never stops early.",
     "rules": [],
     "hint": "As soon as one pair is wrong, the answer is no. And no pair has to be looked at twice."
   },
@@ -90,19 +90,19 @@
     "by": "ottojung",
     "topic": "Text",
     "win": "program",
-    "plain": "Look at a row of opening and closing brackets and say whether every bracket has its partner.",
+    "plain": "A vector stands for a row of brackets, #t for an opening one and #f for a closing one. Say whether every bracket has its partner.",
     "examples": [
       [
-        "( ( ) ( ) )",
-        "yes"
+        "(vector #t #t #f #t #f #f)",
+        "#t, because it stands for (()())"
       ],
       [
-        "( ) ) (",
-        "no"
+        "(vector #t #f #f #t)",
+        "#f, because it stands for ())("
       ]
     ],
     "likely": "Random rows of 1,000 brackets on average. Hardly any of the long ones are balanced, so what counts is how soon a program can say no.",
-    "start": "It counts the open brackets along the whole row and only then answers: at most 9n + 13 steps for n brackets.",
+    "start": "It counts the open brackets along the whole row and only then answers.",
     "rules": [],
     "hint": "A row that closes a bracket it never opened cannot be balanced any more. In random rows that tends to happen early."
   },
@@ -112,19 +112,19 @@
     "by": "ottojung",
     "topic": "Money",
     "win": "program",
-    "plain": "A price goes up or down by 1 every day. Say how much you could have gained by buying once and selling once at the best moments.",
+    "plain": "A price goes up or down by 1 every day. The vector has 1 for each day up and -1 for each day down. Say how much you could have gained by buying once and selling once at the best moments.",
     "examples": [
       [
-        "up, down, up, up, down",
+        "(vector 1 -1 1 1 -1)",
         "2"
       ],
       [
-        "down, down",
+        "(vector -1 -1)",
         "0"
       ]
     ],
     "likely": "1,000 days on average, each one up or down at random. In 1,000 days there are half a million ways to pick one day to buy and a later one to sell.",
-    "start": "It tries every day to buy on and follows the price from there to the end: at most 5n² + 11n + 10 steps for n days.",
+    "start": "It tries every day to buy on and follows the price from there to the end.",
     "rules": [],
     "hint": "One walk through the days is enough, if you remember the right two things on the way."
   },
@@ -146,9 +146,9 @@
       ]
     ],
     "likely": "Numbers of 1,000 on average, so most of them are far past the first 60.",
-    "start": "It walks up from the first Fibonacci number and keeps only the last digits: at most 72n + 9 steps to reach the n-th.",
+    "start": "It walks up from the first Fibonacci number, one after another, and keeps only the last digits.",
     "rules": [],
-    "hint": "The last digits repeat after every 60 numbers. With a proof of that, a program has at most 59 steps of the row to walk."
+    "hint": "The last digits repeat after every 60 numbers. With a proof of that, a program has at most 59 numbers of the row to walk."
   },
   "josephus": {
     "featured": false,
@@ -159,16 +159,16 @@
     "plain": "People stand in a circle and are numbered from 1. Going round, every second person steps out until one is left. Say which number is left.",
     "examples": [
       [
-        "5 people",
+        "5",
         "3, after 2, 4, 1 and 5 step out"
       ],
       [
-        "8 people",
+        "8",
         "1"
       ]
     ],
     "likely": "1,000 people on average.",
-    "start": "It works out who is left in a circle of 1, then of 2, then of 3, all the way up: at most 8n − 2 steps for n people.",
+    "start": "It works out who is left in a circle of 1, then of 2, then of 3, all the way up.",
     "rules": [],
     "hint": "Write down the answers for circles of 1 to 16 people in binary and look at them for a while. A program can use the pattern as soon as you have proved it."
   },
@@ -181,16 +181,16 @@
     "plain": "Two players take 1, 3 or 4 stones from a pile in turn, and whoever takes the last stone wins. Take the number of stones and say whether the player who starts can always win.",
     "examples": [
       [
-        "4 stones",
-        "yes, by taking all 4"
+        "4",
+        "#t, by taking all 4"
       ],
       [
-        "7 stones",
-        "no"
+        "7",
+        "#f"
       ]
     ],
     "likely": "1,000 stones on average.",
-    "start": "It works out who wins for every smaller pile first: at most 14n + 9 steps for n stones.",
+    "start": "It works out who wins for every smaller pile first.",
     "rules": [],
     "hint": "Work out by hand who wins with 0 to 20 stones, and look for the piles where the first player loses."
   },
@@ -211,8 +211,8 @@
         "7"
       ]
     ],
-    "likely": "Numbers of a million on average. Counting up to a million is what makes the starting program slow.",
-    "start": "It takes away 1, then 3, then 5 and so on, one unit at a time: at most 14n + 12 steps for the number n.",
+    "likely": "Numbers of a million on average, so the roots are around 1,000.",
+    "start": "It takes away 1, then 3, then 5 and so on until nothing more fits. That is one round for every number up to the root.",
     "rules": [],
     "hint": "The square root of a number near a million has ten binary digits. Each one can be found with a single question: is the root at least this large?"
   },
@@ -225,16 +225,16 @@
     "plain": "Take an amount in cents and say how few coins of 1, 5, 10 and 25 cents add up to it.",
     "examples": [
       [
-        "30 cents",
+        "30",
         "2, as 25 + 5"
       ],
       [
-        "67 cents",
+        "67",
         "6, as 25 + 25 + 10 + 5 + 1 + 1"
       ]
     ],
     "likely": "$10 on average, often less and sometimes a good deal more.",
-    "start": "It pays with the largest coin that fits and counts it off one cent at a time, a little under 6 steps a cent on average.",
+    "start": "It pays with the largest coin that fits, one coin after another.",
     "rules": [],
     "hint": "Above 25 cents, most of the amount goes into quarters, and only what is left over takes any thought. So the question is how fast a program can divide by 25."
   },
@@ -247,16 +247,16 @@
     "plain": "A line of cells starts white, with one black cell in the middle. In each round every cell looks at its left neighbour, and at whether it or its right neighbour is black. If exactly one of the two is so, it is black in the next round. Take a number of rounds and say whether the middle cell is black after them.",
     "examples": [
       [
-        "2 rounds",
-        "no"
+        "2",
+        "#f"
       ],
       [
-        "3 rounds",
-        "yes"
+        "3",
+        "#t"
       ]
     ],
     "likely": "100,000 rounds on average. Played out in full, that is tens of billions of cells.",
-    "start": "It plays the whole pattern, cell by cell: at most 26n² + 32n + 30 steps for n rounds.",
+    "start": "It plays the whole pattern, cell by cell.",
     "rules": [],
     "hint": "Nobody knows a real shortcut, and Stephen Wolfram has asked whether there is one. But not every cell the program works out can still reach the middle."
   },
@@ -270,15 +270,15 @@
     "examples": [
       [
         "12",
-        "yes, because 1 + 2 + 3 + 4 + 6 = 16"
+        "#t, because 1 + 2 + 3 + 4 + 6 = 16"
       ],
       [
         "10",
-        "no, because 1 + 2 + 5 = 8"
+        "#f, because 1 + 2 + 5 = 8"
       ]
     ],
     "likely": "Numbers of 100,000 on average. One in four is abundant.",
-    "start": "It tries every smaller number and adds up the ones that divide: at most 10n² + 12n + 15 steps for the number n.",
+    "start": "It tries every smaller number and adds up the ones that divide.",
     "rules": [],
     "hint": "Divisors come in pairs, a small one with a large one, so a program can stop at the square root. Multiples of an abundant number are abundant too: 12 is, and so are 24, 36 and 48."
   },
@@ -292,15 +292,15 @@
     "examples": [
       [
         "14",
-        "yes, 1 + 4 + 9"
+        "#t, because 1 + 4 + 9 = 14"
       ],
       [
         "7",
-        "no"
+        "#f"
       ]
     ],
     "likely": "Numbers of a billion on average. Five out of six are sums of three squares.",
-    "start": "It tries every two squares that fit and looks whether the rest is a square too: at most 44n² + 114n + 80 steps for the number n.",
+    "start": "It tries every two squares that fit and looks whether the rest is a square too.",
     "rules": [],
     "hint": "Legendre knew the answer in 1798: the only numbers left out are those of the form 4ᵃ(8b + 7). A program can check that quickly. What it still needs is Legendre's proof in Lean, and that is not an easy one."
   },
@@ -310,19 +310,19 @@
     "by": "ottojung",
     "topic": "Puzzles",
     "win": "program",
-    "plain": "Look at the stones of one player on a board of 3 by 3 squares and say whether three of them stand in a line.",
+    "plain": "A board of 3 by 3 squares is given row by row, #t for a stone and #f for an empty square. Say whether three stones stand in a line.",
     "examples": [
       [
-        "X · · / · X · / · · X",
-        "yes"
+        "(vector #t #f #f #f #t #f #f #f #t)",
+        "#t, from corner to corner"
       ],
       [
-        "X X · / · · X / · · ·",
-        "no"
+        "(vector #t #t #f #f #f #t #f #f #f)",
+        "#f"
       ]
     ],
     "likely": "All 512 ways to put stones on the board, each as likely as the next.",
-    "start": "It checks all eight lines on every board, which takes 65 steps on average.",
+    "start": "It goes through the eight lines and stops at the first one that is full.",
     "rules": [],
     "hint": "Which squares should a program look at first, and when can it stop looking?"
   },
@@ -332,21 +332,21 @@
     "by": "ottojung",
     "topic": "Codes",
     "win": "program",
-    "plain": "Seven bits arrive, and one of them may have flipped on the way. They are written in Hamming's code from 1950, which gives away which one it was. Give back the seven bits that were sent.",
+    "plain": "Seven values, each #t or #f, arrive, and one of them may have flipped on the way. They are written in Hamming's code from 1950, which gives away which one it was. Give back the seven values that were sent.",
     "examples": [
       [
-        "1 1 1 0 0 1 0",
-        "1 1 1 0 0 0 0"
+        "(vector #t #t #t #f #f #t #f)",
+        "(vector #t #t #t #f #f #f #f)"
       ],
       [
-        "1 1 1 0 0 0 0",
-        "1 1 1 0 0 0 0"
+        "(vector #t #t #t #f #f #f #f)",
+        "(vector #t #t #t #f #f #f #f)"
       ]
     ],
-    "likely": "Each of the 16 messages, arriving either intact or with one of its 7 bits flipped. All 128 cases are equally likely.",
-    "start": "It counts the 1s in the code's three groups of places and flips the bit they point to. That takes 1273/16 steps on average, about 79.6.",
+    "likely": "Each of the 16 messages, arriving either intact or with one of its 7 values flipped. All 128 cases are equally likely.",
+    "start": "It looks which of the code's three groups of places have an odd number of #t. Together they point to the wrong place, and it flips the value there.",
     "rules": [],
-    "hint": "Most of the work is in adding up. A program that only compares bits may need less."
+    "hint": "The starting program adds up the number of the wrong place and then goes there. Asking about one group after another leads to the same place with nothing to add."
   },
   "three-friends": {
     "featured": false,
@@ -354,21 +354,21 @@
     "by": "ottojung",
     "topic": "Networks",
     "win": "program",
-    "plain": "Look at a table that shows who knows whom in a group, and say whether there are three people who all know each other.",
+    "plain": "People are numbered from 0. Given how many there are and which pairs are friends, say whether there are three people who are all friends with each other.",
     "examples": [
       [
-        "Ann–Ben, Ben–Cem, Ann–Cem",
-        "yes"
+        "4 (vector (vector 0 1) (vector 0 2) (vector 1 2))",
+        "#t"
       ],
       [
-        "Ann–Ben, Ben–Cem, Cem–Dan",
-        "no"
+        "4 (vector (vector 0 1) (vector 1 2) (vector 2 3))",
+        "#f"
       ]
     ],
-    "likely": "16 people on average. Any two know each other with a chance of 1 in 8, so each person knows about two others.",
-    "start": "It looks up every choice of three people: at most 11v³ + 8v² + 14v + 24 steps for v people.",
+    "likely": "16 people on average. Any two are friends with a chance of 1 in 8, so each person has about two.",
+    "start": "For each person it marks the friends with a larger number, then looks through all the pairs for two of them who are friends with each other.",
     "rules": [],
-    "hint": "The same three people come up in six different orders. If two of them are strangers, the third does not matter. A proof that counts how often that happens would also help: in test runs the starting program took about 200,000 steps on average."
+    "hint": "Every person costs two walks through all the pairs, also somebody without friends. And the program goes on after it has found three."
   },
   "greatest-common-divisor": {
     "featured": false,
@@ -379,18 +379,18 @@
     "plain": "Take two whole numbers and give the largest number that divides both of them.",
     "examples": [
       [
-        "12 and 18",
+        "12 18",
         "6"
       ],
       [
-        "35 and 64",
+        "35 64",
         "1"
       ]
     ],
-    "likely": "Any two numbers from 0 to 65,535. Most of them are in the tens of thousands, which is what makes counting so expensive.",
-    "start": "Euclid's method from about 300 BC, done the slow way. It takes the smaller number away from the larger one again and again, one unit at a time: at most 17(a + b) + 400 steps for the numbers a and b.",
+    "likely": "Any two numbers from 0 to 65,535. Usually one of them is not much larger than the other, but now and then it is, and those pairs cost the most.",
+    "start": "Euclid's method from about 300 BC, done the slow way: it takes the smaller number away from the larger one again and again.",
     "rules": [],
-    "hint": "Both numbers fit in 16 bits. Subtract and halve them bit by bit, with no counting, and nearly all of the steps go away."
+    "hint": "When one number is much smaller than the other, the same number is taken away many times. Taking away its doubles gets there in a few rounds."
   },
   "largest-number": {
     "featured": false,
@@ -401,18 +401,18 @@
     "plain": "Look through a list of whole numbers from 0 to 255 and give the largest one.",
     "examples": [
       [
-        "200, 3, 77",
+        "(vector 200 3 77)",
         "200"
       ],
       [
-        "empty list",
+        "(vector)",
         "0"
       ]
     ],
     "likely": "1,000 numbers on average. In a list that long, 255 almost always turns up.",
-    "start": "It compares every number with the largest so far by counting: at most 1,098 steps for each number.",
+    "start": "It compares every number with the largest so far.",
     "rules": [],
-    "hint": "To compare two numbers, look at their bits from the highest down and stop where they differ. A program can also stop as soon as it meets a 255."
+    "hint": "As soon as a program meets a 255, it knows the answer."
   },
   "look-up": {
     "featured": false,
@@ -423,16 +423,16 @@
     "plain": "Take a number and a list that is already in order, and say whether the number is in the list.",
     "examples": [
       [
-        "5 in 2, 5, 9",
-        "yes"
+        "5 (vector 2 5 9)",
+        "#t"
       ],
       [
-        "6 in 2, 5, 9",
-        "no"
+        "6 (vector 2 5 9)",
+        "#f"
       ]
     ],
     "likely": "1,000 numbers on average, drawn from 0 to 1,023, and one more number to look for. It is there about half of the time.",
-    "start": "It compares the number with everything in the list: at most 87n + 125 steps for a list of n numbers.",
+    "start": "It compares the number with one number of the list after another until it finds it.",
     "rules": [],
     "hint": "The list is in order, so one look at the middle rules out half of it. The numbers are spread evenly too, so there may be a better guess than the middle."
   },
@@ -445,18 +445,18 @@
     "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once.",
     "examples": [
       [
-        "7, 5, 9, 5",
-        "yes"
+        "(vector 7 5 9 5)",
+        "#t"
       ],
       [
-        "7, 5, 9",
-        "no"
+        "(vector 7 5 9)",
+        "#f"
       ]
     ],
     "likely": "100 numbers on average. Most lists have no number twice, so a program usually has to get to the end before it can answer.",
-    "start": "It compares every number with every later one, digit by digit: at most 75.5n² + 13 steps for a list of n numbers.",
+    "start": "It compares every number with every later one.",
     "rules": [],
-    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. If it does compare them, two different numbers usually differ within the first two bits."
+    "hint": "A program that remembers which numbers it has seen does not have to compare pairs at all. A vector with a cell for each of the 65,536 numbers takes 65,536 steps to make, so the next question is how to remember them for less."
   },
   "count-inversions": {
     "featured": false,
@@ -467,16 +467,16 @@
     "plain": "Take a list of numbers and count the pairs that are the wrong way round, with the larger number before the smaller one.",
     "examples": [
       [
-        "5, 2, 4, 1",
+        "(vector 5 2 4 1)",
         "5"
       ],
       [
-        "1, 2, 3",
+        "(vector 1 2 3)",
         "0"
       ]
     ],
     "likely": "1,000 numbers on average, from 0 to 255 in random order. In a list of exactly 1,000, about a quarter of a million pairs are the wrong way round.",
-    "start": "It compares every number with every later one: at most 549n² + 35 steps for a list of n numbers.",
+    "start": "It compares every number with every later one.",
     "rules": [],
     "hint": "Merge sort can count these pairs while it sorts. Or go by the numbers: there are only 256 different ones, so a program can keep track of how often each has come up."
   },
@@ -489,20 +489,20 @@
     "plain": "Look at a list of whole numbers from 0 to 65,535 and say whether some number is in it more than once, without making a second list.",
     "examples": [
       [
-        "7, 5, 9, 5",
-        "yes"
+        "(vector 7 5 9 5)",
+        "#t"
       ],
       [
-        "7, 5, 9",
-        "no"
+        "(vector 7 5 9)",
+        "#f"
       ]
     ],
     "likely": "The same lists as in the problem without this rule, 100 numbers on average.",
-    "start": "The program from the problem without this rule: every number against every later one, at most 75.5n² + 13 steps for a list of n numbers.",
+    "start": "The program from the problem without this rule: it compares every number with every later one.",
     "rules": [
       {
         "name": "No new vectors",
-        "text": "The program may not make a vector, which rules out make-vector and number->vector. It may rearrange the list it was given."
+        "text": "The program may not make a vector, which rules out make-vector, vector and number->vector. It may rearrange the list it was given."
       }
     ],
     "hint": "There is no table to tick numbers off in. But the list itself can be put in order, and then equal numbers stand side by side."
@@ -517,15 +517,15 @@
     "examples": [
       [
         "3",
-        "yes, 11 and 13 are between 9 and 16"
+        "#t, because 11 and 13 are between 9 and 16"
       ],
       [
         "9",
-        "no, there are none between 81 and 100"
+        "#f, because there are none between 81 and 100"
       ]
     ],
     "likely": "Numbers of a billion on average, so the primes to look for have around 18 digits.",
-    "start": "It tests every number between the two squares, dividing by 2, 3 and so on up to n: at most 14n⁴ + 14n³ + 13n + 20 steps.",
+    "start": "It tests every number between the two squares, dividing by 2, 3 and so on up to n.",
     "rules": [],
     "hint": "The answer seems to be yes for every number above 122. Prove that and a few steps are enough, and you have also proved that there are infinitely many twin primes, which nobody has managed. Short of that, finding primes faster and stopping at the first pair would already take off a lot."
   },
@@ -539,11 +539,11 @@
     "examples": [
       [
         "10",
-        "yes: 4 = 2 + 2, 6 = 3 + 3, 8 = 3 + 5, 10 = 5 + 5"
+        "#t, because 4 = 2 + 2, 6 = 3 + 3, 8 = 3 + 5 and 10 = 5 + 5"
       ]
     ],
     "likely": "Numbers of a million million on average, far too many for a proof to check one by one.",
-    "start": "It takes every even number in turn, tries every way to split it in two and tests both parts for being prime: at most 12m⁴ + 14m³ + 20m² + 10m + 26 steps.",
+    "start": "It takes every even number in turn, tries every way to split it in two and tests both parts for being prime.",
     "rules": [],
     "hint": "If somebody proves Goldbach's conjecture, a program can just answer yes. Until then, finding the primes faster takes nearly all of the steps off."
   },
@@ -553,21 +553,21 @@
     "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
-    "plain": "Put them in order, smallest first. Each number is written in two bits.",
+    "plain": "Put four numbers from 0 to 3 in order, smallest first.",
     "examples": [
       [
-        "3, 2, 1, 0",
-        "0, 1, 2, 3"
+        "(vector 3 2 1 0)",
+        "(vector 0 1 2 3)"
       ],
       [
-        "2, 0, 3, 0",
-        "0, 0, 2, 3"
+        "(vector 2 0 3 0)",
+        "(vector 0 0 2 3)"
       ]
     ],
     "likely": "All 256 lists of four such numbers, each as likely as the next.",
-    "start": "It compares neighbours six times, as bubble sort does, and swaps them bit by bit where they are out of order. That takes about 138.4 steps on average.",
+    "start": "It compares neighbours six times, as bubble sort does, and swaps them where they are out of order.",
     "rules": [],
-    "hint": "There are only 256 inputs. A program can know the answer after a few bits, and it only has to write the bits that change."
+    "hint": "Five comparisons are enough for four numbers. And there are only four different ones, so counting is another way."
   },
   "sort-bits": {
     "featured": false,
@@ -578,12 +578,12 @@
     "plain": "All the 0s first, then all the 1s.",
     "examples": [
       [
-        "1 0 1 0 0",
-        "0 0 0 1 1"
+        "(vector 1 0 1 0 0)",
+        "(vector 0 0 0 1 1)"
       ]
     ],
-    "likely": "1,000 bits on average, about half of them 1s.",
-    "start": "Bubble sort. It goes along the row once for every bit and swaps each 1 that stands before a 0: at most 5n² + n + 9 steps for n bits.",
+    "likely": "1,000 numbers on average, about half of them 1s.",
+    "start": "Bubble sort. It goes along the row once for every number in it and swaps each 1 that stands before a 0.",
     "rules": [],
     "hint": "Count the 0s, and you know what the row looks like in the end."
   },
@@ -597,15 +597,15 @@
     "examples": [
       [
         "12",
-        "yes"
+        "#t"
       ],
       [
         "1000",
-        "no"
+        "#f"
       ]
     ],
     "likely": "Numbers of 1,000 on average.",
-    "start": "It takes 3 away until 0, 1 or 2 is left, the way a child would: at most (7n + 33)/3 steps, about 2,344 on average.",
+    "start": "It takes 3 away until 0, 1 or 2 is left, the way a child would.",
     "rules": [],
     "hint": "In decimal you add up the digits and see whether 3 divides the sum. There is a trick like that for binary digits, and a number near 1,000 has only ten of them."
   },
@@ -615,15 +615,19 @@
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Take two whole numbers in binary and give their product.",
+    "plain": "Take two whole numbers and give their product.",
     "examples": [
       [
-        "110 times 101",
-        "30, because they are 6 and 5"
+        "6 5",
+        "30"
+      ],
+      [
+        "1234 5678",
+        "7006652"
       ]
     ],
-    "likely": "Numbers of 100 binary digits on average, sometimes several hundred.",
-    "start": "The school method in binary. For every digit 1 of the first number it adds the second one, shifted along, digit by digit with a carry: at most 21w² + 24w + 20 steps for two numbers of w digits.",
+    "likely": "Numbers of 100 binary digits on average, about 30 decimal ones, and sometimes several times as long.",
+    "start": "The school method in binary. It goes through the digits of the first number and adds up doubles of the second one.",
     "rules": [],
     "hint": "Karatsuba found in 1960 that three half-size products can do the work of four. Does that already pay off at 100 digits?"
   },
@@ -637,17 +641,17 @@
     "examples": [
       [
         "97",
-        "yes"
+        "#t"
       ],
       [
         "91",
-        "no, 91 = 7 × 13"
+        "#f, because 91 = 7 · 13"
       ]
     ],
     "likely": "Numbers of a million on average. A table of all those primes would not fit in the program.",
-    "start": "It tries every divisor from 2 up, testing each one by counting, and stops at the first that divides: at most 6n² + 14 steps for the number n.",
+    "start": "It tries every divisor from 2 up and stops at the first that divides.",
     "rules": [],
-    "hint": "A number that has a divisor has one no larger than its square root. The fastest tests come from number theory, and there most of the work is in the proof. Even the starting program really takes less than a tenth of its record on average, because most numbers have a small divisor."
+    "hint": "A number that has a divisor has one no larger than its square root. The fastest tests come from number theory, and there most of the work is in the proof. Even the starting program takes far fewer steps than its record on average, because most numbers have a small divisor."
   },
   "find-word": {
     "featured": false,
@@ -655,21 +659,21 @@
     "by": "ottojung",
     "topic": "Text",
     "win": "program",
-    "plain": "Say whether a word of 16 bits appears somewhere in a text of bits.",
+    "plain": "Say whether a word of 16 values, each #t or #f, appears somewhere in a longer text of such values.",
     "examples": [
       [
-        "1 0 in 0 1 0 0",
-        "yes (a real word has 16 bits)"
+        "(vector #t #t #f #t #f #f #f #f #f #f #f #f #f #f #f #f) (vector #f #t #t #f #t #f #f #f #f #f #f #f #f #f #f #f #f)",
+        "#t, from the second value on"
       ],
       [
-        "1 1 in 0 1 0 0",
-        "no"
+        "(vector #t #t #f #t #f #f #f #f #f #f #f #f #f #f #f #f) (vector #t #t #f)",
+        "#f"
       ]
     ],
-    "likely": "Random texts of 1,000 bits on average. The word is usually not in there, so a program has to get through the whole text.",
-    "start": "It tries every position in the text and compares all 16 bits there: at most 170n + 182 steps for a text of n bits.",
+    "likely": "Random texts of 1,000 values on average. The word is usually not in there, so a program has to get through the whole text.",
+    "start": "It tries every place in the text and compares all 16 values there.",
     "rules": [],
-    "hint": "Most positions are ruled out by their first bit or two. Cleverer methods, such as Knuth, Morris and Pratt's, also learn from a mismatch how far they can jump."
+    "hint": "Most places are ruled out by their first value or two. Cleverer methods, such as Knuth, Morris and Pratt's, also learn from a mismatch how far they can jump."
   },
   "reach": {
     "featured": false,
@@ -677,21 +681,21 @@
     "by": "ottojung",
     "topic": "Networks",
     "win": "program",
-    "plain": "Given towns and one-way roads between them, say whether you can drive from the first town to the last.",
+    "plain": "Towns are numbered from 0. Given how many there are and the one-way roads between them, say whether you can drive from the first town to the last.",
     "examples": [
       [
-        "roads 0 to 1, 1 to 2",
-        "yes, from town 0 to town 2"
+        "3 (vector (vector 0 1) (vector 1 2))",
+        "#t, through town 1"
       ],
       [
-        "roads 0 to 1, 2 to 1",
-        "no"
+        "3 (vector (vector 0 1) (vector 2 1))",
+        "#f"
       ]
     ],
     "likely": "16 towns on average, each with about two roads out of it.",
-    "start": "It marks the first town, then goes over all the roads once for every town and marks wherever a road from a marked town leads: at most 8v³ + 6v² + 13v + 25 steps for v towns.",
+    "start": "It marks the first town, then goes over all the roads once for every town and marks wherever a road from a marked town leads.",
     "rules": [],
-    "hint": "Most of those rounds change nothing. Look at the roads out of each town once, when it is first reached, and the rounds are gone."
+    "hint": "Most of those rounds change nothing. Look at the roads out of each town once, when it is first reached, and the rounds are gone. A sharper proof would help too: on average the starting program takes less than a tenth of its record."
   },
   "erdos-straus": {
     "featured": false,
@@ -699,19 +703,19 @@
     "by": "ottojung",
     "topic": "Number theory",
     "win": "program",
-    "plain": "Take a whole number n from 2 on and find whole numbers a, b and c that make this true.",
+    "plain": "Take a whole number n and find whole numbers a, b and c with 4/n = 1/a + 1/b + 1/c.",
     "examples": [
       [
         "5",
-        "4/5 = 1/2 + 1/4 + 1/20"
+        "(vector 2 4 20), because 4/5 = 1/2 + 1/4 + 1/20"
       ],
       [
         "1",
-        "none"
+        "(vector), because there are none"
       ]
     ],
     "likely": "Numbers of 1,000 on average.",
-    "start": "It tries every a up to n and every b up to 2n², and counts to see whether a whole number c completes the sum. Its steps grow with the seventh power of n.",
+    "start": "It tries every a and every b that could fit, and looks whether a whole number c completes the sum.",
     "rules": [],
     "hint": "Erdős and Straus conjectured in 1948 that there is an answer for every n from 2 on. For most n it comes straight from a formula. An even n is easy: 4/n is 1/(n/2) twice, and one of the two can be split in half again. A proof of the conjecture saves next to nothing here, because a program still has to find the three numbers."
   },
@@ -721,17 +725,17 @@
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Multiply two square grids of 0s and 1s, adding with no carry, so that 1 + 1 = 0.",
+    "plain": "Multiply two square grids of #t and #f, where #t stands for 1 and #f for 0, adding with no carry, so that 1 + 1 = 0.",
     "examples": [
       [
-        "1 1 / 0 1 × 1 0 / 1 1",
-        "0 1 / 1 1"
+        "(vector (vector #t #t) (vector #f #t)) (vector (vector #t #f) (vector #t #t))",
+        "(vector (vector #f #t) (vector #t #t))"
       ]
     ],
     "likely": "Random grids, 16 by 16 on average.",
-    "start": "It works out each cell from a row of the first grid and a column of the second, walking down the column one step at a time: at most 4k⁴ + 13k³ + 25k² + 25k + 29 steps for grids of k by k.",
+    "start": "It works out each cell from a row of the first grid and a column of the second.",
     "rules": [],
-    "hint": "Going down a column means passing every cell in between, while the cells of a row lie side by side. For large grids, Strassen showed in 1969 that fewer than k³ products are enough."
+    "hint": "Where the first grid has #f, there is nothing to add. For large grids, Strassen showed in 1969 that fewer than k³ products are enough."
   },
   "edit-distance": {
     "featured": false,
@@ -739,21 +743,21 @@
     "by": "ottojung",
     "topic": "Text",
     "win": "program",
-    "plain": "Count the fewest changes of one letter at a time that turn one strand of DNA into another.",
+    "plain": "Two strands of DNA are written with the numbers 0 to 3 for the letters A, C, G and T. Count the fewest changes of one letter at a time that turn the first into the second.",
     "examples": [
       [
-        "ACGT and AGT",
-        "1: take out the C"
+        "(vector 0 1 2 3) (vector 0 2 3)",
+        "1, by taking out the 1"
       ],
       [
-        "AC and GT",
+        "(vector 0 1) (vector 2 3)",
         "2"
       ]
     ],
     "likely": "A strand of 100 letters on average, and always a copy of it with a change in about one place in five.",
-    "start": "It fills in the whole table of distances, row by row, taking the least of three neighbours each time: at most 5N³ + 43N² + 26N + 36 steps, where N counts the letters of both strands.",
+    "start": "It fills in the whole table of distances, row by row, taking the least of three neighbours each time.",
     "rules": [],
-    "hint": "The two strands are close relatives, so only a narrow band along the diagonal of the table matters. The proof has room as well: in test runs the starting program took less than a twentieth of the steps in its record."
+    "hint": "The two strands are close relatives, so only a narrow band along the diagonal of the table matters."
   },
   "three-sat": {
     "featured": false,
@@ -761,21 +765,21 @@
     "by": "ottojung",
     "topic": "Puzzles",
     "win": "program",
-    "plain": "Given conditions such as \"x1 or not x5 or x7\" on 12 unknowns, say whether some choice of true and false makes them all hold.",
+    "plain": "There are 12 unknowns, each true or false. The condition (vector 1 -5 7) says that unknown 1 is true, or unknown 5 is false, or unknown 7 is true. Say whether some choice of the unknowns makes all the conditions hold.",
     "examples": [
       [
-        "x1 or x2 or not x3",
-        "yes, with x1 true"
+        "(vector (vector 1 2 -3) (vector -1 3 4))",
+        "#t, with unknowns 1 and 3 true"
       ],
       [
-        "x1 true, and x1 false",
-        "no"
+        "(vector (vector 1 1 1) (vector -1 -1 -1))",
+        "#f"
       ]
     ],
     "likely": "51 conditions on average, a little over four for each unknown.",
-    "start": "It goes through all 4,096 ways to set the 12 unknowns and tries each against every condition: at most 425,984m + 348,199 steps for m conditions.",
+    "start": "It goes through the 4,096 ways to set the 12 unknowns and tries each against the conditions, until one meets them all.",
     "rules": [],
-    "hint": "The starting program takes about a million steps on average. Its record is 22 million, because the proof counts the worst case every time. A sharper proof would beat it, and so would a program that drops many choices at once."
+    "hint": "When a condition fails, all choices that agree on its three unknowns fail with it, and a program can skip them at once. A sharper proof would beat the record too: on average the starting program takes less than half of it."
   },
   "count-ones": {
     "featured": false,
@@ -783,43 +787,43 @@
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Count how many of 8 bits are 1.",
+    "plain": "Count how many of 8 values are #t.",
     "examples": [
       [
-        "1 0 1 1 0 0 0 0",
+        "(vector #t #f #t #t #f #f #f #f)",
         "3"
       ],
       [
-        "1 1 1 1 1 1 1 1",
+        "(vector #t #t #t #t #t #t #t #t)",
         "8"
       ]
     ],
-    "likely": "All 256 rows of 8 bits, each as likely as the next.",
-    "start": "It goes along the row and adds 1 for every 1. That takes 56 steps, whatever the row.",
+    "likely": "All 256 vectors of 8 values, each as likely as the next.",
+    "start": "It goes along the row and adds 1 for every #t.",
     "rules": [],
-    "hint": "Most of the steps go to the loop: comparing the place with the end, moving on, jumping back. Write out all 8 reads and that is gone."
+    "hint": "Most of the steps go to the loop: comparing the place with the end and moving on. Write out all 8 looks and that is gone."
   },
-  "add-two": {
+  "multiply-small": {
     "featured": false,
     "first": true,
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Add two numbers from 0 to 15, given in binary.",
+    "plain": "Multiply two numbers from 0 to 15.",
     "examples": [
       [
-        "10, 3",
-        "13"
+        "10 3",
+        "30"
       ],
       [
-        "15, 15",
-        "30"
+        "15 15",
+        "225"
       ]
     ],
     "likely": "All 256 pairs, each as likely as the next.",
-    "start": "It reads the 8 bits and adds what each 1 is worth: 1, 2, 4 or 8. That takes 48 steps on average.",
+    "start": "It adds up the first number, as many times as the second one says.",
     "rules": [],
-    "hint": "Adding 8 to a number costs 8 steps, but setting a variable to 8 costs 1. So a lot depends on the order in which the bits are read."
+    "hint": "Adding a number to itself doubles it, and two rounds of that make it four times as large. It also matters which of the two numbers does the counting."
   },
   "leap-year": {
     "featured": false,
@@ -831,19 +835,19 @@
     "examples": [
       [
         "28",
-        "yes"
+        "#t"
       ],
       [
         "300",
-        "no"
+        "#f"
       ],
       [
         "400",
-        "yes"
+        "#t"
       ]
     ],
     "likely": "Every year from 1 to 400, all equally likely. After that the calendar repeats.",
-    "start": "It takes 4 away from the year until less than 4 is left, then looks for the years 100, 200 and 300. That takes 469 steps on average.",
+    "start": "It takes 100 away until the year within the century is left, then does the same with 20 and with 4.",
     "rules": [],
     "hint": "The two lowest binary digits of the year already say whether 4 divides it."
   },
@@ -856,17 +860,17 @@
     "plain": "Take three numbers from 0 to 7 and give back the one in the middle.",
     "examples": [
       [
-        "6, 1, 4",
+        "6 1 4",
         "4"
       ],
       [
-        "5, 2, 5",
+        "5 2 5",
         "5"
       ]
     ],
     "likely": "All 512 ways to pick three such numbers, each as likely as the next.",
-    "start": "It adds up the bits of each number, then counts up from 0 until it has met two of the three. That takes about 101.8 steps on average.",
+    "start": "It asks four times which of two numbers is smaller or larger.",
     "rules": [],
-    "hint": "Look at the highest bits first. Three times out of four one number differs from the other two there, and that one is not in the middle."
+    "hint": "Three comparisons are always enough, and sometimes two are."
   }
 }

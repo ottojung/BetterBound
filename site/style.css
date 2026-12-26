@@ -282,6 +282,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .rows { margin-top: .8rem; }
 .rows small { display: block; color: var(--ink-2); margin-top: .2rem; }
 .rows dt { color: var(--ink-2); }
+.rows dd { min-width: 0; overflow-wrap: anywhere; }
 
 /* How the record fell */
 .steps { margin-bottom: 2.4rem; }
@@ -350,7 +351,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .from button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
 .from a { color: var(--ink); white-space: nowrap; }
 .from button { white-space: nowrap; margin-right: .9rem; }
-.outcome { scroll-margin-block: 1rem; margin-top: 1.4rem; display: grid; gap: .7rem; }
+.outcome { scroll-margin-block: 1rem; margin-top: 1.4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 .outcome:not(:empty) { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.3rem 1.5rem; }
 .outcome p { margin: 0; overflow-wrap: anywhere; }
 .outcome b { color: var(--ink); }
@@ -362,6 +363,11 @@ th:last-child, td:last-child { padding-right: 0; }
 .prices table { max-width: 44rem; margin-top: 1.4rem; }
 .prices td { padding-block: .65rem; }
 .prices td.n { font-stretch: var(--wide); font-weight: 720; white-space: nowrap; }
+.prices td code { display: inline-block; max-width: 100%; margin-right: .8rem; }
+.prices td small { display: block; color: var(--ink-2); margin-top: .2rem; }
+.prices .code { max-width: 44rem; margin-block: 1.4rem; }
+.prices .cols { margin-top: 2rem; }
+.prices > h3 { margin-top: 2.4rem; }
 
 /* The way of a submission, along a tape */
 .route { list-style: none; margin: 2rem 0 2.4rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }

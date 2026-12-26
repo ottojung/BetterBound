@@ -1,28 +1,24 @@
-// Colors for the programs that the site shows: Scheme, and the Lean file around
-// it on the page about submitting. The text itself never changes, so copying a
-// painted program gives the plain one.
+// Colors for the programs that the site shows, and for the Lean files on the pages about
+// submitting. The text itself never changes, so copying a painted program gives the plain one.
 import { esc } from "./text.js";
+import { OPERATIONS } from "./scheme.js";
 
-const FORMS = "define set! if begin not let";
-const OPERATIONS = "make-vector vector-ref vector-set! vector-length vector->number number->vector vector quotient remainder + - * = <";
-const LEAN = "import open namespace def theorem by end";
-const kinds = (kind, words) => words.split(" ").map((w) => [w, kind]);
-const SCHEME = new Map([...kinds("form", FORMS), ...kinds("op", OPERATIONS)]);
-const WORDS = new Map(kinds("form", LEAN));
+const kinds = (kind, words) => words.map((w) => [w, kind]);
+const SCHEME = new Map([...kinds("form", ["define", "if", "let*", "begin"]), ...kinds("op", Object.keys(OPERATIONS))]);
+const LEAN = new Map(kinds("form", ["import", "open", "namespace", "def", "theorem", "by", "end"]));
 
 const span = (kind, text) => (kind ? `<span class="p-${kind}">${esc(text)}</span>` : esc(text));
 
 export function scheme(text) {
   let last = "", before = "";
-  return text.replace(/;[^\n]*|"[^"]*"?|[()]|[^\s();"]+|\s+/g, (t) => {
+  return text.replace(/;[^\n]*|[()]|[^\s();]+|\s+/g, (t) => {
     if (/^\s/.test(t)) return t;
-    // A name right after "(define" or "(define (" is one that the program gives.
-    const named = (last === "define" || (last === "(" && before === "define")) && t !== "(";
+    // A name right after "(define (" is one that the program gives.
+    const named = last === "(" && before === "define";
     [before, last] = [last, t];
-    return span(t[0] === ";" ? "note" : named ? "name" : /^-?\d+$/.test(t) ? "number" : SCHEME.get(t), t);
+    return span(t[0] === ";" ? "note" : named ? "name" : /^(-?\d+|#[tf])$/.test(t) ? "number" : SCHEME.get(t), t);
   });
 }
 
-// A Lean file with a Scheme program between quotes.
-export const lean = (text) => text.replace(/--[^\n]*|"([^"]*)"|[A-Za-z_][\w.]*|\d+|[^"\w-]+|[-"]/g, (t, program) =>
-  (program !== undefined ? `&quot;${scheme(program)}&quot;` : span(t.startsWith("--") ? "note" : /^\d/.test(t) ? "number" : WORDS.get(t), t)));
+export const lean = (text) => text.replace(/--[^\n]*|"[^"]*"|[A-Za-z_][\w.]*|\d+|[^"\w-]+|[-"]/g, (t) =>
+  span(t.startsWith("--") ? "note" : /^["\d]/.test(t) && t !== '"' ? "number" : LEAN.get(t), t));

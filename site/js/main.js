@@ -43,6 +43,7 @@ function route() {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (!first) { window.scrollTo(0, 0); app.focus({ preventScroll: true }); }
+  if (parts[0] === "how" && parts[1]) document.getElementById(parts[1])?.scrollIntoView();
   first = false;
   meter.start(app);
   tryit.start(app);
