@@ -79,7 +79,7 @@ No recorded submission used any of these. The three on the boards were checked a
   names. The daily limit follows the account. The first three records, all the owner's, were
   made before the boards noted account numbers.
 - **The clock can stop.** GitHub turns off scheduled workflows in a repository that saw no
-  change for 60 days. Each run renews the schedule, but that has not been seen to work over
+  change for 60 days. The recording renews the schedule every 20 days, but that has not been seen to work over
   60 quiet days yet. The Wake workflow starts the Submissions workflow again if only that one stopped. If
   both have, starting the Submissions workflow by hand gets it going.
 - **Pull requests that use this repository's machines.** One that changes something outside

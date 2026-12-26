@@ -533,10 +533,10 @@ wait. A run that stops halfway is finished by the next one: recording the same p
 twice changes nothing. A pull request that causes an error goes behind the others, is tried
 again, and is closed after three times `waitDays` days. The run turns red only when an
 accepted submission cannot be recorded, so nobody can send the owner a mail every five
-minutes. Each run also renews its own schedule and that of the Wake workflow, because GitHub turns
-schedules off in a repository that saw no change for 60 days. Wake (`wake.yml`) looks every hour whether
-the Submissions workflow still runs, and starts it if it does not, unless it was turned off by
-hand. Each run also asks whether the newest build of the website worked and is newer than the
+minutes. Every 20 days a run renews its own schedule and that of the Wake workflow, because GitHub turns
+schedules off in a repository that saw no change for 60 days. It is not done more often, because it
+seems to set the clock anew. Wake (`wake.yml`) has a clock of its own and starts the Submissions workflow when that has not
+run for a quarter of an hour, unless it was turned off by hand. Each run also asks whether the newest build of the website worked and is newer than the
 records, and otherwise starts another. When GitHub says that a
 limit is reached for longer than a minute, the run stops and the next one goes on, and a run
 that has few requests left in the hour does less. Before anything is pushed, the records are

@@ -639,6 +639,19 @@ def website_behind():
     return newest is None or newest["conclusion"] not in (None, "success") or age(newest["created_at"]) > age(changed)
 
 
+def renew_clocks():
+    """GitHub turns the clocks off in a repository that saw no change for 60 days, counted anew
+    when a workflow is turned on again. That seems to set its clock anew too, which makes the next
+    start late, so it is done rarely."""
+    for name in ("submissions.yml", "wake.yml"):
+        path = f"/repos/{E['REPO']}/actions/workflows/{name}"
+        try:
+            if age(github.call("GET", path)["updated_at"]) > datetime.timedelta(days=20):
+                github.call("PUT", path + "/enable")
+        except urllib.error.HTTPError as err:
+            print(f"::warning::could not renew the clock of {name}: {err.code}")
+
+
 def finish():
     """Write the queue for the website, and rebuild the website if the data changed."""
     state = load()
@@ -659,12 +672,7 @@ def finish():
     _, sha = data.commit_and_push(change, "Update the submission queue")
     if sha or state.get("changed") or website_behind():
         github.call("POST", f"/repos/{E['REPO']}/actions/workflows/pages.yml/dispatches", {"ref": "main"})
-    # GitHub turns the clock off in a repository that saw no change for 60 days.
-    try:
-        for name in ("submissions.yml", "wake.yml"):
-            github.call("PUT", f"/repos/{E['REPO']}/actions/workflows/{name}/enable")
-    except urllib.error.HTTPError as err:
-        print(f"::warning::could not renew the schedule: {err.code}")
+    renew_clocks()
     if state["errors"]:
         sys.exit(f"{state['errors']} accepted submissions could not be recorded. They are tried again next time.")
 
