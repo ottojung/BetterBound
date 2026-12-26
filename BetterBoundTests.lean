@@ -1,6 +1,4 @@
-import BetterBoundTests.Machine
+import BetterBoundTests.Costs
 import BetterBoundTests.Ledger
+import BetterBoundTests.Reader
 import BetterBoundTests.Registry
-import BetterBoundTests.Lang
-import BetterBoundTests.R5RS
-import BetterBoundTests.Space

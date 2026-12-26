@@ -5,21 +5,21 @@ import BetterBound.Listings
 /-!
 # The registry agrees with the problems
 
-`scripts/problem-facts.lean` writes the facts that the checker and the recording tool use. Here the
+`scripts/problem-facts.lean` writes the facts that the checker uses. Here the
 kernel confirms them for every problem: that the reference program is proved at the
-starting record (`$id-5198616055601012`), that the size cap is the definition's, and that
-the inputs the checker runs are all of the problem's inputs.
+starting record (`$id-5198616055601012`), that the most words is the definition's, and that
+the inputs that `bb-prove` runs are all of the problem's inputs.
 -/
 
 open Lean Meta BetterBound
 
 /-- Have the kernel check that `proof` proves `type`. -/
-def confirm (type proof : Expr) : MetaM Unit := do
+def confirm (type proof : Lean.Expr) : MetaM Unit := do
   addDecl <| .thmDecl
     { name := ← mkFreshUserName `confirmed, levelParams := [], type, value := proof }
 
 /-- `a = b` for numbers, by computing both. -/
-def confirmSame (a b : Expr) : MetaM Unit := do
+def confirmSame (a b : Lean.Expr) : MetaM Unit := do
   confirm (← mkEq a b) (← mkEqRefl b)
 
 run_meta
@@ -34,12 +34,11 @@ run_meta
   for p in problems do
     let ns := p.module.toName
     let problem := mkConst (ns ++ `problem)
-    unless p.problemConst.toName == ns ++ `problem do throwError "{p.id}: the constant's name"
     let certified := mkConst (ns ++ `reference_certified)
     let reference := (← inferType certified).getAppArgs[1]!
-    confirm (mkApp4 (mkConst ``Certified) problem reference (mkNatLit p.b0num) (mkNatLit p.b0den))
+    confirm (mkApp4 (mkConst ``Certified) problem reference (mkNatLit p.num) (mkNatLit p.den))
       certified
-    confirmSame (mkApp (mkConst ``Problem.sizeCap) problem) (mkNatLit p.sizeCap)
+    confirmSame (mkApp (mkConst ``Problem.maxSize) problem) (mkNatLit p.maxSize)
     if p.inputsRun > 0 then
       let listing := mkConst (ns ++ `listing)
       confirm (mkApp2 (mkConst ``Listing.Covers) listing problem) (mkConst (ns ++ `everyInput))

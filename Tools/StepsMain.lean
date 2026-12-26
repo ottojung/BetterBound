@@ -1,68 +1,67 @@
-import BetterBound.SchemeSyntax
-import BetterBound.Encoding
-import BetterBound.Space
+import Lean.Data.Json
+import Tools.Runner
 
 /-!
-# `bb-steps`: what the machine does with given programs and inputs
+# `bb-steps`: what programs answer, and in how many steps
 
-    bb-steps CASES.json RESULTS.json
+    python3 scripts/cases.py | bb-steps > RESULTS
 
-The website runs programs in the browser with its own JavaScript
-(`site/js/scheme.js` and `machine.js`). This tool runs the same programs on the
-official machine, so that `scripts/site/steps.mjs` can compare the two.
+Reads lines of JSON `{"program": TEXT, "inputs": TEXT}`, where the inputs are what a person
+types, such as `3 (vector #t 5)`. To each it adds `"answer"`, as R5RS's `write` prints it or
+`"error"`, and `"steps"`, 0 for an error. If the program breaks a rule of the language it adds
+`"refused"`, the reason, instead. It leaves out runs that go on too long.
 
-`CASES.json` is a list of `{"program": TEXT, "runs": [{"input": INPUT, "fuel": N}]}`,
-where an input is a number written as a string, or a list of 0s and 1s. The
-results are in the same order: `{"refused": REASON}` for a text that the reader
-turns away, or else `{"bytes": N, "runs": [...]}` with each run's status, steps,
-memory and answer.
+Other interpreters have to come to the same results: the website's (`scripts/site/steps.mjs`)
+and ordinary R5RS Schemes (`scripts/test-r5rs.py`). Here `Runner.run`, which the tools use, has to
+come to the same results as `eval`, which the proofs are about.
+
+    bb-steps prelude
+
+prints the definitions that such a Scheme needs before a program.
 -/
 
-open Lean BetterBound BetterBound.Scheme
+open Lean BetterBound
 
-/-- The same state with its registers written out as an array. `setReg` adds a
-layer to the register function on every write, and a long run would drown in
-them. Registers from `n` on are never written, so they hold 0. -/
-def flat (n : Nat) (s : State) : State :=
-  let regs := (Array.range n).map s.regs
-  { s with regs := fun r => regs.getD r (.num 0) }
+/-- The answer and the steps as `eval` gives them, for a run that is not long. -/
+def official (p : Program) (args : List Data) : Option (Data × Nat) := do
+  let (vs, heap) := putAll args []
+  let g ← p.getLast?
+  guard (vs.length = g.params.length)
+  let (v, s) ← eval p 20000 vs g.body ⟨heap, 0⟩
+  return (← Data.of s.heap 100 v, s.steps)
 
-/-- `run`, with the registers written out every few instructions. -/
-partial def runFlat (p : BetterBound.Program) (n fuel : Nat) (s : State) : State :=
-  if fuel = 0 || s.status != .running then s
-  else runFlat p n (fuel - 16) (flat n (run p (min fuel 16) s))
-
-def start : Json → Except String State
-  | .arr bits => do
-    let bs ← bits.toList.mapM fun b => return (← b.getNat?) == 1
-    return State.init (fun r => if r = 0 then .vec 0 else .num 0) [bs]
-  | j => do
-    let some n := (← j.getStr?).toInt? | throw "an input is a number in quotes or a list of bits"
-    return State.init (fun r => if r = 0 then .num n else .num 0) []
-
-def answer (s : State) : Json :=
-  match s.regs 0 with
-  | .num n => .str (toString n)
-  | .vec id => .arr ((s.heap.getD id []).map fun b => Json.num (if b then 1 else 0)).toArray
-
-def status : Status → String
-  | .running => "running"
-  | .halted => "halted"
-  | .faulted => "faulted"
-
-def runCase (c : Json) : Except String Json := do
-  match Reader.read (← c.getObjValAs? String "program") with
-  | .error e => return .mkObj [("refused", .str e)]
+def result (program inputs : String) : Except String (Option (List (String × Json))) := do
+  match Reader.read program with
+  | .error e => return some [("refused", e)]
   | .ok p =>
-    let runs ← (← c.getObjValAs? (Array Json) "runs").mapM fun r => do
-      let s := runFlat p.code p.vars.length (← r.getObjValAs? Nat "fuel") (← start (← r.getObjVal? "input"))
-      return Json.mkObj [("status", .str (status s.status)), ("steps", s.steps),
-        ("memory", memoryOf p.code s), ("answer", answer s)]
-    return .mkObj [("bytes", p.code.byteSize), ("runs", .arr runs)]
+    let args ← Runner.readInputs 100000 inputs
+    let (found, short) ← match Runner.run 10000000 p args with
+      | .error .tooLong => return none
+      | .error .error => pure (none, true)
+      | .ok (v, s) => match s.data v with
+        | some d => pure (some (d, s.steps), s.steps + s.calls < 5000)
+        | none => return none
+    let text : Option (Data × Nat) → String × Nat
+      | some (d, n) => (d.written, n)
+      | none => ("error", 0)
+    if short && text (official p args) != text found then
+      throw s!"eval gives {text (official p args)}, and Runner.run gives {text found}"
+    return some [("answer", (text found).1), ("steps", (text found).2)]
 
 def main (args : List String) : IO UInt32 := do
-  let [cases, results] := args | IO.eprintln "usage: bb-steps CASES.json RESULTS.json"; return 2
-  let text ← IO.FS.readFile cases
-  match (do (← (← Json.parse text).getArr?).mapM runCase : Except String (Array Json)) with
-  | .error e => IO.eprintln e; return 1
-  | .ok rs => IO.FS.writeFile results (Json.arr rs).compress; return 0
+  if args == ["prelude"] then IO.print prelude; return 0
+  let input ← IO.getStdin
+  repeat
+    let line ← input.getLine
+    if line.isEmpty then break
+    let case := do
+      let j ← Json.parse line
+      let program ← j.getObjValAs? String "program"
+      let inputs ← j.getObjValAs? String "inputs"
+      return (← result program inputs).map fun more =>
+        Json.mkObj (("program", toJson program) :: ("inputs", toJson inputs) :: more)
+    match case with
+    | .ok (some j) => IO.println j.compress
+    | .ok none => pure ()
+    | .error e => IO.eprintln s!"{e}\n{line}"; return 1
+  return 0

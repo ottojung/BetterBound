@@ -1,24 +1,21 @@
 import Lean.Data.Json
 import BetterBound.Ledger
-import BetterBound.Registry
+import Tools.Verdict
 
 /-!
 # `bb-ledger`: the trusted recording tool
 
-    bb-ledger apply LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME
-    bb-ledger problems
+    bb-ledger START LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME
 
-The second lists the problems it knows, which shows that the tool works. The first reads a problem's ledger (or starts one at B₀ if the file does not exist) and
-the checker's verdict, applies the record rule from `BetterBound.Ledger`, and
-prints the new ledger as JSON. It never reads the submission itself.
+Reads a problem's ledger, or starts one at the bound START if the file does not exist, and the
+checker's verdict, applies the record rule from `BetterBound.Ledger`, and prints the new
+ledger as JSON. All numbers in it are exact fractions, written as text. It never reads the
+submission itself. Without arguments it only prints how it is used, which shows that it works.
 -/
 
 open Lean BetterBound
 
 namespace BetterBound.LedgerTool
-
-def ratToString (q : Rat) : String :=
-  if q.den == 1 then toString q.num else s!"{q.num}/{q.den}"
 
 def ratOfString? (s : String) : Option Rat :=
   match s.splitOn "/" with
@@ -45,11 +42,11 @@ structure File where
 def File.toJson (f : File) : Json :=
   Json.mkObj [
     ("problem", f.problem),
-    ("initialRecord", ratToString f.initialRecord),
-    ("record", ratToString f.ledger.record),
-    ("issued", ratToString f.ledger.issued),
+    ("initialRecord", ratText f.initialRecord),
+    ("record", ratText f.ledger.record),
+    ("issued", ratText f.ledger.issued),
     ("balances", Json.arr (f.ledger.balances.toArray.map fun (a, x) =>
-      Json.mkObj [("account", a), ("points", ratToString x)])),
+      Json.mkObj [("account", a), ("points", ratText x)])),
     ("submissions", Json.arr f.submissions)]
 
 def File.ofJson (j : Json) : Except String File := do
@@ -66,30 +63,24 @@ def ofE {α : Type} : Except String α → IO α
   | .ok a => pure a
   | .error e => throw (IO.userError e)
 
-def apply (ledgerPath verdictPath : System.FilePath) (account id pr commit time : String) :
-    IO Json := do
+def apply (start ledgerPath verdictPath account id pr commit time : String) : IO Json := do
   let verdict ← ofE <| Json.parse (← IO.FS.readFile verdictPath)
   let accepted ← ofE <| verdict.getObjValAs? Bool "accepted"
   unless accepted do throw (IO.userError "the verdict does not accept the submission")
-  let problem ← ofE <| verdict.getObjValAs? String "problem"
-  let num ← ofE <| verdict.getObjValAs? Nat "num"
-  let den ← ofE <| verdict.getObjValAs? Nat "den"
-  if den == 0 then throw (IO.userError "zero denominator")
-  let some info := findProblem? problem | throw (IO.userError s!"unknown problem {problem}")
-  let file : File ← if ← ledgerPath.pathExists then
+  let problem ← ofE <| getStr verdict "problem"
+  let bound ← ofE <| getRat verdict "bound"
+  let some b0 := ratOfString? start | throw (IO.userError s!"bad starting record {start}")
+  let file : File ← if ← System.FilePath.pathExists ledgerPath then
       ofE <| (Json.parse (← IO.FS.readFile ledgerPath)).bind File.ofJson
-    else
-      let b0 := Rat.divInt info.b0num info.b0den
-      pure { problem, initialRecord := b0, ledger := Ledger.start b0, submissions := #[] }
+    else pure { problem, initialRecord := b0, ledger := Ledger.start b0, submissions := #[] }
   if file.problem != problem then throw (IO.userError "the ledger belongs to another problem")
-  let bound := Rat.divInt num den
   let before := file.ledger.record
   let points := file.ledger.award bound
   let ledger := file.ledger.submit account bound
   let entry := Json.mkObj [
-    ("id", id), ("account", account), ("bound", ratToString bound),
-    ("points", ratToString points), ("recordBefore", ratToString before),
-    ("recordAfter", ratToString ledger.record), ("pr", pr),
+    ("id", id), ("account", account), ("bound", ratText bound),
+    ("points", ratText points), ("recordBefore", ratText before),
+    ("recordAfter", ratText ledger.record), ("pr", pr),
     ("checkedBy", commit), ("recordedAt", time),
     ("verdict", verdict)]
   return File.toJson { file with ledger, submissions := file.submissions.push entry }
@@ -97,17 +88,15 @@ def apply (ledgerPath verdictPath : System.FilePath) (account id pr commit time 
 end BetterBound.LedgerTool
 
 def main (args : List String) : IO UInt32 := do
+  let usage := "usage: bb-ledger START LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
   match args with
-  | ["problems"] => for p in BetterBound.problems do IO.println p.id
-                    return 0
-  | ["apply", ledger, verdict, account, id, pr, commit, time] =>
+  | [] => IO.println usage; return 0
+  | [start, ledger, verdict, account, id, pr, commit, time] =>
     try
-      let j ← BetterBound.LedgerTool.apply ledger verdict account id pr commit time
+      let j ← BetterBound.LedgerTool.apply start ledger verdict account id pr commit time
       IO.println j.pretty
       return 0
     catch e =>
       IO.eprintln s!"bb-ledger: {e}"
       return 1
-  | _ =>
-    IO.eprintln "usage: bb-ledger problems | apply LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
-    return 2
+  | _ => IO.eprintln usage; return 2
