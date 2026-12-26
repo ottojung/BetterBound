@@ -10,6 +10,8 @@ addEventListener("message", async ({ data: { proved, ...data } }) => {
     if (!r.ok) throw new Error(r.status);
     result = { proved: alone(await r.text()) };
   } catch { postMessage({ result: { problem: "The proved program to compare with did not load. Run it again." } }); return; }
-  result = attempt({ ...data, ...result }, (progress) => postMessage({ progress }));
+  try {
+    result = attempt({ ...data, ...result }, (progress) => postMessage({ progress }));
+  } catch { result = { problem: "This run is too much for the browser, so it was stopped." }; }
   postMessage({ result });
 });

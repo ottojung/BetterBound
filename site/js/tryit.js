@@ -130,7 +130,8 @@ function run(box, many) {
   let at = { steps: 0, done: 0, checking: false };
   const line = box.querySelector(".outcome");
   const far = () => (many ? `${at.done} of ${runs} inputs done, ${big(at.steps)} steps so far` : `${big(at.steps)} steps so far`);
-  const cut = (why) => show({ problem: many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
+  const cut = (why) => show({ problem: at.checking ? `${why}, while the answers were being checked. Run it again to see them.`
+    : many && !at.done ? `${why}, before the first input was done. This problem's usual inputs are too much for this program in a browser. Try a small one of your own.`
     : many ? `${why}, with ${at.done} of ${runs} inputs done. The slow ones are missing, so there is no average to show.`
     : `${why}, after ${at.steps ? `more than ${big(at.steps)}` : "too few"} steps. The program may need more, or it may never end.` });
   line.innerHTML = `<p aria-live="off">Running…</p>`;

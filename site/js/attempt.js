@@ -16,8 +16,8 @@ const extent = (cells) => (typeof cells === "object" ? cells.length : cells);
 // sizeCap, forbids and oneAnswer. `proved` is the text of a program that is proved right,
 // and `patience` the milliseconds it may take in all. `input` is what the visitor
 // wrote, or null for every input, or `draws` random ones where there is no end to them.
-// `report` is told { steps, done } now and then, and { checking } once the program's
-// own runs are over. The result is one of
+// `report` is told { steps, done } now and then, and { checking } once only
+// checking is left. The result is one of
 //   { refused }                                       why the program cannot run
 //   { bytes, say, right, should, steps, memory }      the run on one input. `right` is null if
 //                                                     that cannot be told: the proved program takes
@@ -83,33 +83,34 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
     return { bytes, ...r, say: entry.say(x, answer), right, should: right || model === null ? null : entry.say(x, model) };
   }
 
-  const every = entry.every?.(), runs = [];
-  for (const count = every ? every.length : draws; done < count; done++) {
-    const x = every ? every[done] : entry.draw(random), r = once(x);
-    if (r.fault) return { input: entry.write(x), fault: r.fault };
-    runs.push({ x, answer: r.answer, extent: extent(entry.cells(x)) });
-    total += r.steps;
-  }
-  report({ checking: true });
-  const result = { bytes, done, steps: total, exact: Boolean(every), checked: 0, small: 0, other: 0 };
-  if (isModel) return { ...result, checked: done };
+  const every = entry.every?.(), result = { exact: Boolean(every), checked: 0, small: 0, other: 0 };
   const wrong = (x, answer, right) => {
     const verdict = compare(answer, right);
     if (verdict === null) result.other++;
     return verdict === false && { input: entry.write(x), say: entry.say(x, answer), should: entry.say(x, right) };
   };
-  // From the smallest up, so that if the time runs out, it does on the large ones.
-  runs.sort((a, b) => (a.extent < b.extent ? -1 : a.extent > b.extent ? 1 : 0));
-  let enough = until(patience);
-  for (const { x, answer } of runs) {
-    const right = known(x, enough);
-    if (right === null) break;
-    const bad = wrong(x, answer, right);
+  // From the smallest up: a wrong answer shows soon, and the comparing ends at the first input
+  // that is too much for the proved program.
+  const inputs = (every ?? Array.from({ length: draws }, () => entry.draw(random)))
+    .map((x) => ({ x, size: extent(entry.cells(x)) })).sort((a, b) => (a.size < b.size ? -1 : a.size > b.size ? 1 : 0));
+  let left = isModel ? 0 : patience;
+  for (const { x } of inputs) {
+    const { answer, fault, steps } = once(x);
+    if (fault) return { input: entry.write(x), fault };
+    total += steps;
+    done++;
+    if (left <= 0) continue;
+    const start = performance.now(), right = known(x, until(left));
+    left = right === null ? 0 : left - (performance.now() - start);
+    const bad = right !== null && wrong(x, answer, right);
     if (bad) return bad;
-    result.checked++;
+    if (right !== null) result.checked++;
   }
+  Object.assign(result, { bytes, done, steps: total });
+  if (isModel) return { ...result, checked: done };
+  report({ checking: true });
   // Then as many smaller inputs instead, drawn in the same way.
-  enough = until(patience);
+  const enough = until(patience);
   for (let share = 1 / 4; result.checked < done && result.small < draws && share > 1e-15 && !enough();) {
     const x = entry.draw(random, share), right = known(x, (steps) => steps > QUICK);
     if (right === null) { share /= 4; continue; }

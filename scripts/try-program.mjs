@@ -23,9 +23,11 @@ else if (r.input !== undefined) {
   console.log(`Wrong on the input ${r.input || "(empty)"}: ${r.fault || `the program answers ${r.say}. The right answer is ${r.should}.`}`);
 } else {
   console.log(`Steps on average over ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
-  const compared = r.checked + r.small, large = r.done - r.checked;
+  const compared = r.checked + r.small, smaller = r.small ? `${r.small} smaller ones` : "";
   console.log(r.other ? `It answers as the starting program does on ${compared - r.other} of ${compared} inputs. On the rest it may be right too: there can be more than one right answer.`
-    : `Right on ${large ? `${r.checked} of them and on ${r.small} smaller ones. The other ${large} are too large to check here` : "all of them"}.`);
+    : r.checked === r.done ? "Right on all of them."
+    : compared ? `Right on ${[r.checked ? `${r.checked} of them` : "", smaller].filter(Boolean).join(" and on ")}. The rest are too large to check here.`
+    : "Whether it is right cannot be told: checking takes too long for inputs this large.");
   console.log(`Its machine code has ${r.bytes.toLocaleString("en-US")} bytes, of ${p.sizeCap.toLocaleString("en-US")} at most.`);
 }
 process.exit(r.done ? 0 : 1);
