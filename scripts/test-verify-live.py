@@ -1,8 +1,8 @@
 """Check a real signed result end to end with GitHub, as the recording job does.
 
 The check workflow ran once on Dec 24, 2026, in this repository, on a branch
-holding the contains-one reference program as submissions/contains-one/live-check
-(commit 72d4d89). Its result is kept by GitHub's attestations. This asks
+holding the file in scripts/ci/live-check as submissions/contains-one/live-check
+(commit 72d4d89). The signature is for that file's exact bytes. Its result is kept by GitHub's attestations. This asks
 `gh attestation verify` for it, then judges it with verify.py, except for the
 comparison with today's main, since main has moved on since then. It shows that
 verify.py reads GitHub's real output correctly. Needs GH_TOKEN.
@@ -19,7 +19,7 @@ import tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "ci"))
 import verify  # noqa: E402
 
-FILE = "test-submissions/contains-one/reference/Submission.lean"
+FILE = "scripts/ci/live-check/Submission.lean"
 PR = {"head_repo": "ottojung/BetterBound", "head_repo_id": "1490452285",
       "head_sha": "72d4d8934e8aaf7c5737fef05a02c09faa1066c0", "author_id": "121908118",
       "problem": "contains-one", "id": "live-check", "path": "submissions/contains-one/live-check/Submission.lean"}
