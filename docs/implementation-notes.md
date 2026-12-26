@@ -18,10 +18,11 @@ building, and can be changed.
 | `BetterBound/Behaves.lean` | What a problem can ask of a program beyond right answers. |
 | `BetterBound/Problem.lean` | Problems, scores, and `Certified`, the statement that every submission proves. |
 | `BetterBound/Certify.lean` and what it imports | From a bound on the steps to a bound on the average. |
+| `BetterBound/Library/` | Lemmas that several proofs share. |
 | `BetterBound/Ledger.lean` | The rule for records and points. |
 | `BetterBound/Problems/` | The problems; see [adding a problem](adding-a-problem.md). |
-| `BetterBoundTests/` | What single expressions cost, the conformance cases about points, the facts about every problem, and small programs for comparing with an ordinary Scheme. `lake build` checks them. |
-| `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-ledger`, which records. |
+| `BetterBoundTests/` | What single expressions cost, the conformance cases about points, the facts about every problem, and what the reader says about broken programs. `lake build` checks them. |
+| `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-ledger`, which records; `bb-steps`, which runs programs for the comparison with other interpreters. |
 | `test-submissions/` | Submissions that the checker must accept or turn down. |
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`), `submissions.yml` (records results), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
 | `scripts/` | `submit.sh` and `check-submission.sh` for contributors, `problem-facts.lean`, the scripts of the workflows in `ci/`, and the tests. |
@@ -121,7 +122,7 @@ and closed. Only these wait:
 | Waits for | Until |
 |---|---|
 | Its check | There is a signed result. If the check never started or ended without a result, a comment says what to do, three times at most. After `waitDays` days the pull request is closed. |
-| The daily limit | A submission that lowers the record by 1% or more is always recorded. Of all others an account gets `perAccountPerDay` a day, and all together get `othersPerDay` a day that do not beat the record. The owner has no limit. |
+| The daily limit | An account gets `mostPerAccountPerDay` recorded a day. Of those that lower the record by less than 1%, or have a bound with more than 100 digits, it gets `perAccountPerDay` a day. All together get `othersPerDay` a day that do not beat the record. Long fractions count because points are exact sums, which grow with every one. The owner has no limit. |
 | Others that came first | A result that takes a record waits while another pull request for the problem was not looked at yet, or has a check that was started earlier and still runs. This ends an hour after the result was signed. |
 | The pause | `paused` is true in `config/submissions.json`. |
 
@@ -157,7 +158,7 @@ why. Repair the checker first.
 
 Every program on the website can be downloaded as one R5RS file: a comment that says what it is
 and how to call it, the definitions of the two conversions, and the program (`Program.file` in
-`Text.lean`). CI runs these files and many small programs in chibi-scheme's strict R5RS mode and
+`Text.lean`). CI runs these files and many small programs in chibi-scheme's strict R5RS mode and in Guile, and
 compares the answers with those that Lean gives. One difference is known: R5RS does not promise
 whole numbers of any size. The Schemes that people use have them.
 
@@ -190,7 +191,8 @@ records into it, so a visitor's browser asks GitHub for nothing.
   `program.scm`. `scripts/reproduce.sh` compiles a recorded submission again and compares.
 - **A term that is nested millions of levels deep** could crash the checker. A crash gives no
   verdict, and nothing is recorded.
-- **Proofs in one file.** A proof has to fit into one `proof.lean` of at most 200,000 bytes.
+- **Proofs in one file.** A proof has to fit into one `proof.lean`, and the two files have at most
+  200,000 bytes together.
 - **Lean and Mathlib are pinned** to exact versions. Each verdict names them, and the commit of
   `main` that checked it, so an old check can be repeated. Moving to other versions leaves the
   records in place.

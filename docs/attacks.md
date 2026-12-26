@@ -32,8 +32,9 @@ Each of these was tried on the language before it was used.
 | Do useful work with what is free: constants, calls, `let*`, `begin` | [Proved](../BetterBound/Prices/Free.lean) to be useless. A run without a step changes nothing and gives back a constant. |
 | Pack data into a huge number and work on all of it with one sum | The sum costs a step for each binary digit. |
 | Let short procedures that call the one above twice repeat a paid step many times | Every repetition is paid. Only the counting of the loop is saved, about as much as writing some rounds out by hand. |
+| Hide other code in a comment, so that people see a different program from the one that is proved | A program holds plain ASCII characters only. |
 | Hide a table in a long number | Its digits count towards the 1,000 words. |
-| Find two Schemes that disagree about a program | More than 46,000 random programs gave the same answers in Lean and in two ordinary Schemes. The rules refuse programs whose answer depends on the order in which arguments are worked out. |
+| Find two Schemes that disagree about a program | CI runs about 3,000 programs, many of them random, in Lean and in two ordinary Schemes, and all answers have to agree. The rules refuse programs whose answer depends on the order in which arguments are worked out. |
 
 Saving a small part is possible and fine: rounds written out by hand, constants in place of names,
 counting down to 0. Everybody can do it.
@@ -48,8 +49,9 @@ counting down to 0. Everybody can do it.
 | Many accounts, each with ten pull requests that wait | Those that wait take every second look, so other ones keep moving. | `test-ci.py` |
 | Checks that never end, to keep the recording waiting for them | A run waits ten minutes at most. | `test-ci.py` |
 | Making the bot write comment after comment | It says three times at most what is wrong with a check. | `test-ci.py` |
-| Huge files | Turned down: 200,000 bytes for a file. | `test-ci.py` |
-| Endless results that change nothing, or endless tiny improvements | There is a [daily limit](submitting.md#waiting-your-turn). It never holds up a result that lowers a record by 1%. | `test-ci.py` |
+| Huge files | Turned down: 200,000 bytes for both files together. | `test-ci.py` |
+| Endless results that change nothing, or endless tiny improvements | There is a [daily limit](submitting.md#waiting-your-turn). The first 50 results a day that lower a record by 1% are never held up. | `test-ci.py` |
+| Bounds with a thousand digits, to make the exact sums of points endless | They count towards the lower daily limit. | `test-ci.py` |
 | Damaged records | They are not published, and earlier states can be [brought back](implementation-notes.md#when-the-records-are-damaged). | `test-ci.py` |
 | A flood of visitors | The site is a set of files that GitHub Pages serves. It has no server of ours to bring down. | |
 

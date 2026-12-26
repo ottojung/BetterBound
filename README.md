@@ -13,7 +13,7 @@ only a few hundred possible inputs you write the program alone: Lean runs it on 
 script writes the proof.
 
 Sorting starts with bubble sort, which is proved to take at most 162,932,420 steps for lists of
-1,000 numbers on average. A program that counts how often each number comes up needs about 72,000
+1,000 numbers on average. A program that counts how often each number comes up needs about 65,000
 for such a list. The program doesn't have to change, though: a sharper proof can show that the
 same one needs fewer steps than anyone had shown. And some problems wait for a theorem. One asks
 whether every even number up to m is a sum of two primes, and with a proof of Goldbach's

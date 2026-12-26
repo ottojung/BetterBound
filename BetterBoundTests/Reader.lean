@@ -42,5 +42,9 @@ def stays (p : Program) : Bool := (Reader.read p.text).toOption.map Program.text
   "in g, two parameters have the same name, or one is called like a procedure"
 #guard refuses "(define (w x) (begin (vector-set! x 0 1) 5)) (define (f x) (+ 1 (w x)))"
   "in f: (w x) may change a vector, so it cannot stand inside (+ 1 (w x)). Give its value a name with let* first"
+#guard refuses "(define (f x) (let* () x))" "in 'f': let* has to give a value to at least one name"
+#guard refuses "(define (f x) x) ; \r(define (g x) 1)" "only plain letters, digits and signs (ASCII) may be used, also in comments, \
+  and this one is not: character number 13"
+#guard (Reader.read "; a file from Windows\r\n(define (f x)\r\n\tx)\r\n").toOption.isSome
 
 end BetterBound.Examples

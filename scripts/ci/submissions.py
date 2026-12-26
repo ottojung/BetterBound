@@ -27,10 +27,10 @@ fixed amount of work in one go (config/submissions.json):
   If there are too many for one run, or one's check was started earlier and is still
   running, the result waits for up to an hour, and queue.json remembers it;
 - the two files of a submission have at most `maxBytes` bytes together;
-- an account has at most `openPerAccount` submissions open. A submission that lowers the
-  record by a hundredth or more is always recorded. Of all others, an account gets
-  `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat
-  the record;
+- an account has at most `openPerAccount` submissions open. It gets `perAccountPerDay` a day
+  recorded, not counting those that lower the record by a hundredth or more with a bound of
+  ordinary length, and `mostPerAccountPerDay` a day in all. All accounts together get
+  `othersPerDay` a day that do not beat the record;
 - every pull request ends: it is recorded, answered and closed, or closed after
   `waitDays` days without a check result.
 
@@ -282,21 +282,22 @@ def in_turns(subs, most):
 
 
 def lowers(record, bound):
-    """Whether a bound lowers a record by a hundredth or more."""
-    return bound <= record * fractions.Fraction(99, 100)
+    """Whether a bound lowers a record by a hundredth or more, and is not a fraction with more than
+    a hundred digits. Points are exact, so an account's sum grows with each long fraction, and a
+    board full of them would take minutes to read."""
+    return bound <= record * fractions.Fraction(99, 100) and max(bound.numerator, bound.denominator) < 10 ** 100
 
 
 def recorded_today():
-    """How many submissions each account had recorded in the last day, leaving out those
-    that lowered a record by a hundredth or more, and how many of all accounts did not beat
-    a record."""
+    """How many submissions each account had recorded in the last day, first without those that
+    `lowers` a record and then in all, and how many of all accounts did not beat a record."""
     accounts, others = {}, 0
     for led in data.ledgers():
         for s in led["submissions"]:
             if age(s["recordedAt"]) < datetime.timedelta(days=1):
                 before, bound = fractions.Fraction(s["recordBefore"]), fractions.Fraction(s["bound"])
-                if not lowers(before, bound):
-                    accounts[s["accountId"]] = accounts.get(s["accountId"], 0) + 1
+                small, total = accounts.get(s["accountId"], (0, 0))
+                accounts[s["accountId"]] = small + (not lowers(before, bound)), total + 1
                 others += bound >= before
     return accounts, others
 
@@ -605,8 +606,10 @@ def record_all():
                 continue
 
             def full(x):
-                return not lowers(before, bound(x)) and not is_owner(repo, x) and (
-                    accounts.get(x["author_id"], 0) >= cfg["perAccountPerDay"]
+                small, total = accounts.get(x["author_id"], (0, 0))
+                return not is_owner(repo, x) and (
+                    total >= cfg["mostPerAccountPerDay"]
+                    or not lowers(before, bound(x)) and small >= cfg["perAccountPerDay"]
                     or bound(x) >= before and others >= cfg["othersPerDay"])
             # One that is over the limit does not wait while another account behind it takes the
             # record, perhaps with a copy.

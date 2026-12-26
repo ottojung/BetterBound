@@ -59,6 +59,7 @@ function expr(procs, names, x) {
     const [c, t, e = null] = rest.map(go);
     return { k: "if", c, t, e };
   }
+  if (head === "let*" && Array.isArray(rest[0]) && !rest[0].length) refuse("let* has to give a value to at least one name");
   if (head === "let*" && Array.isArray(rest[0])) return binds(procs, names, rest[0], rest.slice(1));
   if (head === "begin") return { k: "begin", es: rest.map(go) };
   const es = rest.map(go), f = procs.indexOf(head);
@@ -182,6 +183,8 @@ function checkAll(p) {
 
 // Read and check a program from its text: a list of { name, params, body }.
 export const read = (source) => reading(() => {
+  const [odd] = source.replaceAll("\r\n", "\n").match(/[^ -~\n\t]/u) ?? [];
+  if (odd) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${odd.codePointAt(0)}`);
   const p = [];
   for (const x of parse(source)) {
     const [define, head, ...body] = Array.isArray(x) ? x : [];

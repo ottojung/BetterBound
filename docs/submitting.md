@@ -70,6 +70,7 @@ The last theorem has to be called `Submission.certificate`, and its statement ha
 It says that the program keeps the rules of the language, is not too long, gives a right answer on
 every valid input, does what else the problem asks, and takes at most NUM/DEN steps on average.
 The bound can be **any positive fraction**, such as `5 1`, `55 2` or `41009 256`.
+Its top and bottom are written as plain numbers with at most 1,000 digits each.
 
 The checker reads `program.scm` itself and writes this statement itself. So your proof has to be
 about exactly the program in your folder. Everything before the last theorem is up to you.
@@ -101,7 +102,8 @@ end Submission
 ```
 
 Only the name of the problem and the exact average change. [The submit script](#sending-it-in)
-writes this file for you: it runs the program on every input, and tells you the average, or the
+writes this file for you, and so does
+`node scripts/try-program.mjs --proof count-ones path/to/program.scm > proof.lean`. It runs the program on every input, and tells you the average, or the
 first input with a wrong answer. The problem's page on the site shows the same average, so you can
 try programs there first.
 
@@ -121,6 +123,11 @@ and a vector.
 - **Operations:** `+` `-` `=` `<` on two numbers, `make-vector`, `vector`, `vector-ref`,
   `vector-set!`, `vector-length`, `number->vector` and `vector->number`. The last two turn a
   number into its binary digits as `#t` and `#f`, the lowest first, and back.
+
+Cells are counted from 0. An `if` takes its second branch only if the test gives `#f`. The number 0
+becomes a vector without cells. A program that stops with an error on a valid input is not
+accepted: one that goes outside a vector, converts a negative number to a vector, or converts a
+vector that holds anything but `#t` and `#f` to a number.
 
 There is no `set!`, no `*`, no `cond` and no loop form. A loop is a procedure that calls itself:
 
@@ -142,9 +149,12 @@ The rules, which the reader checks and explains when a program breaks one:
 2. An argument never writes to a vector, not even through a procedure it calls. Name its value
    with `let*` first.
 3. `vector-set!` and an `if` with one branch have no value and cannot be used as one.
-4. Names are lowercase letters, digits and `-`, maybe with `?` or `!` at the end. They differ from
-   the procedures' names and from the words of Scheme.
-5. A program has at most 1,000 words. A written number counts one word for each binary digit.
+4. Names have at most 40 characters: lowercase letters, digits and `-`, starting with a letter,
+   maybe with `?` or `!` at the end. They differ from each other, from the procedures' names and
+   from the words of Scheme.
+5. A program has at most 1,000 words. Every name, number and operation is a word, and so are `#t`,
+   `#f`, `if` and `begin`. A written number counts one word for each binary digit.
+6. The file holds plain ASCII characters only, also in comments.
 
 What it costs:
 
@@ -183,7 +193,8 @@ The second, `certificate`, turns that number into an average. The first is the w
 
 A good start is the problem's starting program, which is proved already. Its program and its
 `spec` are in `BetterBound/Problems/<Name>/Reference.lean`, and the average is in
-`BetterBound/Problems/<Name>.lean`. Copy the program into `program.scm` and the proofs into the
+`BetterBound/Problems/<Name>.lean`. The two problems that rule out operations share theirs with
+`SortBytes` and `RepeatedNumber`. Copy the program into `program.scm` and the proofs into the
 namespace `Submission` of your `proof.lean`, write `program` where they say `reference`, and add
 the problem's own names to the line at the top:
 
@@ -385,9 +396,12 @@ the first example. The two `decide +kernel` in the middle check the rules of the
 length, `trivial` is for problems that ask for nothing more, and the last `decide +kernel` checks
 the average.
 
-For bounds of another form there are `SizedBy.certify_mean` and `Problem.certify`, in
+For bounds with several powers of the logarithm there is `SizedBy.certify_logs`, and for other forms
+`SizedBy.certify_mean` and `Problem.certify`, in
 [`Certify.lean`](../BetterBound/Certify.lean) and [`Problem.lean`](../BetterBound/Problem.lean).
 The problem's own file shows which one its starting program uses.
+[`BetterBound/Library/`](../BetterBound/Library/) has lemmas that several proofs share: counting
+loops, binary digits, division by taking away, and sorted lists.
 
 ### A sharper proof
 
@@ -509,14 +523,14 @@ is true.
 Better Bound's own workflow then checks the signature, that it came from Better Bound's check on
 one of GitHub's machines, from your own fork and for exactly these files, and that the checker,
 the problems and Lean are the ones on `main`. If those have changed in the meantime, the bot asks
-you to press **Re-run all jobs** on your fork's run. A file has at most 200,000 bytes. [The
+you to press **Re-run all jobs** on your fork's run. The two files have at most 200,000 bytes together. [The
 implementation notes](implementation-notes.md) have the details.
 
 ## Waiting your turn
 
-A submission that lowers the record by 1% or more is always recorded. Of all others, Better Bound
-records 10 a day from each account, and 50 a day from everybody together that do not beat a record
-at all. Whatever is over a daily limit waits and is recorded by itself later. An account can have
+Better Bound records 50 submissions a day from each account. Of those that lower the record by less
+than 1%, or have a bound with more than 100 digits at the top or bottom, it takes 10 a day, and from
+everybody together it takes 50 a day that do not beat a record at all. Whatever is over a daily limit waits and is recorded by itself later. An account can have
 10 pull requests open, and the rest are closed.
 
 When several come at once, the one that was pushed first goes first. A file is public once you

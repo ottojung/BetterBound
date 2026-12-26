@@ -34,7 +34,7 @@ theorem reference_certified : Certified problem reference 983 8 :=
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "repair-bit"
-  title := "What was the message before one bit flipped?"
+  title := "Which seven values were sent?"
   summary := "A message of 4 values, each #t or #f, is sent as 7 values, in places numbered 1 \
     to 7. The message is in places 3, 5, 6 and 7. The values in places 1, 2 and 4 are chosen \
     so that the number of #t is even in places 1, 3, 5, 7, in places 2, 3, 6, 7, and in \

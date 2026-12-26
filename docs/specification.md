@@ -76,7 +76,7 @@ this on a valid input is not accepted, because it has no answer there.
 **Any R5RS Scheme can run it.** The two conversions are not part of R5RS. With their definitions
 put in front (`prelude` in [`Text.lean`](../BetterBound/Text.lean)), every accepted program runs
 in an ordinary R5RS Scheme and gives the same answer. The programs on the website can be
-downloaded that way, and our tests run them in chibi-scheme.
+downloaded that way, and our tests run them in chibi-scheme and Guile.
 
 **Length.** A program has at most 1,000 words. Every name, number and operation counts one word,
 and so do `#t`, `#f`, `if`, a `begin` or a body of several expressions. A written number counts
@@ -220,7 +220,8 @@ says all of this:
 - the program keeps the rules of the language and has at most 1,000 words;
 - it does what else the problem asks;
 - it ends with a right answer on **every** valid input, also on those with probability 0;
-- its score is at most NUM/DEN. That can be any positive fraction.
+- its score is at most NUM/DEN. That can be any positive fraction whose top and bottom have at most 1,000
+  digits each.
 
 The proof can be as rough or as sharp as its author likes. Only the number is compared. A simple
 way is to bound the steps on every input of size n and to average that over the sizes. A proof

@@ -45,7 +45,7 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
   const entry = INPUTS[facts.id];
   let words, run, code, given = null;
   try {
-    if (/\(define \((vector->number|number->vector) /.test(program)) {
+    if (/\(define \((vector->number|number->vector) /.test(program.replace(/;[^\n]*/g, ""))) {
       return { refused: "it begins with the definitions of vector->number and number->vector that other Schemes need. Leave them out: the language has both" };
     }
     const p = read(program);

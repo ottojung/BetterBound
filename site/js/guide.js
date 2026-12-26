@@ -186,7 +186,7 @@ export function submit(site, gh, id) {
 
 theorem certificate : Certified ${p.module.split(".").pop()}.problem program ${below} := by
   ...`), lean)}
-      <p>The proof is the hard part, so start from the starting program, which is proved already: <a href="${gh(`tree/main/test-submissions/${esc(p.id)}/reference`)}">its two files</a>. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
+      <p>The proof is the hard part, so start from the starting program, which is proved already. <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}">The problem's file</a> works out its average, and its first lines name the file with the rest of the proof. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
     <section><h2>Check it at home</h2><div><p>GitHub will check the files as well, but at home you see mistakes much sooner. Install <a href="https://lean-lang.org/install/">Lean</a>, keep about ${site.setupGB} GB of disk space free, and run:</p>
       ${code(`lake exe cache get
 lake build

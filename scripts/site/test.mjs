@@ -290,7 +290,7 @@ const site = (withSubmission) => ({
             axioms: ["propext"], exportSha256: "00", exportRun: "https://github.com/x" } }] }
     : { problem: p.id, initialRecord: p.initialRecord, record: p.initialRecord, issued: "0",
         balances: [], submissions: [] }])),
-  queue: { paused: false, perAccountPerDay: 10, waitDays: 3, count: 0, waiting: [] },
+  queue: { paused: false, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: 0, waiting: [] },
   setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound",
 });
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
@@ -360,7 +360,7 @@ for (const trial of [true, false]) {
 const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "their check", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], id: "x", openedAt, waitingFor }));
 for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
-  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, waitDays: 3, count: open.length * 300, waiting: open } };
+  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: open.length * 300, waiting: open } };
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }

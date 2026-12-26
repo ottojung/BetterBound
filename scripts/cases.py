@@ -121,6 +121,9 @@ def cases():
                 yield program, " ".join(text(like(x)) for x in sample)
             for _ in range(3):
                 yield broken(program), p["sample"]
+    for odd in ("; \r(define (f) 2)", "; \u2028", "; \u202e", "; \u00e9", "\r\n; fine\t\r\n"):
+        yield f"(define (f) 1) {odd}", ""
+    yield "(define (f) (let* () 1))", ""
     for _ in range(1500):
         program, inputs = random_program()
         yield program, inputs

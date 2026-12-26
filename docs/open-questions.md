@@ -36,7 +36,7 @@ read that and record it?
 - **Sponsors.** Somebody who wants a problem solved could promise money for each point.
 - **Lower bounds.** A proof that no program can score below some number earns nothing, but it
   tells everyone how much is left. A problem's page could show it.
-- **A library of facts about costs**, such as what a loop or a common data structure takes, shared
+- **A larger library of facts about costs**, such as what a loop or a common data structure takes, shared
   by all proofs. It would decide how much work a proof is.
 - **The same task twice**, once for sizes that people meet and once for astronomical ones. Integer
   multiplication is a good case: the method with the best known growth (Harvey and van der Hoeven,

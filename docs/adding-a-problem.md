@@ -32,7 +32,7 @@ only.
 
 Then have the rest written:
 
-    lake build BetterBound.ProblemInfo BetterBound.Problems
+    lake build BetterBound.ProblemInfo BetterBound.Problems Tools
     lake env lean --run scripts/problem-facts.lean
 
 This reads all other facts off the definitions, such as the starting record and the longest

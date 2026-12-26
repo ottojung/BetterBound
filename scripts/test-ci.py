@@ -30,7 +30,7 @@ import databranch  # noqa: E402
 import github  # noqa: E402
 
 calls = []
-settings = {"paused": False, "perAccountPerDay": 3, "othersPerDay": 4, "openPerAccount": 3,
+settings = {"paused": False, "perAccountPerDay": 3, "mostPerAccountPerDay": 1000, "othersPerDay": 4, "openPerAccount": 3,
             "looksPerSweep": 10, "waitDays": 3, "maxBytes": 1000}
 pulls, files, results = {}, {}, {}  # what GitHub has: pull requests, their files, their signed results
 fork_runs = {}  # the runs in a fork for a commit; without an entry one is running since it was pushed
@@ -666,7 +666,7 @@ github.raw_file = real_file
 sweep()
 check("and the next one goes on", not pulls)
 
-# The limits for a day. They hold for what does not lower a record by a hundredth.
+# The limits for a day.
 R = "submissions/sort-bits/"
 pull(1, "jane", R + "first", num=1000)
 sweep()
@@ -682,7 +682,17 @@ renamed = {**pulls[5], "author": {"login": "janet", "databaseId": ACCOUNTS["jane
 pulls[5] = renamed
 check("another name for the same account does not help", not sweep() and 5 in pulls)
 pull(7, "jane", R + "leap", num=900)
-check("a real step is always recorded", "Accepted" in sweep()[7])
+check("a real step is recorded all the same", "Accepted" in sweep()[7])
+pull(8, "jane", R + "long", num=800 * 10 ** 100 + 1, den=10 ** 100)
+sweep()
+check("but not one with a very long fraction", 8 in pulls)
+pulls.pop(8)
+settings["mostPerAccountPerDay"] = submissions.recorded_today()[0][ACCOUNTS["jane"]][1]
+pull(9, "jane", R + "one-more", num=890)
+sweep()
+check("and there is a limit for all of an account's results", 9 in pulls)
+settings["mostPerAccountPerDay"] = 1000
+pulls.pop(9)
 pulls.clear()
 pull(1, "kim", R + "k1", num=900)
 pull(2, "lee", R + "k2", num=899)

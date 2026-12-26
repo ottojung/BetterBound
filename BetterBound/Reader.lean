@@ -45,6 +45,7 @@ partial def expr (procs names : List String) : SExp → Except String Expr
     | none, none => .error s!"'{s}' is not a name in scope"
   | .list [.atom "if", c, t, e] => return .ite (← expr procs names c) (← expr procs names t) (← expr procs names e)
   | .list [.atom "if", c, t] => return .ifThen (← expr procs names c) (← expr procs names t)
+  | .list (.atom "let*" :: .list [] :: _) => .error "let* has to give a value to at least one name"
   | .list (.atom "let*" :: .list bs :: body) => binds procs names bs body
   | .list (.atom "begin" :: es) => return .begin (← es.mapM (expr procs names))
   | .list (.atom f :: es) => do
@@ -71,11 +72,11 @@ end
 partial def why (p : Program) (g : List Info) (self : Nat) (names : List String) (last : Bool) (e : Expr) :
     Except String Unit := do
   let show' (e : Expr) := (e.sexp (p.map (·.name)) names).flat
-  let part (what : String) (e : Expr) : Except String Unit := do
-    unless e.value g do throw s!"{show' e} has no value, but {what} needs one"
+  let part (what : Unit → String) (e : Expr) : Except String Unit := do
+    unless e.value g do throw s!"{show' e} has no value, but {what ()} needs one"
     why p g self names false e
   let arg (e e' : Expr) : Except String Unit := do
-    part (show' e) e'
+    part (fun _ => show' e) e'
     if e'.writes g then throw s!"{show' e'} may change a vector, so it cannot stand inside {show' e}. \
       Give its value a name with let* first"
   match e with
@@ -91,10 +92,10 @@ partial def why (p : Program) (g : List Info) (self : Nat) (names : List String)
     es.forM (arg e)
     unless f < self || (last && f == self) do
       throw s!"a procedure may call itself only as its last step: {show' e}"
-  | .ite c t e' => part "the test of an if" c; why p g self names last t; why p g self names last e'
-  | .ifThen c t => part "the test of an if" c; why p g self names last t
+  | .ite c t e' => part (fun _ => "the test of an if") c; why p g self names last t; why p g self names last e'
+  | .ifThen c t => part (fun _ => "the test of an if") c; why p g self names last t
   | .bind x e' b =>
-    part s!"the name {x}" e'
+    part (fun _ => s!"the name {x}") e'
     unless validName x do throw s!"{x} cannot be used as a name"
     if names.contains x || (p.map (·.name)).contains x then throw s!"the name {x} is already taken"
     why p g self (names ++ [x]) last b
@@ -120,8 +121,15 @@ def whyNot (p : Program) : String :=
   | .error e => e
   | .ok _ => "it breaks a rule of the language"
 
+/-- What a program's text may hold, comments included: the characters of a plain keyboard. Others
+can show people a program that is not the one that is read. -/
+def plain (c : Char) : Bool := (' ' ≤ c && c ≤ '~') || c == '\n' || c == '\t'
+
 /-- Read a program. The error says what is wrong. -/
 def read (s : String) : Except String Program := do
+  if let some c := (s.replace "\r\n" "\n").toList.find? (!plain ·) then
+    throw s!"only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: \
+      character number {c.toNat}"
   let (sxs, rest) ← parse (tokens s)
   unless rest.isEmpty do throw "there is a ')' too many"
   let mut p : Program := []

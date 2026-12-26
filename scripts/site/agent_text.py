@@ -66,8 +66,9 @@ def program_steps(site, pid, name="<name>"):
 3. Run `node scripts/try-program.mjs {pid} <your program.scm>`. It runs
    the program on every input, names an input that goes wrong, and prints the
    exact average. This is the number that the checker will find.
-4. Next to it, write proof.lean, which is always the text under "THE PROOF FILE",
-   with your average as the two numbers.
+4. Next to it, write proof.lean:
+   `node scripts/try-program.mjs --proof {pid} <your program.scm> > proof.lean`.
+   It is always the text under "THE PROOF FILE", with your average as the two numbers.
 5. Send both files in, as "SENDING IT IN" says.
 """
 
@@ -158,9 +159,10 @@ What happens then, by itself:
 
 def rules(site, proof=True):
     return RULES + (PROOF_RULES if proof else "") + f"""\
-- A submission that lowers the record by less than 1% counts toward a limit of
-  {site['queue']['perAccountPerDay']} a day for each GitHub account, and further ones wait. Check at home,
-  where there is no limit, before you push.
+- A submission that lowers the record by less than 1%, or has a bound with more than
+  100 digits, counts toward a limit of {site['queue']['perAccountPerDay']} a day for each GitHub account. The
+  limit for all of an account's submissions is {site['queue']['mostPerAccountPerDay']} a day. Further ones wait. Check
+  at home, where there is no limit, before you push.
 """ + ("""\
 - This is a trial. Until the public launch, any board can start over.
 """ if site["trial"] else "")
@@ -276,11 +278,11 @@ def problem(site, p):
             + f"\n  {p['sampleAnswer']}" + ("\nwhich is how Scheme prints a vector." if "#(" in p["sampleAnswer"] else ""))
     section("THE DEFINITION THAT COUNTS", f"{p['problemConst']}, in these files:\n" + "\n".join(f"  {f}" for f in files))
     section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]],
-            f"Program size: at most {p['maxSize']} words.\n"
-            f"Checking the proof: at most {p['budget']} thousand Lean heartbeats.")
+            f"Program size: at most {p['maxSize']:,} words.\n"
+            f"Checking the proof: at most {p['budget'] * 1000:,} Lean heartbeats, its measure of work.")
     start = [fill("The starting program: " + w["start"]),
              text_of("test-submissions", pid, "reference", "program.scm").strip(),
-             f"It is in test-submissions/{pid}/reference, with its proof."]
+             f"It is proved already. {module}.lean works out its average, and its first\nlines name the file with the rest of the proof."]
     if best:
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its two files: {repo}/tree/data/submissions/{pid}/{best['id']}\n"

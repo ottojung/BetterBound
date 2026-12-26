@@ -126,9 +126,9 @@ def entry : Entry where
     vector of conditions. Each condition is a vector of three whole numbers from -12 to 12, \
     without 0: 7 says that unknown 7 is true, and -7 says that it is false. A condition is \
     met if at least one of its three statements holds. The program returns #t if some choice \
-    of the 12 unknowns meets every condition, and #f otherwise. There are 51 conditions on \
-    average: m has probability (1/52) * (51/52)^m, and each of the three statements is any \
-    of the 24, all equally likely."
+    of the 12 unknowns meets every condition, and #f otherwise. The number of \
+    conditions is m with probability (1/52) * (51/52)^m, which is 51 on average, and each of \
+    the three statements is any of the 24, all equally likely."
   budget := 2000000
   sample := [.vec [.ints [3, -7, 12], .ints [-3, -3, 5]]]
 
