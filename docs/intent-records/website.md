@@ -278,3 +278,22 @@ because they are "too similar". The point about the language says first that
 actual language that you can execute on your computer", with no "special
 simulators", and "so simple that you can run it in the browser or write an
 interpreter for it in 10 minutes".
+
+$id-3867111467613983
+title: Right answers come from a proved program
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+Where a problem's page says whether a visitor's answer is right, it compares with a program
+that is proved right. It has no code of its own that works out answers. Where the
+proved program would take too long, the page says that it can't tell.
+
+$id-6085347782643841
+title: Each problem may have its own way to type an input
+date: 2026/12/26
+source: @ottojung
+kind: decision
+
+A problem may have code of its own that reads what a visitor types and shows an input:
+"a custom parser for a problem is fine. Like it's an accessibility or like an comfort thing."

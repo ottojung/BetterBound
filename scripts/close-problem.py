@@ -5,8 +5,9 @@
 For a problem that turned out to have a mistake (docs/intent-records/records.md). It moves
 the problem's entries from site/problems.json and site/words.json to site/closed.json, with
 the date and the commit that defines the problem for the last time, so run it before
-changing anything else. Then take the problem out of BetterBound/, site/js/inputs.js,
-site/programs/ and test-submissions/, and add the repaired one under a new id. The records
+changing anything else. Then take the problem out of BetterBound/Problems.lean,
+BetterBound/Problems/, site/js/inputs.js, site/programs/ and test-submissions/, run
+bb-registry, and add the repaired one under a new id. The records
 on the data branch are left as they are.
 """
 

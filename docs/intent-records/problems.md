@@ -99,3 +99,14 @@ the same way and at once; no problem holds results back ("remove the
 hold"). A problem's own rules, such as a memory limit, are part of its
 definition and are written in the same fields as every other problem's.
 Every problem has a reference program: "each with a reference program."
+
+$id-2650667414654940
+title: Every fact about a problem is written once
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+Problem definitions are not "very customizable". What a problem's definition or its
+reference program already says, such as a limit or the starting record, is read from there
+and never written again. Text that is the same for every problem, such as the instructions
+for agents, comes from one place, so that a change to it reaches every problem at once.
