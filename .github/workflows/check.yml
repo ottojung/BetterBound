@@ -7,17 +7,16 @@ name: Check a submission
 # here: its inputs are ignored, and every job checks out Better Bound's own code
 # at the commit that GitHub's signed token gives for this workflow.
 #
-# 1. "Identify" reads that commit and finds the one submission file, for the compile.
-# 2. "Compile" runs the submission's Lean code. It can read but not write, and it
-#    cannot get a signing token, so whatever it does cannot be signed. A submission
-#    that is a Scheme program without a proof has no Lean code, so it skips this job.
-# 3. "Check and sign", on another machine, finds the commit and the file again for
+# 1. "Identify" reads that commit and finds the submission's two files, program.scm and
+#    proof.lean, for the compile.
+# 2. "Compile" runs the Lean code of proof.lean. It can read but not write, and it
+#    cannot get a signing token, so whatever it does cannot be signed.
+# 3. "Check and sign", on another machine, finds the commit and the files again for
 #    itself, because it trusts nothing that another job says. It gets ready while the
-#    compile runs, and waits for it. It reads only the
-#    compiled text, checks it with both kernels, and signs a statement that ties
-#    together the exact submission file, its problem and id, the verdict and this
-#    commit. For a program without a proof, Better Bound's own tool (bb-prove) first
-#    runs it on every input and writes the proof, which is then checked in the same way.
+#    compile runs, and waits for it. It reads only program.scm and the compiled text,
+#    checks with both kernels that the proof is about that program, and signs a statement
+#    that ties together the two exact files, their problem and id, the verdict and this
+#    commit.
 #
 # The recording workflow on ottojung/BetterBound checks GitHub's signature on
 # that statement before it records anything (scripts/ci/verify.py).
@@ -39,8 +38,7 @@ jobs:
       sha: ${{ steps.id.outputs.sha }}
       problem: ${{ steps.id.outputs.problem }}
       id: ${{ steps.id.outputs.id }}
-      path: ${{ steps.id.outputs.path }}
-      kind: ${{ steps.id.outputs.kind }}
+      folder: ${{ steps.id.outputs.folder }}
     steps:
       - &checkout_submission
         name: Check out the submission
@@ -49,7 +47,7 @@ jobs:
           path: pr
           persist-credentials: false
       - &identify
-        name: Find the check's own version and the submission file
+        name: Find the check's own version and the submission
         id: id
         run: |
           cat > "$RUNNER_TEMP/identify.py" <<'PYTHON'
@@ -60,10 +58,9 @@ jobs:
           signed OIDC token (the claims job_workflow_ref and job_workflow_sha), not from
           anything the calling workflow passes, so the compile and the check use exactly
           the trusted code that will sign the result. It also finds the one submission
-          file in the commit being checked. It runs no code from the submission.
+          in the commit being checked. It runs no code from the submission.
 
-          Sets the outputs sha, problem, id, path and kind: "proof" for a Lean file,
-          "program" for a Scheme program without a proof. Written inline so that the version
+          Sets the outputs sha, problem, id and folder. Written inline so that the version
           that runs is the signed one.
           """
 
@@ -75,9 +72,10 @@ jobs:
           import urllib.request
 
           TRUSTED = "ottojung/BetterBound/.github/workflows/check.yml@"
-          PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
+          PATTERN = re.compile(r"^submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})")
+          FILES = ["program.scm", "proof.lean"]
 
-          MOST = 200000  # bytes, as maxFileBytes in config/submissions.json
+          MOST = 200000  # bytes, for both files, as maxBytes in config/submissions.json
 
 
           def claims():
@@ -91,17 +89,18 @@ jobs:
 
 
           def submission(root):
+              """The one folder of a submission, which holds its two files and nothing else."""
               found = []
-              for dirpath, _, files in os.walk(os.path.join(root, "submissions")):
-                  for f in files:
-                      rel = os.path.relpath(os.path.join(dirpath, f), root).replace(os.sep, "/")
-                      found.append(rel)
-              good = [f for f in found if PATTERN.fullmatch(f) and not os.path.islink(os.path.join(root, f))]
-              if len(found) != 1 or len(good) != 1:
-                  sys.exit("::error::A submission commit holds exactly one file, "
-                           "submissions/<problem>/<id>/Submission.lean or Submission.scm, under submissions/. "
+              for at, folders, files in os.walk(os.path.join(root, "submissions")):
+                  links = [f for f in folders if os.path.islink(os.path.join(at, f))]
+                  found += [os.path.relpath(os.path.join(at, f), root) for f in files + links]
+              folder = os.path.dirname(found[0]) if found else ""
+              if sorted(found) != [f"{folder}/{name}" for name in FILES] or not PATTERN.fullmatch(folder) \
+                      or any(os.path.islink(os.path.join(root, f)) for f in found):
+                  sys.exit("::error::A submission commit holds exactly two files under submissions/, "
+                           "submissions/<problem>/<id>/program.scm and submissions/<problem>/<id>/proof.lean, and no links. "
                            f"This one holds {len(found)}: {', '.join(sorted(found)[:5])}")
-              return good[0]
+              return folder
 
 
           def main():
@@ -109,15 +108,14 @@ jobs:
               ref, sha = c.get("job_workflow_ref", ""), c.get("job_workflow_sha", "")
               if not ref.startswith(TRUSTED) or not re.fullmatch(r"[0-9a-f]{40}", sha):
                   sys.exit(f"::error::this job is not running in Better Bound's check workflow ({ref})")
-              path = submission(sys.argv[1])
-              if os.path.getsize(os.path.join(sys.argv[1], path)) > MOST:
-                  sys.exit(f"::error::A submission has at most {MOST:,} bytes.")
-              m = PATTERN.fullmatch(path)
+              folder = submission(sys.argv[1])
+              if sum(os.path.getsize(os.path.join(sys.argv[1], folder, f)) for f in FILES) > MOST:
+                  sys.exit(f"::error::The two files of a submission have at most {MOST:,} bytes together.")
+              problem, name = PATTERN.fullmatch(folder).groups()
               with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-                  for k, v in [("sha", sha), ("problem", m.group(1)), ("id", m.group(2)), ("path", path),
-                               ("kind", "proof" if m.group(3) == "lean" else "program")]:
+                  for k, v in [("sha", sha), ("problem", problem), ("id", name), ("folder", folder)]:
                       f.write(f"{k}={v}\n")
-              print(f"check workflow {ref} at {sha}; submission {path}")
+              print(f"check workflow {ref} at {sha}; submission {folder}")
 
 
           main()
@@ -127,7 +125,6 @@ jobs:
   compile:
     name: "2. Compile (untrusted)"
     needs: identify
-    if: needs.identify.outputs.kind == 'proof'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -164,27 +161,27 @@ jobs:
         working-directory: main
         env:
           PROBLEM: ${{ needs.identify.outputs.problem }}
-          SUB: ${{ needs.identify.outputs.path }}
+          FOLDER: ${{ needs.identify.outputs.folder }}
         run: |
           lake build bb-export
-          python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$SUB" > ../modules.txt
+          python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$FOLDER/proof.lean" > ../modules.txt
           mapfile -t modules < ../modules.txt
           thrice lake exe cache get "${modules[@]}"
           lake build "${modules[@]}"
       - name: Compile the submission
         working-directory: main
         env:
-          SUB: ${{ needs.identify.outputs.path }}
+          FOLDER: ${{ needs.identify.outputs.folder }}
         run: |
-          mkdir -p ../out submission-under-test
-          cp "../pr/$SUB" submission-under-test/Submission.lean
+          mkdir ../out
+          cp "../pr/$FOLDER/program.scm" "../pr/$FOLDER/proof.lean" ../out/
           set -o pipefail
-          timeout 40m lake env lean -o ../out/Submission.olean submission-under-test/Submission.lean 2>&1 | tee ../out/compile.log || {
+          timeout 40m lake env lean --root=../out -o ../out/proof.olean ../out/proof.lean 2>&1 | tee ../out/compile.log || {
             msg="$(tail -n 40 ../out/compile.log)"; msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
-            echo "::error file=$SUB::$msg"; exit 1; }
+            echo "::error file=$FOLDER/proof.lean::$msg"; exit 1; }
       - name: Write the declarations as text
         working-directory: main
-        run: lake env .lake/build/bin/bb-export ../out/Submission.olean ../out/submission.json
+        run: lake env .lake/build/bin/bb-export ../out/proof.olean ../out/submission.json
       - uses: actions/upload-artifact@v4
         with:
           name: submission-export
@@ -212,36 +209,18 @@ jobs:
           path: main
           persist-credentials: false
       - *lean
-      - name: Run a program without a proof on every input
-        id: prove
-        if: steps.id.outputs.kind == 'program'
-        working-directory: main
-        env:
-          PROBLEM: ${{ steps.id.outputs.problem }}
-          PATH_IN_REPO: ${{ steps.id.outputs.path }}
-        run: |
-          lake build bb-prove
-          mkdir -p ../untrusted
-          code=0
-          timeout 20m .lake/build/bin/bb-prove "$PROBLEM" "../pr/$PATH_IN_REPO" \
-            ../untrusted/submission.json > ../verdict.json || code=$?
-          # 3 means that the program was turned away, and verdict.json says why
-          [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
-          echo "refused=$([ "$code" = 3 ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
       - name: Build the checker and what it needs of the trusted library
-        if: steps.prove.outputs.refused != 'yes'
         working-directory: main
         env:
           PROBLEM: ${{ steps.id.outputs.problem }}
-          FILE: ${{ steps.id.outputs.kind == 'proof' && format('../pr/{0}', steps.id.outputs.path) || '../untrusted/submission.json' }}
+          FOLDER: ${{ steps.id.outputs.folder }}
         run: |
           lake build bb-check
-          python3 -I scripts/ci/modules.py "$PROBLEM" "$FILE" > ../built.txt
+          python3 -I scripts/ci/modules.py "$PROBLEM" "../pr/$FOLDER/proof.lean" > ../built.txt
           mapfile -t modules < ../built.txt
           thrice lake exe cache get "${modules[@]}"
           lake build "${modules[@]}"
       - name: Wait for the compile
-        if: steps.id.outputs.kind == 'proof'
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
@@ -256,18 +235,16 @@ jobs:
               unknown) unknown=$((unknown + 1)); [ "$unknown" -lt 40 ] || { echo "::error::GitHub does not say how the compile is getting on. Press Re-run all jobs later."; exit 1; } ;;
               # when only this job is run again, the compile can be missing from the list
               missing) missing=$((missing + 1)); [ "$missing" -lt 5 ] || break ;;
-              *) echo "::error::The file was not compiled. The job \"2. Compile\" says why."; exit 1 ;;
+              *) echo "::error::The proof was not compiled. The job \"2. Compile\" says why."; exit 1 ;;
             esac
             sleep 15 # an account's runs share a thousand requests an hour
           done
       - name: Fetch the compiled text
-        if: steps.id.outputs.kind == 'proof'
         uses: actions/download-artifact@v4
         with:
           name: submission-export
           path: download
       - name: Take the one file out of it
-        if: steps.id.outputs.kind == 'proof'
         run: |
           # the job that made it ran the submission's code, so it can hold anything
           [ -f download/submission.json ] && [ ! -L download/submission.json ]
@@ -275,7 +252,6 @@ jobs:
           mv download/submission.json untrusted/submission.json
           rm -r download
       - name: Build what else the compiled text names
-        if: steps.id.outputs.kind == 'proof'
         working-directory: main
         env:
           PROBLEM: ${{ steps.id.outputs.problem }}
@@ -286,29 +262,30 @@ jobs:
             timeout 20m bash -c 'thrice lake exe cache get "$@" && lake build "$@"' - "${modules[@]}" || true
           fi
       - name: Check with both kernels
-        if: steps.prove.outputs.refused != 'yes'
         working-directory: main
         env:
           PROBLEM: ${{ steps.id.outputs.problem }}
-        run: timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" ../untrusted/submission.json > ../verdict.json
+          FOLDER: ${{ steps.id.outputs.folder }}
+        run: |
+          mkdir ../signed
+          cp "../pr/$FOLDER/program.scm" "../pr/$FOLDER/proof.lean" ../signed/
+          timeout 40m lake env .lake/build/bin/bb-check "$PROBLEM" ../signed/program.scm \
+            ../untrusted/submission.json > ../verdict.json
       - name: Write the statement
         working-directory: main
         env:
           PROBLEM: ${{ steps.id.outputs.problem }}
           ID: ${{ steps.id.outputs.id }}
-          PATH_IN_REPO: ${{ steps.id.outputs.path }}
           CHECKER_SHA: ${{ steps.id.outputs.sha }}
         run: |
-          mkdir -p ../signed
-          cp "../pr/$PATH_IN_REPO" ../signed/submission
-          lake env python3 -I scripts/ci/predicate.py ../verdict.json ../signed/submission \
+          lake env python3 -I scripts/ci/predicate.py ../verdict.json ../signed \
             ../untrusted/submission.json ../statement.json
       - name: Sign the result
         id: sign
         continue-on-error: true
         uses: actions/attest@v4
         with: &statement
-          subject-path: signed/submission
+          subject-path: signed/*
           predicate-type: https://ottojung.github.io/BetterBound/attestations/check/v1
           predicate-path: statement.json
       - name: Give the signing service a minute

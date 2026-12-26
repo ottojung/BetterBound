@@ -22,11 +22,11 @@ fixed amount of work in one go (config/submissions.json):
   not looked at yet, one from each account before a second from any. The other half go to
   those that wait, and at most a quarter to those whose author has something to do. Among equals the order is random, so nobody can stand in front. It stops
   looking after ten minutes;
-- whoever started the check first goes first. A file is public once it is pushed, so before
+- whoever started the check first goes first. A submission is public once it is pushed, so before
   a result takes a record, the script looks at the other pull requests for that problem.
   If there are too many for one run, or one's check was started earlier and is still
   running, the result waits for up to an hour, and queue.json remembers it;
-- a file has at most `maxFileBytes` bytes;
+- the two files of a submission have at most `maxBytes` bytes together;
 - an account has at most `openPerAccount` submissions open. A submission that lowers the
   record by a hundredth or more is always recorded. Of all others, an account gets
   `perAccountPerDay` a day. All accounts together get `othersPerDay` a day that do not beat
@@ -34,14 +34,13 @@ fixed amount of work in one go (config/submissions.json):
 - every pull request ends: it is recorded, answered and closed, or closed after
   `waitDays` days without a check result.
 
-A submission pull request adds exactly one file, submissions/<problem>/<id>/Submission.lean,
-or Submission.scm for a program without a proof, and changes nothing else. A pull request
-that touches nothing under submissions/ is none of this script's business.
+A submission pull request adds exactly two files, submissions/<problem>/<id>/program.scm and
+proof.lean beside it, and changes nothing else. A pull request that touches nothing under
+submissions/ is none of this script's business.
 """
 
 import datetime
 import fractions
-import hashlib
 import json
 import os
 import random
@@ -61,7 +60,8 @@ import record  # noqa: E402
 import verify  # noqa: E402
 
 E = os.environ
-PATTERN = re.compile(r"submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/Submission\.(lean|scm)")
+PATTERN = re.compile(r"submissions/([a-z0-9][a-z0-9-]{0,39})/([a-z0-9][a-z0-9-]{0,39})/(program\.scm|proof\.lean)")
+NAMES = ("program.scm", "proof.lean")
 # The labels say what a pull request waits for. FULL also remembers that it was told.
 LABEL, NO_CHECK, FULL = "waiting", "check needed", "daily limit"
 LABELS = (LABEL, NO_CHECK, FULL)
@@ -70,7 +70,7 @@ STATE = os.path.join(E.get("RUNNER_TEMP", tempfile.gettempdir()), "sweep.json")
 SHOWN = 100
 # Requests to GitHub that one look or one answer takes at most, and how many to leave
 # alone of the thousand an hour that the workflow has.
-COST, SPARE = 7, 100
+COST, SPARE = 8, 100
 # How many looks every run gets while there are requests at all, and how far apart in seconds the
 # runs are when the clock is quick.
 LEAST, BETWEEN = 4, 300
@@ -158,7 +158,7 @@ def pages(repo, direction, labels=None):
 
 
 def read_files(found):
-    """The first two files of each pull request and the date of its last commit, by its id.
+    """The first files of each pull request and the date of its last commit, by its id.
     When GitHub fails on some of them together, they are asked for in halves, so that one
     cannot hide the others."""
     ids = [p["id"] for p in found if p["changedFiles"] <= MOST_FILES]
@@ -205,29 +205,42 @@ def open_submissions(repo):
         files, committed = file_lists.get(p["id"], ([], None))
         if not any(f["path"].startswith("submissions/") for f in files):
             continue
-        m = PATTERN.fullmatch(files[0]["path"])
+        m = next(filter(None, (PATTERN.fullmatch(f["path"]) for f in files)), None)
         author, head = p["author"] or {}, p["headRepository"] or {}
         out[p["number"]] = {
             "pr": p["number"], "openedAt": p["createdAt"], "head_sha": p["headRefOid"],
             "author": author.get("login"), "author_id": author.get("databaseId"),
             "head_repo": head.get("nameWithOwner"), "head_repo_id": head.get("databaseId"),
-            "path": files[0]["path"], "problem": m and m.group(1), "id": m and m.group(2),
+            "problem": m and m.group(1), "id": m and m.group(2),
             "pushedAt": pushed_at(p, committed),
             "labels": [l["name"] for l in p["labels"]["nodes"] if l["name"] in LABELS],
             "bad": malformed(p, files, m)}
     return [out[n] for n in sorted(out)]
 
 
+def folder(problem, sid):
+    return f"submissions/{problem}/{sid}"
+
+
+def fetch_files(sub, most):
+    """The two files of a submission, by name. Raises TooLarge if they have more than `most`
+    bytes together."""
+    out = {}
+    for name in NAMES:
+        out[name] = github.raw_file(sub["head_repo"], f"{folder(sub['problem'], sub['id'])}/{name}", sub["head_sha"], limit=most)
+        most -= len(out[name])
+    return out
+
+
 def malformed(p, files, m):
     """Why this pull request cannot be a submission, or None."""
-    if p["changedFiles"] != 1:
-        return ("A submission adds exactly one file, submissions/<problem>/<id>/Submission.lean "
-                f"(or Submission.scm), and nothing else. This pull request changes {p['changedFiles']} files.")
-    if not m:
-        return ("The file is not at submissions/<problem>/<id>/Submission.lean (or Submission.scm), "
-                "where <problem> and <id> use lowercase letters, digits and dashes.")
-    if files[0]["changeType"] != "ADDED":
-        return "A submission adds a new file. It does not change an existing one."
+    if p["changedFiles"] != 2 or not m or {f["path"] for f in files} != {f"{folder(*m.group(1, 2))}/{name}" for name in NAMES}:
+        return ("A submission adds exactly two files, submissions/<problem>/<id>/program.scm and "
+                "submissions/<problem>/<id>/proof.lean, and nothing else. <problem> and <id> use lowercase letters, "
+                f"digits and dashes. This pull request changes {p['changedFiles']} "
+                f"{'file' if p['changedFiles'] == 1 else 'files'}.")
+    if any(f["changeType"] != "ADDED" for f in files):
+        return "A submission adds two new files. It does not change existing ones."
     if p["baseRefName"] != "main":
         return "A submission is a pull request against the branch main."
     if not p["author"] or not p["author"].get("databaseId") or not p["headRepository"]:
@@ -297,8 +310,7 @@ def record_of(problem):
 
 
 def bound(sub):
-    v = sub["statement"]["verdict"]
-    return fractions.Fraction(v["num"], v["den"])
+    return fractions.Fraction(sub["statement"]["verdict"]["bound"])
 
 
 def comment(repo, sub, body):
@@ -344,14 +356,14 @@ NOT_STARTED = (
     "~~~\ngh api -X PUT repos/{fork}/actions/permissions -F enabled=true -f allowed_actions=all\n"
     "gh workflow run submit.yml -R {fork} --ref YOUR-BRANCH\n~~~\n\n"
     "If there is no **Run workflow** for your branch, press **Sync fork** on the front page of your fork, and push any small "
-    "change to the file." + STAYS)
+    "change to one of the two files." + STAYS)
 NO_RESULT = (
-    "The check in your fork ended without a result: {key}\n\nThat page says why. If the file has a mistake, such as "
-    "a proof that does not compile, push the corrected file to the same branch. If something else "
+    "The check in your fork ended without a result: {key}\n\nThat page says why. If there is a mistake in a file, such "
+    "as a proof that does not compile, push the corrected file to the same branch. If something else "
     "went wrong, press **Re-run all jobs** there." + STAYS)
 
 CHECK_AGAIN = (
-    "Better Bound's checker or one of its problems changed after your fork checked this file, so the file has to be "
+    "Better Bound's checker or one of its problems changed after your fork checked this submission, so it has to be "
     "checked once more. Open {key} and press **Re-run all jobs**." + STAYS)
 
 
@@ -383,7 +395,7 @@ def rejection(v):
     # name like @someone does not notify anyone.
     text = v["reason"][:3000]
     used = ""
-    if v["budget"]:  # 0 when a program was turned away before there was a proof to check
+    if v["budget"]:  # 0 when it was turned down before the kernels had anything to check
         text += ("\n\nAxioms used: " + (", ".join(v["axioms"]) or "none"))[:1000]
         used = f"\n\nProof checking used {v['heartbeats']} of the budget of {v['budget']} thousand kernel heartbeats."
     return "Turned down:\n\n~~~\n" + text.replace("~~~", "~ ~ ~") + "\n~~~" + used
@@ -393,23 +405,22 @@ def look_at(repo, sub, cfg, same_checker):
     """Look for one submission's signed result. Returns what it waits for, or None once
     it is decided; an accepted one also gets its statement."""
     try:
-        file = github.raw_file(sub["head_repo"], sub["path"], sub["head_sha"], limit=cfg["maxFileBytes"])
+        files = fetch_files(sub, cfg["maxBytes"])
     except github.TooLarge:
-        close(repo, sub, f"The file is larger than {cfg['maxFileBytes']:,} bytes, the most a submission can have." + AGAIN)
+        close(repo, sub, f"The two files have more than {cfg['maxBytes']:,} bytes together, the most a submission can have." + AGAIN)
         return None
     except urllib.error.HTTPError as err:
         if err.code != 404:
             raise
         if age(sub["pushedAt"]) <= datetime.timedelta(days=cfg["waitDays"]):
             return "their check"  # GitHub can be behind a push
-        close(repo, sub, "The file could not be read from your fork." + AGAIN)
+        close(repo, sub, "The files could not be read from your fork." + AGAIN)
         return None
-    digest = hashlib.sha256(file).hexdigest()
     with tempfile.NamedTemporaryFile() as f:
-        f.write(file)
+        f.write(files["proof.lean"])
         f.flush()
         results = verify.attestations(f.name, sub["head_repo"], sub["head_sha"])
-    state, statement, signed_at, reason = verify.decide(results, sub, digest, same_checker)
+    state, statement, signed_at, reason = verify.decide(results, sub, verify.digests(files), same_checker)
     if state in ("missing", "old"):
         if age(sub["pushedAt"]) > datetime.timedelta(days=cfg["waitDays"]):
             close(repo, sub, f"No signed check result came in {cfg['waitDays']} days." + AGAIN)
@@ -437,7 +448,7 @@ def look_at(repo, sub, cfg, same_checker):
 
 
 def started_at(sub):
-    """When the check of an accepted file was started, which is when the file was pushed. A
+    """When the check of an accepted submission was started, which is when it was pushed. A
     run can be started again weeks later, or be held up on purpose, and fetch its content
     only then. So a run that took longer than a check can take counts from its signature."""
     try:
@@ -547,7 +558,7 @@ def unseen(subs, sub):
 
 def must_wait(subs, sub, behind):
     """Whether a result that takes a record has to wait, because it may be a copy of another
-    pull request's file. The original can be one that was not looked at, or one whose check
+    pull request's. The original can be one that was not looked at, or one whose check
     is still running. It waits until it is an hour old, or up to three hours for one that is
     known to be the earlier of the two, as is one that waits itself (`behind`)."""
     if bound(sub) >= record_of(sub["problem"]) or age(sub["signedAt"]) > REMEMBER:
@@ -608,8 +619,7 @@ def record_all():
                      "so this one waits. It is recorded by itself, and there is nothing you have to do.")
                 save({**state, "accepted": accepted})
                 continue
-            source = github.raw_file(s["head_repo"], s["path"], s["head_sha"], limit=cfg["maxFileBytes"])
-            said = record.record(repo, s, source)
+            said = record.record(repo, s, fetch_files(s, cfg["maxBytes"]))
             state["changed"] = True
             close(repo, s, said)
         except github.Busy:

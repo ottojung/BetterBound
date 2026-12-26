@@ -3,7 +3,7 @@ Better Bound, Mathlib and what comes with Mathlib.
 
     modules.py PROBLEM FILE    the problem's module and what FILE imports, one per line
 
-FILE is a submission as it was sent, or its text form (.json). It comes from a
+FILE is a submission's proof.lean, or its text form (.json). It comes from a
 contributor, so what it imports are only names to look for. A name counts if it is a plain
 module name and there is such a file in BetterBound or in a package, so Lake must have
 fetched the packages before. The checker finds that a module is missing by itself (Tools/Check.lean).
@@ -24,8 +24,6 @@ def imports(path):
         if path.endswith(".json"):
             got = json.load(f).get("imports")
             return [n for n in got if isinstance(n, str)] if isinstance(got, list) else []
-        if path.endswith(".scm"):
-            return []
         return re.findall(r"\bimport\s+(?:all\s+)?(\S+)", f.read())
 
 

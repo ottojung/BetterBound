@@ -1,0 +1,1 @@
+the bound's numerator and denominator must be at least 1

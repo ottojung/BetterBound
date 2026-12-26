@@ -35,7 +35,7 @@ import BetterBound.Problems.GridProduct
 import BetterBound.Problems.EditDistance
 import BetterBound.Problems.ThreeSat
 import BetterBound.Problems.CountOnes
-import BetterBound.Problems.AddTwo
+import BetterBound.Problems.MultiplySmall
 import BetterBound.Problems.LeapYear
 import BetterBound.Problems.MiddleOfThree
 
