@@ -1,16 +1,7 @@
 {
   "paused": false,
-  "count": 1,
+  "count": 0,
   "held": {},
-  "waiting": [
-    {
-      "pr": 109,
-      "account": "ottojung",
-      "openedAt": "2026-12-26T23:27:57Z",
-      "problem": "count-ones",
-      "id": "wrong-after-move",
-      "waitingFor": "their check"
-    }
-  ],
-  "changedAt": "2026-12-26T23:33:58Z"
+  "waiting": [],
+  "changedAt": "2026-12-26T23:38:43Z"
 }
