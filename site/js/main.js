@@ -6,6 +6,7 @@ import { how, submit } from "./guide.js";
 import { agents } from "./agents.js";
 import { queue } from "./queue.js";
 import { support } from "./support.js";
+import { rules } from "./rules.js";
 import { scheme } from "./paint.js";
 import * as meter from "./meter.js";
 import * as tryit from "./tryit.js";
@@ -23,7 +24,8 @@ function page([a, b, c], query) {
   if (a === "submit") return ["submit", submit(site, gh, b)];
   if (a === "queue") return ["submit", queue(site, gh)];
   if (a === "support") return ["support", support(site, gh)];
-  if (a === "how" || a === "rules") return ["how", how(site, gh)];
+  if (a === "rules") return ["how", rules(site, gh)];
+  if (a === "how") return ["how", how(site, gh)];
   return ["home", home(site)];
 }
 
@@ -130,7 +132,7 @@ try {
   site = await r.json();
   document.getElementById("links").innerHTML = `
     <p><b>Better Bound</b> An open record book for algorithms.</p>
-    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
+    <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/rules">Rules</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
     <p class="built">Updated ${day(site.builtAt.slice(0, 10))}, ${esc(site.builtAt.slice(11))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p>`;
   addEventListener("hashchange", route);
   route();

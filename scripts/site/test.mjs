@@ -9,6 +9,7 @@ import { steps } from "../../site/js/steps.js";
 import { home, problem, submission } from "../../site/js/views.js";
 import { how, submit } from "../../site/js/guide.js";
 import { support } from "../../site/js/support.js";
+import { rules } from "../../site/js/rules.js";
 import { queue, line } from "../../site/js/queue.js";
 import { agents } from "../../site/js/agents.js";
 import { catalog, entries, sample, select, parse, address, WINS } from "../../site/js/catalog.js";
@@ -50,13 +51,17 @@ const ledger = {
   submissions: [s("a", "alice", "10", "8", "2"), s("c", "carol", "8", "15/2", "1/2"),
     s("b", "bob", "15/2", "15/2", "0"), s("d", "dave", "15/2", "7", "1/2"), s("e", "dave", "7", "6", "1"),
     s("f", "bob", "6", "6", "0", "9")],
-  balances: [{ account: "alice", points: "2" }, { account: "bob", points: "0" },
+  balances: [{ account: "alice", points: "2" },
     { account: "carol", points: "1/2" }, { account: "dave", points: "3/2" }],
 };
-assert.deepEqual(standings(ledger).map((r) => [r.rank, r.account]), [[1, "alice"], [2, "dave"], [3, "carol"], [4, "bob"]]);
+assert.deepEqual(standings(ledger).map((r) => [r.rank, r.account]), [[1, "dave"], [2, "carol"], [3, "alice"]]);
 assert.equal(holder(ledger).id, "e");
-assert.equal(standings({ ...ledger, balances: [{ account: "x", points: "1/2" }, { account: "y", points: "2/4" }, { account: "z", points: "1/4" }] })
-  .map((r) => r.rank).join(), "1,1,3");
+// The record holder leads, however many points somebody else has.
+const anna = { initialRecord: "1000", record: "4", submissions: [s("a", "zed", "1000", "5", "995"), s("b", "anna", "5", "4", "1")],
+  balances: [{ account: "zed", points: "995" }, { account: "anna", points: "1" }] };
+assert.deepEqual(standings(anna).map((r) => r.account), ["anna", "zed"]);
+assert.match(board(anna), /class="first"[^]*anna[^]*Holds the record[^]*>1 point<[^]*zed[^]*995 points/);
+assert.equal(board(anna).match(/Holds the record/g).length, 1);
 
 // Names are data, never markup. A tooltip's text is escaped once more as an
 // attribute, and the page puts the decoded text into the tooltip as HTML.
@@ -72,7 +77,7 @@ assert.ok(!drawn(evilAgent).includes("<img>"));
 // The board shows the agent, the model and the percent of an account's last cut.
 const named = { ...ledger, submissions: ledger.submissions.map((x) => (x.id === "e" ? { ...x, agent: "Claude Code", model: "Claude Opus 5" } : { ...x, agent: null, model: null })) };
 assert.equal(board(named).match(/with Claude Code, Claude Opus 5</g).length, 1);
-assert.ok(board(named).includes("2 cuts, the last one 14.3% lower, <time") && !board(ledger).includes("with "));
+assert.ok(board(named).includes("2 records, the last one 14.3% lower, <time") && !board(ledger).includes("with "));
 
 // Every problem is represented the same way: the registry gives each the same
 // fields, and the hand-written words give each the same fields, every one filled.
@@ -90,6 +95,14 @@ for (const [id, w] of Object.entries(words)) {
   assert.ok(w.win in WINS && typeof w.featured === "boolean" && typeof w.first === "boolean", id);
   assert.ok(w.examples.length && w.rules.every((r) => r.name && r.text), id);
   assert.ok(existsSync(new URL(`test-submissions/${w.example.path}`, root)) && w.example.text, id);
+}
+// A closed problem keeps the same fields, and its name is never used again.
+const CLOSED = ["closedAt", "commit", "id", "next", "problem", "why", "words"], shut = JSON.parse(read("site/closed.json"));
+for (const c of shut) {
+  assert.deepEqual([Object.keys(c).sort(), Object.keys(c.problem).sort(), Object.keys(c.words).sort()], [CLOSED, FIELDS, WORDS], `${c.id}: a closed problem's fields`);
+  assert.ok(c.id === c.problem.id && c.why && /^[0-9a-f]{40}$/.test(c.commit) && /^\d{4}-\d\d-\d\d$/.test(c.closedAt), c.id);
+  assert.ok(!problems.some((p) => p.id === c.id) && shut.filter((x) => x.id === c.id).length === 1, `${c.id} is closed and cannot be opened again`);
+  assert.ok(c.next === null || [...problems, ...shut].some((p) => p.id === c.next && p.id !== c.id), `${c.id}: the problem it goes on as`);
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
@@ -183,7 +196,7 @@ const all = [...problems, bare];
 INPUTS.bare = INPUTS[problems[0].id];
 const allWords = { ...words, bare: { ...words[problems[0].id], featured: false } };
 const site = (withSubmission) => ({
-  problems: all, words: allWords, url: "https://example.org/",
+  problems: all, words: allWords, url: "https://example.org/", closed: [], trial: true,
   ledgers: Object.fromEntries(all.map((p) => [p.id, withSubmission
     ? { problem: p.id, initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
         balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
@@ -199,7 +212,7 @@ const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => assert.ok(page.html.length > 0 && !/undefined|NaN|\[object/.test(page.html), what);
 for (const full of [false, true]) {
   const st = site(full);
-  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh) })) clean(page, what);
+  for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh), rules: rules(st, gh) })) clean(page, what);
   for (const p of all) {
     const page = problem(st, gh, p.id);
     clean(page, p.id);
@@ -234,6 +247,27 @@ for (const p of problems) {
   assert.equal(guide.includes("lake build"), !program, p.id);
   assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
   assert.equal(one.includes("Sent without a proof"), program, p.id);
+}
+
+// The trial is named while it lasts, and nowhere after it.
+for (const trial of [true, false]) {
+  const st = { ...site(false), trial };
+  for (const page of [home(st), rules(st, gh), submit(st, gh, problems[0].id), submit(st, gh, alone[0].id)]) assert.equal(/until the public launch|public launch\./i.test(page.html), trial, page.title);
+}
+
+// A closed board: its page has the records and says why it closed, and nothing invites
+// anybody to beat it. No list, choice or count of the open problems has it.
+{
+  const st = site(true), p = problems[0], one = { ...st, problems: all.slice(1), closed: [
+    { id: p.id, closedAt: "2027-01-02", why: "It <b>missed</b> a case.", next: problems[1].id, commit: "0".repeat(40), problem: p, words: words[p.id] }] };
+  const page = problem(one, gh, p.id), text = page.html;
+  clean(page, "closed");
+  for (const part of ["closed on", "It &lt;b&gt;missed&lt;/b&gt; a case.", `#/problem/${problems[1].id}`, "alice", `blob/${"0".repeat(40)}/`, "How the record fell"]) assert.ok(text.includes(part), part);
+  assert.ok(!/#\/submit|#\/agents|data-try|record to beat/.test(text));
+  clean(submission(one, gh, p.id, "a"), "a submission on a closed board");
+  const listed = catalog(one, "").html;
+  assert.ok(listed.includes("Closed boards") && !catalog(st, "").html.includes("Closed boards"));
+  assert.ok(!entries(one).some((e) => e.p.id === p.id) && !home(one).html.includes(`#/problem/${p.id}"`) && !submit(one, gh).html.includes(`value="${p.id}"`));
 }
 
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.

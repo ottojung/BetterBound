@@ -117,8 +117,8 @@ These are accepted trade-offs, recorded in
 ## Glossary
 
 - **Problem version:** a task with its distribution, size cap, input
-  encoding and machine semantics fixed. Changing any of them makes a new
-  version with a fresh ledger.
+  encoding and machine semantics fixed. A change that could make a record untrue
+  makes a new problem with a board of its own, and the old board closes and stays.
 - **D:** the problem's probability distribution over valid inputs.
 - **T_A(x):** the number of machine instructions program A executes on
   input x.

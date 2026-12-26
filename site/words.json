@@ -826,7 +826,7 @@
     "first": false,
     "by": "ottojung",
     "topic": "Number theory",
-    "win": "proof",
+    "win": "program",
     "plain": "Take a whole number n from 2 on and find whole numbers a, b and c that make this true.",
     "examples": [
       [
@@ -841,7 +841,7 @@
     "likely": "Numbers of 1,000 on average.",
     "start": "It tries every a up to n and every b up to 2n², and counts to see whether a whole number c completes the sum. Its steps grow with the seventh power of n.",
     "rules": [],
-    "hint": "Erdős and Straus conjectured in 1948 that there is an answer for every n from 2 on. For most n it comes straight from a formula. An even n is easy: 4/n is 1/(n/2) twice, and one of the two can be split in half again.",
+    "hint": "Erdős and Straus conjectured in 1948 that there is an answer for every n from 2 on. For most n it comes straight from a formula. An even n is easy: 4/n is 1/(n/2) twice, and one of the two can be split in half again. A proof of the conjecture saves next to nothing here, because a program still has to find the three numbers.",
     "example": {
       "path": "erdos-straus/reference/Submission.lean",
       "text": "the starting program with its proof"

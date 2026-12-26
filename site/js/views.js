@@ -1,13 +1,14 @@
 // The front page, one page per problem, one per submission.
 import { cmp, num, plain, pointWord, percent } from "./num.js";
-import { esc, time, person, madeBy, withAgent } from "./text.js";
+import { esc, day, time, person, madeBy, withAgent } from "./text.js";
 import { handoff } from "./agents.js";
 import { entries, rows, sample, topics, address, FEW, noProof } from "./catalog.js";
 import { tape } from "./tape.js";
 import { meter } from "./meter.js";
 import { steps } from "./steps.js";
-import { board, SHOWN } from "./board.js";
+import { board, holder, SHOWN } from "./board.js";
 import { tryIt } from "./tryit.js";
+import { early } from "./rules.js";
 
 const examples = (w) => w.examples.map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
@@ -42,6 +43,7 @@ export function home(site) {
     <h1>Find a faster algorithm <span>and set the record.</span></h1>
     <p class="intro">Better Bound is an open record book for algorithms. A record is the fewest steps that anyone has needed to solve a problem. There are ${n}, from sorting a list to Goldbach's conjecture${open ? `, and <b>${open.toLocaleString("en-US")} still ${open === 1 ? "stands" : "stand"} where ${open === 1 ? "it" : "they"} started</b>` : ""}.</p>
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a><a class="btn quiet" href="#/agents">Send your AI agent</a></p>
+    ${early(site)}
     ${meter()}
   </div></section>
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
@@ -75,8 +77,39 @@ function history(p, l) {
     <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>`;
 }
 
+// The exact statement. A closed problem is defined in the version that was the last to have it.
+function exact(gh, p, w, version) {
+  return `<section class="full exact"><h2>The exact problem</h2>
+      <p>${esc(p.summary)}</p>
+      ${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}
+      <p class="aside">Programs of up to ${p.sizeCap.toLocaleString("en-US")} bytes. Defined in Lean as <a href="${gh(`blob/${version}/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Proposed by ${person(w.by)}.</p>
+    </section>`;
+}
+
+const fell = (p, l, king) => (l.submissions.length
+  ? `<section class="full"><h2>${king ? "How the record fell" : "Submissions"}</h2>${king ? steps(p, l) : ""}${history(p, l)}</section>` : "");
+
+// A problem that had a mistake: its board stays, and takes nothing new.
+function closed(site, gh, { problem: p, words: w, closedAt, why, next, commit }) {
+  const l = site.ledgers[p.id], king = holder(l), after = site.problems.find((x) => x.id === next) || site.closed.find((c) => c.id === next)?.problem;
+  return { title: p.title, html: `
+  <section class="band"><div class="wrap">
+    <p class="crumb"><a href="#/problems">Problems</a> / Closed</p>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
+      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the last record</span>${king ? `<span class="by">Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}</span>` : ""}</div></div>
+    ${tape(p, l, { flag: false, ends: Boolean(king) })}
+    <p class="story"><b>This board closed on ${day(closedAt)}.</b> ${esc(why)} Its records and points stay.${after ? ` It goes on as <a href="#/problem/${esc(after.id)}">${esc(after.title)}</a>.` : ""} <a href="#/rules">The rules</a></p>
+  </div></section>
+  <div class="wrap page">
+    ${king ? `<section class="full"><h2>Leaderboard</h2>${board(l)}</section>` : ""}
+    ${fell(p, l, king)}
+    ${exact(gh, p, w, esc(commit))}
+  </div>` };
+}
+
 export function problem(site, gh, id) {
-  const e = entries(site).find((x) => x.p.id === id);
+  const e = entries(site).find((x) => x.p.id === id), old = site.closed.find((c) => c.id === id);
+  if (old) return closed(site, gh, old);
   if (!e) return missing("problem");
   const { p, l, w, king } = e;
   const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}`
@@ -101,12 +134,8 @@ export function problem(site, gh, id) {
     <aside class="facts">
       ${handoff(site, p)}
       <a class="btn quiet" href="#/submit/${esc(p.id)}">Do it yourself</a></aside>
-    ${l.submissions.length ? `<section class="full"><h2>${king ? "How the record fell" : "Submissions"}</h2>${king ? steps(p, l) : ""}${history(p, l)}</section>` : ""}
-    <section class="full exact"><h2>The exact problem</h2>
-      <p>${esc(p.summary)}</p>
-      ${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}
-      <p class="aside">Programs of up to ${p.sizeCap.toLocaleString("en-US")} bytes. Defined in Lean as <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Proposed by ${person(w.by)}.</p>
-    </section>
+    ${fell(p, l, king)}
+    ${exact(gh, p, w, "main")}
   </div>` };
 }
 
@@ -118,7 +147,7 @@ function scheme(href, name) {
 }
 
 export function submission(site, gh, pid, sid) {
-  const p = site.problems.find((x) => x.id === pid), l = site.ledgers[pid];
+  const p = [...site.problems, ...site.closed.map((c) => c.problem)].find((x) => x.id === pid), l = site.ledgers[pid];
   const s = p && l.submissions.find((x) => x.id === sid);
   if (!s) return missing("submission");
   const v = s.verdict || {}, file = `submissions/${pid}/${sid}/${s.file}`, won = cmp(s.points, "0") > 0;
@@ -140,5 +169,5 @@ export function submission(site, gh, pid, sid) {
         ? row("Program", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a><small>Sent without a proof. The checker ran all ${p.inputsRun} inputs.</small>`)
         : row("Program and proof", `<a href="${gh(`blob/data/${file}`)}">${esc(s.file)}</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
-      ${row("Checked by", `${(v.checkers || []).map(esc).join(" and ") || "Lean's kernel"}<small><a href="${gh(`blob/data/submissions/${pid}/${sid}/verdict.json`)}">The full verdict</a>, and <a href="${gh("blob/main/scripts/reproduce.sh")}">a script that repeats the check</a></small>`)}</dl></div>` };
+      ${row("Checked by", `${(v.checkers || []).map(esc).join(" and ") || "Lean's kernel"}<small><a href="${gh(`blob/data/submissions/${pid}/${sid}/verdict.json`)}">The full verdict</a>${s.signed ? `, <a href="${gh(`blob/data/submissions/${pid}/${sid}/signature.json`)}">GitHub's signature on it</a>` : ""} and <a href="${gh("blob/main/scripts/reproduce.sh")}">a script that repeats the check</a></small>`)}</dl></div>` };
 }

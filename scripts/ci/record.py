@@ -4,7 +4,8 @@ scripts/ci/submissions.py calls it for each accepted submission. It has write ac
 the repository, so it never runs or compiles anything from the submission. It copies the
 submitted file byte for byte, applies the trusted ledger tool to the signed verdict, and
 pushes one commit to the data branch. The verdict carries the certified program as R5RS
-text, which is stored as program.scm next to the file.
+text, which is stored as program.scm next to the file. GitHub's signature on the verdict is
+stored as signature.json, because the copy in the submitter's fork goes when the fork does.
 """
 
 import datetime
@@ -23,12 +24,18 @@ E = os.environ
 SERVER = E.get("GITHUB_SERVER_URL", "https://github.com")
 
 
-def write_files(subdir, name, source, program):
+def write_files(subdir, name, source, program, signature):
     os.makedirs(subdir)
     with open(os.path.join(subdir, name), "wb") as f:
         f.write(source)
     with open(os.path.join(subdir, "program.scm"), "w", encoding="utf-8") as f:
         f.write(program)
+    if signature is None:
+        print("::warning::GitHub's signature is missing, so this record is stored without it")
+        return
+    with open(os.path.join(subdir, "signature.json"), "w") as f:
+        json.dump(signature, f)
+        f.write("\n")
 
 
 def folders(sid, pr):
@@ -61,7 +68,7 @@ def name_on_boards(login, uid):
     return f"{login}#{uid}" if taken else login
 
 
-def apply(problem, sid, name, source, program, verdict, author, author_id, pr, checked_by, now):
+def apply(problem, sid, name, source, program, signature, verdict, author, author_id, pr, checked_by, now):
     """Put one accepted submission on the board, in the current copy of the data
     branch, with the submitted file under its own name: Submission.lean, or
     Submission.scm for a program without a proof. Returns the ledger entry. Doing it twice
@@ -71,7 +78,7 @@ def apply(problem, sid, name, source, program, verdict, author, author_id, pr, c
         return entry
     sid = next(f for f in folders(sid, pr) if not os.path.exists(data.path("submissions", problem, f)))
     subdir = data.path("submissions", problem, sid)
-    write_files(subdir, name, source, program)
+    write_files(subdir, name, source, program, signature)
     verdict_path = os.path.abspath("verdict-for-ledger.json")
     with open(verdict_path, "w") as f:
         json.dump(verdict, f)
@@ -87,7 +94,7 @@ def apply(problem, sid, name, source, program, verdict, author, author_id, pr, c
         json.dump(entry, f, indent=2)
         f.write("\n")
     data.build_index()
-    bad = check_data.check(data.DATA_DIR, data.problems())
+    bad = check_data.check(data.DATA_DIR, data.boards())
     if bad:
         raise ValueError(f"with this submission the records would not add up: {bad}")
     return entry
@@ -132,7 +139,7 @@ def record(repo, sub, source):
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     checked_by = st["checkerCommit"]
     entry, sha = data.commit_and_push(
-        lambda: apply(problem, sid, os.path.basename(sub["path"]), source, st["verdict"]["r5rs"], verdict,
+        lambda: apply(problem, sid, os.path.basename(sub["path"]), source, st["verdict"]["r5rs"], sub["signature"], verdict,
                       author, sub["author_id"], pr, checked_by, stamp),
         lambda e: f"Record {problem}/{e['id']} by {author}, bound {e['bound']}",
         f"Pull request #{pr}, checked by main at {checked_by}.")

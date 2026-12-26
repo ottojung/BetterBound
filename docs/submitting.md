@@ -431,7 +431,9 @@ a bot answers in the pull request and closes it:
   has started. It waits for up to 3 days, so there is no need for a new one.
 
 A submission whose bound does not beat the current record is still recorded, with 0 points.
-Points go to the GitHub account that opened the pull request.
+Points go to the GitHub account that opened the pull request. Boards can still start over until
+the public launch. From then on, [a record stays](https://ottojung.github.io/BetterBound/#/rules) for
+as long as it is true.
 
 ## What the check does
 

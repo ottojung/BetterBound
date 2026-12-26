@@ -3,8 +3,8 @@
 This page records what the first implementation does where the design leaves a
 detail open, and the known limits of the submission pipeline. Everything here
 is Claude's choice while building, not a decision by @ottojung, unless an intent
-record says otherwise. Each item can be changed; a change to the machine creates
-new problem versions.
+record says otherwise. Each item can be changed; a change to the machine that
+could make records untrue closes every board and opens new ones.
 
 ## Where the code is
 
@@ -139,9 +139,21 @@ The known differences:
 ## Problem versions
 
 A problem id names one problem: its task, distribution, size cap, encoding and
-machine. Changing any of these makes a new problem with a new id
-(`$id-6026127333167647`). Only current problems are kept; there is no support
-for earlier ones (`$id-3920471865526147`).
+machine. A change to any of these that could make a record untrue makes a new problem with
+a new id (`$id-6026127333167647`). The code of earlier problems is not kept
+(`$id-3920471865526147`), but their records are (`$id-5730659167135669`).
+
+`scripts/close-problem.py` closes a problem's board. It moves the problem's entries from
+`site/problems.json` and `site/words.json` to `site/closed.json`, with the date, the reason,
+the problem it goes on as, and the commit of main that defines it for the last time. The
+ledger and the submissions stay where they are on the data branch, and the check that the
+records add up covers them. The website keeps the problem's page without anything that
+invites a submission, and a pull request for a closed problem is told why it is closed.
+
+`config/site.json` says whether the trial before the public launch is on
+(`$id-0500786991091258`). On launch day, set `trial` to false: the notes on the website and in
+the agents' text files go away by themselves. Then take the sentence about it out of
+`README.md`, `CONTRIBUTING.md` and `docs/submitting.md`.
 
 ## The sorting problems
 
@@ -240,7 +252,7 @@ proof that lives on that is the 40 minutes that the check may take, so a problem
 have to be out of reach of a machine that runs for that long, and not only of the budget.
 `contains-one` sets 100,000 (thousand); the faster test submission needs about 170.
 `sort-bytes` sets 2,000,000, because a sorting proof is much longer. Heartbeat counts can change between
-Lean versions, which is one more reason each semantics version pins its
+Lean versions, which is one more reason to pin the
 toolchain.
 
 ## Programs as Scheme files on the website
@@ -257,7 +269,11 @@ submission runs. So the file shows the program that was certified, not text
 copied from the submitted Lean file, which could differ. The recording job
 stores it as `program.scm` beside the submitted file on the data branch. A
 certified program that cannot be read back this way is rejected, so every record
-has its file.
+has its file. Next to it, `signature.json` is GitHub's signature on the verdict, about 13 kB:
+the bundle that `gh attestation verify --bundle` reads. Without it the signature would go when
+the submitter deletes the fork. The first three records were made before results were signed.
+The compiled text is not kept: a sorting proof's is up to 0.4 MB when packed, every run
+fetches the whole data branch, and `scripts/reproduce.sh` makes the text again from the file.
 
 For every problem's reference program, `bb-r5rs --references site/programs`
 writes the file, and CI fails if the committed ones are out of date. CI runs every such
@@ -283,7 +299,7 @@ them, so they cannot carry a message to a reading agent. The placeholders in the
 site's template, `agents.txt` and the pull request template have angle brackets, so a
 copied one is left out and credits nobody.
 
-The percent beside the points (`$id-8686670789472698`) is worked out in the browser from the
+The percent that a record fell (`$id-8686670789472698`) is worked out in the browser from the
 exact record before and after (`percent` in `site/js/num.js`), and is not stored. It
 has one decimal, two below 1%, and more above 99.9%, so that a tiny cut never shows
 as 0% and a huge one never as 100%.
@@ -478,7 +494,10 @@ problem with endlessly many inputs.
   Dec 24, 2026, with Mathlib's matching tag v4.37.0. Lean v4.34.0, used before,
   missed kernel and memory fixes from 4.34.1 and 4.35.0, among them two ways a
   very large input could cause a use-after-free in the kernel. Moving to a newer
-  version restarts the boards (`$id-3920471865526147`).
+  version leaves the records in place (`$id-5730659167135669`). Each verdict names the Lean, the
+  Mathlib commit and the two checkers that accepted it, and `checkedBy` names the commit of
+  main to go back to, so `scripts/reproduce.sh` can repeat an old check. If a version turns
+  out to have let something false through, that is how its records are checked again.
 
 ## Taking in submissions
 
@@ -555,6 +574,10 @@ To bring good records back, run `python3 scripts/ci/check_data.py DIR` on a chec
 `data` to see what is wrong, `git revert` the commits that caused it, push, and start the
 Website workflow by hand. A submission that such a revert takes out can be recorded again:
 reopen its pull request, and the next run finds its signed result.
+
+A record that turns out to be false is taken off with `scripts/ci/take_down.py`, which judges
+every other result on that board again as if the false one had never been there
+(`$id-3683362747876557`). The commit says why. Repair the checker first.
 
 ## Trying a program in the browser
 

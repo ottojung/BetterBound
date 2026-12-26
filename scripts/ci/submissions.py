@@ -232,6 +232,9 @@ def malformed(p, files, m):
         return "A submission is a pull request against the branch main."
     if not p["author"] or not p["author"].get("databaseId") or not p["headRepository"]:
         return "The account or the fork behind this pull request no longer exists."
+    old = next((c for c in data.closed() if c["id"] == m.group(1)), None)
+    if old:
+        return f"The board of {old['id']} is closed: {old['why']}" + (f" The problem goes on as {old['next']}." if old["next"] else "")
     if not any(q["id"] == m.group(1) for q in data.problems()):
         return f"There is no problem called {m.group(1)}."
     return None
@@ -428,7 +431,7 @@ def look_at(repo, sub, cfg, same_checker):
     elif state == "rejected":
         close(repo, sub, rejection(statement["verdict"]) + AGAIN)
     else:
-        sub.update(statement=statement, signedAt=signed_at)
+        sub.update(statement=statement, signedAt=signed_at, signature=verify.signature(results, statement))
         return "its turn"
     return None
 

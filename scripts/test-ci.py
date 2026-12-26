@@ -10,6 +10,7 @@ import datetime
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -64,7 +65,7 @@ def pull(number, who, path, source=b"import X\n", num=None, den=1, accepted=True
              "num": num, "den": den, "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
         digest = hashlib.sha256(source).hexdigest()
-        results[f"{number:040x}"] = [{"verificationResult": {
+        results[f"{number:040x}"] = [{"attestation": {"bundle": {"signed": number}}, "verificationResult": {
             "signature": {"certificate": {
                 "buildSignerURI": verify.SIGNER_URI, "buildSignerDigest": "1" * 40, "runnerEnvironment": "github-hosted",
                 "sourceRepositoryURI": f"https://github.com/{who}/fork", "sourceRepositoryIdentifier": str(uid * 10),
@@ -260,7 +261,10 @@ check("the website says which kind of file each submission is",
       and shown["contains-one"]["submissions"][0]["file"] == "Submission.lean"
       and shown["count-ones"]["submissions"][0]["agent"] == "Claude Code")
 
-check("the records add up", not check_data.check(databranch.DATA_DIR, databranch.problems()))
+check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
+      and shown["contains-one"]["submissions"][0]["signed"])
+
+check("the records add up", not check_data.check(databranch.DATA_DIR, databranch.boards()))
 
 # What cannot be used is answered once, closed, and never recorded.
 before = on_data("index.json")
@@ -792,7 +796,7 @@ settings["paused"] = False
 check("resumed: it is recorded", "Accepted" in sweep()[1])
 
 # Damaged records are noticed, so they never replace the published site.
-check("after all that the records add up", not check_data.check(databranch.DATA_DIR, databranch.problems()))
+check("after all that the records add up", not check_data.check(databranch.DATA_DIR, databranch.boards()))
 path = databranch.path("problems", "contains-one", "ledger.json")
 good = open(path).read()
 for what, change in [
@@ -806,11 +810,48 @@ for what, change in [
     change(d)
     with open(path, "w") as f:
         json.dump(d, f)
-    check(f"noticed in the records: {what}", bool(check_data.check(databranch.DATA_DIR, databranch.problems())))
+    check(f"noticed in the records: {what}", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
 with open(path, "w") as f:
     f.write(good)
 os.remove(databranch.path("submissions", "contains-one", "a", "Submission.lean"))
-check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.problems())))
+check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
+
+# A false record is taken off, and the others are judged as if it had never been there.
+databranch.git("checkout", "-q", "--", ".")
+led = json.loads(good)
+false = next(s for s in led["submissions"] if s["points"] != "0")
+take_down = [sys.executable, os.path.join(ROOT, "scripts", "ci", "take_down.py"), databranch.DATA_DIR, "contains-one", false["id"]]
+check("a false record can be taken off", subprocess.run(take_down).returncode == 0)
+new = json.load(open(path))
+check("and the points are worked out again", len(new["submissions"]) == len(led["submissions"]) - 1
+      and new["submissions"][0]["recordBefore"] == new["initialRecord"] and new["record"] == led["record"]
+      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
+databranch.git("reset", "-q", "--hard")
+
+# A closed problem keeps its records, and nothing new gets on its board.
+databranch.git("checkout", "-q", "--", ".")
+own = os.path.join(tmp, "main-with-a-closed-board")
+shutil.copytree(ROOT, own, ignore=shutil.ignore_patterns(".git", ".lake", "submissions"))
+subprocess.run(["git", "init", "-q", own], check=True)
+subprocess.run(["git", "-C", own, "-c", "user.name=x", "-c", "user.email=x", "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+close_it = [sys.executable, os.path.join(own, "scripts", "close-problem.py"), "contains-one", "It missed a case.", "--next", "sort-bytes"]
+subprocess.run(close_it, check=True)
+check("a board is closed only once", subprocess.run(close_it, capture_output=True).returncode != 0)
+databranch.MAIN_DIR = own
+kept = on_data("problems", "contains-one", "ledger.json")
+check("the records with a closed board add up", kept["submissions"] and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+said = submit("contains-one", "late", "alice", 1)
+check("a closed board takes nothing new and says why", "is closed: It missed a case. The problem goes on as sort-bytes." in said and not pulls
+      and on_data("problems", "contains-one", "ledger.json") == kept)
+submit("sort-bytes", "after", "alice", 7)
+check("the other boards go on", on_data("problems", "sort-bytes", "ledger.json")["submissions"][-1]["id"] == "after")
+subprocess.run([sys.executable, os.path.join(own, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR, "--out", out], check=True)
+shown = json.load(open(os.path.join(out, "data", "site.json")))
+check("the website shows the closed board with its records", shown["closed"][0]["id"] == "contains-one"
+      and len(shown["ledgers"]["contains-one"]["submissions"]) == len(kept["submissions"])
+      and "goes on as sort-bytes" in open(os.path.join(out, "agents", "contains-one.txt")).read())
+databranch.MAIN_DIR = ROOT
 
 # An unreachable data branch is not an empty one.
 subprocess.run(["git", "-C", databranch.DATA_DIR, "remote", "set-url", "origin", os.path.join(tmp, "nowhere.git")], check=True)

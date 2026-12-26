@@ -136,7 +136,9 @@ def rules(site, proof=True):
 - A submission that lowers the record by less than 1% counts toward a limit of
   {site['queue']['perAccountPerDay']} a day for each GitHub account, and further ones wait. Check at home,
   where there is no limit, before you push.
-"""
+""" + ("""\
+- This is a trial. Until the public launch, any board can start over.
+""" if site["trial"] else "")
 
 
 RULES = """\
@@ -223,6 +225,14 @@ def problem(site, p):
     return "\n\n".join(parts) + "\n"
 
 
+def closed(site, c):
+    """For somebody who still has the address of a problem whose board is closed."""
+    after = f" It goes on as {c['next']}:\n{site['url']}agents/{c['next']}.txt" if c["next"] else ""
+    return (f"BETTER BOUND: {c['problem']['title']}\n\n"
+            + fill(f"This board closed on {c['closedAt']} and takes nothing new. {c['why']} Its records and points stay.")
+            + f"\n{after}\nAll problems: {site['url']}agents.txt\n")
+
+
 def write(out, site):
     os.makedirs(os.path.join(out, "agents"), exist_ok=True)
     with open(os.path.join(out, "agents.txt"), "w", encoding="utf-8") as f:
@@ -230,3 +240,6 @@ def write(out, site):
     for p in site["problems"]:
         with open(os.path.join(out, "agents", p["id"] + ".txt"), "w", encoding="utf-8") as f:
             f.write(problem(site, p))
+    for c in site["closed"]:
+        with open(os.path.join(out, "agents", c["id"] + ".txt"), "w", encoding="utf-8") as f:
+            f.write(closed(site, c))

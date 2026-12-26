@@ -123,6 +123,15 @@ export function results(list, f) {
     : `<div class="empty"><p><b>No problem matches.</b> Try another word or clear the filters.</p></div>`);
 }
 
+// Boards that take nothing new any more, because the problem had a mistake.
+function closedList(site) {
+  if (!site.closed.length) return "";
+  return `<div class="wrap block"><h2>Closed boards</h2>
+    <p class="lede">These problems had a mistake. Their records stay. <a href="#/rules">Why</a></p>
+    <ol class="news">${site.closed.map((c) => `<li><time datetime="${esc(c.closedAt)}">${day(c.closedAt)}</time>
+      <p><a href="#/problem/${esc(c.id)}">${esc(c.problem.title)}</a></p><b>${num(site.ledgers[c.id].record)}<small>average steps</small></b></li>`).join("")}</ol></div>`;
+}
+
 export function catalog(site, query) {
   const list = entries(site), f = parse(query), many = list.length > FEW;
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
@@ -137,6 +146,7 @@ export function catalog(site, query) {
       <form id="filters">${filters(list, f)}</form></div>` : ""}
     <section id="results" aria-label="Problems">${results(list, f)}</section>
   </div>
+  ${closedList(site)}
   <div class="wrap block"><h2>Know a good problem?</h2>
     <p class="lede"><a href="${esc(newIssue(site, "problem"))}">Propose it</a>. Describe the task and the inputs that come up most, in plain words. If it goes up, its page names you.</p></div>` };
 }

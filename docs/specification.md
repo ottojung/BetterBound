@@ -48,7 +48,7 @@ Each problem fixes, for its current version:
 - **P**: the maximum program-description length in bytes. A suggested default is 10 KiB (10,240 bytes), but each problem may set a different value.
 - A **reference program** with a proved score, which every problem has, and the starting record B₀, which is that proved score (`$id-5198616055601012`, `$id-2122960737500393`).
 
-The shared machine and its cost semantics come from the platform. Changing D, P, the input encoding, or the cost semantics requires explicit problem versioning; it must not silently reset or reprice an existing score history.
+The shared machine and its cost semantics come from the platform. A change that could make a record untrue, such as another D, a lower P, another input encoding or a higher price, makes a new problem: the old board closes and stays visible, and the repaired problem gets a new name. A change that leaves every record true, such as a higher P, keeps the board (`$id-6026127333167647`, `$id-4433315622985627`). Nothing may silently reset or reprice an existing score history.
 
 The P limit is measured on a **canonical binary encoding of the entire closed submitted program**, including embedded constants, tables, and non-platform dependencies. Proof objects are excluded from P. Shared, fixed platform primitives are not counted as custom code, but their execution costs are still charged. Neither compressed data expanded before timing nor arbitrarily large initial tables may bypass P. The encoding and treatment of initial machine state require formal definition before submissions can be accepted.
 
@@ -160,7 +160,7 @@ An algorithm that is fast on likely inputs and slow on unlikely ones can beat an
 
 ### Early gains take most of the points
 
-Points equal absolute reductions in expected cost. The first improvements over the initial reference are usually the easiest and also the largest, so early submitters collect most of a problem's total supply. Late, difficult improvements pay comparatively little. Per-problem leaderboards therefore reward being early on a problem as much as being good at it. This is accepted.
+Points equal absolute reductions in expected cost. The first improvements over the initial reference are usually the easiest and also the largest, so early submitters collect most of a problem's total supply. Late, difficult improvements pay comparatively little. This is accepted. It does not decide who leads: a leaderboard is led by whoever set the current record, whatever the points (`$id-1172382559629168`).
 
 ## Motivation and research opportunities
 
@@ -197,5 +197,4 @@ Among them:
 - Minimum improvement size, since Δ can be arbitrarily small.
 - Simultaneous submissions, joint credit and other attribution questions.
 - Optional exchange rates between points of different problems (points are never combined without one), admission and genesis-record policies, and preventing easy point issuance by adding trivial or artificially slow new problems.
-- Fair re-evaluation after changes to the machine or its cost rules.
 - Problem selection for meaningful theorem-proving incentives.

@@ -6,6 +6,7 @@ import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
 import { address, entries, noProof, words } from "./catalog.js";
+import { lasts } from "./rules.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -28,7 +29,7 @@ export function how(site, gh) {
     <p class="intro">Every problem has a <b>record</b>: the fewest steps, on average, that a program is proved to take. Get below it, and each step you take off is a <b>point</b>.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
-    <p class="lede">The points stay on this problem's board. Every problem has its own, and there is no overall ranking.</p></div>
+    <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
   <div class="wrap block prices"><h2>What a step is</h2>
     <p class="lede">Programs are written in a small part of Scheme, and every operation has a fixed price. There is no multiplication, no way to ask which of two numbers is larger, and no adding of two variables. You build those yourself.</p>
     <table><thead><tr><th>Operation</th><th class="n">Steps</th></tr></thead><tbody>
@@ -75,7 +76,8 @@ function submitProgram(site, gh, p) {
       <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes two or three minutes. Your file is public now, and an open pull request keeps your place while the check runs.</p>
       <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer names the input that failed.</p>
       ${queueLine(site)}
-      <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
+      <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p>
+      ${lasts(site)}</div></section>
   </div>` };
 }
 
@@ -130,6 +132,7 @@ scripts/check-submission.sh ${p.id} path/to/Submission.lean`)}
       <p>Or <a href="${gh("fork")}">fork the repository</a>, press the green button in your fork's <b>Actions</b> tab, push the file to a new branch and open a pull request from it at once. The check runs in your fork and takes two or three minutes, or longer for a long proof.</p>
       <p>A few minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success, and this site shows your points within about ten minutes. Otherwise the answer says what is wrong.</p>
       ${queueLine(site)}
-      <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p></div></section>
+      <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p>
+      ${lasts(site)}</div></section>
   </div>` };
 }

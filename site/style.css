@@ -64,7 +64,7 @@ small { font-size: .84rem; }
 .btn:active { transform: none; }
 .btn.quiet { background: transparent; color: inherit; border-color: currentColor; }
 .story { max-width: 90ch; color: var(--on-band-2); margin-top: 1.1rem; }
-.story .approx, .story a { color: var(--on-band); }
+.story .approx, .story a, .story b { color: var(--on-band); }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5rem clamp(2rem, 6vw, 5rem); align-items: end; }
 .record { text-wrap: balance; display: grid; justify-items: end; text-align: right; color: var(--on-band-2); max-width: 24rem; }
 .record strong { font-stretch: var(--wide); font-weight: 780; font-size: clamp(3.4rem, 2rem + 6vw, 6.4rem); line-height: .9; letter-spacing: -.045em; color: var(--tape); margin-bottom: .6rem; }
@@ -251,7 +251,7 @@ th:last-child, td:last-child { padding-right: 0; }
 .board .first .pts.long { font-size: 1.6rem; }
 .board .first .mark-id { width: 2.5rem; height: 2.5rem; }
 .board .first .person { font-size: 1.15rem; }
-.who small, .log small, .news b small { display: block; color: var(--ink-2); }
+.who small, .log small, .pts small, .news b small { display: block; color: var(--ink-2); }
 .pts small, .news b small { font-size: .84rem; font-weight: 400; font-stretch: 100%; letter-spacing: 0; }
 .news b { text-align: right; }
 .log td small { overflow-wrap: anywhere; }
@@ -260,9 +260,6 @@ th:last-child, td:last-child { padding-right: 0; }
 .first .who small { margin-left: 3.05rem; margin-top: -.15rem; }
 .who div { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .7rem; }
 .tag { display: inline-block; font-size: .82rem; font-weight: 620; background: var(--tape); color: var(--print); border-radius: 4px; padding: .12rem .5rem; white-space: nowrap; }
-.share { width: 26%; }
-.bar { display: block; height: 14px; background: var(--line); border-radius: 0 3px 3px 0; max-width: 15rem; }
-.bar i { display: block; height: 100%; min-width: 3px; background: var(--tape); border-radius: inherit; }
 .aside { margin-top: 1rem; }
 .listing > .btn { margin-top: 1.2rem; }
 .find input { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--ink-2); border-radius: 6px; padding: .5rem .8rem; width: min(100%, 18rem); margin-bottom: 1.2rem; }
@@ -468,5 +465,5 @@ footer .built, footer .built a { font-size: .9rem; margin: 0; }
 @media (forced-colors: active) {
   .editor.colored pre { display: none; }
   .editor.colored textarea, .editor textarea::selection { color: CanvasText; }
-  .live, .piece.focus, .bar i { forced-color-adjust: none; }
+  .live, .piece.focus { forced-color-adjust: none; }
 }

@@ -10,8 +10,11 @@ verify.py reads GitHub's real output correctly. Needs GH_TOKEN.
     python3 scripts/test-verify-live.py
 """
 
+import json
 import os
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "ci"))
 import verify  # noqa: E402
@@ -30,4 +33,12 @@ ok = state == "accepted" and p["verdict"]["num"] == 13 and len(p["verdict"]["che
 state2, _, _, why2 = verify.decide(results, {**PR, "author_id": "1"}, DIGEST, lambda commit: True)
 print(state2, why2)
 ok = ok and state2 == "invalid" and "does not belong" in why2
+# The signature that is stored with a record is enough by itself.
+with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+    json.dump(verify.signature(results, p), f)
+    f.flush()
+    alone = subprocess.run(["gh", "attestation", "verify", FILE, "--repo", PR["head_repo"], "--bundle", f.name,
+                            "--cert-identity", verify.SIGNER_URI, "--predicate-type", verify.TYPE], capture_output=True, text=True)
+print("the stored signature alone:", alone.returncode, alone.stderr[-500:])
+ok = ok and alone.returncode == 0
 sys.exit(0 if ok else 1)
