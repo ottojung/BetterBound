@@ -231,60 +231,61 @@ theorem spec (l : List Nat) (hl : Small l) : program.Answers (args l) fun d n =>
 
 /-! ## The average -/
 
+/-- How likely each list is. -/
+local notation "chance" => Lists.geomUniform (Fin 256) 1000
+
 /-- A list is as likely as its reverse. -/
 theorem mean_reverse (f : List (Fin 256) → ℝ≥0∞) :
-    ∑' x, problem.dist x * f x.reverse = ∑' x, problem.dist x * f x := by
-  rw [← (Equiv.ofBijective _ List.reverse_involutive.bijective).tsum_eq fun x => problem.dist x * f x]
+    ∑' x, chance x * f x.reverse = ∑' x, chance x * f x := by
+  rw [← (Equiv.ofBijective _ List.reverse_involutive.bijective).tsum_eq fun x => chance x * f x]
   refine tsum_congr fun x => ?_
-  change Lists.geomUniform (Fin 256) 1000 x * _ = Lists.geomUniform (Fin 256) 1000 x.reverse * _
-  rw [Lists.geomUniform_apply, Lists.geomUniform_apply, List.length_reverse]; rfl
+  simp only [Lists.geomUniform_apply, Equiv.ofBijective_apply, List.length_reverse]
 
 /-- The bound on the steps for one list. -/
 def cost (x : List (Fin 256)) : ℕ :=
   wrong (x.map Fin.val) * onePass x.length + x.length * oneInsert x.length + 9
 
-/-- Four times the mean of a list and its reverse, as polynomials in the length and its logarithm. -/
-theorem cost_reverse (x : List (Fin 256)) : 2 * (cost x + cost x.reverse) ≤
-    Lists.polyAt [36, 196, 24] x.length +
-      Lists.polyAt [0, 11, 1] x.length * (1 * x.length + 0).log2 := by
+theorem spec_bytes (x : List (Fin 256)) : program.Answers (args (x.map Fin.val)) fun d n =>
+    Correct (x.map Fin.val) d ∧ (n : ℝ≥0∞) ≤ cost x := by
+  refine (spec (x.map Fin.val) fun a ha => ?_).mono fun d n ⟨h1, h2⟩ => ⟨h1, ?_⟩
+  · obtain ⟨b, -, rfl⟩ := List.mem_map.mp ha; exact b.isLt
+  · rw [List.length_map] at h2; exact Nat.cast_le.mpr h2
+
+/-- A bound on `2 ^ 12` times the cost of a list and its reverse together: a polynomial in the
+length. -/
+def both : List ℕ := Lists.logP [36, 196, 24] [0, 11, 1] 1 0 11
+
+theorem cost_reverse (x : List (Fin 256)) :
+    2 ^ 12 * (cost x + cost x.reverse) ≤ Lists.polyAt both x.length := by
+  refine le_trans ?_ (Lists.le_logP [36, 196, 24] [0, 11, 1] 1 0 11 x.length)
   have h := wrong_reverse (x.map Fin.val)
   rw [← List.map_reverse, List.length_map] at h
   have h := Nat.mul_le_mul_right (onePass x.length) h
   simp only [cost, List.length_reverse, Lists.polyAt, onePass, oneInsert, one_mul, add_zero] at h ⊢
   nlinarith
 
-/-- `2 ^ 13` times the mean. -/
-theorem mean_cost : ∑' x, problem.dist x * (cost x : ℝ≥0∞) ≤ (17822318 : ℕ) / (1 : ℕ) := by
-  have h : ∑' x, problem.dist x * (cost x : ℝ≥0∞) * 2 ^ 13 ≤ (17822318 * 2 ^ 13 : ℕ) := by
-    calc ∑' x, problem.dist x * (cost x : ℝ≥0∞) * 2 ^ 13
-        = ∑' x, problem.dist x * (((2 ^ 11 * (2 * (cost x + cost x.reverse)) : ℕ)) : ℝ≥0∞) := by
-          have h2 := mean_reverse fun x => (cost x : ℝ≥0∞)
-          have e : ∀ x, problem.dist x * (((2 ^ 11 * (2 * (cost x + cost x.reverse)) : ℕ)) : ℝ≥0∞) =
-              (problem.dist x * (cost x : ℝ≥0∞) + problem.dist x * (cost x.reverse : ℝ≥0∞)) *
-                2 ^ 12 := fun x => by push_cast; ring
-          simp only [e]
-          rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_add, h2]
-          ring
-      _ ≤ ∑' x, problem.dist x *
-            (Lists.polyAt (Lists.logP [36, 196, 24] [0, 11, 1] 1 0 11) x.length : ℝ≥0∞) := by
-          refine ENNReal.tsum_le_tsum fun x => ?_
-          gcongr
-          exact le_trans (Nat.mul_le_mul_left _ (cost_reverse x)) (Lists.le_logP _ _ 1 0 11 _)
-      _ ≤ (Lists.polyMean 1000 (Lists.logP [36, 196, 24] [0, 11, 1] 1 0 11) : ℕ) := by
-          rw [sizedBy fun n => (Lists.polyAt (Lists.logP [36, 196, 24] [0, 11, 1] 1 0 11) n : ℝ≥0∞)]
-          exact Lists.expect_polyAt_le 1000 _
-      _ ≤ _ := by exact_mod_cast (by decide +kernel : Lists.polyMean 1000
-          (Lists.logP [36, 196, 24] [0, 11, 1] 1 0 11) ≤ 17822318 * 2 ^ 13)
-  rw [ENNReal.tsum_mul_right] at h
+theorem mean_cost : ∑' x, chance x * (cost x : ℝ≥0∞) ≤ (17822318 : ℕ) / (1 : ℕ) := by
+  have h : (∑' x, chance x * (cost x : ℝ≥0∞)) * 2 ^ 13 ≤ ((17822318 * 2 ^ 13 : ℕ) : ℝ≥0∞) :=
+    calc (∑' x, chance x * (cost x : ℝ≥0∞)) * 2 ^ 13
+        = 2 ^ 12 * (∑' x, chance x * (cost x : ℝ≥0∞) + ∑' x, chance x * (cost x.reverse : ℝ≥0∞)) := by
+          rw [mean_reverse fun x => (cost x : ℝ≥0∞)]; ring
+      _ = ∑' x, chance x * ((2 ^ 12 * (cost x + cost x.reverse) : ℕ) : ℝ≥0∞) := by
+          rw [← tsum_add ENNReal.summable ENNReal.summable, ← ENNReal.tsum_mul_left]
+          refine tsum_congr fun x => ?_
+          push_cast; ring
+      _ ≤ ∑' x, chance x * (Lists.polyAt both x.length : ℝ≥0∞) :=
+          ENNReal.summable.tsum_le_tsum (fun x => by gcongr; exact cost_reverse x) ENNReal.summable
+      _ ≤ (Lists.polyMean 1000 both : ℕ) := by
+          rw [Lists.expect_length (Fin 256) 1000 fun n => (Lists.polyAt both n : ℝ≥0∞)]
+          exact Lists.expect_polyAt_le 1000 both
+      _ ≤ ((17822318 * 2 ^ 13 : ℕ) : ℝ≥0∞) := Nat.cast_le.mpr (by decide +kernel)
   rw [Nat.cast_one, div_one]
-  push_cast at h
+  rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] at h
   exact (ENNReal.mul_le_mul_iff_left (by norm_num) (by finiteness)).mp h
 
 /-- Insertion sort takes at most 17,822,318 steps on average. -/
 theorem certificate : Certified SortBytesLowMemory.problem program 17822318 1 :=
-  SortBytesLowMemory.problem.certify program (fun x => cost x) 17822318 1 (by decide +kernel) (by decide +kernel)
-    (by change Program.Without makers program; decide +kernel) (fun x => (spec (x.map Fin.val) fun a ha => by
-        obtain ⟨b, -, rfl⟩ := List.mem_map.mp ha; exact b.isLt).mono fun d n ⟨h1, h2⟩ =>
-      ⟨h1, by rw [List.length_map] at h2; exact_mod_cast h2⟩) mean_cost
+  SortBytesLowMemory.problem.certify program (fun x => cost x) 17822318 1 (by decide +kernel)
+    (by decide +kernel) (by change Program.Without makers program; decide +kernel) spec_bytes mean_cost
 
 end Submission
