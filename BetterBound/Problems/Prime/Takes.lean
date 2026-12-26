@@ -50,13 +50,14 @@ theorem takes_le (n : ℕ) : 10 * takes n 2 (n - 2) ≤ 7 * (n * (n.log2 + 1)) :
   have h5 : (10 * takes n 2 (n - 2) : ℝ) ≤ 7 * (n * (n.log2 + 1)) := by linarith
   exact_mod_cast h5
 
-/-- Ten times what the program costs, with the powers of the logarithm in order. -/
-theorem cost_le (n : ℕ) :
-    10 * cost n ≤ n * 270 + n.log2 * (n * 114 + n.log2 * (n * 14)) := by
+/-- Ten times what the program costs on a number `n` with logarithm at most `l`. -/
+theorem cost_le {n l : ℕ} (hl : n.log2 ≤ l) : 10 * cost n ≤ n * (270 + l * (114 + l * 14)) := by
   have := Nat.mul_le_mul_right (perTake n) (takes_le n)
   calc 10 * cost n = 10 * (n * perTry n) + 10 * takes n 2 (n - 2) * perTake n := by
         rw [cost]; ring
     _ ≤ 10 * (n * perTry n) + 7 * (n * (n.log2 + 1)) * perTake n := by gcongr
-    _ = _ := by rw [perTry, perTake]; ring
+    _ ≤ 10 * (n * (20 + 3 * l)) + 7 * (n * (l + 1)) * (10 + 2 * l) := by
+        rw [perTry, perTake]; gcongr
+    _ = _ := by ring
 
 end BetterBound.Problems.Prime

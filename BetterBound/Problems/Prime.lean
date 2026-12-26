@@ -37,7 +37,7 @@ theorem sizedBy : SizedBy problem size 1000000 := sizedBy_nat 1000000
 theorem bound (n : ℕ) : 10 * (cost n + 12) ≤
     Lists.logsAt [[120, 270], [0, 114], [0, 14]] n (1 * n + 0).log2 := by
   simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, zero_add]
-  linarith [cost_le n]
+  linarith [cost_le (le_refl n.log2)]
 
 /-- The reference program takes at most 879,854,574 steps on average. -/
 theorem reference_certified : Certified problem reference 879854574 1 :=
