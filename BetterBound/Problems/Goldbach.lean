@@ -49,14 +49,15 @@ theorem cost_add_le (m p q : ℕ) (h : p + q ≤ m) : cost p + cost q ≤ testCo
 theorem bound (m : ℕ) : 20 * (m / 2 * perEven m (testCost m) + (m + 2).log2 + 6) ≤
     Lists.logsAt [[120, 190, 410, 270], [20, 30, 20, 114], [0, 0, 0, 14]] m
       (1 * m + 2).log2 := by
-  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, zero_add]
+  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, zero_add,
+    perEven, perPair]
   have h1 : 2 * (m / 2) ≤ m := Nat.mul_div_le m 2
   have h2 : 10 * testCost m ≤ m * (270 + (m + 2).log2 * (114 + (m + 2).log2 * 14)) :=
     Nat.mul_div_le _ 10
   generalize (m + 2).log2 = l at *
   generalize testCost m = T at *
   calc _ = 2 * (m / 2) * (m * (10 * T) + m * (410 + 20 * l) + 190 + 30 * l) + 20 * l + 120 := by
-        rw [perEven, perPair]; ring
+        ring
     _ ≤ m * (m * (m * (270 + l * (114 + l * 14))) + m * (410 + 20 * l) + 190 + 30 * l) + 20 * l +
         120 := by gcongr
     _ = _ := by ring
