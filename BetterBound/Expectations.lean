@@ -138,6 +138,15 @@ theorem le_logP (cs ds : List ℕ) (a b k n : ℕ) :
     _ ≤ 2 ^ k * polyAt cs n + polyAt ds n * (2 ^ k * (k - 1) + (a * n + b)) := by gcongr
     _ = _ := by ring
 
+theorem le_logsP (a b k n : ℕ) : ∀ css : List (List ℕ),
+    2 ^ (k * css.length) * logsAt css n (a * n + b).log2 ≤ polyAt (logsP a b k css) n
+  | [] => by simp [logsAt]
+  | cs :: css => by
+    refine le_trans (le_of_eq_of_le ?_ (Nat.mul_le_mul_left (2 ^ k)
+      (Nat.add_le_add_left (Nat.mul_le_mul_right (a * n + b).log2 (le_logsP a b k n css)) _)))
+      (le_logP (scaleP (2 ^ (k * css.length)) cs) (logsP a b k css) a b k n)
+    rw [polyAt_scaleP, logsAt, List.length_cons, Nat.mul_succ, Nat.pow_add]; ring
+
 end Lists
 
 /-! ## Whole numbers -/
