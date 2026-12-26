@@ -130,6 +130,11 @@ theorem polyAt_succP (n : ℕ) : ∀ cs, polyAt (succP cs) n = polyAt cs (n + 1)
   | [] => rfl
   | c :: cs => by simp only [succP, polyAt_addP, polyAt, polyAt_succP n cs]; ring
 
+theorem logsAt_succP (n l : ℕ) : ∀ css, logsAt (css.map succP) n l = logsAt css (n + 1) l
+  | [] => rfl
+  | cs :: css => by
+    simp only [List.map_cons, logsAt, polyAt_succP, logsAt_succP n l css]
+
 theorem le_logP (cs ds : List ℕ) (a b k n : ℕ) :
     2 ^ k * (polyAt cs n + polyAt ds n * (a * n + b).log2) ≤ polyAt (logP cs ds a b k) n := by
   have h := Nat.mul_le_mul_left (polyAt ds n) (log2_le_line k (a * n + b))
