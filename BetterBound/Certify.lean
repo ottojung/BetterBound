@@ -57,6 +57,31 @@ theorem SizedBy.certify {p : Program} (cs ds : List ℕ) (a b k : ℕ) {num den 
       ⟨h1, le_trans (Nat.mul_le_mul_left _ h2) (Lists.le_logP cs ds a b k _)⟩)
     (Lists.expect_polyAt_le m _)).weaken num den (Nat.two_pow_pos k) hb.1 hb.2
 
+/-- The same for `q` times the steps, with one more polynomial `es` that is multiplied by the
+square of the logarithm. -/
+theorem SizedBy.certify_sq {p : Program} (q : ℕ) (cs ds es : List ℕ) (a b k : ℕ) {num den : ℕ}
+    (hvalid : p.valid = true) (hsize : p.size ≤ P.maxSize) (hbeh : P.Behaves p)
+    (h : ∀ x, p.Answers (P.args x) fun d n => P.Correct x d ∧
+      q * n ≤ Lists.polyAt cs (size x) + Lists.polyAt ds (size x) * (a * size x + b).log2 +
+        Lists.polyAt es (size x) * (a * size x + b).log2 ^ 2)
+    (hb : 0 < q ∧ 0 < den ∧ Lists.polyMean m (Lists.logP (Lists.scaleP (2 ^ k) cs)
+      (Lists.logP ds es a b k) a b k) * den ≤ num * (2 ^ k * 2 ^ k * q)) :
+    Certified P p num den := by
+  have hq : 0 < 2 ^ k * 2 ^ k * q := by have := hb.1; positivity
+  refine (hs.certify_mean _ hq (Lists.polyAt (Lists.logP (Lists.scaleP (2 ^ k) cs)
+    (Lists.logP ds es a b k) a b k)) hvalid hsize hbeh (fun x => (h x).mono fun _ n ⟨h1, h2⟩ =>
+      ⟨h1, ?_⟩) (Lists.expect_polyAt_le m _)).weaken num den hq hb.2.1 hb.2.2
+  refine le_trans ?_ (Lists.le_logP _ _ a b k _)
+  have h3 := Lists.le_logP ds es a b k (size x)
+  rw [Lists.polyAt_scaleP]
+  generalize (a * size x + b).log2 = l at h2 h3 ⊢
+  calc 2 ^ k * 2 ^ k * q * n = 2 ^ k * 2 ^ k * (q * n) := by ring
+    _ ≤ 2 ^ k * 2 ^ k * (Lists.polyAt cs (size x) + Lists.polyAt ds (size x) * l +
+        Lists.polyAt es (size x) * l ^ 2) := by gcongr
+    _ = 2 ^ k * (2 ^ k * Lists.polyAt cs (size x) +
+        2 ^ k * (Lists.polyAt ds (size x) + Lists.polyAt es (size x) * l) * l) := by ring
+    _ ≤ _ := by gcongr
+
 end
 
 /-- A list: its size is its length. -/

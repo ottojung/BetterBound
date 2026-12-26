@@ -1,182 +1,114 @@
-import BetterBound.ExecTactic
 import BetterBound.Problems.AbundantNumber.Task
+import BetterBound.Problems.Divides
 
 /-!
 # The reference program for `abundant-number`
 
-It tries every smaller number d. It counts up to n and starts again at 0 each
-time it reaches d, so d divides n if the count is at 0 at the end. Then it adds d
-to the sum, one unit at a time, and answers 1 if that takes the sum past n. This
-file uses only Lean's core library.
+It tries every smaller number d, and adds up those that divide n. To see whether d divides n,
+it takes d away from n again and again. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.AbundantNumber
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
+open Divides
 
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; does d divide n? Take d away until less than d is left
+(define (divides? d n)
+  (if (< n d)
+      (= n 0)
+      (divides? d (- n d))))
+
+; add up the divisors of n from d on
+(define (add-divisors n d sum)
+  (if (< d n)
+      (add-divisors n (+ d 1) (if (divides? d n) (+ sum d) sum))
+      sum))
+
 (define (abundant-number n)
-  (define zero 0)
-  (define d 0)
-  (define m 0)
-  (define count 0)
-  (define sum 0)
-  (define answer 0)
-  ; count from m to n, starting again at 0 at every multiple of d
-  (define (divide)
-    (if (not (= m n))
-        (begin
-          (set! m (+ m 1))
-          (set! count (+ count 1))
-          (if (= count d)
-              (set! count 0))
-          (divide))))
-  ; sum := sum + d, and answer := 1 if the sum goes past n
-  (define (add)
-    (if (not (= count d))
-        (begin
-          (if (= sum n)
-              (set! answer 1))
-          (set! count (+ count 1))
-          (set! sum (+ sum 1))
-          (add))))
-  (define (try)
-    (set! d (+ d 1))
-    (if (not (= d n))
-        (begin
-          (set! m 0)
-          (set! count 0)
-          (divide)
-          (if (= count zero)
-              (add))
-          (try))))
-  (if (not (= n zero))
-      (try))
-  answer)"
-
-theorem reference_valid : reference.valid = true := by decide +kernel
-
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
-
-scheme_stmts reference
-
-/-- `divide` leaves the remainder of n divided by d in `count`. -/
-theorem divide_spec {n d : Nat} (hd : 0 < d) {z s a : Val} {Q R} : ∀ k m c st, m + k = n →
-    c = m % d →
-    (∀ st', st' ≤ st + 7 * k + 1 → Q ⟨[N n, z, N d, N n, N (n % d), s, a], [], st'⟩) →
-    WP reference.stmt.divide Q R ⟨[N n, z, N d, N m, N c, s, a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro m c st hm hc hQ
-    obtain rfl : m = n := by omega
-    subst hc
-    wp_loop
-    exact hQ _ (by omega)
-  | succ k ih =>
-    intro m c st hm hc hQ
-    have hlt : c < d := hc ▸ Nat.mod_lt m hd
-    have hs : (m + 1) % d = if c + 1 = d then 0 else c + 1 := by
-      rw [Nat.add_mod, ← hc]
-      split
-      · next h =>
-        rcases Nat.lt_or_ge 1 d with h1 | h1
-        · rw [Nat.mod_eq_of_lt h1, h, Nat.mod_self]
-        · obtain rfl : d = 1 := by omega
-          omega
-      · rw [Nat.mod_eq_of_lt (a := 1) (by omega), Nat.mod_eq_of_lt (by omega)]
-    wp_loop <;> refine ih _ _ _ (by omega) (by rw [hs]; split <;> omega) ?_ <;>
-      exact fun st' h => hQ _ (by omega)
-
-/-- `add` with `k` units left to add. -/
-theorem add_spec {n : Nat} {z m : Val} {d : Nat} {Q R} : ∀ k c s a st, c + k = d →
-    a ≤ 1 → (a = 1 ↔ n < s) →
-    (∀ a' st', a' ≤ 1 → (a' = 1 ↔ n < s + k) → st' ≤ st + 6 * k + 1 →
-      Q ⟨[N n, z, N d, m, N d, N (s + k), N a'], [], st'⟩) →
-    WP reference.stmt.add Q R ⟨[N n, z, N d, m, N c, N s, N a], [], st⟩ := by
-  intro k
-  induction k with
-  | zero =>
-    intro c s a st hc ha h hQ
-    obtain rfl : c = d := by omega
-    wp_loop
-    exact hQ _ _ ha h (by omega)
-  | succ k ih =>
-    intro c s a st hc ha h hQ
-    wp_loop <;> exact ih _ _ _ _ (by omega) (by omega) (by omega) fun a' st' h1 h2 h3 => by
-      wp_exact hQ a' st' h1 (by omega) (by omega)
+  (< n (add-divisors n 1 0)))"
 
 /-- The sum of the numbers from 1 up to, but not including, `d` that divide `n`. -/
 def below (n d : Nat) : Nat := ((List.range d).filter fun e => 1 ≤ e ∧ e ∣ n).sum
 
 theorem below_succ {n d : Nat} (hd : 1 ≤ d) :
-    below n (d + 1) = below n d + if n % d = 0 then d else 0 := by
+    below n (d + 1) = below n d + if d ∣ n then d else 0 := by
   unfold below
   rw [List.range_succ, List.filter_append, List.sum_append]
   congr 1
-  by_cases h : d ∣ n
-  · simp [h, hd, Nat.mod_eq_zero_of_dvd h]
-  · have : n % d ≠ 0 := fun h' => h (Nat.dvd_of_mod_eq_zero h')
-    simp [h, this]
+  by_cases h : d ∣ n <;> simp [h, hd]
 
-/-- `try` with `k` more numbers to try after `d`. -/
-theorem try_spec {n : Nat} {Q R} : ∀ k d s a m c st, d + k + 1 = n →
-    s = below n (d + 1) → a ≤ 1 → (a = 1 ↔ n < s) →
-    (∀ a m c st', a ≤ 1 → (a = 1 ↔ n < divisorSum n) → st' ≤ st + (10 * n + 12) * k + 2 →
-      Q ⟨[N n, N 0, N n, m, c, N (divisorSum n), N a], [], st'⟩) →
-    WP reference.stmt.try Q R ⟨[N n, N 0, N d, m, c, N s, N a], [], st⟩ := by
-  intro k
+theorem below_le (n d : Nat) : below n d ≤ d * d := by
+  induction d with
+  | zero => exact Nat.le_refl _
+  | succ d ih =>
+    rcases Nat.eq_zero_or_pos d with rfl | hd
+    · simp [below, List.range_succ]
+    · rw [below_succ hd, Nat.add_mul, Nat.mul_add]; split <;> omega
+
+/-- What a number d costs, beside the rounds of `divides?`. -/
+def perNumber (n : Nat) : Nat := 25 + 5 * n.log2
+
+theorem add_spec (n k : Nat) : ∀ d t, d + k = n → 1 ≤ d →
+    Calls reference 1 [.int n, .int d, .int (below n d)] ⟨[], t⟩ fun v s =>
+      v = .int (divisorSum n) ∧
+        s.steps ≤ t + tries (10 + n.log2) n d k + k * perNumber n + n.log2 + 6 := by
   induction k with
   | zero =>
-    intro d s a m c st hd hs ha h hQ
-    subst hs
-    obtain rfl : d + 1 = n := by omega
-    wp_loop
-    exact hQ _ _ _ _ ha h (by omega)
+    intro d t hk hd
+    obtain rfl : d = n := by omega
+    have h1 : shorter d d ≤ d.log2 := shorter_log (by omega)
+    enter
+    rw [ite_eq_right (by omega)]
+    exact ⟨rfl, by omega⟩
   | succ k ih =>
-    intro d s a m c st hd hs ha h hQ
-    have e := below_succ (n := n) (d := d + 1) (by omega)
-    rw [← hs] at e
-    simp only [Nat.mul_succ] at hQ
-    wp_loop
-    refine divide_spec (by omega) n 0 _ _ (by omega) (Nat.zero_mod _).symm fun st' h' => ?_
-    wp
-    · rw [h_2]
-      -- a smaller number that divides n is at most half of n
-      have half : 2 * (d + 1) ≤ n := by
-        obtain ⟨q, hq⟩ := Nat.dvd_of_mod_eq_zero h_2
-        rcases q with _ | _ | q
-        · omega
-        · omega
-        · rw [hq, Nat.mul_comm 2]
-          exact Nat.mul_le_mul_left _ (by omega)
-      refine add_spec (d + 1) 0 _ _ _ (by omega) ha h fun a' st'' h1 h2 h3 => ?_
-      wp
-      rw [ite_eq_left h_2] at e
-      exact ih _ _ _ _ _ _ (by omega) e.symm h1 h2 fun a m c st3 g1 g2 g3 =>
-        hQ _ _ _ _ g1 g2 (by omega)
-    · rw [ite_eq_right h_2] at e
-      exact ih _ _ _ _ _ _ (by omega) e.symm ha h fun a m c st3 g1 g2 g3 =>
-        hQ _ _ _ _ g1 g2 (by omega)
+    intro d t hk hd
+    have h1 : shorter d n ≤ n.log2 := shorter_log (by omega)
+    have h2 : longest d 1 (d + 1 : Nat) ≤ n.log2 := longest_log (by omega) (by omega) (by omega)
+    have h3 : d.log2 ≤ n.log2 := log2_mono (by omega)
+    have h4 : (k + 1) * perNumber n = k * perNumber n + (25 + 5 * n.log2) := Nat.succ_mul ..
+    have hs := below_succ (n := n) hd
+    have next (t' : Nat) (ht : t' ≤ t + n / d * (10 + n.log2 + d.log2) + 25 + 5 * n.log2) :
+        Calls reference 1 [.int n, .int (d + 1 : Nat), .int (below n (d + 1))] ⟨[], t'⟩ fun v s =>
+          v = .int (divisorSum n) ∧ s.steps ≤ t + (tries (10 + n.log2) n d (k + 1) +
+            ((k + 1) * perNumber n + (n.log2 + 6))) :=
+      (ih (d + 1) t' (by omega) (by omega)).mono fun v s ⟨h5, h6⟩ => ⟨h5, by rw [tries]; omega⟩
+    enter
+    rw [ite_eq_left (by omega)]
+    refine (divides_spec (p := reference) rfl hd [] n _ (Nat.le_refl n)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h5⟩
+    step
+    split
+    · next h =>
+      rw [ite_eq_left h] at hs
+      have h6 : longest (below n d) d (below n d + d : Nat) ≤ 2 * n.log2 + 1 := by
+        have h7 := below_le n (d + 1)
+        have h8 := Nat.mul_le_mul (show d + 1 ≤ n by omega) (show d + 1 ≤ n by omega)
+        have h9 := log2_mul_le n n
+        have := longest_log (a := below n d) (b := d) (c := (below n d + d : Nat)) (n := n * n)
+          (by omega) (by omega) (by omega)
+        omega
+      rw [← hs] at h6 ⊢
+      refine next _ ?_; simp only at h5; omega
+    · next h =>
+      rw [show below n d = below n (d + 1) by simp [hs, h]]
+      refine next _ ?_; simp only at h5; omega
 
-/-- The reference program answers every number n in at most `10 n² + 12 n + 15`
-steps. -/
-theorem reference_spec (n : Nat) :
-    ∃ f, (run reference.code f (init n)).status = .halted ∧
-      (run reference.code f (init n)).steps ≤ (10 * n + 12) * n + 15 ∧
-      Correct n (run reference.code f (init n)) := by
-  wp_program reference
-  · obtain ⟨k, hk⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    have e : (10 * n + 12) * n = (10 * n + 12) * k + (10 * n + 12) := by
-      have := Nat.mul_succ (10 * n + 12) k
-      rwa [Nat.succ_eq_add_one, ← hk] at this
-    refine try_spec k 0 _ _ _ _ _ (by omega) (by simp [below]) (by omega) (by omega)
-      fun a m c st h1 h2 h => ?_
-    wp
-    exact ⟨by simp only; omega, fun t ht _ => flag_answers h1 h2 (ht 0 _ rfl)⟩
-  · obtain rfl : n = 0 := by omega
-    exact ⟨by simp only; omega, fun t ht _ => answers_of_false (by unfold Abundant; decide)
-      (ht 0 _ rfl)⟩
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : reference.Answers (args n) fun d t => Correct n d ∧
+    t ≤ tries (10 + n.log2) n 1 (n - 1) + n * perNumber n + 2 * n.log2 + 11 := by
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter
+  match n with
+  | 0 => enter; exact ⟨.bool false, rfl, Data.says_bool (by simp [Abundant, divisorSum]), by simp [tries, shorter]⟩
+  | n + 1 =>
+    refine (add_spec (n + 1) n 1 _ (by omega) (Nat.le_refl 1)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, h⟩
+    step
+    have h1 : shorter (n + 1 : Nat) (divisorSum (n + 1)) ≤ (n + 1).log2 := shorter_log (by omega)
+    have h2 := Nat.succ_mul n (perNumber (n + 1))
+    simp only [Nat.succ_eq_add_one] at h h2
+    exact ⟨.bool _, rfl, Data.says_bool (by simp [Abundant]), by simp only [Nat.add_sub_cancel]; omega⟩
 
 end BetterBound.Problems.AbundantNumber
