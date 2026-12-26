@@ -1,4 +1,5 @@
-import BetterBound.EveryInput
+import BetterBound.Certify
+import BetterBound.Reader
 
 /-!
 # What a problem's file says beside its definition
@@ -9,16 +10,15 @@ that name:
 * `problem`, the definition;
 * `reference_certified`, the proof about the reference program, whose bound is the
   starting record;
-* `entry`, what cannot be worked out from these two;
-* `listing` and `everyInput`, if the checker can run a program on every input.
+* `oneAnswer`, a proof that every input has one right answer, or else `judge`, a program
+  that says whether an answer is right, and its proof `judge_right`;
+* `entry`, what cannot be worked out from these;
+* `listing` and `everyInput`, if a program can be run on every input.
 
 `scripts/problem-facts.lean` reads all other facts off these, so none of them is written twice.
 -/
 
 namespace BetterBound
-
-/-- A row of bits, written as 0s and 1s. Spaces do not count. -/
-def Datum.bits (text : String) : Datum := .row ((text.toList.filter (· != ' ')).map (· == '1'))
 
 /-- What people write about a problem. -/
 structure Entry where
@@ -30,12 +30,7 @@ structure Entry where
   summary : String
   /-- The proof-checking budget, in thousands of kernel heartbeats. -/
   budget : Nat
-  /-- An example of an input. -/
-  sample : Datum
-  /-- Whether every input has only one right answer. Only then does the website call an
-  answer wrong because a proved program gives another one. -/
-  oneAnswer : Bool
-  /-- The operations that the problem's requirement rules out, for the website. -/
-  forbids : List String
+  /-- An example of an input: the values the program is called with. -/
+  sample : List Data
 
 end BetterBound
