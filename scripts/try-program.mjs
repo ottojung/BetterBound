@@ -27,8 +27,8 @@ const wrong = () => `the program answers ${r.say}.${r.should ? ` ${p.judge ? "A"
 
 if (r.problem) console.log(r.problem);
 else if (r.refused) console.log(`This program cannot run: ${r.refused}.`);
-else if (r.input !== undefined) console.log(`Wrong on the input ${r.input}\n${r.fault || wrong()}`);
-else if (r.fault) console.log(`The program stopped. ${r.fault}`);
+else if (r.input !== undefined) console.log(`${r.limit ? "Stopped" : "Wrong"} on the input ${r.input}\n${r.fault || wrong()}`);
+else if (r.fault) console.log(r.limit ? r.fault : `The program stopped with an error. ${r.fault}`);
 else if (input !== null) {
   console.log(`${count(r.steps)} steps on this input.`);
   console.log(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong: ${wrong()}` : `The answer is ${r.say}. Checking that takes too long for an input this large.`);

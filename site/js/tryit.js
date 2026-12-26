@@ -55,10 +55,10 @@ export function outcome(r, facts, record) {
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${r.fault ? esc(r.fault) : wrong(r, judge)}</p>
+    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${r.fault ? esc(r.fault) : wrong(r, judge)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
-  if (r.fault) return `<p><b class="bad">The program stopped.</b> ${esc(r.fault)}</p>`;
+  if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : "The program stopped with an error."}</b> ${esc(r.fault)}</p>`;
   const size = `<p class="aside">Size ${count(r.words)} of ${count(maxSize)} words</p>`;
   if (r.done) {
     const average = r.steps / r.done;

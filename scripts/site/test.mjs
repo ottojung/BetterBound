@@ -168,12 +168,15 @@ assert.throws(() => expressions(")"), Refused);
   assert.equal(said("(define (f n x) (if (= n 0) x (f (- n 1) (+ x x))))", 100, 1).split(" ")[0], String(2n ** 100n));
   assert.equal(said("(define (f v) (let* ((w (vector v v))) (vector-set! (vector-ref w 0) 0 7) (vector-ref w 1)))", [1, 2]), "(vector 7 2) in 11");
   assert.match(said("(define (f n) (if (= n 0) #t (f (- n 1))))", 1e6), /^#t in /);
+  // Calls are free, and still a run that never ends can be cut off.
+  let looks = 0;
+  assert.throws(() => prepare(program("(define (g) (g)) (define (f x) (g))"))([1], () => { if (++looks > 3) throw new Error("cut off"); }), /cut off/);
   const given = [1];
   said("(define (f v) (vector-set! v 0 2) v)", given);
   assert.deepEqual(given, [1], "a run leaves the inputs as they are");
   for (const [source, why] of [["(define (f n) (vector-ref (vector 1 2) n))", /cell 5 of a vector with 2 cells/], ["(define (f n) (+ n #t))", /uses \+ on #t, which is not a number/],
     ["(define (f n) (make-vector (- 0 n) 0))", /length -5/], ["(define (f n) (number->vector (- 0 n)))", /below 0/], ["(define (f n) (vector->number (vector n)))", /has to be|have to be #t or #f/],
-    ["(define (g n) (g n)) (define (f n) (g n))", /goes on for so long/], ["(define (f n) (make-vector 99999999999 n))", /too large/],
+    ["(define (f n) (make-vector 99999999999 n))", /too large/],
     ["(define (f n) (let* ((v (vector n))) (vector-set! v 0 v) v))", /in one another/]]) assert.match(said(source, 5), why, source);
 }
 
@@ -231,8 +234,8 @@ for (const [html, expected] of [
   [tried("count-ones", file("count-ones"), "(vector #t #f #t #t #f #f #f #f)"), /is an average.*other Run button/s],
   [tried("contains-one", "(define (f x) #f)", "(vector #f #t)"), /<strong>0<\/strong> steps.*Wrong.*<code>#f<\/code>.*The right answer is <code>#t<\/code>/s],
   [tried("three-in-a-row", "(define (f x) 2)", null), /A wrong answer.*data-use="\(vector /s],
-  [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped\.<\/b> It looks for cell 2 of a vector with 2 cells/],
-  [tried("prime", "(define (f x) (vector-ref (make-vector x 0) 1))", "99999999999"), /The program stopped\.<\/b> The program makes a vector that is too large for this page/],
+  [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped with an error\.<\/b> It looks for cell 2 of a vector with 2 cells/],
+  [tried("prime", "(define (f x) (vector-ref (make-vector x 0) 1))", "99999999999"), /This is too much for this page\.<\/b> The program makes a vector that is too large for this page/],
   [tried("contains-one", "(define (f x) <img>)", "(vector)"), /cannot run:<\/b> in &#39;f&#39;: &#39;&lt;img&gt;&#39; is not a name/],
   [tried("contains-one", file("contains-one"), "(vector <img>)"), /cannot be read: &#39;&lt;img&gt;&#39; is not a value/],
   [tried("prime", file("prime"), "97", { maxSize: 30 }), /it has \d+ words, and this problem allows 30/],

@@ -239,7 +239,7 @@ export const same = (a, b) => (isVector(a) && isVector(b) ? a.length === b.lengt
 /* A run */
 
 const EVERY = 2 ** 20; // calls, and steps, between two looks at how far a run is
-const STEPS = 1e11, CALLS = 2e9; // no run goes on for longer. A call is free, so steps alone would not end every run.
+const STEPS = 1e11, CALLS = 1e10; // no run goes on for longer. A call is free, so steps alone would not end every run.
 
 // A program ready to run: prepare(program)(args) gives { answer, steps } and leaves `args` as they
 // are. It throws a Fault or a TooLarge. Now and then it calls tick(steps), which may throw to end the run.
@@ -253,7 +253,7 @@ export function prepare(program) {
     const watch = (steps, left) => {
       tick(steps);
       calls += EVERY - Math.max(left, 0);
-      if (steps > STEPS || calls > CALLS) throw new TooLarge("The program goes on for so long that it was stopped. It may never end.");
+      if (steps > STEPS || calls > CALLS) throw new TooLarge("The program was stopped after 100 billion steps or 10 billion calls. It may need more, or it may never end.");
       return { calls: EVERY, steps: steps + EVERY };
     };
     try {

@@ -38,8 +38,9 @@ function refusal(facts, p, words) {
 //   { words, done, steps, exact, checked, small }  the runs on all those inputs, steps added up;
 //                                            exact if they are all there are. `checked` of the
 //                                            answers are right, and those on `small` more, smaller inputs
-//   { input, say, should } or { input, fault }  the first of them that went wrong
-//   { fault }                                the error that ended the one run
+//   { input, say, should } or { input, fault, limit }  the first of them that went wrong
+//   { fault, limit }                         why the one run did not end: an error, or, with `limit`,
+//                                            too much for this page
 export function attempt({ facts, program, proved, input, draws, patience }, report, random = Math.random) {
   const entry = INPUTS[facts.id];
   let words, run, code, given = null;
@@ -57,7 +58,7 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
   } catch (e) {
     if (e instanceof Refused) return { refused: e.message };
     if (e instanceof Misread) return { problem: e.message };
-    if (e instanceof TooLarge) return { fault: e.message };
+    if (e instanceof TooLarge) return { fault: e.message, limit: true };
     throw e;
   }
   const model = read(proved), modelRun = prepare(model), judge = facts.judge && prepare(read(facts.judge));
@@ -73,7 +74,7 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
       const { answer, steps } = run(args, tick);
       return { answer, steps, say: text(answer) };
     } catch (e) {
-      if (e instanceof Fault || e instanceof TooLarge) return { fault: e.message };
+      if (e instanceof Fault || e instanceof TooLarge) return { fault: e.message, limit: e instanceof TooLarge };
       throw e;
     }
   };
@@ -110,8 +111,8 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
     .map((args) => ({ args, size: extent(args) })).sort((a, b) => a.size - b.size);
   let left = isModel ? 0 : patience;
   for (const { args } of inputs) {
-    const { answer, fault, steps, say } = once(args);
-    if (fault) return { input: write(args), fault };
+    const { answer, steps, say, fault, limit } = once(args);
+    if (fault) return { input: write(args), fault, limit };
     total += steps;
     done++;
     if (left <= 0) continue;
@@ -128,8 +129,8 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
   for (let share = 1 / 4; result.checked < done && result.small < draws && share > 1e-15 && !enough();) {
     const args = entry.draw(random, share), slow = (steps) => steps > QUICK;
     if (known(modelRun, args, slow) === null) { share /= 4; continue; }
-    const { answer, fault, say } = once(args);
-    if (fault) return { input: write(args), fault };
+    const { answer, say, fault, limit } = once(args);
+    if (fault) return { input: write(args), fault, limit };
     const { right, should } = compare(args, answer, slow);
     if (right === null) { share /= 4; continue; }
     if (!right) return { input: write(args), say, should };
