@@ -22,9 +22,10 @@ theorem reference_certified : Certified problem reference 53 2 := by
     simp only [Program.Answers, problem, putAll, Data.put, putAll_bools]
     refine (spec x).mono fun v s ⟨h1, h2⟩ => ⟨.bool _, by simp only [Shows]; exact h1, rfl,
       le_div_of (by norm_num) ?_⟩
-    have := log2_le_line 1 x.length
+    have l := log2_le_line 1 x.length
     simp only [round] at h2
-    nlinarith
+    norm_num at l
+    nlinarith [Nat.mul_le_mul_left x.length l]
   · rw [Problem.mean_div]
     gcongr
     refine le_trans (BetterBound.Lists.expect_quadratic_le Bool 1 _ 2 29 18
