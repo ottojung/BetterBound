@@ -30,7 +30,7 @@ else if (r.refused) console.log(`This program cannot run: ${r.refused}.`);
 else if (r.input !== undefined) console.log(`${r.limit ? "Stopped" : "Wrong"} on the input ${r.input}\n${r.fault || wrong()}`);
 else if (r.fault) console.log(r.limit ? r.fault : `The program stopped with an error. ${r.fault}`);
 else if (input !== null) {
-  console.log(`${count(r.steps)} steps on this input.`);
+  console.log(`${count(r.steps)} ${r.steps === 1 ? "step" : "steps"} on this input.`);
   console.log(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong: ${wrong()}` : `The answer is ${r.say}. Checking that takes too long for an input this large.`);
 } else {
   console.log(`Steps on average over ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
