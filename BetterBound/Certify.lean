@@ -57,6 +57,21 @@ theorem SizedBy.certify {p : Program} (cs ds : List ℕ) (a b k : ℕ) {num den 
       ⟨h1, le_trans (Nat.mul_le_mul_left _ h2) (Lists.le_logP cs ds a b k _)⟩)
     (Lists.expect_polyAt_le m _)).weaken num den (Nat.two_pow_pos k) hb.1 hb.2
 
+/-- The same for a bound on `q` times the steps. -/
+theorem SizedBy.certify_times {p : Program} (q : ℕ) (cs ds : List ℕ) (a b k : ℕ) {num den : ℕ}
+    (hvalid : p.valid = true) (hsize : p.size ≤ P.maxSize) (hbeh : P.Behaves p)
+    (h : ∀ x, p.Answers (P.args x) fun d n => P.Correct x d ∧
+      q * n ≤ Lists.polyAt cs (size x) + Lists.polyAt ds (size x) * (a * size x + b).log2)
+    (hb : 0 < q ∧ 0 < den ∧ Lists.polyMean m (Lists.logP cs ds a b k) * den ≤ num * (2 ^ k * q)) :
+    Certified P p num den :=
+  (hs.certify_mean (2 ^ k * q) (Nat.mul_pos (Nat.two_pow_pos k) hb.1)
+    (Lists.polyAt (Lists.logP cs ds a b k)) hvalid hsize hbeh
+    (fun x => (h x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by
+      rw [Nat.mul_assoc]
+      exact le_trans (Nat.mul_le_mul_left _ h2) (Lists.le_logP cs ds a b k _)⟩)
+    (Lists.expect_polyAt_le m _)).weaken num den
+    (Nat.mul_pos (Nat.two_pow_pos k) hb.1) hb.2.1 hb.2.2
+
 end
 
 /-- A list: its size is its length. -/

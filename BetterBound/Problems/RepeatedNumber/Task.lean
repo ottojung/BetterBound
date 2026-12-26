@@ -1,30 +1,21 @@
-import BetterBound.Problems.Rows
+import BetterBound.Data
 
 /-!
 # The task of `repeated-number` and `repeated-number-in-place`
 
-The program takes a list of whole numbers from 0 to 65,535 and returns 1 if some
-number is in the list more than once, and 0 if all are different. This file uses
-only Lean's core library.
-
-The row holds the numbers one after another, 16 binary digits each, the lowest
-first.
+The program takes a vector of whole numbers from 0 to 65,535. It returns `#t` if some number
+is in the vector more than once, and `#f` if all are different. This file uses only Lean's
+core library.
 -/
 
 namespace BetterBound.Problems.RepeatedNumber
 
-open BetterBound
+def args (x : List Nat) : List Data := [.nums x]
 
-/-- Register 0 refers to the row of numbers. -/
-def init (xs : List Nat) : State := rowInit (numbersRow 16 xs)
+/-- Some number stands at two places of the list. -/
+def Repeated (x : List Nat) : Prop := ∃ n a b c, x = a ++ n :: b ++ n :: c
 
-/-- Some number stands at two different places of the list. -/
-def Repeated (xs : List Nat) : Prop :=
-  ∃ n a b c, xs = a ++ n :: b ++ n :: c
-
-/-- A final state is correct if register 0 holds 1 when some number is repeated,
-and 0 when not. -/
-def Correct (xs : List Nat) (s : State) : Prop := answers (Repeated xs) s
+def Correct (x : List Nat) (d : Data) : Prop := d.Says (Repeated x)
 
 example : Repeated [7, 5, 9, 5] := ⟨5, [7], [9], [], rfl⟩
 

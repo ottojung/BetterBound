@@ -1,217 +1,119 @@
-import BetterBound.ExecTactic
+import BetterBound.Problems.Pairs
+import BetterBound.Reader
 import BetterBound.Problems.CountInversions.Task
 
 /-!
 # The reference program for `count-inversions`
 
-It compares every number with every later one. To compare two numbers it counts up
-from 0 until it meets one of them. This file uses only Lean's core library.
+It compares every number with every later one. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.CountInversions
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (count-inversions row)
-  (define len (vector-length row))
-  (define eight 8)
-  (define pos 0)
-  (define k 0)
-  (define bit 0)
-  (define digits 0)
-  (define first 0)
-  (define later 0)
-  (define count 0)
-  (define next 0)
-  (define pairs 0)
-  ; copy the 8 digits from pos on
-  (define (fetch)
-    (if (not (= k eight))
-        (begin
-          (set! bit (vector-ref row pos))
-          (vector-set! digits k bit)
-          (set! k (+ k 1))
-          (set! pos (+ pos 1))
-          (fetch))))
-  ; count up to first or later. If later comes first, this pair counts
-  (define (compare)
-    (if (not (= count first))
-        (if (= count later)
-            (set! pairs (+ pairs 1))
-            (begin
-              (set! count (+ count 1))
-              (compare)))))
-  (define (each-later)
-    (if (not (= pos len))
-        (begin
-          (set! k 0)
-          (fetch)
-          (set! later (vector->number digits))
-          (set! count 0)
-          (compare)
-          (each-later))))
-  (define (each-first)
-    (if (not (= next len))
-        (begin
-          (set! pos next)
-          (set! k 0)
-          (fetch)
-          (set! first (vector->number digits))
-          (set! next pos)
-          (each-later)
-          (each-first))))
-  (set! digits (make-vector eight 0))
-  (each-first)
-  pairs)"
+def reference : Program := scheme! "
+; count, and how many of the numbers from place i on are smaller than n
+(define (smaller n xs i count)
+  (if (= i (vector-length xs))
+      count
+      (smaller n xs (+ i 1)
+        (if (< (vector-ref xs i) n)
+            (+ count 1)
+            count))))
 
-theorem reference_valid : reference.valid = true := by decide +kernel
+; go through the numbers from place i on and count the smaller ones after each
+(define (scan xs i count)
+  (if (= i (vector-length xs))
+      count
+      (scan xs (+ i 1)
+        (+ count (smaller (vector-ref xs i) xs (+ i 1) 0)))))
 
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
+(define (count-inversions xs)
+  (scan xs 0 0))"
 
-scheme_stmts reference
+/-- What comparing two numbers costs in a list of `n` numbers: 35 steps, 7 of them for numbers
+below 256, and three operations on numbers up to `n`. -/
+def pair (n : Nat) : Nat := 35 + 3 * n.log2
 
-/-- `fetch` with `m` more digits to copy. -/
-theorem fetch_spec {x : List Bool} {p n : Nat} (hx : At x p 8 n) {l a b c d e : Val} {Q R} :
-    ∀ m k t s st, k + m = 8 → Loaded 8 n k s →
-    (∀ t s st', Loaded 8 n 8 s → st' ≤ st + 6 * m + 1 →
-      Q ⟨[.vec 0, l, N 8, N (p + 8), N 8, t, .vec 1, a, b, c, d, e], [x, s], st'⟩) →
-    WP reference.stmt.fetch Q R
-      ⟨[.vec 0, l, N 8, N (p + k), N k, t, .vec 1, a, b, c, d, e], [x, s], st⟩ := by
-  have hin := hx.inside
-  intro m
-  induction m with
+theorem smaller_spec (n : Nat) (hn : n < 256) (x : List Nat) (k i count t : Nat)
+    (hk : i + k = x.length) (hcount : count ≤ i) :
+    Calls reference 0 [.int n, .vec 0, .int i, .int count] ⟨[x.map fun n : Nat => .int n], t⟩
+      fun v s => v = .int (count + smaller n (x.drop i) : Nat) ∧
+        s.heap = [x.map fun n : Nat => .int n] ∧
+        s.steps ≤ t + k * pair x.length + x.length.log2 + 8 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i count t with
   | zero =>
-    intro k t s st hk hs hQ
-    obtain rfl : k = 8 := by omega
-    wp_loop
-    exact hQ _ _ _ hs (by omega)
-  | succ m ih =>
-    intro k t s st hk hs hQ
-    have hl := hs.len
-    wp_loop
-    exact ih (k + 1) _ _ _ (by omega) (hs.next hx (by omega)) fun t s st' h1 h2 =>
-      hQ _ _ _ h1 (by omega)
+    enter
+    simp [show i = x.length by omega, smaller] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have h2 : longest count 1 (count + 1 : Nat) ≤ x.length.log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have h3 : shorter x[i] n ≤ 7 := shorter_le (by omega)
+    have hr : (k + 1) * pair x.length = k * pair x.length + (35 + 3 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map fun n : Nat => Val.int n)[i]? = some (.int x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      refine (ih (i + 1) _ _ (by omega) (by omega) (shorter_log (by omega))).mono
+        fun v s ⟨h1, h2, h3⟩ => ⟨?_, h2, by omega⟩
+      rw [h1, smaller, smaller, List.countP_cons_of_pos (by simpa using h)]; congr 2; omega
+    · next h =>
+      refine (ih (i + 1) _ _ (by omega) (by omega) (shorter_log (by omega))).mono
+        fun v s ⟨h1, h2, h3⟩ => ⟨?_, h2, by omega⟩
+      rw [h1, smaller, smaller, List.countP_cons_of_neg (by simpa using h)]
 
-/-- `compare` with `m` more to count up to `a`, the first number. -/
-theorem compare_spec {x s : List Bool} {l p k t d : Val} {a b : Nat} {Q R} : ∀ m c e st,
-    c + m = a → c ≤ b →
-    (∀ c st', st' ≤ st + 4 * m + 4 →
-      Q ⟨[.vec 0, l, N 8, p, k, t, .vec 1, N a, N b, c, d, N (e + if b < a then 1 else 0)],
-        [x, s], st'⟩) →
-    WP reference.stmt.compare Q R
-      ⟨[.vec 0, l, N 8, p, k, t, .vec 1, N a, N b, N c, d, N e], [x, s], st⟩ := by
-  intro m
-  induction m with
+/-- What each number costs beside its pairs, twice over. -/
+def extra (n : Nat) : Nat := 29 + 9 * n.log2
+
+/-- The bound is stated twice over, because the pairs are half of the square. -/
+theorem scan (x : List Nat) (hx : ∀ a ∈ x, a < 256) (k i count t : Nat) (hk : i + k = x.length)
+    (hcount : count ≤ i * x.length) :
+    Calls reference 1 [.vec 0, .int i, .int count] ⟨[x.map fun n : Nat => .int n], t⟩ fun v s =>
+      v = .int (count + inversions (x.drop i) : Nat) ∧
+        2 * s.steps ≤ 2 * t + k * k * pair x.length + k * extra x.length + 2 * x.length.log2 + 16 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i count t with
   | zero =>
-    intro c e st hc hb hQ
-    obtain rfl : c = a := by omega
-    rw [ite_eq_right (by omega)] at hQ
-    wp_loop
-    exact hQ _ (st + 1) (by omega)
-  | succ m ih =>
-    intro c e st hc hb hQ
-    wp_loop
-    · rw [ite_eq_left (by omega)] at hQ
-      exact hQ _ _ (by omega)
-    · exact ih _ _ _ (by omega) (by omega) fun c st' h => hQ _ _ (by omega)
+    enter
+    simp [show i = x.length by omega, inversions] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hs : smaller x[i] (x.drop (i + 1)) ≤ x.length :=
+      Nat.le_trans List.countP_le_length (by simp)
+    have hm : i * x.length + x.length = (i + 1) * x.length := (Nat.succ_mul ..).symm
+    have hm' : (i + 1) * x.length ≤ x.length * x.length := Nat.mul_le_mul_right _ hi
+    have h2 : longest count (smaller x[i] (x.drop (i + 1)))
+        (count + smaller x[i] (x.drop (i + 1)) : Nat) ≤ 2 * x.length.log2 + 1 := by
+      have := log2_mul_le x.length x.length
+      exact Nat.le_trans (longest_log (n := x.length * x.length) (by omega) (by omega) (by omega))
+        (by omega)
+    have hp : pair x.length = 35 + 3 * x.length.log2 := rfl
+    have hr : (k + 1) * extra x.length = k * extra x.length + (29 + 9 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hq := square_succ k (pair x.length)
+    have hc : (x.map fun n : Nat => Val.int n)[i]? = some (.int x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, inversions]
+    refine (smaller_spec x[i] (hx _ (List.getElem_mem hi)) x k (i + 1) 0 _ (by omega) (by omega)).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h3⟩
+    simp only at h3
+    step
+    exact (ih (i + 1) _ _ (by omega) (by omega) (shorter_log (by omega))).mono fun v s ⟨h4, h5⟩ =>
+      ⟨by rw [h4, Nat.add_assoc], by omega⟩
 
-/-- `each-later` with the numbers `ys` still to come. -/
-theorem later_spec {xs : List Nat} (hxs : ∀ n ∈ xs, n < 256) {a : Nat} (ha : a < 256) {d : Val}
-    {Q R} : ∀ ys i k t b c e s st,
-    xs.drop i = ys → i + ys.length = xs.length → s.length = 8 →
-    (∀ k t b c s st', s.length = 8 → st' ≤ st + 1098 * ys.length + 1 →
-      Q ⟨[.vec 0, N (xs.length * 8), N 8, N (xs.length * 8), k, t, .vec 1, N a, b, c, d,
-        N (e + smaller a ys)], [numbersRow 8 xs, s], st'⟩) →
-    WP reference.stmt.«each-later» Q R
-      ⟨[.vec 0, N (xs.length * 8), N 8, N (i * 8), k, t, .vec 1, N a, b, c, d, N e],
-        [numbersRow 8 xs, s], st⟩ := by
-  intro ys
-  induction ys with
-  | nil =>
-    intro i k t b c e s st hy hi hs hQ
-    simp only [List.length_nil] at hi hQ
-    wp_loop
-    wp_exact hQ _ _ _ _ s (st + 1) hs (by omega)
-  | cons n ys ih =>
-    intro i k t b c e s st hy hi hs hQ
-    simp only [List.length_cons] at hi hQ
-    have hlt : i < xs.length := by omega
-    rw [List.drop_eq_getElem_cons hlt] at hy
-    injection hy with hn hy
-    have hn' : n < 256 := hn ▸ hxs _ (List.getElem_mem hlt)
-    have hx := at_numbersRow (w := 8) hlt
-    rw [hn] at hx
-    wp_loop
-    refine fetch_spec hx 8 0 _ _ _ rfl (.start hs) fun t s st₁ h1 h2 => ?_
-    have hs := h1.len
-    wp
-    rw [h1.done hn']
-    refine compare_spec a 0 e _ (by omega) (by omega) fun c st₂ h3 => ?_
-    wp
-    rw [show i * 8 + 8 = (i + 1) * 8 by omega]
-    refine ih _ _ _ _ _ _ _ _ hy (by omega) hs fun k t b c s st' h4 h5 => ?_
-    have he : e + smaller a (n :: ys) = e + (if n < a then 1 else 0) + smaller a ys := by
-      simp only [smaller, List.countP_cons, decide_eq_true_eq]; omega
-    rw [he] at hQ
-    exact hQ _ _ _ _ _ _ h4 (by omega)
-
-/-- `each-first` with the numbers `ys` still to come. The bound on the steps is
-stated twice over, because the pairs are half of the square. -/
-theorem first_spec {xs : List Nat} (hxs : ∀ n ∈ xs, n < 256) {Q R} : ∀ ys i p k t a b c e s st,
-    xs.drop i = ys → i + ys.length = xs.length → s.length = 8 →
-    (∀ i p k t a b c s st', 2 * st' ≤ 2 * st + (1098 * ys.length + 0) * ys.length + 2 →
-      Q ⟨[.vec 0, N (xs.length * 8), N 8, p, k, t, .vec 1, a, b, c, i, N (e + inversions ys)],
-        [numbersRow 8 xs, s], st'⟩) →
-    WP reference.stmt.«each-first» Q R
-      ⟨[.vec 0, N (xs.length * 8), N 8, p, k, t, .vec 1, a, b, c, N (i * 8), N e],
-        [numbersRow 8 xs, s], st⟩ := by
-  intro ys
-  induction ys with
-  | nil =>
-    intro i p k t a b c e s st hy hi hs hQ
-    simp only [List.length_nil] at hi hQ
-    wp_loop
-    exact hQ _ _ _ _ _ _ _ _ (st + 1) (by omega)
-  | cons n ys ih =>
-    intro i p k t a b c e s st hy hi hs hQ
-    have hsq : (1098 * (ys.length + 1) + 0) * (ys.length + 1) =
-        (1098 * ys.length + 0) * ys.length + 2196 * ys.length + 1098 := by
-      simp only [Nat.mul_add, Nat.add_mul]; omega
-    simp only [List.length_cons] at hi hQ
-    rw [hsq] at hQ
-    have hlt : i < xs.length := by omega
-    rw [List.drop_eq_getElem_cons hlt] at hy
-    injection hy with hn hy
-    have hn' : n < 256 := hn ▸ hxs _ (List.getElem_mem hlt)
-    have hx := at_numbersRow (w := 8) hlt
-    rw [hn] at hx
-    wp_loop
-    refine fetch_spec hx 8 0 _ _ _ rfl (.start hs) fun t s st₁ h1 h2 => ?_
-    have hs := h1.len
-    wp
-    rw [h1.done hn', show i * 8 + 8 = (i + 1) * 8 by omega]
-    refine later_spec hxs hn' ys _ _ _ _ _ _ _ _ hy (by omega) hs fun k t b c s st₂ h3 h4 => ?_
-    wp
-    refine ih _ _ _ _ _ _ _ _ _ _ hy (by omega) h3 fun i p k t a b c s st' h5 => ?_
-    rw [Nat.add_assoc] at hQ ⊢
-    exact hQ _ _ _ _ _ _ _ _ _ (by omega)
-
-/-- The reference program answers every list of n numbers in at most
-`549 n² + 35` steps. -/
-theorem reference_spec (xs : List Nat) (hxs : ∀ n ∈ xs, n < 256) :
-    ∃ f, (run reference.code f (init xs)).status = .halted ∧
-      (run reference.code f (init xs)).steps ≤ 549 * xs.length * xs.length + 35 ∧
-      Correct xs (run reference.code f (init xs)) := by
-  wp_program reference
-  rw [length_numbersRow]
-  refine first_spec hxs xs 0 _ _ _ _ _ _ _ _ _ rfl (by omega) (by simp) ?_
-  intro i p k t a b c s st h
-  have e : (1098 * xs.length + 0) * xs.length = 2 * (549 * xs.length * xs.length) := by
-    rw [← Nat.mul_assoc, ← Nat.mul_assoc]; rfl
-  wp
-  refine ⟨by simp only; omega, fun t ht _ => ?_⟩
-  rw [Correct, ht 0 _ rfl, Nat.zero_add]
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Nat) (hx : ∀ a ∈ x, a < 256) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ 2 * n ≤
+      x.length * x.length * pair x.length + x.length * extra x.length + 2 * x.length.log2 + 18 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_nats]
+  enter
+  exact (scan x hx x.length 0 0 _ (by omega) (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.int (inversions x), by rw [h1]; simp [Shows], rfl, by omega⟩
 
 end BetterBound.Problems.CountInversions

@@ -1,194 +1,197 @@
-import BetterBound.ExecTactic
+import BetterBound.Problems.Pairs
+import BetterBound.Reader
 import BetterBound.Problems.BestTrade.Task
 
 /-!
 # The reference program for `best-trade`
 
-It tries every day to buy on, and for each one follows the price to the end of
-the row, keeping the best gain so far. This file uses only Lean's core library.
+It tries every day to buy on, and for each one follows the price to the end, keeping the best
+gain so far. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.BestTrade
 
-open BetterBound BetterBound.Scheme BetterBound.Exec
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (best-trade days)
-  (define n (vector-length days))
-  (define buy 0)
-  (define day 0)
-  (define up 0)
-  (define one 1)
-  (define gain 0)
-  (define best 0)
-  ; follow the price from this day to the end. The gain changes by 1 a day, so
-  ; it can only beat the best one by going up from exactly there
-  (define (follow)
-    (if (not (= day n))
-        (begin
-          (set! up (vector-ref days day))
-          (if (= up one)
-              (begin
-                (if (= gain best)
-                    (set! best (+ best 1)))
-                (set! gain (+ gain 1)))
-              (set! gain (- gain 1)))
-          (set! day (+ day 1))
-          (follow))))
-  ; try every day to buy on
-  (define (try)
-    (if (not (= buy n))
-        (begin
-          (set! day buy)
-          (set! gain 0)
-          (follow)
-          (set! buy (+ buy 1))
-          (try))))
-  (try)
-  best)"
+def reference : Program := scheme! "
+(define (larger a b)
+  (if (< a b) b a))
 
-theorem reference_valid : reference.valid = true := by decide +kernel
+; gain is what the trade has gained before this day
+(define (follow changes day gain best)
+  (if (= day (vector-length changes))
+      best
+      (let* ((next (+ gain (vector-ref changes day))))
+        (follow changes (+ day 1) next (larger next best)))))
 
-theorem reference_size : reference.code.byteSize ≤ 10240 := by decide +kernel
+; try to buy on this day, then on the ones after it
+(define (try changes day best)
+  (if (= day (vector-length changes))
+      best
+      (try changes (+ day 1) (follow changes day 0 best))))
 
-scheme_stmts reference
+(define (best-trade changes)
+  (try changes 0 0))"
 
-theorem change_append (a b : List Bool) : change (a ++ b) = change a + change b := by
-  induction a with
-  | nil => simp [change]
-  | cons c a ih => simp only [List.cons_append, change, ih]; omega
+/-! ## Trades on lists -/
 
-/-- `m` is the best of `m₀` and `g` plus the change over the first days of `y`. -/
-structure Best (m₀ : Nat) (g : Int) (y : List Bool) (m : Nat) : Prop where
-  old : m₀ ≤ m
-  all : ∀ b c, y = b ++ c → g + change b ≤ m
-  made : m = m₀ ∨ ∃ b c, y = b ++ c ∧ g + change b = m
+/-- The best gain, starting from `best`, of a trade that has gained `gain` before the days `x`. -/
+def follow (gain best : Int) : List Int → Int
+  | [] => best
+  | c :: x => follow (gain + c) (max (gain + c) best) x
 
-theorem Best.cons {m₀ m₁ m : Nat} {g : Int} {up : Bool} {y : List Bool}
-    (h : Best m₁ (g + if up then 1 else -1) y m) (hg : g ≤ m₀)
-    (h₁ : m₁ = m₀ ∨ (m₁ : Int) = g + if up then 1 else -1) (h0 : m₀ ≤ m₁) :
-    Best m₀ g (up :: y) m := by
-  refine ⟨Nat.le_trans h0 h.old, ?_, ?_⟩
-  · intro b c hb
-    have := h.old
-    match b with
-    | [] => simp only [change]; omega
-    | u :: b =>
-      simp only [List.cons_append, List.cons.injEq] at hb
-      obtain ⟨rfl, hb⟩ := hb
-      have := h.all b c hb
-      simp only [change]; omega
-  · rcases h.made with h' | ⟨b, c, hb, h'⟩
-    · rcases h₁ with h₁ | h₁
-      · exact .inl (h'.trans h₁)
-      · exact .inr ⟨[up], y, rfl, by simp only [change]; omega⟩
-    · exact .inr ⟨up :: b, c, by rw [hb]; rfl, by simp only [change]; omega⟩
+def try' (best : Int) : List Int → Int
+  | [] => best
+  | c :: x => try' (follow 0 best (c :: x)) x
 
-/-- `follow` with the days `y` still to come. -/
-theorem follow_spec {x : List Bool} {buy : Val} {Q R} :
-    ∀ (y : List Bool) i u (g : Int) (m₀ : Nat) st,
-    x.drop i = y → i + y.length = x.length → g ≤ m₀ →
-    (∀ i u g' m st', Best m₀ g y m → st' ≤ st + 10 * y.length + 1 →
-      Q ⟨[.vec 0, N x.length, buy, i, u, N 1, g', N m], [x], st'⟩) →
-    WP reference.stmt.follow Q R
-      ⟨[.vec 0, N x.length, buy, N i, u, N 1, .num g, N m₀], [x], st⟩ := by
-  intro y
-  induction y with
+theorem le_follow (gain best : Int) (x : List Int) : best ≤ follow gain best x := by
+  induction x generalizing gain best with
+  | nil => exact Int.le_refl _
+  | cons c x ih => have := ih (gain + c) (max (gain + c) best); simp only [follow]; omega
+
+theorem le_try (best : Int) (x : List Int) : best ≤ try' best x := by
+  induction x generalizing best with
+  | nil => exact Int.le_refl _
+  | cons c x ih => exact Int.le_trans (le_follow ..) (ih _)
+
+/-- No trade gains more. -/
+theorem follow_all {gain best : Int} {x : List Int} (h : gain ≤ best) (b c) (hx : x = b ++ c) :
+    gain + b.sum ≤ follow gain best x := by
+  induction b generalizing gain best x with
+  | nil => have := le_follow gain best x; simp only [List.sum_nil]; omega
+  | cons d b ih =>
+    subst hx
+    have := ih (gain := gain + d) (best := max (gain + d) best) (by omega) rfl
+    simp only [List.cons_append, follow, List.sum_cons]; omega
+
+theorem try_all {best : Int} (h : 0 ≤ best) {x : List Int} (a b c) (hx : x = a ++ b ++ c) :
+    b.sum ≤ try' best x := by
+  induction a generalizing best x with
   | nil =>
-    intro i u g m₀ st hy hi hg hQ
-    simp only [List.length_nil] at hi hQ
-    wp_loop
-    refine hQ _ _ _ _ _ ⟨Nat.le_refl _, ?_, .inl rfl⟩ (by omega)
-    intro b c hb
-    obtain ⟨rfl, -⟩ := List.append_eq_nil_iff.mp hb.symm
-    simp only [change]; omega
-  | cons c y ih =>
-    intro i u g m₀ st hy hi hg hQ
-    obtain ⟨hb, hy', hi'⟩ := drop_cons hy
-    simp only [List.length_cons] at hi hQ
-    cases c with
-    | true =>
-      simp only [ite_true] at hb
-      wp_loop <;> refine ih _ _ _ _ _ hy' (by omega) (by omega) fun i u g' m st' h1 h2 => ?_ <;>
-        exact hQ _ _ _ _ _ (h1.cons hg (by first | exact .inl rfl | (simp only [ite_true]; omega))
-          (by omega)) (by omega)
-    | false =>
-      simp only [Bool.false_eq_true, ite_false] at hb
-      wp_loop
-      refine ih _ _ _ _ _ hy' (by omega) (by omega) fun i u g' m st' h1 h2 => ?_
-      exact hQ _ _ _ _ _ (h1.cons hg (.inl rfl) (by omega)) (by omega)
+    cases x with
+    | nil => simp only [List.nil_append, List.nil_eq, List.append_eq_nil_iff] at hx; simpa [hx.1, try'] using h
+    | cons d x =>
+      have := follow_all h b c (by simpa using hx)
+      have := le_try (follow 0 best (d :: x)) x
+      simp only [try']; omega
+  | cons d a ih =>
+    subst hx
+    exact ih (Int.le_trans h (le_follow ..)) rfl
 
-/-- `m` is the best of `m₀` and the change over any days in a row in `y`. -/
-structure BestOf (m₀ : Nat) (y : List Bool) (m : Nat) : Prop where
-  old : m₀ ≤ m
-  all : ∀ a b c, y = a ++ b ++ c → change b ≤ m
-  made : m = m₀ ∨ ∃ a b c, y = a ++ b ++ c ∧ change b = m
+/-- Some trade gains this. -/
+theorem follow_made (gain best : Int) (x : List Int) :
+    follow gain best x = best ∨ ∃ b c, x = b ++ c ∧ gain + b.sum = follow gain best x := by
+  induction x generalizing gain best with
+  | nil => exact .inl rfl
+  | cons d x ih =>
+    rcases ih (gain + d) (max (gain + d) best) with h | ⟨b, c, rfl, h⟩
+    · simp only [follow, h]
+      by_cases hd : gain + d ≤ best
+      · exact .inl (by omega)
+      · exact .inr ⟨[d], x, rfl, by simp only [List.sum_cons, List.sum_nil]; omega⟩
+    · exact .inr ⟨d :: b, c, rfl, by simp only [follow, ← h, List.sum_cons]; omega⟩
 
-/-- `try` with the days `y` still to try. The bound on the steps is stated twice
-over, because all the trades together are half of the square. -/
-theorem try_spec {x : List Bool} {Q R} : ∀ (y : List Bool) i d u g (m₀ : Nat) st,
-    x.drop i = y → i + y.length = x.length →
-    (∀ i d u g m st', BestOf m₀ y m →
-      2 * st' ≤ 2 * st + (10 * y.length + 22) * y.length + 2 →
-      Q ⟨[.vec 0, N x.length, i, d, u, N 1, g, N m], [x], st'⟩) →
-    WP reference.stmt.try Q R
-      ⟨[.vec 0, N x.length, N i, d, u, N 1, g, N m₀], [x], st⟩ := by
-  intro y
-  induction y with
-  | nil =>
-    intro i d u g m₀ st hy hi hQ
-    simp only [List.length_nil] at hi hQ
-    wp_loop
-    refine hQ _ _ _ _ _ _ ⟨Nat.le_refl _, ?_, .inl rfl⟩ (by omega)
-    intro a b c hb
-    obtain ⟨h, -⟩ := List.append_eq_nil_iff.mp hb.symm
-    obtain ⟨-, rfl⟩ := List.append_eq_nil_iff.mp h
-    simp only [change]; omega
-  | cons c y ih =>
-    intro i d u g m₀ st hy hi hQ
-    obtain ⟨-, hy', hi'⟩ := drop_cons hy
-    have hsq : (10 * (y.length + 1) + 22) * (y.length + 1) =
-        (10 * y.length + 22) * y.length + 20 * y.length + 32 := by
-      simp only [Nat.mul_add, Nat.add_mul]; omega
-    simp only [List.length_cons] at hi hQ
-    rw [hsq] at hQ
-    wp_loop
-    refine follow_spec _ _ _ _ _ _ hy (by simp only [List.length_cons]; omega) (by omega) ?_
-    intro j u g m₁ st' h1 h2
-    simp only [List.length_cons] at h2
-    wp
-    refine ih _ _ _ _ _ _ hy' (by omega) fun i d u g m st'' h3 h4 => ?_
-    refine hQ _ _ _ _ _ _ ⟨Nat.le_trans h1.old h3.old, ?_, ?_⟩ (by omega)
-    · intro a b c' hb
-      match a with
-      | [] =>
-        have := h1.all b c' (by simpa using hb)
-        have := h3.old
-        omega
-      | a₀ :: a =>
-        simp only [List.cons_append, List.cons.injEq] at hb
-        exact h3.all a b c' hb.2
-    · rcases h3.made with h | ⟨a, b, c', hb, h⟩
-      · rcases h1.made with h' | ⟨b, c', hb, h'⟩
-        · exact .inl (h.trans h')
-        · exact .inr ⟨[], b, c', by simpa using hb, by omega⟩
-      · exact .inr ⟨c :: a, b, c', by rw [hb]; simp, h⟩
+theorem try_made (best : Int) (x : List Int) :
+    try' best x = best ∨ ∃ a b c, x = a ++ b ++ c ∧ b.sum = try' best x := by
+  induction x generalizing best with
+  | nil => exact .inl rfl
+  | cons d x ih =>
+    rcases ih (follow 0 best (d :: x)) with h | ⟨a, b, c, h1, h⟩
+    · simp only [try', h]
+      rcases follow_made 0 best (d :: x) with h | ⟨b, c, h1, h⟩
+      · exact .inl h
+      · exact .inr ⟨[], b, c, h1, by omega⟩
+    · exact .inr ⟨d :: a, b, c, by rw [h1]; rfl, h⟩
 
-/-- The reference program answers every row of n days in at most
-`5 n² + 11 n + 10` steps. -/
-theorem reference_spec (x : List Bool) :
-    ∃ f, (run reference.code f (init x)).status = .halted ∧
-      (run reference.code f (init x)).steps ≤ 5 * x.length * x.length + 11 * x.length + 10 ∧
-      Correct x (run reference.code f (init x)) := by
-  wp_program reference
-  refine try_spec x 0 _ _ _ _ _ rfl (by omega) fun i d u g m st h1 h2 => ?_
-  have e : (10 * x.length + 22) * x.length = 2 * (5 * x.length * x.length) + 22 * x.length := by
-    rw [Nat.add_mul, ← Nat.mul_assoc, ← Nat.mul_assoc]
-  wp
-  refine ⟨by simp only; omega, fun t h _ => ⟨m, ?_, h1.all, h 0 _ rfl⟩⟩
-  rcases h1.made with h | h
-  · exact ⟨[], [], x, rfl, by rw [h]; rfl⟩
+theorem try_best (x : List Int) : Best x (try' 0 x) := by
+  refine ⟨?_, try_all (Int.le_refl 0)⟩
+  rcases try_made 0 x with h | h
+  · exact ⟨[], [], x, rfl, h.symm⟩
   · exact h
+
+/-! ## The program does that -/
+
+/-- Changes of at most 1. -/
+def Small (x : List Int) : Prop := ∀ c ∈ x, c.natAbs ≤ 1
+
+theorem larger_spec (n : Nat) (a b : Int) (hb : b.natAbs ≤ n) (h : Heap) (t : Nat) :
+    Calls reference 0 [.int a, .int b] ⟨h, t⟩ fun v s =>
+      v = .int (max a b) ∧ s.heap = h ∧ s.steps ≤ t + n.log2 + 6 := by
+  have hc : shorter a b ≤ n.log2 := shorter_log (.inr hb)
+  enter
+  split
+  · next h => rw [Int.max_eq_right (by omega)]; exact ⟨rfl, by omega⟩
+  · next h => rw [Int.max_eq_left (by omega)]; exact ⟨rfl, by omega⟩
+
+/-- What a day of a trade costs, in a list of `n` days. -/
+def dayCost (n : Nat) : Nat := 27 + 4 * n.log2
+
+theorem follow_spec (x : List Int) (hx : Small x) (k i t : Nat) (gain best : Int)
+    (hk : i + k = x.length) (hg : gain.natAbs ≤ i) (h0 : 0 ≤ best) (hb : best.natAbs ≤ x.length) :
+    Calls reference 1 [.vec 0, .int i, .int gain, .int best] ⟨[x.map .int], t⟩ fun v s =>
+      v = .int (follow gain best (x.drop i)) ∧ s.heap = [x.map .int] ∧
+        (follow gain best (x.drop i)).natAbs ≤ x.length ∧
+        s.steps ≤ t + k * dayCost x.length + x.length.log2 + 8 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i gain best t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega, follow] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have hd := hx x[i] (List.getElem_mem hi)
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have h2 : longest gain x[i] (gain + x[i]) ≤ x.length.log2 :=
+      longest_log (by omega) (by omega) (by omega)
+    have hr : (k + 1) * dayCost x.length = k * dayCost x.length + (27 + 4 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.int)[i]? = some (.int x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, follow]
+    refine (larger_spec x.length (gain + x[i]) best hb _ _).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h3⟩
+    simp only at h3
+    step
+    exact (ih (i + 1) _ _ _ (by omega) (by omega) (by omega) (by omega) (shorter_log (by omega))).mono
+      fun v s ⟨h4, h5, h6, h7⟩ => ⟨h4, h5, h6, by omega⟩
+
+/-- What a day to buy on costs beside its trades, twice over. -/
+def extra (n : Nat) : Nat := 73 + 10 * n.log2
+
+/-- The bound is stated twice over, because the trades are half of the square. -/
+theorem try_spec (x : List Int) (hx : Small x) (k i t : Nat) (best : Int)
+    (hk : i + k = x.length) (h0 : 0 ≤ best) (hb : best.natAbs ≤ x.length) :
+    Calls reference 2 [.vec 0, .int i, .int best] ⟨[x.map .int], t⟩ fun v s =>
+      v = .int (try' best (x.drop i)) ∧ 2 * s.steps ≤
+        2 * t + k * k * dayCost x.length + k * extra x.length + 2 * x.length.log2 + 16 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i best t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega, try'] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hp : (k + 1) * dayCost x.length = k * dayCost x.length + dayCost x.length := Nat.succ_mul ..
+    have hd : dayCost x.length = 27 + 4 * x.length.log2 := rfl
+    have hr : (k + 1) * extra x.length = k * extra x.length + (73 + 10 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hq := square_succ k (dayCost x.length)
+    enter
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, try', ← List.drop_eq_getElem_cons hi]
+    refine (follow_spec x hx (k + 1) i _ 0 best (by omega) (by simp) h0 hb).mono ?_
+    rintro _ ⟨_, _⟩ ⟨rfl, rfl, h2, h3⟩
+    simp only at h3
+    step
+    exact (ih (i + 1) _ _ (by omega) (Int.le_trans h0 (le_follow ..)) h2 (shorter_log (by omega))).mono
+      fun v s ⟨h4, h5⟩ => ⟨h4, by omega⟩
+
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Int) (hx : Small x) : reference.Answers (args x) fun d n =>
+    Correct x d ∧ 2 * n ≤
+      x.length * x.length * dayCost x.length + x.length * extra x.length + 2 * x.length.log2 + 18 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_ints]
+  enter
+  exact (try_spec x hx x.length 0 _ 0 (by omega) (Int.le_refl 0) (by simp)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.int _, h1, ⟨_, rfl, try_best x⟩, by omega⟩
 
 end BetterBound.Problems.BestTrade
