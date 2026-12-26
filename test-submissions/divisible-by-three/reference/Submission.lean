@@ -1,7 +1,7 @@
 import BetterBound.Problems.DivisibleByThree
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 7033/3 does not beat the record of 7033/3. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.DivisibleByThree
 

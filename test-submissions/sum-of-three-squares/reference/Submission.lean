@@ -1,7 +1,7 @@
 import BetterBound.Problems.SumOfThreeSquares
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 88000000158000000080 does not beat the record of 88000000158000000080. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.SumOfThreeSquares
 

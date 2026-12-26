@@ -62,4 +62,3 @@
       (set! c (+ c 4)))
   (climb)
   middle)
-

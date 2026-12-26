@@ -1,7 +1,7 @@
 import BetterBound.Problems.LargestNumber
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 1098030 does not beat the record of 1098030. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.LargestNumber
 

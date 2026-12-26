@@ -1,7 +1,7 @@
 import BetterBound.Problems.BalancedBrackets
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 9013 does not beat the record of 9013. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.BalancedBrackets
 

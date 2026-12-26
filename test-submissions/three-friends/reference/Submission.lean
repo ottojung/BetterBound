@@ -1,7 +1,7 @@
 import BetterBound.Problems.ThreeFriends
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 329144 does not beat the record of 329144. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.ThreeFriends
 

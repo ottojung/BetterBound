@@ -32,4 +32,3 @@
   (if (= bit one)
       (set! sum (+ sum 8)))
   sum)
-

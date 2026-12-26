@@ -1,7 +1,7 @@
 import BetterBound.Problems.SortBytesLowMemory
 
 /-! The reference program with its own bound: accepted, but it earns nothing,
-because 310155014 does not beat the record of 310155014. -/
+because it does not beat the record it set. -/
 
 open BetterBound BetterBound.Problems BetterBound.Problems.SortBytesLowMemory
 
