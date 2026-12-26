@@ -3,7 +3,7 @@ import BetterBound.Data
 /-!
 # The task of `greatest-common-divisor`
 
-The program takes two whole numbers a and b, 0 or more, and returns the largest number that
+The program takes two whole numbers a and b from 0 to 65,535 and returns the largest number that
 divides both. If one of them is 0, that is the other one. This file uses only Lean's core
 library.
 -/
