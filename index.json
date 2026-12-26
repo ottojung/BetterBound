@@ -1,241 +1,241 @@
 [
   {
     "id": "contains-one",
-    "record": "13",
+    "record": "55/2",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "sort-bytes",
-    "record": "400103",
-    "issued": "309754911",
-    "submissions": 2
+    "record": "162932420",
+    "issued": "0",
+    "submissions": 0
   },
   {
     "id": "sort-bytes-low-memory",
-    "record": "156101014",
-    "issued": "154054000",
-    "submissions": 1
+    "record": "162932420",
+    "issued": "0",
+    "submissions": 0
   },
   {
     "id": "palindrome",
-    "record": "9010",
+    "record": "62900",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "balanced-brackets",
-    "record": "9013",
+    "record": "56885",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "best-trade",
-    "record": "10016010",
+    "record": "73001876",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "fibonacci-last-digit",
-    "record": "72009",
+    "record": "40972",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "josephus",
-    "record": "7998",
+    "record": "56853",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "take-away",
-    "record": "14009",
+    "record": "29972",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "square-root",
-    "record": "14000012",
+    "record": "64502",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "fewest-coins",
-    "record": "5800",
+    "record": "2306",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "rule-30",
-    "record": "520005800030",
+    "record": "4303158311624",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "abundant-number",
-    "record": "200002200015",
+    "record": "63363765",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "sum-of-three-squares",
-    "record": "88000000158000000080",
+    "record": "1443220567657460",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "twin-primes-between-squares",
-    "record": "336000001428000002268000001609000000453",
+    "record": "26576884887180322482023131034105",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "three-in-a-row",
-    "record": "65",
+    "record": "15869/256",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "repair-bit",
-    "record": "1273/16",
+    "record": "983/8",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "three-friends",
-    "record": "329144",
+    "record": "206659",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "greatest-common-divisor",
-    "record": "1114495",
+    "record": "3650",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "largest-number",
-    "record": "1098030",
+    "record": "51928",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "look-up",
-    "record": "87125",
+    "record": "50928",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "repeated-number",
-    "record": "1517563",
+    "record": "520100",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "repeated-number-in-place",
-    "record": "1517563",
+    "record": "520100",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "count-inversions",
-    "record": "1098549035",
+    "record": "69504145",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "goldbach",
-    "record": "288000000001236000000002020000000001494000000000448",
+    "record": "8859760670084051382054705755828454731622",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "sort-four",
-    "record": "8855/64",
+    "record": "185/2",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "sort-bits",
-    "record": "10006009",
+    "record": "87917980",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "divisible-by-three",
-    "record": "7033/3",
+    "record": "6002",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "multiply",
-    "record": "424520",
+    "record": "64233",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "prime",
-    "record": "12000024000026",
+    "record": "879854574",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "find-word",
-    "record": "170182",
+    "record": "828456",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "reach",
-    "record": "199913",
+    "record": "1380064",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "erdos-straus",
-    "record": "203061801215100695243736460",
+    "record": "5691991185979237",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "grid-product",
-    "record": "8416134",
+    "record": "1385148",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "edit-distance",
-    "record": "842447298",
+    "record": "3071761",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "three-sat",
-    "record": "22073383",
+    "record": "2400658",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "count-ones",
-    "record": "56",
+    "record": "41009/256",
     "issued": "0",
     "submissions": 0
   },
   {
-    "id": "add-two",
-    "record": "48",
+    "id": "multiply-small",
+    "record": "18089/128",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "leap-year",
-    "record": "469",
+    "record": "27421/200",
     "issued": "0",
     "submissions": 0
   },
   {
     "id": "middle-of-three",
-    "record": "6517/64",
+    "record": "141/4",
     "issued": "0",
     "submissions": 0
   }
