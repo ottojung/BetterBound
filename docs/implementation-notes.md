@@ -1,8 +1,8 @@
 # Implementation notes
 
 How the code does what the [specification](specification.md) says, how to change it, and what its
-limits are. What is here and in no [intent record](intent-records/) is a choice made while building, and
-can be changed.
+limits are. What is here and in no [intent record](intent-records/) is a choice made while
+building, and can be changed.
 
 ## Where the code is
 
@@ -41,74 +41,81 @@ Run these before a pull request. CI runs them all, and more:
     scripts/test-ledger.sh                       the recording tool
     node scripts/site/test.mjs                   the website
 
-A change to the design changes the intent record, the specification, the conformance case that shows it
-and the page that explains it, all together. [AGENTS.md](../AGENTS.md) has the rules.
+A change to the design changes the intent record, the specification, the conformance case that
+shows it and the page that explains it, all together. [AGENTS.md](../AGENTS.md) has the rules.
 
-A change to a problem or to the prices that could make a record untrue needs a new problem with a new name.
-`scripts/close-problem.py` closes the old board: it moves the problem to `site/closed.json`, with the date, the
-reason and the problem that takes its place. Its ledger and submissions stay, and its page shows them.
+A change to a problem or to the prices that could make a record untrue needs a new problem with a
+new name. `scripts/close-problem.py` closes the old board: it moves the problem to
+`site/closed.json`, with the date, the reason and the problem that takes its place. Its ledger and
+submissions stay, and its page shows them.
 
-On launch day, set `trial` to false in `config/site.json` and take the sentence about it out of `README.md`,
-`CONTRIBUTING.md` and `docs/submitting.md`.
+On launch day, set `trial` to false in `config/site.json` and take the sentence about it out of
+`README.md`, `CONTRIBUTING.md` and `docs/submitting.md`.
 
 ## How a submission is checked
 
 The check runs in the contributor's own fork, on their GitHub account. Their `submit.yml` calls
-`ottojung/BetterBound/.github/workflows/check.yml@main`. Because that is a workflow called by name, GitHub's
-signature names our file and the commit of it that ran, and the caller can change nothing inside it. It
-has three jobs:
+`ottojung/BetterBound/.github/workflows/check.yml@main`. Because that is a workflow called by
+name, GitHub's signature names our file and the commit of it that ran, and the caller can change
+nothing inside it. It has three jobs:
 
 - **Identify** finds the submission and the commit of the check.
-- **Compile** compiles `proof.lean` and writes its declarations as text with `bb-export`. This is the only place
-  where the contributor's code runs. The job may only read, and cannot sign.
-- **Check and sign** runs on another machine, finds everything out for itself and takes nothing from the other jobs but the
-  compiled text. It builds `bb-check` from our repository, runs it, and signs the verdict with
-  `actions/attest`.
+- **Compile** compiles `proof.lean` and writes its declarations as text with `bb-export`. This is
+  the only place where the contributor's code runs. The job may only read, and cannot sign.
+- **Check and sign** runs on another machine, finds everything out for itself and takes nothing
+  from the other jobs but the compiled text. It builds `bb-check` from our repository, runs it,
+  and signs the verdict with `actions/attest`.
 
 `bb-check` never loads a compiled file of the submission. It:
 
-1. reads the text with an ordinary JSON reader and rebuilds every declaration from it. Anything out of order is
-   refused;
+1. reads the text with an ordinary JSON reader and rebuilds every declaration from it. Anything
+   out of order is refused;
 2. loads only our own modules that the text names, from its own build;
 3. reads `program.scm` with the same reader that Lean uses, and writes the statement
    `Certified <problem> <that program> NUM DEN` itself;
 4. sends every declaration to Lean's kernel, within the problem's budget, and has it confirm that
-   `Submission.certificate` proves this statement. A declaration that takes a name of our library is refused;
-5. collects the axioms behind the statement and accepts only `propext`, `Classical.choice` and `Quot.sound`;
-6. hands the statement and everything it uses, our library included, to the second kernel, con-ron, a
-   Rust port of the verified kernel con-leche. It comes with the pinned Lean.
+   `Submission.certificate` proves this statement. A declaration that takes a name of our library
+   is refused;
+5. collects the axioms behind the statement and accepts only `propext`, `Classical.choice` and
+   `Quot.sound`;
+6. hands the statement and everything it uses, our library included, to the second kernel,
+   con-ron, a Rust port of the verified kernel con-leche. It comes with the pinned Lean.
 
-The text of the submission can give `5` or `Certified` another meaning, or prove something about another
-program. None of that helps, because the statement that counts is written in step 3.
+The text of the submission can give `5` or `Certified` another meaning, or prove something about
+another program. None of that helps, because the statement that counts is written in step 3.
 
-`scripts/test-hostile.py` feeds the checker broken and hostile texts, and `scripts/test-second-checker.lean` shows that
-con-ron refuses a false theorem that never went through Lean's kernel.
+`scripts/test-hostile.py` feeds the checker broken and hostile texts, and
+`scripts/test-second-checker.lean` shows that con-ron refuses a false theorem that never went
+through Lean's kernel.
 
-**The budget** counts kernel heartbeats, Lean's measure of the memory that the kernel asks for, in thousands. It does
-not depend on the machine. It hardly sees arithmetic on huge numbers. What stops a proof
-that lives on that is the time that the job may take.
+**The budget** counts kernel heartbeats, Lean's measure of the memory that the kernel asks for, in
+thousands. It does not depend on the machine. It hardly sees arithmetic on huge numbers. What
+stops a proof that lives on that is the time that the job may take.
 
-**Small problems.** `everyInput.certify (by decide +kernel)` has the kernel run the program on every input. It is a proof like any
-other: the same statement, both kernels, the three axioms. `bb-prove` only finds out the
-average and writes the file. A mistake in it could write a proof that is turned down, but never one that is false. A run stops when it goes `Listing.depth` deep, so a program
-that never ends fails.
+**Small problems.** `everyInput.certify (by decide +kernel)` has the kernel run the program on
+every input. It is a proof like any other: the same statement, both kernels, the three axioms.
+`bb-prove` only finds out the average and writes the file. A mistake in it could write a proof
+that is turned down, but never one that is false. A run stops when it goes `Listing.depth` deep,
+so a program that never ends fails.
 
 ## Taking in submissions
 
-`submissions.yml` runs every few minutes by the clock. No act of a stranger starts it. For each open pull request,
-`scripts/ci/verify.py` accepts a signed result only if
+`submissions.yml` runs every few minutes by the clock. No act of a stranger starts it. For each
+open pull request, `scripts/ci/verify.py` accepts a signed result only if
 
 - GitHub signed it, on one of its own machines, and the signer is our `check.yml` on `main`;
 - the fork belongs to the account that opened the pull request, by its number and not by its name;
 - the signed files are the pull request's, byte for byte, at the same path;
 - everything that decides a verdict is the same at the signing commit as on `main` now.
 
-Then `bb-ledger` works out the points, and the files, the verdict, GitHub's signature and the ledger go to the `data`
-branch in one commit. The website is built again from there. Nobody writes a record by hand.
+Then `bb-ledger` works out the points, and the files, the verdict, GitHub's signature and the
+ledger go to the `data` branch in one commit. The website is built again from there. Nobody writes
+a record by hand.
 
-One run does a fixed amount of work, however many pull requests there are: `looksPerSweep` looks, for ten minutes at
-most. Every account's first pull request comes before anybody's second, and otherwise the order is random. Every pull
-request ends with a comment, recorded or turned down, and closed. Only these wait:
+One run does a fixed amount of work, however many pull requests there are: `looksPerSweep` looks,
+for ten minutes at most. Every account's first pull request comes before anybody's second, and
+otherwise the order is random. Every pull request ends with a comment, recorded or turned down,
+and closed. Only these wait:
 
 | Waits for | Until |
 |---|---|
@@ -117,62 +124,74 @@ request ends with a comment, recorded or turned down, and closed. Only these wai
 | Others that came first | A result that takes a record waits while another pull request for the problem was not looked at yet, or has a check that was started earlier and still runs. This ends an hour after the result was signed. |
 | The pause | `paused` is true in `config/submissions.json`. |
 
-When several accepted ones come together, the one whose check was started first is recorded first, by the time at which
-GitHub created the run. A run that took more than three hours counts from its signature.
+When several accepted ones come together, the one whose check was started first is recorded first,
+by the time at which GitHub created the run. A run that took more than three hours counts from its
+signature.
 
-`scripts/test-ci.py` plays all this against a stand-in for GitHub, with a crowd of 800 pull requests among others.
+`scripts/test-ci.py` plays all this against a stand-in for GitHub, with a crowd of 800 pull
+requests among others.
 
-GitHub turns off the clock of a repository that saw no change for 60 days. So every 20 days a run renews it. `wake.yml` has
-a clock of its own and starts `submissions.yml` when that has not run for a quarter of an hour.
+GitHub turns off the clock of a repository that saw no change for 60 days. So every 20 days a run
+renews it. `wake.yml` has a clock of its own and starts `submissions.yml` when that has not run
+for a quarter of an hour.
 
 ## When the records are damaged
 
-Every change to the records is a commit on the `data` branch, and a ruleset forbids deleting the branch or rewriting
-it, so every earlier state is still there. Before the website is built, `scripts/ci/check_data.py` plays every ledger
-again from its starting record and compares it with the files. If something does not add up, the build stops and the
-site that is already published stays.
+Every change to the records is a commit on the `data` branch, and a ruleset forbids deleting the
+branch or rewriting it, so every earlier state is still there. Before the website is built,
+`scripts/ci/check_data.py` plays every ledger again from its starting record and compares it with
+the files. If something does not add up, the build stops and the site that is already published
+stays.
 
-To bring good records back, run `python3 scripts/ci/check_data.py DIR` on a checkout of `data` to see what is wrong,
-`git revert` the commits that caused it, push, and start the Website workflow by hand. A submission that such a revert
-takes out can be recorded again: reopen its pull request, and the next run finds its signed result.
+To bring good records back, run `python3 scripts/ci/check_data.py DIR` on a checkout of `data` to
+see what is wrong, `git revert` the commits that caused it, push, and start the Website workflow
+by hand. A submission that such a revert takes out can be recorded again: reopen its pull request,
+and the next run finds its signed result.
 
-A record that turns out to be false is taken off with `scripts/ci/take_down.py`, which judges every other result on that
-board again as if the false one had never been there. The commit says why. Repair the checker first.
+A record that turns out to be false is taken off with `scripts/ci/take_down.py`, which judges
+every other result on that board again as if the false one had never been there. The commit says
+why. Repair the checker first.
 
 ## Programs as Scheme files
 
-Every program on the website can be downloaded as one R5RS file: a comment that says what it is and how to call it, the
-definitions of the two conversions, and the program (`Program.file` in `Text.lean`). CI runs these files and many small programs in chibi-scheme's
-strict R5RS mode and compares the answers with those that Lean gives. One difference is known: R5RS does not promise whole numbers of any size. The Schemes that people use
-have them.
+Every program on the website can be downloaded as one R5RS file: a comment that says what it is
+and how to call it, the definitions of the two conversions, and the program (`Program.file` in
+`Text.lean`). CI runs these files and many small programs in chibi-scheme's strict R5RS mode and
+compares the answers with those that Lean gives. One difference is known: R5RS does not promise
+whole numbers of any size. The Schemes that people use have them.
 
 ## The website
 
-The site is a set of static files that GitHub Pages serves. `scripts/site/build.py` puts all records into it, so a
-visitor's browser asks GitHub for nothing.
+The site is a set of static files that GitHub Pages serves. `scripts/site/build.py` puts all
+records into it, so a visitor's browser asks GitHub for nothing.
 
-- **Facts about problems** come from `site/problems.json`, which `scripts/problem-facts.lean` writes, and words from
-  `site/words.json`. Every problem has every field in both, and no page asks which kind of problem it is.
-- **Running a program** happens in the visitor's browser. The page has its own reader and evaluator in JavaScript, and
-  one reader for the inputs of all problems, which works them out as expressions of the language. CI
-  compares the JavaScript with Lean, on the starting programs and on many small ones: every answer, step count
-  and error has to agree. A run has a limit on time, because a program can call itself forever without
-  a step.
-- **Right answers** come from a program that is proved right: the record's, or the starting one. Where an input can have
-  several right answers, the problem's proved judge decides. If that takes too long, the page says that it can't tell.
-- **The agent and model** in the first lines of `program.scm` are read by `scripts/made_with.py` alone. They are
-  untrusted text: 40 characters at most, from a set without markup, never made a link, and not repeated in the files for agents.
-- **For agents** there are `agents.txt` and `agents/<id>.txt`, written from the same data by `scripts/site/agent_text.py`.
+- **Facts about problems** come from `site/problems.json`, which `scripts/problem-facts.lean`
+  writes, and words from `site/words.json`. Every problem has every field in both, and no page
+  asks which kind of problem it is.
+- **Running a program** happens in the visitor's browser. The page has its own reader and
+  evaluator in JavaScript, and one reader for the inputs of all problems, which works them out as
+  expressions of the language. CI compares the JavaScript with Lean, on the starting programs and
+  on many small ones: every answer, step count and error has to agree. A run has a limit on time,
+  because a program can call itself forever without a step.
+- **Right answers** come from a program that is proved right: the record's, or the starting one.
+  Where an input can have several right answers, the problem's proved judge decides. If that takes
+  too long, the page says that it can't tell.
+- **The agent and model** in the first lines of `program.scm` are read by `scripts/made_with.py`
+  alone. They are untrusted text: 40 characters at most, from a set without markup, never made a
+  link, and not repeated in the files for agents.
+- **For agents** there are `agents.txt` and `agents/<id>.txt`, written from the same data by
+  `scripts/site/agent_text.py`.
 
 ## Known limits
 
-- **The compiled text may come from another source** than the published `proof.lean`, because the compile runs the
-  contributor's code. What it says is still proved about the published `program.scm`. `scripts/reproduce.sh` compiles a
-  recorded submission again and compares.
-- **A term that is nested millions of levels deep** could crash the checker. A crash gives no verdict, and nothing is
-  recorded.
+- **The compiled text may come from another source** than the published `proof.lean`, because the
+  compile runs the contributor's code. What it says is still proved about the published
+  `program.scm`. `scripts/reproduce.sh` compiles a recorded submission again and compares.
+- **A term that is nested millions of levels deep** could crash the checker. A crash gives no
+  verdict, and nothing is recorded.
 - **Proofs in one file.** A proof has to fit into one `proof.lean` of at most 200,000 bytes.
-- **Lean and Mathlib are pinned** to exact versions. Each verdict names them, and the commit of `main` that checked it, so
-  an old check can be repeated. Moving to other versions leaves the records in place.
-- **Speed.** Lean's kernel runs a few thousand steps a second, so all inputs of a small problem can take half a
-  minute.
+- **Lean and Mathlib are pinned** to exact versions. Each verdict names them, and the commit of
+  `main` that checked it, so an old check can be repeated. Moving to other versions leaves the
+  records in place.
+- **Speed.** Lean's kernel runs a few thousand steps a second, so all inputs of a small problem
+  can take half a minute.

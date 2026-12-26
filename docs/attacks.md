@@ -1,11 +1,11 @@
 # Attacks
 
-What somebody could do to get a record they did not earn, or to stop everyone else, what happens when they
-try, and what stays possible. CI tries those with a test again on every change.
+What somebody could do to get a record they did not earn, or to stop everyone else, what happens
+when they try, and what stays possible. CI tries those with a test again on every change.
 
-The whole system stands on one rule: **nothing that a contributor's machine says is believed.** A record needs a
-proof that two kernels accept, checked by our own check workflow on one of GitHub's machines, and GitHub's
-signature that says so.
+The whole system stands on one rule: **nothing that a contributor's machine says is believed.** A
+record needs a proof that two kernels accept, checked by our own check workflow on one of GitHub's
+machines, and GitHub's signature that says so.
 
 ## Getting a record without earning it
 
@@ -35,8 +35,8 @@ Each of these was tried on the language before it was used.
 | Hide a table in a long number | Its digits count towards the 1,000 words. |
 | Find two Schemes that disagree about a program | More than 46,000 random programs gave the same answers in Lean and in two ordinary Schemes. The rules refuse programs whose answer depends on the order in which arguments are worked out. |
 
-Saving a small part is possible and fine: rounds written out by hand, constants in place of names, counting down
-to 0. Everybody can do it.
+Saving a small part is possible and fine: rounds written out by hand, constants in place of names,
+counting down to 0. Everybody can do it.
 
 ## Stopping everyone else
 
@@ -55,20 +55,23 @@ to 0. Everybody can do it.
 
 ## What stays possible
 
-- **A big enough crowd still causes delay.** With hundreds of accounts, an honest pull request can wait hours. The
-  owner can limit who may open pull requests for a while (Settings, Moderation options, Interaction limits), or pause
-  the recording in `config/submissions.json`. What waits stays in the queue.
-- **GitHub is trusted**: its machines, its signatures and its record of who opened what. So are Lean's kernel or
-  con-ron (both would have to be wrong in the same place), the download of Lean, and Mathlib's published build.
-- **The compile runs the contributor's code**, so the compiled proof could come from another source than the published
-  `proof.lean`. The bound is still proved about the published program, and `scripts/reproduce.sh` shows
-  whether a source gives the same text. If a published proof holds no proof, only code that fetches one, the owner can take the
-  record back (`scripts/ci/take_down.py`).
-- **A check that is kept running holds up a record** on its problem for up to an hour, if it was started before the
-  record's own.
-- **Somebody can use two accounts**, or improve a program from the boards a little. The second is allowed and
-  welcome.
-- **Pull requests that use this repository's machines.** One that changes something outside `submissions/` starts the
-  tests. So GitHub asks for the owner's approval before anything from outside runs (Settings, Actions, General:
-  "Require approval for all external contributors"). Submissions need no approval, because nothing of theirs runs
-  here.
+- **A big enough crowd still causes delay.** With hundreds of accounts, an honest pull request can
+  wait hours. The owner can limit who may open pull requests for a while (Settings, Moderation
+  options, Interaction limits), or pause the recording in `config/submissions.json`. What waits
+  stays in the queue.
+- **GitHub is trusted**: its machines, its signatures and its record of who opened what. So are
+  Lean's kernel or con-ron (both would have to be wrong in the same place), the download of Lean,
+  and Mathlib's published build.
+- **The compile runs the contributor's code**, so the compiled proof could come from another
+  source than the published `proof.lean`. The bound is still proved about the published program,
+  and `scripts/reproduce.sh` shows whether a source gives the same text. If a published proof
+  holds no proof, only code that fetches one, the owner can take the record back
+  (`scripts/ci/take_down.py`).
+- **A check that is kept running holds up a record** on its problem for up to an hour, if it was
+  started before the record's own.
+- **Somebody can use two accounts**, or improve a program from the boards a little. The second is
+  allowed and welcome.
+- **Pull requests that use this repository's machines.** One that changes something outside
+  `submissions/` starts the tests. So GitHub asks for the owner's approval before anything from
+  outside runs (Settings, Actions, General: "Require approval for all external contributors").
+  Submissions need no approval, because nothing of theirs runs here.

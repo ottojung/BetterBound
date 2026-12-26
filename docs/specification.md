@@ -1,17 +1,17 @@
 # Design specification
 
-This page says exactly what the language is, what a step is, what a problem is and how a
-record is scored. [Better Bound in plain words](overview.md) is the short version, and the
-[intent records](intent-records/) hold what @ottojung has decided. They win where this page
-differs. Where this page and the Lean code differ about the language, the code is what counts:
-[`Language.lean`](../BetterBound/Language.lean) runs a program and counts its steps in about
-150 lines, and [`Scheme.lean`](../BetterBound/Scheme.lean) says which programs are accepted.
+This page says exactly what the language is, what a step is, what a problem is and how a record is
+scored. [Better Bound in plain words](overview.md) is the short version, and the [intent
+records](intent-records/) hold what @ottojung has decided. They win where this page differs. Where
+this page and the Lean code differ about the language, the code is what counts:
+[`Language.lean`](../BetterBound/Language.lean) runs a program and counts its steps in about 150
+lines, and [`Scheme.lean`](../BetterBound/Scheme.lean) says which programs are accepted.
 
 ## The language
 
-A program is a list of procedures, each written `(define (name parameter ...) body)`. The last
-one is called with the problem's inputs, one for each parameter, and what it gives back is the
-answer. For example:
+A program is a list of procedures, each written `(define (name parameter ...) body)`. The last one
+is called with the problem's inputs, one for each parameter, and what it gives back is the answer.
+For example:
 
 ```scheme
 ; look at place i, then at the ones after it
@@ -26,9 +26,9 @@ answer. For example:
   (scan bits 0))
 ```
 
-**Values** are whole numbers of any size, positive, negative and 0; `#t` and `#f`; and vectors.
-A cell of a vector holds any value, so also another vector. Naming a vector again, or handing it
-to a procedure, does not copy it: a write through one name is seen through all.
+**Values** are whole numbers of any size, positive, negative and 0; `#t` and `#f`; and vectors. A
+cell of a vector holds any value, so also another vector. Naming a vector again, or handing it to
+a procedure, does not copy it: a write through one name is seen through all.
 
 **Expressions** are all there is:
 
@@ -73,10 +73,10 @@ writes outside a vector, makes a vector with fewer than 0 cells, converts a nega
 vector, or converts a vector that holds something else than `#t` and `#f`. A program that can do
 this on a valid input is not accepted, because it has no answer there.
 
-**Any R5RS Scheme can run it.** The two conversions are not part of R5RS. With their
-definitions put in front (`prelude` in [`Text.lean`](../BetterBound/Text.lean)), every accepted
-program runs in an ordinary R5RS Scheme and gives the same answer. The programs on the website
-are downloaded that way, and our tests run them in chibi-scheme.
+**Any R5RS Scheme can run it.** The two conversions are not part of R5RS. With their definitions
+put in front (`prelude` in [`Text.lean`](../BetterBound/Text.lean)), every accepted program runs
+in an ordinary R5RS Scheme and gives the same answer. The programs on the website are downloaded
+that way, and our tests run them in chibi-scheme.
 
 **Length.** A program has at most 1,000 words. Every name, number and operation counts one word,
 and so do `#t`, `#f`, `if`, a `begin` or a body of several expressions. A written number counts
@@ -133,35 +133,35 @@ with `let*` first and reading the name.
 
 **Long numbers cost more.** Numbers have no size limit. If a sum always cost the same, a program
 could pack a lot of data into one huge number and work on all of it in one step. Multiplying two
-numbers of 400 binary digits would then take 10,012 steps, and with these prices it takes
-495,007.
+numbers of 400 binary digits would then take 10,012 steps, and with these prices it takes 495,007.
 
 **An operation has a price of its own only if simpler operations could do its work at the same
-order of cost.** For `+`, `-`, `=` and `<` this is proved. [`Digits.lean`](../BetterBound/Prices/Digits.lean)
-writes each of them as a program of this language without any arithmetic: a number is a chain of
-its binary digits, and the programs use only `if`, `let*`, calls, `#t` and `#f`, `vector`, and
-`vector-ref` at the places 0 and 1. They give the same answers, for all whole numbers, and take at
-most 160 times the steps of the operation for `+` and `-`, and 50 times for `=` and `<`. What
-matters is that this factor never grows, however long the numbers are.
+order of cost.** For `+`, `-`, `=` and `<` this is proved.
+[`Digits.lean`](../BetterBound/Prices/Digits.lean) writes each of them as a program of this
+language without any arithmetic: a number is a chain of its binary digits, and the programs use
+only `if`, `let*`, calls, `#t` and `#f`, `vector`, and `vector-ref` at the places 0 and 1. They
+give the same answers, for all whole numbers, and take at most 160 times the steps of the
+operation for `+` and `-`, and 50 times for `=` and `<`. What matters is that this factor never
+grows, however long the numbers are.
 
 **Comparing goes by the shorter number and adding by the longest.** To compare 1,000,000 with 3,
-two digits are enough: then 3 has none left, so it is smaller. A sum has to be written out. In
-255 + 1 every digit changes, and the result is longer than both inputs. In 200 - 199 the result is
-1, but all 8 digits have to be gone through.
+two digits are enough: then 3 has none left, so it is smaller. A sum has to be written out. In 255
++ 1 every digit changes, and the result is longer than both inputs. In 200 - 199 the result is 1,
+but all 8 digits have to be gone through.
 
 **Free things are useless.** Constants and calls cost nothing, so a program can do some things
 without paying. [`Free.lean`](../BetterBound/Prices/Free.lean) proves that nothing comes of it: a
-run without a single step changes no vector, gives back a constant, and goes the same way
-whatever the variables and the vectors hold. The constant could stand in the program instead.
+run without a single step changes no vector, gives back a constant, and goes the same way whatever
+the variables and the vectors hold. The constant could stand in the program instead.
 
 **What is assumed.** `vector-ref` and `vector-set!` cost the same at every place, however long the
-vector is. Making or converting a vector costs one step per cell, although a program that goes from
-cell to cell would also pay for its counter.
+vector is. Making or converting a vector costs one step per cell, although a program that goes
+from cell to cell would also pay for its counter.
 
 **Steps alone do not stop a program.** `(define (f) (f))` runs forever and counts no step, and
 forty short procedures that each call the one above twice make 2^40 calls for nothing. A proof has
-to show that the program ends. Whatever runs programs, such as the website, needs a limit on
-calls beside the one on steps.
+to show that the program ends. Whatever runs programs, such as the website, needs a limit on calls
+beside the one on steps.
 
 ## Problems
 
@@ -183,24 +183,24 @@ Either every input has only one right answer, which is proved (`oneAnswer`), or 
 judge: a program that is called with the inputs and an answer and gives `#t` exactly if the answer
 is right, which is proved too (`judge_right`).
 
-A change that could make a record untrue makes a new problem with a new name. The old board
-closes and stays visible. A change that leaves every record true, such as a lower price, keeps the
-board.
+A change that could make a record untrue makes a new problem with a new name. The old board closes
+and stays visible. A change that leaves every record true, such as a lower price, keeps the board.
 
 ### Choosing a distribution
 
 Any distribution over the valid inputs that can be defined in Lean is allowed, as long as the
 reference program has a finite score. It usually has two parts: how likely each size is, and how
-likely each input of one size is. Most of our problems use one shape for the size: with mean m, size n has the
-probability (1/(m + 1)) · (m/(m + 1))ⁿ, and all inputs of one size are equally likely.
+likely each input of one size is. Most of our problems use one shape for the size: with mean m,
+size n has the probability (1/(m + 1)) · (m/(m + 1))ⁿ, and all inputs of one size are equally
+likely.
 
 Another useful shape is a **horizon** H: all sizes up to H are about equally likely, and beyond H
-the probability halves with every size. With H around 10⁶ the problem rewards what is fast
-on sizes that people meet. With H around 10⁸⁰ it rewards methods that win only at astronomical
-sizes. The same task can be posed both ways, as two problems with two boards.
+the probability halves with every size. With H around 10⁶ the problem rewards what is fast on
+sizes that people meet. With H around 10⁸⁰ it rewards methods that win only at astronomical sizes.
+The same task can be posed both ways, as two problems with two boards.
 
-If the simplest program takes time exponential in the size, the probabilities have to fall
-faster than its time grows. Otherwise its average is infinite.
+If the simplest program takes time exponential in the size, the probabilities have to fall faster
+than its time grows. Otherwise its average is infinite.
 
 ## Score
 
@@ -223,28 +223,28 @@ says all of this:
 - its score is at most NUM/DEN. That can be any positive fraction.
 
 The proof can be as rough or as sharp as its author likes. Only the number is compared. A simple
-way is to bound the steps on every input of size n and to average that over the sizes. A proof that
-uses how the inputs of one size differ gives a lower number. Measurements count for nothing.
+way is to bound the steps on every input of size n and to average that over the sizes. A proof
+that uses how the inputs of one size differ gives a lower number. Measurements count for nothing.
 
-Lean's kernel and a second, separately written kernel both check the proof, with only Lean's
-three standard axioms and within the budget. On problems with a few hundred inputs the
-proof is one fixed line, which has the kernel run the program on every input.
+Lean's kernel and a second, separately written kernel both check the proof, with only Lean's three
+standard axioms and within the budget. On problems with a few hundred inputs the proof is one
+fixed line, which has the kernel run the program on every input.
 
 **A better proof of an unchanged program lowers the record.** The submission then holds the same
-program and a proof of a smaller bound, and it earns what a new program with that bound would.
-It does not matter who wrote the program.
+program and a proof of a smaller bound, and it earns what a new program with that bound would. It
+does not matter who wrote the program.
 
 ## Points
 
 Each problem has one record **B**. It starts at B₀. A submission with a bound S below B lowers the
-record to S and earns **B − S points**. Any other submission is recorded and earns nothing.
-[The conformance cases](SCORING_CONFORMANCE.md) show this with numbers.
+record to S and earns **B − S points**. Any other submission is recorded and earns nothing. [The
+conformance cases](SCORING_CONFORMANCE.md) show this with numbers.
 
 - **Points belong to their problem.** They are never added up or ranked across problems, and there
   is no overall leaderboard. If points of two problems are ever to be compared, that takes a
   published exchange rate for those two.
-- **A problem's points run out.** All points together are B₀ minus the present record. Lowering the
-  record in two steps pays the same as in one.
+- **A problem's points run out.** All points together are B₀ minus the present record. Lowering
+  the record in two steps pays the same as in one.
 - **Whoever set the present record leads the board**, whatever the points.
 - **Nothing else earns points**, such as better growth on huge inputs. A method that wins only at
   astronomical sizes earns what it saves on average, which is almost nothing unless the problem
@@ -261,8 +261,8 @@ record to S and earns **B − S points**. Any other submission is recorded and e
 
 Some smaller things follow from the prices, and a program can make use of them:
 
-- A counter pays for its own length. Looking through 1,000 cells takes 31,982 steps from
-  the start and 20,997 from the end, because comparing with 0 has nothing on top.
+- A counter pays for its own length. Looking through 1,000 cells takes 31,982 steps from the start
+  and 20,997 from the end, because comparing with 0 has nothing on top.
 - Each round of a loop hands on all its variables, for a step each.
 - A copy of a procedure with a constant filled in saves the steps for reading that variable, and
   handling several cells in one round saves some counting. Both make the program longer, and the
@@ -273,7 +273,7 @@ Some smaller things follow from the prices, and a program can make use of them:
 ## Mathematics that saves steps
 
 Some problems get cheaper only when somebody proves a theorem. `goldbach` asks, for a number m,
-whether every even number from 4 to m is a sum of two primes. The reference program tries them all.
-With a proof of Goldbach's conjecture the program could just answer `#t`, and it would collect
-nearly all points that are left. Partial results that skip some of the cases earn their part. The
-same works for every conjecture that a program can check case by case.
+whether every even number from 4 to m is a sum of two primes. The reference program tries them
+all. With a proof of Goldbach's conjecture the program could just answer `#t`, and it would
+collect nearly all points that are left. Partial results that skip some of the cases earn their
+part. The same works for every conjecture that a program can check case by case.

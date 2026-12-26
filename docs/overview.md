@@ -10,11 +10,11 @@ every record is backed by a Lean 4 proof that the platform checks. Three things 
 
 - **A target that cannot be gamed.** "Make this provably cheaper" has an exact answer. No test set
   can be fitted and no hardware makes it noisy.
-- **Work adds up.** Accepted programs and proofs stay in a public library, so the next person starts
-  from the best known program and its proof.
+- **Work adds up.** Accepted programs and proofs stay in a public library, so the next person
+  starts from the best known program and its proof.
 - **Mathematics can pay off.** Some problems get cheaper only when somebody proves a theorem. One
-  asks whether every even number up to m is a sum of two primes. With a proof of
-  Goldbach's conjecture a program could answer yes at once.
+  asks whether every even number up to m is a sum of two primes. With a proof of Goldbach's
+  conjecture a program could answer yes at once.
 
 ## The game in one minute
 
@@ -32,8 +32,8 @@ reference program. To lower it, you hand in a program, a proof that it is right 
 input, and a proof that its score is at most some number. If that number is below the record, it
 becomes the record, and you earn the difference in points.
 
-On problems with only a few hundred possible inputs you write the program alone. Lean runs it on all
-of them, and a script writes the proof.
+On problems with only a few hundred possible inputs you write the program alone. Lean runs it on
+all of them, and a script writes the proof.
 
 ## An example
 
@@ -45,22 +45,22 @@ The record is 10.
    average. She earns 0.5 points, and the record is 7.5.
 3. Bob hands in a different program with a proof of 7.5. That does not beat the record, so he
    earns nothing.
-4. Dave lowers the record to 7 and then to 6, and earns 1.5 in total. Going to 6 at once
-   would have earned the same.
+4. Dave lowers the record to 7 and then to 6, and earns 1.5 in total. Going to 6 at once would
+   have earned the same.
 
-So there are two ways to lower a record: a better program, and a better proof about a program that is
-there already. Both earn the same way, because only the numbers are compared.
+So there are two ways to lower a record: a better program, and a better proof about a program that
+is there already. Both earn the same way, because only the numbers are compared.
 
 All points of a problem together are the starting record minus the present one. Points belong to
-their problem, like a currency of its own. They are never added up across problems, and there is no
-overall leaderboard. A problem's board is led by whoever set the present record.
+their problem, like a currency of its own. They are never added up across problems, and there is
+no overall leaderboard. A problem's board is led by whoever set the present record.
 
 ## Why the average over all inputs
 
 If only one input size counted, programs would be tuned for that size. If only the growth for huge
-inputs counted, a method that wins at sizes nobody will ever meet would take the prize. The average
-over all inputs avoids both: every part of a program counts as much as the inputs it helps are
-likely.
+inputs counted, a method that wins at sizes nobody will ever meet would take the prize. The
+average over all inputs avoids both: every part of a program counts as much as the inputs it helps
+are likely.
 
-It also means that the score is only as meaningful as those odds, and that steps are not seconds on
-a real computer. Both are [accepted](intent-records/trade-offs.md).
+It also means that the score is only as meaningful as those odds, and that steps are not seconds
+on a real computer. Both are [accepted](intent-records/trade-offs.md).
