@@ -1,52 +1,33 @@
 import BetterBound.EveryInput
+import BetterBound.Problems.Sorted
 
 /-!
 # The task of `sort-four`
 
-The program takes four numbers from 0 to 3 and returns them in order, smallest
-first. This file uses only Lean's core library.
-
-The four numbers sit in a row of 8 bits, two bits each, the lower bit first:
-cells 0 and 1 hold the first number, cells 2 and 3 the second, and so on. An
-input is a number `x` below 256, whose 8 binary digits, least significant
-first, are that row. The answer is a row in the same form.
+The program takes a vector of four numbers from 0 to 3, and returns a vector of the same
+numbers from the smallest to the largest. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.SortFour
 
-open BetterBound
+/-- The four numbers of input `x`, from 0 to 255. -/
+def nums (x : Nat) : List Nat := [x % 4, x / 4 % 4, x / 16 % 4, x / 64]
 
-/-- The four numbers of input `x`, first to last. -/
-def nums (x : Nat) : List Nat := [x % 4, x / 4 % 4, x / 16 % 4, x / 64 % 4]
+def args (x : Nat) : List Data := [.nums (nums x)]
 
-/-- Insert a number into a list that is in order. -/
-def insert (a : Nat) : List Nat → List Nat
-  | [] => [a]
-  | b :: bs => if a ≤ b then a :: b :: bs else b :: insert a bs
+def Correct (x : Nat) (d : Data) : Prop := d.Sorts (nums x)
 
-/-- A list in order, smallest first. -/
-def sort : List Nat → List Nat
-  | [] => []
-  | a :: as => insert a (sort as)
+/-- The numbers 0 to 3, each as often as it is in `l`. -/
+def inOrder (l : List Nat) : List Nat := (List.range 4).flatMap fun n => List.replicate (l.count n) n
 
-/-- A list of numbers from 0 to 3 as a row, two bits each, the lower bit first. -/
-def row (l : List Nat) : List Bool := l.flatMap fun a => digits 2 a
+/-- Every input, with its answer: a program can be run on all of them. -/
+def listing : Listing := ⟨256, args, fun x => .nums (inOrder (nums x))⟩
 
-/-- Input `x`: register 0 refers to the row of its 8 binary digits. -/
-def init (x : Nat) : State := rowInit (digits 8 x)
+theorem inOrder_correct (x : Nat) (hx : x < 256) : Correct x (.nums (inOrder (nums x))) := by
+  have h : ∀ x < 256, (inOrder (nums x)).Perm (nums x) ∧ (inOrder (nums x)).Pairwise (· ≤ ·) := by
+    decide +kernel
+  exact ⟨_, rfl, h x hx⟩
 
-/-- A final state is correct if register 0 refers to a row holding the four
-numbers in order, smallest first. -/
-def Correct (x : Nat) (s : State) : Prop := answerRow s = some (row (sort (nums x)))
-
-example : nums 0b00011011 = [3, 2, 1, 0] := rfl
-example : row (sort (nums 0b00011011)) = digits 8 0b11100100 := by decide
-example : sort [2, 0, 3, 0] = [0, 0, 2, 3] := rfl
-
-/-- Every input, with its answer: the checker can run a program on all of them. -/
-def listing : Listing where
-  count := 256
-  input x := .row (digits 8 x)
-  answer x := .row (row (sort (nums x)))
+example : nums 99 = [3, 0, 2, 1] ∧ inOrder [3, 0, 2, 1] = [0, 1, 2, 3] := by decide
 
 end BetterBound.Problems.SortFour

@@ -1,41 +1,24 @@
-import BetterBound.SchemeSyntax
-import BetterBound.Problems.AddTwo.Task
+import BetterBound.Reader
+import BetterBound.Problems.MultiplySmall.Task
 
 /-!
-# The reference program for `add-two`
+# The reference program for `multiply-small`
 
-It reads the bits one after another, and adds what each 1 is worth: 1, 2, 4 or 8.
-This file uses only Lean's core library.
+It adds the first number as often as the second one says. This file uses only Lean's core
+library.
 -/
 
-namespace BetterBound.Problems.AddTwo
-
-open BetterBound
+namespace BetterBound.Problems.MultiplySmall
 
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
-(define (add-two row)
-  (define one 1)
-  (define bit 0)
-  (define sum 0)
-  (define (read cell)
-    (set! bit (vector-ref row cell)))
-  (read 0)
-  (if (= bit one) (set! sum (+ sum 1)))
-  (read 1)
-  (if (= bit one) (set! sum (+ sum 2)))
-  (read 2)
-  (if (= bit one) (set! sum (+ sum 4)))
-  (read 3)
-  (if (= bit one) (set! sum (+ sum 8)))
-  (read 4)
-  (if (= bit one) (set! sum (+ sum 1)))
-  (read 5)
-  (if (= bit one) (set! sum (+ sum 2)))
-  (read 6)
-  (if (= bit one) (set! sum (+ sum 4)))
-  (read 7)
-  (if (= bit one) (set! sum (+ sum 8)))
-  sum)"
+def reference : Program := scheme! "
+; add a to sum, so many times
+(define (add-up a times sum)
+  (if (= times 0)
+      sum
+      (add-up a (- times 1) (+ sum a))))
 
-end BetterBound.Problems.AddTwo
+(define (multiply-small a b)
+  (add-up a b 0))"
+
+end BetterBound.Problems.MultiplySmall

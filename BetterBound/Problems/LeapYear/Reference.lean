@@ -1,42 +1,28 @@
-import BetterBound.SchemeSyntax
+import BetterBound.Reader
 import BetterBound.Problems.LeapYear.Task
 
 /-!
 # The reference program for `leap-year`
 
-It takes 4 away from the year until 0, 1, 2 or 3 is left. If that is 0, the year is a
-leap year, unless it is 100, 200 or 300. This file uses only Lean's core library.
+It takes 100 away from the year until less than 100 is left. If that is 0, only the year 400 is
+a leap year. If not, it takes 20 away and then 4 away in the same way, and sees whether 0 is left.
+This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.LeapYear
 
-open BetterBound
-
 /-- The reference program. -/
-def reference : Scheme.Program := scheme! "
+def reference : Program := scheme! "
+; what is left of n when d is taken away as often as possible
+(define (rest n d)
+  (if (< n d)
+      n
+      (rest (- n d) d)))
+
 (define (leap-year year)
-  (define zero 0)
-  (define one 1)
-  (define two 2)
-  (define three 3)
-  (define left year)
-  (define leap 0)
-  (define (down)
-    (if (= left zero)
-        (set! leap 1)
-        (if (not (= left one))
-            (if (not (= left two))
-                (if (not (= left three))
-                    (begin
-                      (set! left (- left 4))
-                      (down)))))))
-  (define (never century)
-    (if (= year century)
-        (set! leap 0)))
-  (down)
-  (never 100)
-  (never 200)
-  (never 300)
-  leap)"
+  (let* ((in-century (rest year 100)))
+    (if (= in-century 0)
+        (= year 400)
+        (= (rest (rest in-century 20) 4) 0))))"
 
 end BetterBound.Problems.LeapYear
