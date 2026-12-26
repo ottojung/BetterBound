@@ -6,7 +6,7 @@
 #   scripts/submit.sh --yes PROBLEM FOLDER [NAME]   does it, waits, and prints the result
 #
 # FOLDER holds program.scm and proof.lean. On a problem whose every input can be run,
-# program.scm is enough: this runs it on all of them and writes the proof, for which Lean has to
+# program.scm is enough: this runs it on all of them and writes the proof, for which Node has to
 # be installed. NAME is the submission's name on the board: lowercase letters, digits and
 # dashes. Without one it is the name of FOLDER.
 #
@@ -35,20 +35,20 @@ path=submissions/$problem/$name
 files=$(mktemp -d)
 trap 'rm -r -- "$files"' EXIT
 cp "$2/program.scm" "$files/"
-if [ -f "$2/proof.lean" ]; then cp "$2/proof.lean" "$files/"
+if [ -f "$2/proof.lean" ]; then
+  cp "$2/proof.lean" "$files/"
+  # A wrong program is found here in a second.
+  if command -v node > /dev/null; then
+    node "$here/scripts/try-program.mjs" "$problem" "$files/program.scm" || stop "Nothing was sent."
+  fi
 else
-  command -v lake > /dev/null || stop "There is no proof.lean in $2, and Lean, which could write one on some problems, is not installed. docs/submitting.md says how to get either."
-  (cd "$here" && lake exe bb-prove "$problem" "$files/program.scm") > "$files/proof.lean" || stop "Nothing was sent."
+  command -v node > /dev/null || stop "There is no proof.lean in $2. On problems with few inputs this writes it, if Node is installed: https://nodejs.org"
+  node "$here/scripts/try-program.mjs" --proof "$problem" "$files/program.scm" > "$files/proof.lean" || stop "Nothing was sent."
 fi
 [ "$(cat "$files"/* | wc -c)" -le 200000 ] || stop "The two files have more than 200,000 bytes together, the most that a submission can have."
 gh --version > /dev/null 2>&1 || stop "GitHub's command line, gh, is not installed. docs/submitting.md says how to do it without."
 login=$(get user --jq .login)
 [ -n "$login" ] || stop "gh is not signed in, or GitHub does not answer. The person whose account it is can sign in with: gh auth login"
-
-# A wrong program is found here in a second.
-if command -v node > /dev/null; then
-  node "$here/scripts/try-program.mjs" "$problem" "$files/program.scm" || stop "Nothing was sent."
-fi
 
 if [ "$login" = "${up%%/*}" ]; then fork=$up
 else fork=$(get "repos/$login/${up##*/}" --jq 'select(.parent.full_name == "'$up'").full_name'); fi

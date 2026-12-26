@@ -36,7 +36,7 @@ Then have the rest written:
     lake env lean --run scripts/problem-facts.lean
 
 This reads all other facts off the definitions, such as the starting record and the longest
-program, and writes `BetterBound/Registry.lean`, `BetterBound/Listings.lean`,
+program, and writes `BetterBound/Registry.lean`,
 `site/problems.json`, `site/programs/<id>.scm` and `test-submissions/<id>/reference/`. Commit
 those files too. CI fails if they are out of date.
 

@@ -3,7 +3,7 @@
 import { num, cmp } from "./num.js";
 import { esc, big, code } from "./text.js";
 import { scheme, lean } from "./paint.js";
-import { proofFor } from "./guide.js";
+import { proofFor } from "./proof.js";
 import { INPUTS, how, write } from "./inputs.js";
 import { alone } from "./scheme.js";
 import { noProof } from "./catalog.js";

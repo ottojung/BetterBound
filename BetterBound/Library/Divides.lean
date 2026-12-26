@@ -8,7 +8,7 @@ one number away from the other until too little is left. Here is what it does, a
 to try many numbers with it. This file uses only Lean's core library.
 -/
 
-namespace BetterBound.Library.Divides
+namespace BetterBound.Divides
 
 /-- The procedure. -/
 def divides : Program := scheme! "
@@ -133,4 +133,4 @@ theorem tries_all (c n i : Nat) : 200 * tries c n 1 (2 ^ (i + 1) - 1) ≤
       refine Nat.mul_le_mul_left n ?_
       simp only [Nat.add_mul, Nat.mul_add]; omega
 
-end BetterBound.Library.Divides
+end BetterBound.Divides

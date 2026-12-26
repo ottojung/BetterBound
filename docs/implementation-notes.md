@@ -21,7 +21,7 @@ building, and can be changed.
 | `BetterBound/Ledger.lean` | The rule for records and points. |
 | `BetterBound/Problems/` | The problems; see [adding a problem](adding-a-problem.md). |
 | `BetterBoundTests/` | What single expressions cost, the conformance cases about points, the facts about every problem, and small programs for comparing with an ordinary Scheme. `lake build` checks them. |
-| `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-prove`, which writes the proof on small problems; `bb-ledger`, which records. |
+| `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-ledger`, which records. |
 | `test-submissions/` | Submissions that the checker must accept or turn down. |
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`), `submissions.yml` (records results), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
 | `scripts/` | `submit.sh` and `check-submission.sh` for contributors, `problem-facts.lean`, the scripts of the workflows in `ci/`, and the tests. |
@@ -94,9 +94,9 @@ stops a proof that lives on that is the time that the job may take.
 
 **Small problems.** `everyInput.certify (by decide +kernel)` has the kernel run the program on
 every input. It is a proof like any other: the same statement, both kernels, the three axioms.
-`bb-prove` only finds out the average and writes the file, and it stops after 300,000 steps and
-calls on all inputs together. A mistake in it could write a proof that is turned down, but never
-one that is false. A run stops when it goes `Listing.depth` deep, so a program that never ends
+`scripts/try-program.mjs --proof` and the problem's page only find out the average and write the
+file, and the script refuses more than 300,000 steps over all inputs, because Lean needs minutes for
+them. A mistake there could write a proof that is turned down, but never one that is false. A run stops when it goes `Listing.depth` deep, so a program that never ends
 fails.
 
 ## Taking in submissions

@@ -103,8 +103,6 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(f"{tmp}/bin")
     os.makedirs(f"{tmp}/mine")
     for name, text in [("gh", GH), ("sleep", "#!/bin/sh\n"),
-                       # Lean's build tool, for a folder without a proof
-                       ("lake", "#!/bin/sh\n[ \"$1 $2 $3\" = 'exe bb-prove count-ones' ] && grep -q define \"$4\" && echo the proof\n"),
                        ("curl", "#!/bin/sh\necho 'The record is held by submission mine. The record is held by submission other.6.'\n")]:
         with open(f"{tmp}/bin/{name}", "w") as f:
             f.write(text)
@@ -120,7 +118,9 @@ with tempfile.TemporaryDirectory() as tmp:
         out = subprocess.run(["git", "hash-object", "--stdin"], input=program + proof, capture_output=True)
         return "count-ones-mine-" + out.stdout.decode()[:8]
 
-    BRANCH = branch(b"the proof\n")
+    with open(f"{ROOT}/test-submissions/count-ones/reference/proof.lean", "rb") as f:
+        proof = f.read()  # what is written for a folder without one
+    BRANCH = branch(proof)
 
     def play(*args, **start):
         if start or not os.path.exists(env["PLAY"]):
@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory() as tmp:
           [(t["path"], t["mode"], t["sha"]) for t in d["tree"]["tree"]]
           == [("submissions/count-ones/mine/program.scm", "100644", "b10b1"), ("submissions/count-ones/mine/proof.lean", "100644", "b10b2")]
           and d["tree"]["base_tree"] == "ba5e" and d["commit"]["parents"] == ["ba5e"]
-          and [base64.b64decode(f) for f in d["files"]] == [program, b"the proof\n"], str(d))
+          and [base64.b64decode(f) for f in d["files"]] == [program, proof], str(d))
     check("the proof that it had written is not left behind", os.listdir(folder) == ["program.scm"])
     check("in one pull request to main", [(p["head"], p["base"]) for p in d["prs"]] == [(f"robin:{BRANCH}", "main")])
     code, out, d = play("--yes", "count-ones", folder)

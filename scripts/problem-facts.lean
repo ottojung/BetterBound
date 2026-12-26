@@ -14,7 +14,6 @@ through the problems that `BetterBound/Problems.lean` imports, in that order, re
 off their definitions and theorems, and writes, under DIR or here:
 
 * `BetterBound/Registry.lean`, for the checker;
-* `BetterBound/Listings.lean`, the problems whose every input `bb-prove` can run;
 * `site/problems.json`, for the site, the workflows and the scripts;
 * `site/programs/<id>.scm`, the reference programs as R5RS files;
 * `test-submissions/<id>/reference/`, the submission that only repeats the starting
@@ -38,8 +37,6 @@ structure Found where
   forbids : List Op
   /-- The program that says whether an answer is right, if there can be several. -/
   judge? : Option Program
-  /-- The problem's list of all inputs, and the module it is in. -/
-  listing? : Option (Name × Name)
 
 /-- The number that an expression comes to; `whose` names what it belongs to. -/
 def natOf (whose : Name) (e : Lean.Expr) : MetaM Nat := do
@@ -112,10 +109,7 @@ unsafe def find (module : Name) : MetaM Found := do
       inputsRun := (← if covered then natOf listing (mkApp (mkConst ``Listing.count) (mkConst listing))
         else pure 0)
       sample := entry.sample
-      sampleAnswer := answer }
-    listing? := if covered then
-        (env.getModuleIdxFor? listing).bind fun i => env.header.moduleNames[i.toNat]?.map (listing, ·)
-      else none }
+      sampleAnswer := answer } }
 
 /-! ## What is written -/
 
@@ -158,19 +152,23 @@ def findProblem? (id : String) : Option ProblemInfo :=
 end BetterBound
 "
 
-def listings (all : List Found) : String :=
-  let few := all.filterMap fun f => f.listing?.map (f.info.id, ·)
-  s!"{"\n".intercalate (few.map fun (_, _, module) => s!"import {module}")}
+/-- The `proof.lean` of the starting program. Where every input can be run it is the one that
+the website writes for any program (`site/js/proof.js`), with this program's average. -/
+def proof (f : Found) : String :=
+  let name := (f.info.module.splitOn ".").getLast?.getD ""
+  let how := if f.info.inputsRun > 0 then "everyInput.certify (by decide +kernel)" else "reference_certified"
+  s!"import {f.info.module}
 
-{note}
+open BetterBound BetterBound.Problems
 
-namespace BetterBound
+namespace Submission
 
-/-- The problems whose every input can be run, each with its inputs and answers. -/
-def listings : List (String × Listing) := [
-{",\n".intercalate (few.map fun (id, listing, _) => s!"  ({id.quote}, {listing})")}]
+def program : Program := scheme_file! \"program.scm\"
 
-end BetterBound
+theorem certificate : Certified {name}.problem program {f.info.num} {f.info.den} :=
+  {name}.{how}
+
+end Submission
 "
 
 def json (f : Found) : String :=
@@ -190,7 +188,6 @@ def write (dir : System.FilePath) (all : List Found) : IO Unit := do
     if let some parent := path.parent then IO.FS.createDirAll parent
     IO.FS.writeFile path text
   file "BetterBound/Registry.lean" (registry all)
-  file "BetterBound/Listings.lean" (listings all)
   file "site/problems.json" ("[\n" ++ ",\n".intercalate (all.map json) ++ "\n]\n")
   for f in all do
     file s!"site/programs/{f.info.id}.scm" <| f.reference.file
@@ -199,8 +196,7 @@ def write (dir : System.FilePath) (all : List Found) : IO Unit := do
       f.info.sample f.info.sampleAnswer
     let folder := s!"test-submissions/{f.info.id}/reference"
     file s!"{folder}/program.scm" f.reference.text
-    file s!"{folder}/proof.lean" <| f.info.proofFile f.info.num f.info.den <|
-      if f.info.inputsRun > 0 then runEveryInput else "reference_certified"
+    file s!"{folder}/proof.lean" (proof f)
     file s!"{folder}/expected.txt" s!"accepted {bound f}\n"
 
 unsafe def main (args : List String) : IO UInt32 := do

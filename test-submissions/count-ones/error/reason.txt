@@ -1,1 +1,1 @@
-stops with an error, such as reading outside a vector. The right answer is 0. It is wrong on 256 of the 256 inputs.
+It looks for cell 8 of a vector with 8 cells.

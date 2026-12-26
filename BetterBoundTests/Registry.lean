@@ -1,6 +1,5 @@
 import BetterBound.Problems
 import BetterBound.Registry
-import BetterBound.Listings
 
 /-!
 # The registry agrees with the problems
@@ -8,7 +7,7 @@ import BetterBound.Listings
 `scripts/problem-facts.lean` writes the facts that the checker uses. Here the
 kernel confirms them for every problem: that the reference program is proved at the
 starting record (`$id-5198616055601012`), that the most words is the definition's, and that
-the inputs that `bb-prove` runs are all of the problem's inputs.
+the inputs it lists, where a program is run on every input, are all of them.
 -/
 
 open Lean Meta BetterBound
@@ -29,8 +28,6 @@ run_meta
   let modules := (env.header.moduleData[i.toNat]!.imports.map (·.module)).filter (list.isPrefixOf ·)
   unless problems.map (·.module.toName) == modules.toList do
     throwError "the registry does not have exactly the problems of {list}; run scripts/problem-facts.lean"
-  unless (problems.filter (·.inputsRun > 0)).map (·.id) == listings.map (·.1) do
-    throwError "the listings are not those of the problems whose inputs are run"
   for p in problems do
     let ns := p.module.toName
     let problem := mkConst (ns ++ `problem)

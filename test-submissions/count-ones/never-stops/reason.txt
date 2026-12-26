@@ -1,1 +1,1 @@
-is still running after 300,000 steps and calls
+The program was stopped after

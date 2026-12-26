@@ -5,7 +5,7 @@
 #   scripts/check-submission.sh PROBLEM FOLDER [BUDGET]
 #
 # FOLDER holds program.scm and proof.lean. On a problem whose every input can be run it can
-# hold program.scm alone: bb-prove runs the program and writes the proof, as submit.sh does.
+# hold program.scm alone: try-program.mjs runs it and writes the proof, as submit.sh does.
 #
 # BUDGET, in thousands of kernel heartbeats, replaces the problem's own budget, and
 # EXPORT_OUT names a file to keep the proof's text form in. Both are only for testing. Run from
@@ -19,7 +19,7 @@ cp "$folder/program.scm" "$out/"
 # What the board will show beside the account; see scripts/made_with.py.
 if command -v python3 > /dev/null; then python3 scripts/made_with.py "$out/program.scm" >&2; fi
 if [ -e "$folder/proof.lean" ]; then cp "$folder/proof.lean" "$out/"
-else $bin/bb-prove "$problem" "$out/program.scm" > "$out/proof.lean"; fi
+else node scripts/try-program.mjs --proof "$problem" "$out/program.scm" > "$out/proof.lean"; fi
 lake env lean --root="$out" -o "$out/proof.olean" "$out/proof.lean" >&2
 $bin/bb-export "$out/proof.olean" "$out/submission.json" >&2
 [ -z "${EXPORT_OUT:-}" ] || cp "$out/submission.json" "$EXPORT_OUT"

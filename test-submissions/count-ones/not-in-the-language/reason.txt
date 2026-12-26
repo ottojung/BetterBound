@@ -1,1 +1,1 @@
-The program cannot be read: in 'count-ones': 'length' is not an operation
+This program cannot run: in 'count-ones': 'length' is not an operation

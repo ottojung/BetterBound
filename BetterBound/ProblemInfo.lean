@@ -30,25 +30,4 @@ structure ProblemInfo where
   sample : List Data
   sampleAnswer : Data
 
-/-- The `proof.lean` that proves the bound `num / den` about the program beside it by `proof`,
-which is a name or a term from the problem's own namespace. -/
-def ProblemInfo.proofFile (p : ProblemInfo) (num den : Nat) (proof : String) : String :=
-  let name := (p.module.splitOn ".").getLast?.getD ""
-  s!"import {p.module}
-
-open BetterBound BetterBound.Problems
-
-namespace Submission
-
-def program : Program := scheme_file! \"program.scm\"
-
-theorem certificate : Certified {name}.problem program {num} {den} :=
-  {name}.{proof}
-
-end Submission
-"
-
-/-- How `proof.lean` proves its bound where every input can be run. -/
-def runEveryInput : String := "everyInput.certify (by decide +kernel)"
-
 end BetterBound

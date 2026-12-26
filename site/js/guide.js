@@ -1,5 +1,5 @@
 // The two pages of explanation: how it works, and how to submit.
-import { num, plain, rat, lowest } from "./num.js";
+import { num, plain, rat } from "./num.js";
 import { esc, big, code } from "./text.js";
 import { lean, scheme } from "./paint.js";
 import { tape } from "./tape.js";
@@ -7,6 +7,7 @@ import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
 import { address, entries, noProof, words } from "./catalog.js";
 import { lasts } from "./rules.js";
+import { proofFile, proofFor } from "./proof.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -127,27 +128,6 @@ export function how(site, gh) {
 
 // The two files of a submission, and where they go.
 const FILES = (p, file) => `submissions/${p.id}/your-folder-name/${file}`;
-
-// proof.lean, with the numbers of the bound. `parts` is what stands between the program and
-// the end of the file.
-const proofFile = (p, parts) => `import ${p.module}
-
-open BetterBound BetterBound.Problems
-
-namespace Submission
-
-def program : Program := scheme_file! "program.scm"
-
-${parts}
-
-end Submission`;
-
-// The same where Lean runs every input: only the average changes, so the page can write it.
-export function proofFor(p, average) {
-  const { n, d } = lowest(average), name = p.module.split(".").pop();
-  return proofFile(p, `theorem certificate : Certified ${name}.problem program ${n} ${d} :=
-  ${name}.everyInput.certify (by decide +kernel)`);
-}
 
 const AGENT = (gh) => `If an AI agent made the program, its first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.`;
 

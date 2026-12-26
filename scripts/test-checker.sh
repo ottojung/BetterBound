@@ -4,9 +4,9 @@
 #   scripts/test-checker.sh [FOLDER ...]       (all of test-submissions/ without one)
 #
 # Each test-submissions/<problem>/<case>/ is a submission, program.scm and proof.lean, or
-# program.scm alone, for which bb-prove writes the proof. With it comes expected.txt:
-# "accepted BOUND", "rejected" by the checker, "does-not-compile", or "no-proof" if bb-prove
-# turns it away. reason.txt is a piece of text that the reason has to contain. budget.txt replaces
+# program.scm alone, for which try-program.mjs writes the proof. With it comes expected.txt:
+# "accepted BOUND", "rejected" by the checker, "does-not-compile", or "no-proof" if
+# try-program.mjs turns it away. reason.txt is a piece of text that the reason has to contain. budget.txt replaces
 # the problem's proof-checking budget, to test that it is enforced.
 # With PROGRAMS_OUT set, the R5RS files of the accepted programs are saved there.
 set -uo pipefail
