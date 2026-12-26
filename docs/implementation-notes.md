@@ -14,6 +14,7 @@ building, and can be changed.
 | `BetterBound/Rules.lean` | The rules for proofs, and the tactics `enter` and `step`. |
 | `BetterBound/Data.lean` | Inputs and answers as values. |
 | `BetterBound/Prices/` | The proofs that the prices are fair (`Digits.lean`) and that nothing useful is free (`Free.lean`). |
+| `BetterBound/Machines/` | The proofs of [how the steps compare to known machines](known-machines.md). No problem and no submission uses them. |
 | `BetterBound/EveryInput.lean` | Running a program on every input of a small problem. |
 | `BetterBound/Behaves.lean` | What a problem can ask of a program beyond right answers. |
 | `BetterBound/Problem.lean` | Problems, scores, and `Certified`, the statement that every submission proves. |
