@@ -77,13 +77,13 @@ unsafe def find (module : Name) : MetaM Found := do
     id := entry.id
     problemConst := toString (module ++ `problem)
     module := toString module
-    b0num := ← natOf certified args[2]!
-    b0den := ← natOf certified args[3]!
-    sizeCap := ← natOf module (mkApp (mkConst ``Problem.sizeCap) problem)
+    b0num := (← natOf certified args[2]!)
+    b0den := (← natOf certified args[3]!)
+    sizeCap := (← natOf module (mkApp (mkConst ``Problem.sizeCap) problem))
     budget := entry.budget
-    inputsRun := ← if covered then natOf listing count else pure 0
+    inputsRun := (← if covered then natOf listing count else pure 0)
     sampleInput := inputText entry.sample
-    sampleAnswer := ← ofExcept <| answerText reference entry.sample }
+    sampleAnswer := (← ofExcept <| answerText reference entry.sample) }
   if info.b0num.gcd info.b0den != 1 then throwError "{certified}: write the bound in lowest terms"
   return {
     entry, info, referenceName, reference
@@ -127,8 +127,8 @@ end BetterBound
 "
 
 def listings (all : List Found) : String :=
-  let some' := all.filterMap fun f => f.listing?.map (f.info.id, ·)
-  s!"{"\n".intercalate (some'.map fun (_, _, module) => s!"import {module}")}
+  let few := all.filterMap fun f => f.listing?.map (f.info.id, ·)
+  s!"{"\n".intercalate (few.map fun (_, _, module) => s!"import {module}")}
 
 /-! Written by `bb-registry` from the problems' own files. Do not change it by hand. -/
 
@@ -136,7 +136,7 @@ namespace BetterBound
 
 /-- The problems whose every input can be run, each with its inputs and answers. -/
 def listings : List (String × Listing) := [
-{",\n".intercalate (some'.map fun (id, listing, _) => s!"  ({id.quote}, {listing})")}]
+{",\n".intercalate (few.map fun (id, listing, _) => s!"  ({id.quote}, {listing})")}]
 
 end BetterBound
 "
@@ -200,8 +200,8 @@ unsafe def main (args : List String) : IO UInt32 := do
   let env ← importModules #[{ module := list }] {} (loadExts := true)
   let some i := env.getModuleIdx? list | throw (IO.userError s!"no module {list}")
   let modules := (env.header.moduleData[i.toNat]!.imports.map (·.module)).filter (list.isPrefixOf ·)
-  let ((all, _), _) ← ((modules.toList.mapM (find ·)).run.toIO
-    { fileName := "bb-registry", fileMap := default, maxHeartbeats := 0 } { env })
+  let (all, _, _) ← MetaM.toIO (modules.toList.mapM fun m => find m)
+    { fileName := "bb-registry", fileMap := default, maxHeartbeats := 0 } { env }
   let ids := all.map (·.info.id)
   if ids.eraseDups != ids then throw (IO.userError "two problems have the same id")
   write (args.headD ".") all
