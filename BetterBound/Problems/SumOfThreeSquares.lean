@@ -46,7 +46,7 @@ theorem walk_le {f : ℕ → ℕ} {a b x : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h
     rw [walk]
     split_ifs with h
     · have hl' : ((l - (2 * c + 1) : ℕ) : ℝ) = l - (2 * c + 1) := by rw [Nat.cast_sub h]; push_cast; ring
-      have h2 := ih _ (by omega) (c + 1) (by rw [hl']; push_cast; linarith)
+      have h2 := ih (l - (2 * c + 1)) (by omega) (c + 1) (by rw [hl']; push_cast; linarith)
       rw [hl'] at h2
       push_cast at h2 ⊢
       rw [← hl] at h2 ⊢
@@ -85,9 +85,10 @@ theorem costTwo_le (N r : ℕ) : (costTwo N r : ℝ) ≤
         refine le_trans (costOne_le N s) ?_
         have hs : √(s : ℝ) ^ 2 = s := Real.sq_sqrt s.cast_nonneg
         have h1 : √(s : ℝ) ≤ 5 / (8 * y) * s + 2 / 5 * y := by
-          rw [← hs, div_mul_eq_mul_div, ← sub_nonneg]
-          have : 5 * √(s : ℝ) ^ 2 / (8 * y) + 2 / 5 * y - √(s : ℝ) =
-              5 * (√(s : ℝ) - 4 / 5 * y) ^ 2 / (8 * y) := by field_simp; ring
+          generalize √(s : ℝ) = z at hs
+          rw [← hs, ← sub_nonneg]
+          have : 5 / (8 * y) * z ^ 2 + 2 / 5 * y - z = 5 * (z - 4 / 5 * y) ^ 2 / (8 * y) := by
+            field_simp; ring
           rw [this]; positivity
         have := mul_le_mul_of_nonneg_left h1 hA
         calc _ ≤ outer N + inner N * (5 / (8 * y) * s + 2 / 5 * y) + (inner N : ℝ) := by linarith
@@ -127,7 +128,7 @@ theorem bound (n : ℕ) : 16200000 * (walk (costTwo n) n 0 + 6) ≤
     rcases Nat.eq_zero_or_pos n with rfl | h
     · simp
     · have : (1 : ℝ) ≤ n := by exact_mod_cast h
-      exact Real.sqrt_le_self this
+      exact Real.sqrt_le_iff.mpr ⟨by linarith, by nlinarith⟩
   have hi : (inner n : ℝ) ≤ (25 + 3 * n.log2) / 2 := by
     have : 2 * inner n ≤ 25 + 3 * n.log2 := by unfold inner; omega
     have : (2 : ℝ) * inner n ≤ 25 + 3 * n.log2 := by exact_mod_cast this

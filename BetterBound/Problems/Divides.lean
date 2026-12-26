@@ -61,6 +61,13 @@ theorem tries_mono (c n d : Nat) {j k : Nat} (h : j ≤ k) : tries c n d j ≤ t
   obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
   rw [tries_add]; exact Nat.le_add_right _ _
 
+theorem tries_le_tries {c c' n n' : Nat} (hc : c ≤ c') (hn : n ≤ n') (d k : Nat) :
+    tries c n d k ≤ tries c' n' d k := by
+  induction k generalizing d with
+  | zero => exact Nat.le_refl _
+  | succ k ih =>
+    exact Nat.add_le_add (Nat.mul_le_mul (Nat.div_le_div_right hn) (by omega)) (ih (d + 1))
+
 /-- The numbers of rounds alone. -/
 def rounds (n d : Nat) : Nat → Nat
   | 0 => 0
