@@ -1,139 +1,53 @@
-# Open questions
+# Open questions and ideas
 
-These are design choices that belong to @ottojung. Each has the
-question, why it matters, the options, and a suggested pick. The picks
-are proposals by Claude, not decisions.
+Nothing on this page is decided. The questions belong to @ottojung, and the suggestions are
+Claude's. What is decided moves into the [intent records](intent-records/).
 
-The first three change what the design is, and all three are now
-decided. The rest are policies that
-can be settled as the prototype reaches them. Questions already listed
-in the [specification](specification.md) say so.
+## Questions
 
-## Questions that change the design
+**Who admits problems, and how tight must a starting record be?** For now @ottojung says yes or no
+to each new problem. A loose starting bound is a pool of points for whoever proves the reference
+program's real score. Suggestion: leave it that way, because a sharper proof is worth something
+too.
 
-### 1. Is random access meant to cost the distance travelled? (decided)
+**Is there a smallest improvement?** An improvement can be as small as anybody likes. Splitting
+one never pays, and there is a daily limit on submissions that lower a record by less than 1%.
+Suggestion: no smallest improvement.
 
-Decided by @ottojung on Dec 23: there is no raw memory. Programs use bit
-vectors, `make-vector n` costs 1 + 2n, reading and writing a cell costs
-one step, and whole vectors convert to and from numbers at 1 + 2n. See
-the [machine intent records](intent-records/machine.md) and the
-comparison in [machine options](machine-options.md).
+**Are tables of answers a problem?** Where small inputs are likely, a table of their answers can
+win much of the score. The limit of 1,000 words holds this back. Suggestion: leave it to each
+problem to make its likely inputs many or large.
 
-### 2. Can proofs do the program's work for free? (decided)
+**May programs use randomness?** They cannot. Suggestion: leave it so. Random inputs already cover
+most uses, such as quicksort.
 
-Decided by @ottojung on Dec 23: each problem version sets a
-deterministic proof-checking budget. See the
-[verification intent records](intent-records/verification.md).
+**Should `cond`, `and`, `or` and `not` join the language?** They are only shorter ways to write
+`if`, so they can be added at any time without touching a record.
 
-### 3. Which representation and trust policy does the first verifier use? (decided)
+**Is an exchange rate between the points of two problems ever needed?** Suggestion: not for now.
 
-Decided by @ottojung on Dec 23: distributions are Mathlib `PMF`s, scores
-are sums in the extended non-negative reals, bounds are rationals, only
-the kernel and its three standard axioms are trusted, and Lean and
-Mathlib are pinned. See the
-[verification intent records](intent-records/verification.md).
+**A submission from somebody else's fork.** Checks run in the contributor's own fork. Every part
+has been tested, but no pull request from another account's fork has been seen yet. The first one
+is the test: does the fork's run find the check workflow and sign its result, and does our side
+read that and record it?
 
-## Policies to settle along the way
+## Ideas
 
-### 4. Memory limits (decided)
+- **Sponsors.** Somebody who wants a problem solved could promise money for each point.
+- **Lower bounds.** A proof that no program can score below some number earns nothing, but it
+  tells everyone how much is left. A problem's page could show it.
+- **A library of facts about costs**, such as what a loop or a common data structure takes, shared
+  by all proofs. It would decide how much work a proof is.
+- **The same task twice**, once for sizes that people meet and once for astronomical ones. Integer
+  multiplication is a good case: the method with the best known growth (Harvey and van der Hoeven,
+  2019) wins only at enormous sizes. Matrix multiplication is another.
+- **More conjectures** that a program can check case by case, in the style of `goldbach`. A
+  conjecture without a program that is proved to end, such as Collatz, cannot be a problem.
 
-Decided by @ottojung on Dec 24: a problem can require how a program behaves, such
-as how fast its extra memory may grow. Problems that ask for nothing have no
-limit. See the [problem intent records](intent-records/problems.md) and
-[implementation notes](implementation-notes.md#memory-limits).
+## Related work
 
-### 5. Who admits problems and sets B₀ (listed in the specification)
-
-Per-problem currencies already stop a problem with an inflated B₀ from
-devaluing other problems. Inside one problem, a loose B₀ is a pool of
-points that anyone can claim by proving the reference program's real
-score, with no new code.
-
-**Options:** open admission with any B₀; curated admission by the
-maintainers; curated admission plus a rule that B₀ is as tight as the
-setter can reasonably prove.
-
-**Suggested pick:** curated admission during the prototype, with no
-tightness rule. A loose B₀ is an honest analysis bounty, which the
-design already rewards.
-
-### 6. Minimum improvement size (listed in the specification)
-
-Δ can be any positive rational, so improvements can be arbitrarily small.
-Splitting never pays, so tiny submissions earn tiny amounts and cost the
-verifier work.
-
-**Options:** no minimum; a minimum relative to the record, such as one
-millionth of B; a minimum in absolute instructions.
-
-**Suggested pick:** no minimum, plus rate limits on the verifier queue.
-
-### 7. Simultaneous submissions (listed in the specification)
-
-**Suggested pick:** submissions are accepted in one strict order, and
-each is judged against the record at its own turn. Two submissions with
-bounds 7 and 6 against a record of 8 earn 1 and 1 if 7 lands first, or
-2 and 0 if 6 lands first.
-
-### 8. The platform library (listed in the specification)
-
-Shared platform operations are free in P but charged at run time. A rich
-library makes problems easier, and a library operation that solves a
-problem outright would empty it.
-
-**Suggested pick:** a small library, versioned with the semantics,
-containing only general building blocks.
-
-### 9. Semantics versions and ledgers (decided)
-
-Decided by @ottojung on Dec 26: a record stays for as long as it is true, a problem
-with a mistake closes and its board stays visible, and boards may restart until the
-public launch. See the [record intent records](intent-records/records.md).
-
-### 10. Randomized programs (new)
-
-The machine is deterministic. Average-case behaviour comes only from the
-input distribution.
-
-**Suggested pick:** deterministic programs only for now. The input
-distribution already covers most uses of randomness, such as quicksort on
-random inputs.
-
-### 11. Exchange rates (listed in the specification)
-
-**Suggested pick:** leave them out of the prototype. Decide later whether
-the platform publishes rates or something like a market sets them.
-
-### 12. Lookup tables for small inputs (listed in the specification)
-
-**Suggested pick:** rely on P and revisit with real problems. Tables only
-matter when D puts much of its weight on small inputs, and that is a
-choice each problem makes.
-
-### 13. Repository conventions (done)
-
-The README is a short introduction, the long design is the
-[specification](specification.md), and the intent records win where the two
-disagree. [AGENTS.md](../AGENTS.md) has the rules. This was Claude's choice, made
-while getting the repository ready for visitors.
-
-### 14. The first problems (listed in the specification)
-
-**Suggested pick:** one toy decision problem under D₁ to prove the
-pipeline, then sorting lists. Leave graph problems until question
-1 is settled, because they are the most sensitive to it.
-
-### 15. Copying a register that holds a vector (decided)
-
-Decided by @ottojung on Dec 23: copying a register that holds a vector
-shares the vector. See the [machine intent records](intent-records/machine.md).
-
-### 16. A pull request from a real fork (open)
-
-Checks run in the contributor's own fork, on their account (see the
-[implementation notes](implementation-notes.md#where-the-checks-run)). Every part
-was tested on this repository, and signed results were checked live, but no pull
-request from another account's fork has been seen yet, because no second account
-was at hand. The first outside submission is that test. Things to watch then:
-that the fork's Submit run finds the reusable `check.yml` and signs, and that
-`submissions.yml` reads the fork's attestation and records the result.
+- **AlphaDev** (DeepMind, 2023) found faster routines for sorting a few numbers.
+- **FunSearch** (DeepMind, 2023) let language models search for programs that improve bounds in
+  combinatorics.
+- **Time credits** (Charguéraud and Pottier) are an established way to prove what a program costs.
+- **Levin's average-case complexity** studies the same question as our score.

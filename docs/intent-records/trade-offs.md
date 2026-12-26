@@ -1,14 +1,13 @@
 $id-0707237459651291
-title: Machine costs are not real-world costs
+title: Steps are not seconds
 date: 2026/12/10
 source: @ottojung
 kind: accepted-trade-off
 
-Scores count instructions on the abstract machine. They are not meant to
-match time on real hardware or textbook constants, and rankings may
-differ from what is fastest on a real computer. A record means "lowest
-certified expected cost on this machine under this distribution",
-nothing more.
+Scores count the steps of the language. They are not meant to match time
+on real hardware or textbook constants, and rankings may differ from what
+is fastest on a real computer. A record means "fewest proved steps on
+average under this distribution", nothing more.
 
 $id-5670472670638675
 title: The score is only as meaningful as the distribution
