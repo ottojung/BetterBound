@@ -208,8 +208,8 @@ def problem(site, p):
         start.append(f"The record is held by submission {best['id']}.\n"
                      f"Its program: {site['url']}data/programs/{pid}/{best['id']}.scm\n"
                      f"Its file as it was sent: {repo}/blob/data/submissions/{pid}/{best['id']}/{best['file']}")
-    start.append(f"An example file, {w['example']['text']}:\n"
-                 f"test-submissions/{w['example']['path']}")
+    start.append("An example file, the starting program" + (":\n" if alone else " with its proof:\n")
+                 + f"test-submissions/{pid}/reference/Submission." + ("scm" if alone else "lean"))
     section("WHERE TO START", *start)
     section("WHERE TO LOOK FOR STEPS", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     if alone:

@@ -43,16 +43,13 @@ jobs:
           lake build 2>&1 | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
       - name: The guides name the setup's real size
         run: scripts/setup-size.sh
-      - name: The registry's website copy is current
+      - name: What is read off the problems' definitions is current
         run: |
-          lake exe bb-ledger problems > /tmp/problems.json
-          python3 -c 'import json,sys; a=json.load(open("site/problems.json")); b=json.load(open("/tmp/problems.json")); sys.exit(0) if a==b else sys.exit("::error file=site/problems.json::out of date; run lake exe bb-ledger problems > site/problems.json")'
+          lake env .lake/build/bin/bb-registry
+          git add --intent-to-add .
+          git diff --exit-code || { echo "::error::out of date; run lake build bb-registry, then lake env .lake/build/bin/bb-registry"; exit 1; }
       - name: Checker on the test submissions
         run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
-      - name: Every problem's reference program file is current
-        run: |
-          lake env .lake/build/bin/bb-r5rs --references /tmp/programs
-          diff -r site/programs /tmp/programs || { echo "::error file=site/programs::out of date; run lake env .lake/build/bin/bb-r5rs --references site/programs"; exit 1; }
       - name: Checker on broken and hostile text forms
         run: |
           EXPORT_OUT=/tmp/tonum.json scripts/check-submission.sh contains-one \
@@ -62,11 +59,6 @@ jobs:
         run: lake env lean --run scripts/test-second-checker.lean
       - name: Write the programs to run in an R5RS Scheme
         run: lake env .lake/build/bin/bb-r5rs r5rs-cases
-      - uses: actions/upload-artifact@v4
-        with:
-          name: r5rs-cases
-          path: r5rs-cases
-          retention-days: 7
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Taking in submissions, with the limits, a crowd and failures
@@ -94,9 +86,14 @@ jobs:
         run: node scripts/site/test.mjs
       - name: The website counts steps exactly as the official machine does
         run: |
-          node scripts/site/steps.mjs write /tmp/cases.json
+          node scripts/site/steps.mjs write /tmp/cases.json r5rs-cases/answers.json
           lake env .lake/build/bin/bb-steps /tmp/cases.json /tmp/results.json
           node scripts/site/steps.mjs check /tmp/cases.json /tmp/results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r5rs-cases
+          path: r5rs-cases
+          retention-days: 7
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
 
@@ -122,4 +119,4 @@ jobs:
       - name: An ordinary R5RS Scheme gives the same answers
         run: scripts/test-r5rs.sh r5rs-cases
       - name: The certified programs' files run and answer correctly
-        run: python3 scripts/test-program-files.py site/programs/*.scm r5rs-cases/files/*.scm
+        run: python3 scripts/test-program-files.py r5rs-cases/answers.json site/programs/*.scm r5rs-cases/files/*.scm

@@ -5,7 +5,7 @@
 ; part of R5RS, so they are defined first. A vector holds bits, 0 or 1, and a
 ; number's bits go least significant first. To run the program, call it on
 ; its input. For example, this prints 1:
-;   (write (leap-year 28))
+;   (write (leap-year 300))
 
 (define (vector->number v)
   (let loop ((i (- (vector-length v) 1)) (n 0))

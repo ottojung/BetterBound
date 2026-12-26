@@ -1,6 +1,6 @@
 // Checks that the website counts steps exactly as the official machine does.
 //
-//     node scripts/site/steps.mjs write CASES.json
+//     node scripts/site/steps.mjs write CASES.json [ANSWERS.json]
 //     lake env .lake/build/bin/bb-steps CASES.json RESULTS.json
 //     node scripts/site/steps.mjs check CASES.json RESULTS.json
 //
@@ -9,6 +9,9 @@
 // a random mistake in them. For each run the answer, the steps and the memory have
 // to be the same, or both machines have to stop with an error after the same
 // steps. For each text that is not a program, the reason has to be the same.
+//
+// ANSWERS.json gets every reference program's answers to the inputs of its problem, as
+// Scheme writes them. scripts/test-program-files.py compares them with an ordinary Scheme's.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { read, translate, size, alone, Refused } from "../../site/js/scheme.js";
@@ -63,7 +66,7 @@ function program(source) {
 
 /* The cases */
 
-const cases = [];
+const cases = [], answers = {};
 function add(source, inputs, limit) {
   const p = program(source);
   if (p.refused !== undefined) { cases.push({ program: source, runs: [], expected: { refused: p.refused } }); return; }
@@ -78,17 +81,19 @@ const ODD = [-3, -1, 0, 1, 2, 5, 12, 100, 2 ** 53 - 2, 2n ** 53n, 10n ** 30n, -(
   bits(0), Uint8Array.of(0), Uint8Array.of(1), Uint8Array.of(0, 1, 0), bits(8), bits(24), bits(53), bits(54), bits(70)];
 
 function collect() {
+  const vector = (v, open) => (typeof v === "object" ? `${open}${Array.from(v).join(" ")})` : String(v));
   const references = Object.keys(INPUTS).map((id) => [id, alone(text(`site/programs/${id}.scm`))]);
   for (const [id, source] of references) {
-    // Inputs of the problem, each as large as the official machine can run in a moment.
-    const entry = INPUTS[id], { run } = program(source), inputs = [entry.read(entry.sample)];
-    for (let i = 0; i < 12; i++) {
-      for (let share = 1; ; share /= 2) {
+    // Every input where there are few, and otherwise some very small ones and some as
+    // large as the official machine can run in a moment.
+    const entry = INPUTS[id], { run } = program(source), inputs = entry.every?.() || [entry.read(entry.sample)];
+    for (let i = 0; !entry.every && i < 16; i++) {
+      for (let share = i < 4 ? 0.01 : 1; ; share /= 2) {
         const x = entry.draw(random, share);
         if (attempt(run, entry.cells(x), 30000)?.status !== "running") { inputs.push(x); break; }
       }
     }
-    for (const x of inputs) assert.equal(entry.right(x, run(entry.cells(x)).answer), true, `${id}: the proved program's answer to ${entry.write(x)}`);
+    answers[id] = inputs.map((x) => [vector(entry.cells(x), "(vector "), vector(run(entry.cells(x)).answer, "#(")]);
     add(source, inputs.map(entry.cells), 2000000);
   }
 
@@ -183,14 +188,15 @@ function check(cases, results) {
     + `${seen.faulted} with an error, ${seen.running} cut off, ${seen.refused} texts refused; ${steps.toLocaleString("en-US")} steps in all`);
 }
 
-const [mode, casesFile, resultsFile] = process.argv.slice(2);
+const [mode, casesFile, other] = process.argv.slice(2);
 if (mode === "write" && casesFile) {
   collect();
   writeFileSync(casesFile, JSON.stringify(cases));
+  if (other) writeFileSync(other, JSON.stringify(answers));
   console.log(`${cases.length} programs written`);
-} else if (mode === "check" && resultsFile) {
-  check(JSON.parse(readFileSync(casesFile)), JSON.parse(readFileSync(resultsFile)));
+} else if (mode === "check" && other) {
+  check(JSON.parse(readFileSync(casesFile)), JSON.parse(readFileSync(other)));
 } else {
-  console.error("usage: steps.mjs write CASES.json | check CASES.json RESULTS.json");
+  console.error("usage: steps.mjs write CASES.json [ANSWERS.json] | check CASES.json RESULTS.json");
   process.exit(2);
 }
