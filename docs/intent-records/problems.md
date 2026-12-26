@@ -23,8 +23,7 @@ date: 2026/12/26
 source: @ottojung
 kind: requirement
 
-"delete the idea of a custom input parser": "the same input parser for all
-the programs". What a visitor types is a row of expressions of the
+"the same input parser for all the programs". What a visitor types is a row of expressions of the
 language with spaces between them, such as `7 (vector 1 2 3)`, one for
 each input of the program. Expressions like `(+ 1 2)` are worked out
 before the program is called: "evaluate them before passing to the

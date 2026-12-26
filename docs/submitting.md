@@ -105,8 +105,8 @@ writes this file for you: it runs the program on every input, and tells you the 
 first input with a wrong answer. The problem's page on the site shows the same average, so you can
 try programs there first.
 
-The kernel does the runs again, inside the problem's proof-checking budget. A program that takes
-very many steps, or never ends, does not fit.
+The kernels do the runs again when the submission is checked. A program that takes more than
+300,000 steps and calls on all inputs together is too slow for that and needs a proof of its own.
 
 ## The language
 

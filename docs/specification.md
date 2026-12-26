@@ -75,13 +75,13 @@ this on a valid input is not accepted, because it has no answer there.
 
 **Any R5RS Scheme can run it.** The two conversions are not part of R5RS. With their definitions
 put in front (`prelude` in [`Text.lean`](../BetterBound/Text.lean)), every accepted program runs
-in an ordinary R5RS Scheme and gives the same answer. The programs on the website are downloaded
-that way, and our tests run them in chibi-scheme.
+in an ordinary R5RS Scheme and gives the same answer. The programs on the website can be
+downloaded that way, and our tests run them in chibi-scheme.
 
 **Length.** A program has at most 1,000 words. Every name, number and operation counts one word,
 and so do `#t`, `#f`, `if`, a `begin` or a body of several expressions. A written number counts
 one word for each of its binary digits, so a long number cannot hide a table. Comments and the
-words `define` and `let*` are free. `(program).size` in Lean gives the count, and the program
+words `define` and `let*` are free. `program.size` in Lean gives the count, and the program
 above has 24 words.
 
 ## Steps

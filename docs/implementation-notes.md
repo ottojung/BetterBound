@@ -94,9 +94,10 @@ stops a proof that lives on that is the time that the job may take.
 
 **Small problems.** `everyInput.certify (by decide +kernel)` has the kernel run the program on
 every input. It is a proof like any other: the same statement, both kernels, the three axioms.
-`bb-prove` only finds out the average and writes the file. A mistake in it could write a proof
-that is turned down, but never one that is false. A run stops when it goes `Listing.depth` deep,
-so a program that never ends fails.
+`bb-prove` only finds out the average and writes the file, and it stops after 300,000 steps and
+calls on all inputs together. A mistake in it could write a proof that is turned down, but never
+one that is false. A run stops when it goes `Listing.depth` deep, so a program that never ends
+fails.
 
 ## Taking in submissions
 
