@@ -18,7 +18,7 @@ would let a program answer `#t` at once.
 
 namespace BetterBound.Problems.Goldbach
 
-open Prime (cost cost_le)
+open BetterBound.Problems.Prime (cost cost_le)
 
 /-- The problem. -/
 noncomputable def problem : Problem where
