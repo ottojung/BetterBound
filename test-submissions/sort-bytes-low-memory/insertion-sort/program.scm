@@ -1,6 +1,6 @@
-; Places 0 to i - 1 are in order, place i is free, and nothing in front of it
-; is smaller than x except perhaps the number at place 0, so the search stops.
-; Move the larger numbers one place on and put x where it belongs.
+; Places 0 to i - 1 are in order, and place i is free. Move the numbers larger
+; than x one place on and put x where it belongs. The number at place 0 is not
+; larger than x, so the search stops there at the latest.
 (define (insert xs i x)
   (let* ((j (- i 1))
          (y (vector-ref xs j)))

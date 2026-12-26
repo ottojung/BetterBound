@@ -24,9 +24,6 @@ def nums (l : List Nat) : List Val := l.map fun n : Nat => .int n
 theorem get_nums (D : List Nat) (x : Nat) (R : List Nat) :
     (nums (D ++ x :: R))[D.length]? = some (.int x) := by simp [nums]
 
-theorem set_nums (D : List Nat) (w x : Nat) (R : List Nat) :
-    (nums (D ++ w :: R)).set D.length (.int x) = nums (D ++ x :: R) := by simp [nums]
-
 /-- Numbers from 0 to 255. -/
 def Small (l : List Nat) : Prop := ∀ a ∈ l, a < 256
 
