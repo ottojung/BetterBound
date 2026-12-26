@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.SortBits.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.SortBits.Reference
 * **Distribution:** rows have 1,000 digits on average. The length is n with
   probability (1/1001) · (1000/1001)^n, and all rows of one length are equally
   likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** bubble sort, in place (`SortBits/Reference.lean`). It
   takes at most `5 n² + n + 9` steps on n digits. The mean of n is 1,000 and the
   mean of n² is 2,001,000, so its score is at most 10,006,009, which is the
@@ -52,5 +52,19 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
 /-- The reference program's certificate: its score is at most 10,006,009 = B₀. -/
 theorem reference_certified : Certified problem reference 10006009 1 :=
   certify_of_quadratic reference 5 1 9 reference_valid reference_size reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "sort-bits"
+  title := "Put a row of 0s and 1s in order"
+  summary := "The program takes a vector of bits and returns a vector holding the same \
+    bits in order: all the 0s, then all the 1s. It may return the input \
+    vector itself. Rows have 1,000 bits on average: the length is n with \
+    probability (1/1001) * (1000/1001)^n, and every row of that length is \
+    equally likely."
+  budget := 2000000
+  sample := .bits "10100"
+
+theorem oneAnswer : OneAnswer problem := .row fun _ _ h => h
 
 end BetterBound.Problems.SortBits

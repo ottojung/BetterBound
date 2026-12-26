@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.FindWord.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.FindWord.Reference
 * **Distribution:** texts have 1,000 bits on average. The text's length is n
   with probability (1/1001) · (1000/1001)^n, and all words and texts of that
   length are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tries every position and compares all 16 bits there
   (`FindWord/Reference.lean`). It takes at most `170 n + 182` steps, so its
   score is at most 170,182, which is the starting record B₀.
@@ -61,5 +61,19 @@ theorem certify_of_linear (p : Scheme.Program) (a b : ℕ) (hvalid : p.valid = t
 /-- The reference program's certificate: its score is at most 170,182 = B₀. -/
 theorem reference_certified : Certified problem reference 170182 1 :=
   certify_of_linear reference 170 182 reference_valid reference_size reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "find-word"
+  title := "Does a word appear in a text?"
+  summary := "The program takes a vector holding a word of 16 bits, then a text of \
+    bits, and returns 1 if the word appears in the text as 16 bits in a row, \
+    and 0 if it does not. Texts have 1,000 bits on average: the length is n \
+    with probability (1/1001) * (1000/1001)^n, and all words and texts of \
+    that length are equally likely."
+  budget := 2000000
+  sample := .bits "11010000 00000000 01111010 00000000 0000"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.FindWord

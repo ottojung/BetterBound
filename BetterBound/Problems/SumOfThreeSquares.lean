@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.SumOfThreeSquares.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.SumOfThreeSquares.Reference
   numbers, 0 included (`Sum`), and 0 if not.
 * **Distribution:** n has mean 1,000,000,000: n has probability
   (1/1,000,000,001) · (1,000,000,000/1,000,000,001)^n.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** tries every two squares that fit, and looks whether
   the rest is a square (`SumOfThreeSquares/Reference.lean`). It takes at most
   `44 n² + 114 n + 80` steps. The mean of n² is 2,000,000,001,000,000,000, so
@@ -42,5 +42,18 @@ theorem reference_certified : Certified problem reference 88000000158000000080 1
   sizedBy.certify_quadratic 44 114 80 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : ℕ => reference_spec x)
       fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "sum-of-three-squares"
+  title := "Is this number a sum of three squares?"
+  summary := "The program takes a whole number n, 0 or more, and returns 1 if n = a * \
+    a + b * b + c * c for some whole numbers a, b and c, and 0 otherwise. Zero is \
+    allowed, so 5 = 4 + 1 + 0 counts. The mean of n is 1,000,000,000: n has \
+    probability (1/1000000001) * (1000000000/1000000001)^n."
+  budget := 2000000
+  sample := .num 14
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.SumOfThreeSquares

@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.Multiply.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.Multiply.Reference
 * **Distribution:** numbers have 100 digits on average. The number of digits is
   w with probability (1/101) · (100/101)^w, and all pairs of numbers with that
   many digits are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** school multiplication in binary
   (`Multiply/Reference.lean`). It takes at most `21 w² + 24 w + 20` steps. The
   mean of w is 100 and the mean of w² is 20,100, so its score is at most
@@ -53,5 +53,19 @@ theorem certify_of_quadratic (p : Scheme.Program) (a b c : ℕ) (hvalid : p.vali
 /-- The reference program's certificate: its score is at most 424,520 = B₀. -/
 theorem reference_certified : Certified problem reference 424520 1 :=
   certify_of_quadratic reference 21 24 20 reference_valid reference_size reference_spec
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "multiply"
+  title := "Multiply two numbers"
+  summary := "The program takes a vector holding two whole numbers a and b with the \
+    same number w of binary digits: a's digits, then b's digits, each least \
+    significant first. It returns the number a * b. The number of digits is \
+    w with probability (1/101) * (100/101)^w, so 100 digits on average, and \
+    all pairs of numbers with w digits are equally likely."
+  budget := 2000000
+  sample := .bits "011101"
+
+theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
 
 end BetterBound.Problems.Multiply

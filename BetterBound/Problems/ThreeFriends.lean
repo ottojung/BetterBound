@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.ThreeFriends.Reference
 
@@ -14,7 +15,6 @@ import BetterBound.Problems.ThreeFriends.Reference
   · (16/17)^v. Every two people know each other with probability 1/8, all
   independently: an input gives every place of the table a number from 0 to 7,
   and two people know each other when the number at their place is 0.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** looks up all choices of three people
   (`ThreeFriends/Reference.lean`). It takes at most `11 v³ + 8 v² + 14 v + 24`
   steps. A cost of at most v^d has mean at most d! · 17^d, so its score is at
@@ -55,5 +55,21 @@ theorem reference_certified : Certified problem reference 329144 1 :=
           List.range_zero, List.nil_append, List.cons_append, List.map_cons, List.map_nil,
           List.sum_cons, List.sum_nil, List.getD_cons_zero, List.getD_cons_succ]
         ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "three-friends"
+  title := "Do three people all know each other?"
+  summary := "The program is given who knows whom among v people. It takes a vector \
+    of bits: v 1s, then a 0, then a table of v rows with v bits each, where the bit in \
+    row a, column b is 1 if persons a and b know each other. The table reads the same \
+    with rows and columns exchanged, and nobody counts as knowing themselves. The \
+    program returns 1 if some three people all know each other, and 0 otherwise. The \
+    mean of v is 16: v has probability (1/17) * (16/17)^v. Any two people know each \
+    other with probability 1/8, independently of all others."
+  budget := 2000000
+  sample := .bits "11110011 01010110 00000"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.ThreeFriends

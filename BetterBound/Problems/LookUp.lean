@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.LookUp.Reference
 
@@ -14,7 +15,6 @@ import BetterBound.Problems.LookUp.Reference
   probability (1/1,001) · (1,000/1,001)^n. The number to look for and the
   numbers of the list are drawn from 0 to 1,023 with equal chances, and then
   the list is put in order (`ordered`).
-* **Size cap:** 10,240 bytes.
 * **Reference program:** compares the number with every number of the list
   (`LookUp/Reference.lean`). It takes at most `87 n + 125` steps, so its score
   is at most 87,125, which is the starting record B₀.
@@ -58,5 +58,22 @@ theorem reference_certified : Certified problem reference 87125 1 :=
         reference_spec x.2.1.val (values x.2) x.2.1.isLt (values_lt x.2))
       fun x : (Σ n, Search n) => le_of_eq (by
         simp only [size, values, List.length_map, List.Vector.toList_length]; ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "look-up"
+  title := "Is this number in a sorted list?"
+  summary := "The program takes a number and a list of numbers that is already in \
+    order, smallest first, and returns 1 if the number is in the list, and 0 \
+    otherwise. All numbers are from 0 to 1,023. The input is a vector of bits: the \
+    number to look for, then the numbers of the list, 10 bits each with the least \
+    significant bit first. Lists have 1,000 numbers on average: the length is n with \
+    probability (1/1001) * (1000/1001)^n. The number to look for and the numbers of \
+    the list are drawn from 0 to 1,023, all equally likely, and then the list is put \
+    in order."
+  budget := 2000000
+  sample := .bits "10100000 00010000 00001010 00000010 01000000"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.LookUp

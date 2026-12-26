@@ -19,6 +19,9 @@ that name:
 
 namespace BetterBound
 
+/-- A row of bits, written as 0s and 1s. Spaces do not count. -/
+def Datum.bits (text : String) : Datum := .row ((text.toList.filter (· != ' ')).map (· == '1'))
+
 /-- What people write about a problem. -/
 structure Entry where
   /-- The identifier used in submission paths and addresses, such as `contains-one`. -/

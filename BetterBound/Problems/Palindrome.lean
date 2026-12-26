@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.Palindrome.Reference
 
@@ -12,7 +13,6 @@ import BetterBound.Problems.Palindrome.Reference
   n bits have probability (1/501) · (500/501)^n. Half of them are any row of
   that length, all equally likely. The other half read the same from both
   ends: the first n bits are any bits, and the last n repeat them backwards.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** compares every bit with its partner from the other
   end, all the way (`Palindrome/Reference.lean`). It takes at most `9 · 2 n +
   10` steps, so its score is at most 9,010, which is the starting record B₀.
@@ -57,5 +57,19 @@ theorem reference_certified : Certified problem reference 9010 1 :=
   sizedBy.certify_quadratic 0 18 10 one_pos reference_valid reference_size trivial
     (Meets.one (fun x : (Σ n, Draw n) => reference_spec (row x.2))
       fun x : (Σ n, Draw n) => le_of_eq (by simp only [size, row_length]; ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "palindrome"
+  title := "Does a row read the same both ways?"
+  summary := "The program takes a vector of bits and returns 1 if it equals itself \
+    read backwards, and 0 otherwise. The vector has 2n bits, where n has probability \
+    (1/501) * (500/501)^n, so 1,000 bits on average. With probability 1/2 it is any \
+    vector of that length, all equally likely. Otherwise its first n bits are any n \
+    bits, all equally likely, and its last n bits repeat them backwards."
+  budget := 2000000
+  sample := .bits "0110"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.Palindrome

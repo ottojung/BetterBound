@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.ThreeInARow.Reference
 
@@ -10,7 +11,6 @@ import BetterBound.Problems.ThreeInARow.Reference
 * **Correct answer:** register 0 holds 1 if three stones stand in a row,
   across, down or diagonally (`Won`), and 0 if not.
 * **Distribution:** all 512 boards are equally likely.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** looks at all eight lines
   (`ThreeInARow/Reference.lean`). The kernel runs it on all 512 boards: it
   takes 33,280 steps in all, so its score is 33,280/512 = 65, which is the
@@ -41,5 +41,18 @@ theorem everyInput : listing.Covers problem where
 /-- The reference program's certificate: its score is at most 33,280/512 = 65 = B₀. -/
 theorem reference_certified : Certified problem reference 65 1 :=
   everyInput.certify reference 1 (by decide +kernel)
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "three-in-a-row"
+  title := "Are there three in a row?"
+  summary := "A board has 3 by 3 squares, and a player has put a stone on some of \
+    them. The program takes a vector of 9 bits, the squares row by row, 1 for a stone \
+    and 0 for none. It returns 1 if three stones stand in a line, across, down or \
+    diagonally, and 0 otherwise. All 512 boards are equally likely."
+  budget := 2000000
+  sample := .bits "100010001"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.ThreeInARow

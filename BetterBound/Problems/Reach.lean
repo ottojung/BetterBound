@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Expectations
 import BetterBound.Problems.Reach.Reference
 
@@ -13,7 +14,6 @@ import BetterBound.Problems.Reach.Reference
   (1/16) · (15/16)^(v − 1). Each road is there with probability 1/8, all
   independently: an input gives each road a number from 0 to 7, and the road is
   there when its number is 0.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** marks town 0, then sweeps all the roads v times, marking
   the end of every road that starts at a marked town (`Reach/Reference.lean`).
   It takes at most `8 v³ + 6 v² + 13 v + 25` steps. A cost of at most v^d has
@@ -65,5 +65,20 @@ theorem reference_certified : Certified problem reference 199913 1 :=
     refine ⟨f, hh, le_trans hs (le_of_eq ?_), hc⟩
     simp [Lists.polyAt, List.range_succ]
     ring
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "reach"
+  title := "Can you drive from the first town to the last?"
+  summary := "The program takes a map of v towns with one-way roads: a vector of v 1s, \
+    a 0, then a grid of v * v bits, row by row, where the bit in row i, \
+    column j is 1 if there is a road from town i to town j. It returns 1 if \
+    you can drive from town 0 to town v - 1, and 0 if you cannot. Maps have \
+    16 towns on average: v - 1 has probability (1/16) * (15/16)^(v - 1). \
+    Each road is there with probability 1/8, all independently."
+  budget := 2000000
+  sample := .bits "1110010001000"
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.Reach

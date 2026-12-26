@@ -1,3 +1,4 @@
+import BetterBound.Problems.Entry
 import BetterBound.Problems.Certify
 import BetterBound.Problems.TakeAway.Reference
 
@@ -11,7 +12,6 @@ import BetterBound.Problems.TakeAway.Reference
   (`Wins`), and 0 if not.
 * **Distribution:** the number of stones has mean 1,000: n has probability
   (1/1,001) · (1,000/1,001)^n.
-* **Size cap:** 10,240 bytes.
 * **Reference program:** works out who wins for every smaller pile first
   (`TakeAway/Reference.lean`). It takes at most `14 n + 9` steps, so its score
   is at most 14,009, which is the starting record B₀.
@@ -41,5 +41,19 @@ theorem reference_certified : Certified problem reference 14009 1 :=
   sizedBy.certify_quadratic 0 14 9 one_pos reference_valid reference_size
     trivial (Meets.one (fun x : ℕ => reference_spec x)
       fun x : ℕ => le_of_eq (by simp only [size, id] <;> ring))
+
+/-- What the site says about the problem. -/
+def entry : Entry where
+  id := "take-away"
+  title := "Can the first player win?"
+  summary := "Two players take turns to take 1, 3 or 4 stones from a pile, and \
+    whoever takes the last stone wins. The program takes the number of stones n, 0 or \
+    more, and returns 1 if the player who moves first can always win, and 0 otherwise. \
+    With no stones the first player has already lost. The mean of n is 1,000: n has \
+    probability (1/1001) * (1000/1001)^n."
+  budget := 2000000
+  sample := .num 7
+
+theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
 
 end BetterBound.Problems.TakeAway
