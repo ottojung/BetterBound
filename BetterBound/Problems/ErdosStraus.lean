@@ -54,20 +54,22 @@ theorem bound (n : ℕ) (hn : 0 < n) :
   generalize sumFrom (triesAt n) 1 n = s at *
   generalize sumFrom (takesAt n) 1 n = t at *
   calc _ = 6400 * s * perTry l + 6400 * t * perTake l + 6400 * (n * perA l + 2 * l + 14) := by ring
-    _ ≤ _ * perTry (4 * n.log2 + 6) + _ * perTake (4 * n.log2 + 6) +
-        6400 * (n * perA (4 * n.log2 + 6) + 2 * (4 * n.log2 + 6) + 14) := by
+    _ ≤ _ := by
       have h6 : perTry l ≤ perTry (4 * n.log2 + 6) := by unfold perTry; omega
       have h7 : perTake l ≤ perTake (4 * n.log2 + 6) := by unfold perTake; omega
-      have h8 : perA l ≤ perA (4 * n.log2 + 6) := by unfold perA; omega
-      gcongr
-    _ = _ := by
+      have h8 : 6400 * (n * perA l + 2 * l + 14) ≤
+          6400 * (n * perA (4 * n.log2 + 6) + 2 * (4 * n.log2 + 6) + 14) := by
+        have : perA l ≤ perA (4 * n.log2 + 6) := by unfold perA; omega
+        gcongr
+      refine (add_le_add (add_le_add (Nat.mul_le_mul h1 h6) (Nat.mul_le_mul h2 h7)) h8).trans
+        (le_of_eq ?_)
       simp only [perTry, perTake, perA, coefficients, Lists.logsAt, Lists.polyAt]; ring
 
 /-- The reference program takes at most 5,691,991,185,979,237 steps on average. -/
 theorem reference_certified : Certified problem reference 5691991185979237 1 :=
   sizedBy.certify_logs 6400 (coefficients.map Lists.succP) 1 1 12 (by decide +kernel)
     (by decide +kernel) trivial
-    (fun x => (spec (x + 1) (Nat.succ_pos x)).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by
+    (fun x : ℕ => (spec (x + 1) (Nat.succ_pos x)).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by
       rw [Lists.logsAt_succP, one_mul]
       exact le_trans (Nat.mul_le_mul_left 6400 h2) (bound (x + 1) (Nat.succ_pos x))⟩)
     (by decide +kernel)
