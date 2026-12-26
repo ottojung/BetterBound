@@ -56,14 +56,7 @@ def entry : Entry where
     all of one length are equally likely."
   budget := 2000000
   sample := .bits "10110"
-
-theorem oneAnswer : OneAnswer problem :=
-  .unique (q := fun x m => (∃ a b c, x = a ++ b ++ c ∧ change b = m) ∧
-      ∀ a b c, x = a ++ b ++ c → change b ≤ m)
-    (fun _ _ ⟨m, h, h', e⟩ => ⟨m, ⟨h, h'⟩, e⟩)
-    fun _ m n ⟨⟨a, b, c, e, hm⟩, h⟩ ⟨⟨a', b', c', e', hn⟩, h'⟩ => by
-      have := h _ _ _ e'
-      have := h' _ _ _ e
-      omega
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.BestTrade

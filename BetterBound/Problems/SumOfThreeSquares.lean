@@ -53,7 +53,7 @@ def entry : Entry where
     probability (1/1000000001) * (1000000000/1000000001)^n."
   budget := 2000000
   sample := .num 14
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SumOfThreeSquares

@@ -49,13 +49,7 @@ def entry : Entry where
     (1/1000001) * (1000000/1000001)^n."
   budget := 2000000
   sample := .num 20
-
-theorem oneAnswer : OneAnswer problem :=
-  .unique (q := fun x r => r * r ≤ x ∧ x < (r + 1) * (r + 1))
-    (fun _ _ ⟨r, h, h', e⟩ => ⟨r, ⟨h, h'⟩, e⟩)
-    fun x m n ⟨h, h'⟩ ⟨k, k'⟩ => by
-      have a : m < n + 1 := Nat.mul_self_lt_mul_self_iff.mp (Nat.lt_of_le_of_lt h k')
-      have b : n < m + 1 := Nat.mul_self_lt_mul_self_iff.mp (Nat.lt_of_le_of_lt k h')
-      omega
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SquareRoot

@@ -1,6 +1,6 @@
 import BetterBound.ProblemInfo
 import BetterBound.Problems.Entry
-import BetterBound.SchemeSyntax
+import BetterBound.Semantics
 
 /-!
 # `bb-registry`: everything the tools and the site know about the problems
@@ -34,9 +34,6 @@ structure Found where
   /-- The name of the reference program, and the program. -/
   referenceName : Name
   reference : Scheme.Program
-  /-- The operations that no program for the problem may use. -/
-  forbids : List String
-  oneAnswer : Bool
   /-- The problem's list of all inputs, and the module it is in. -/
   listing? : Option (Name × Name)
 
@@ -60,34 +57,6 @@ where
     | .halted => .ok <| match s.regs 0 with
       | .num n => toString n
       | .vec id => "#(" ++ " ".intercalate ((s.heap.getD id []).map fun b => if b then "1" else "0") ++ ")"
-
-/-- The operations that a problem can forbid, each with an instruction that does it. -/
-def operations : List (String × Expr) :=
-  let two (c : Name) := mkApp2 (mkConst c) (mkNatLit 0) (mkNatLit 0)
-  let three (c : Name) := mkApp3 (mkConst c) (mkNatLit 0) (mkNatLit 0) (mkNatLit 0)
-  [("make-vector", two ``Instr.mkvec), ("vector-ref", three ``Instr.read),
-   ("vector-set!", three ``Instr.write), ("vector-length", two ``Instr.len),
-   ("vector->number", two ``Instr.toNum), ("number->vector", two ``Instr.toBits)]
-
-/-- Whether the problem turns away the program that is only this instruction. That can be
-seen where its requirement is a test that Lean can compute. A limit on memory is not. -/
-def forbidden (problem instruction : Expr) : MetaM Bool := do
-  let program ← mkListLit (mkConst ``Instr) [instruction]
-  let some (_, passes, _) := (← whnf (mkApp2 (mkConst ``Problem.Behaves) problem program)).eq?
-    | return false
-  return (← whnf passes).isConstOf ``Bool.false
-
-def natOf (what : Name) (e : Expr) : MetaM Nat := do
-  match ← whnf e with
-  | .lit (.natVal n) => return n
-  | .const ``Nat.zero _ => return 0
-  | e => throwError "{what} is not a plain number: {e}"
-
-/-- The theorem `name`, if there is one, and whether it states `type`. -/
-def states (name : Name) (type : Expr) : MetaM Bool := do
-  let some (.thmInfo t) := (← getEnv).find? name | return false
-  unless ← isDefEq t.type type do throwError "{name} states something else than {type}"
-  return true
 
 unsafe def find (module : Name) : MetaM Found := do
   let env ← getEnv
@@ -118,8 +87,6 @@ unsafe def find (module : Name) : MetaM Found := do
   if info.b0num.gcd info.b0den != 1 then throwError "{certified}: write the bound in lowest terms"
   return {
     entry, info, referenceName, reference
-    forbids := (← operations.filterM fun (_, i) => forbidden problem i).map (·.1)
-    oneAnswer := ← states (module ++ `oneAnswer) (mkApp (mkConst ``OneAnswer) problem)
     listing? := if covered then
         (env.getModuleIdxFor? listing).bind fun i => env.header.moduleNames[i.toNat]?.map (listing, ·)
       else none }
@@ -178,7 +145,8 @@ def json (f : Found) : Json := .mkObj [
   ("id", f.info.id), ("title", f.entry.title), ("summary", f.entry.summary),
   ("problemConst", f.info.problemConst), ("module", f.info.module),
   ("initialRecord", bound f), ("sizeCap", f.info.sizeCap), ("budget", f.info.budget),
-  ("inputsRun", f.info.inputsRun), ("forbids", toJson f.forbids), ("oneAnswer", f.oneAnswer)]
+  ("inputsRun", f.info.inputsRun), ("forbids", toJson f.entry.forbids),
+  ("oneAnswer", f.entry.oneAnswer)]
 
 /-- The submission that repeats the starting record: a program alone where that is enough,
 and otherwise the reference program with its proof. -/

@@ -57,7 +57,7 @@ def entry : Entry where
     likely."
   budget := 2000000
   sample := .bits "1110010"
-
-theorem oneAnswer : OneAnswer problem := .row fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.RepairBit

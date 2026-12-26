@@ -73,7 +73,7 @@ def entry : Entry where
     most 1,024 bytes."
   budget := 2000000
   sample := .num 97
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Prime

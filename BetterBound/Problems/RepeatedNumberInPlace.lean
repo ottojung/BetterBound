@@ -59,7 +59,7 @@ def entry : Entry where
     with probability (1/101) * (100/101)^n, and all of one length are equally likely."
   budget := 2000000
   sample := .bits "11100000 00000000 10100000 00000000 10010000 00000000 10100000 00000000"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := ["make-vector", "number->vector"]
 
 end BetterBound.Problems.RepeatedNumberInPlace

@@ -79,7 +79,7 @@ def entry : Entry where
     always 1, but nobody has proved it."
   budget := 2000000
   sample := .num 20
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Goldbach

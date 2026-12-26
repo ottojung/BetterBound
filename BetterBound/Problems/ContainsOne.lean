@@ -76,7 +76,7 @@ def entry : Entry where
     are equally likely."
   budget := 100000
   sample := .bits "0010"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ContainsOne

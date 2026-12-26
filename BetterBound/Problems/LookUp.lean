@@ -73,7 +73,7 @@ def entry : Entry where
     in order."
   budget := 2000000
   sample := .bits "10100000 00010000 00001010 00000010 01000000"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.LookUp

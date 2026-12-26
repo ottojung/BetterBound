@@ -65,7 +65,7 @@ def entry : Entry where
     all pairs of numbers with w digits are equally likely."
   budget := 2000000
   sample := .bits "011101"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Multiply

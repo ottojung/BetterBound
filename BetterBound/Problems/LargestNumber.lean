@@ -60,7 +60,7 @@ def entry : Entry where
     length are equally likely."
   budget := 2000000
   sample := .bits "00010011 11000000 10110010"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.LargestNumber

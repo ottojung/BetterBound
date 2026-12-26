@@ -6,8 +6,9 @@ import BetterBound.Registry
 # `bb-ledger`: the trusted recording tool
 
     bb-ledger apply LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME
+    bb-ledger problems
 
-Reads a problem's ledger (or starts one at B₀ if the file does not exist) and
+The second lists the problems it knows, which shows that the tool works. The first reads a problem's ledger (or starts one at B₀ if the file does not exist) and
 the checker's verdict, applies the record rule from `BetterBound.Ledger`, and
 prints the new ledger as JSON. It never reads the submission itself.
 -/
@@ -93,20 +94,12 @@ def apply (ledgerPath verdictPath : System.FilePath) (account id pr commit time 
     ("verdict", verdict)]
   return File.toJson { file with ledger, submissions := file.submissions.push entry }
 
-/-- The registry, as the website reads it. -/
-def problemsJson : Json :=
-  Json.arr <| problems.toArray.map fun p => Json.mkObj [
-    ("id", p.id), ("title", p.title), ("summary", p.summary),
-    ("problemConst", p.problemConst), ("module", p.module),
-    ("initialRecord", ratToString (Rat.divInt p.b0num p.b0den)),
-    ("sizeCap", p.sizeCap), ("budget", p.budget),
-    ("inputsRun", p.inputsRun)]
-
 end BetterBound.LedgerTool
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | ["problems"] => IO.println BetterBound.LedgerTool.problemsJson.pretty; return 0
+  | ["problems"] => for p in BetterBound.problems do IO.println p.id
+                    return 0
   | ["apply", ledger, verdict, account, id, pr, commit, time] =>
     try
       let j ← BetterBound.LedgerTool.apply ledger verdict account id pr commit time
@@ -116,5 +109,5 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"bb-ledger: {e}"
       return 1
   | _ =>
-    IO.eprintln "usage: bb-ledger apply LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
+    IO.eprintln "usage: bb-ledger problems | apply LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
     return 2

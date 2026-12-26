@@ -83,10 +83,7 @@ def entry : Entry where
     likely."
   budget := 2000000
   sample := .bits "00110000 00000000 01001000 00000000"
-
-theorem oneAnswer : OneAnswer problem :=
-  .unique (q := fun x g => g ∣ x.1.val ∧ g ∣ x.2.val ∧ ∀ d, d ∣ x.1.val → d ∣ x.2.val → d ∣ g)
-    (fun _ _ ⟨g, h1, h2, h3, e⟩ => ⟨g, ⟨h1, h2, h3⟩, e⟩)
-    fun _ _ _ ⟨h1, h2, h3⟩ ⟨k1, k2, k3⟩ => Nat.dvd_antisymm (k3 _ h1 h2) (h3 _ k1 k2)
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.GreatestCommonDivisor

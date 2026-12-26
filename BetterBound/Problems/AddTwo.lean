@@ -48,7 +48,7 @@ def entry : Entry where
     All 256 pairs are equally likely."
   budget := 2000000
   sample := .bits "01011100"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.AddTwo

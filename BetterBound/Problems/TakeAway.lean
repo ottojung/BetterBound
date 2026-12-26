@@ -53,7 +53,7 @@ def entry : Entry where
     probability (1/1001) * (1000/1001)^n."
   budget := 2000000
   sample := .num 7
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.TakeAway

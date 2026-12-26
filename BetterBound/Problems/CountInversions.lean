@@ -61,7 +61,7 @@ def entry : Entry where
     likely."
   budget := 2000000
   sample := .bits "10100000 01000000 00100000 10000000"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.CountInversions

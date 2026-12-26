@@ -52,7 +52,7 @@ def entry : Entry where
     diagonally, and 0 otherwise. All 512 boards are equally likely."
   budget := 2000000
   sample := .bits "100010001"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ThreeInARow

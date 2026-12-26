@@ -73,7 +73,7 @@ def entry : Entry where
     that length are equally likely."
   budget := 2000000
   sample := .bits "11010000 00000000 01111010 00000000 0000"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.FindWord

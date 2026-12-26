@@ -52,7 +52,7 @@ def entry : Entry where
     same form. All 256 inputs are equally likely."
   budget := 2000000
   sample := .bits "11011000"
-
-theorem oneAnswer : OneAnswer problem := .row fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortFour

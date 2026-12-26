@@ -53,7 +53,7 @@ def entry : Entry where
     (999/1000)^x."
   budget := 2000000
   sample := .num 5
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Josephus

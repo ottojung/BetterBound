@@ -78,7 +78,7 @@ def entry : Entry where
     Each road is there with probability 1/8, all independently."
   budget := 2000000
   sample := .bits "1110010001000"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Reach

@@ -51,7 +51,7 @@ def entry : Entry where
     from 0. The mean of n is 1,000: n has probability (1/1001) * (1000/1001)^n."
   budget := 2000000
   sample := .num 7
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.FibonacciLastDigit

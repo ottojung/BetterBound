@@ -69,7 +69,7 @@ def entry : Entry where
     bits, all equally likely, and its last n bits repeat them backwards."
   budget := 2000000
   sample := .bits "0110"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Palindrome

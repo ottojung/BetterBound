@@ -66,7 +66,7 @@ def entry : Entry where
     1,000,000,000: n has probability (1/1000000001) * (1000000000/1000000001)^n."
   budget := 2000000
   sample := .num 3
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.TwinPrimes

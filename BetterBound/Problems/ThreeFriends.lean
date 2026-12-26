@@ -69,7 +69,7 @@ def entry : Entry where
     other with probability 1/8, independently of all others."
   budget := 2000000
   sample := .bits "11110011 01010110 00000"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ThreeFriends

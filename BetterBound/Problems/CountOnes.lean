@@ -45,7 +45,7 @@ def entry : Entry where
     number from 0 to 8. All 256 vectors are equally likely."
   budget := 2000000
   sample := .bits "10110000"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.CountOnes

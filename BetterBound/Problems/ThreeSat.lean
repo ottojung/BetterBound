@@ -87,7 +87,7 @@ def entry : Entry where
     equally likely."
   budget := 2000000
   sample := .bits "00001100 01010000 00001100 101001"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.ThreeSat

@@ -100,7 +100,7 @@ def entry : Entry where
     (1/1001) * (1000/1001)^n, and every list of that length is equally likely."
   budget := 2000000
   sample := .bits "00010011 11000000 10110010"
-
-theorem oneAnswer : OneAnswer problem := SortBytes.oneAnswer
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortBytesLowMemory

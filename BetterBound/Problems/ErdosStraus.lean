@@ -76,5 +76,7 @@ def entry : Entry where
     probability (1/1001) * (1000/1001)^(n - 1)."
   budget := 2000000
   sample := .num 5
+  oneAnswer := false
+  forbids := []
 
 end BetterBound.Problems.ErdosStraus

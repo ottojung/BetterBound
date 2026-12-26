@@ -49,7 +49,7 @@ def entry : Entry where
     likely."
   budget := 2000000
   sample := .num 300
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.LeapYear

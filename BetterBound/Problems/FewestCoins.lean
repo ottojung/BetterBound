@@ -53,10 +53,7 @@ def entry : Entry where
     (1/1001) * (1000/1001)^n."
   budget := 2000000
   sample := .num 30
-
-theorem oneAnswer : OneAnswer problem :=
-  .unique (q := fun x m => Pays m x ∧ ∀ k, Pays k x → m ≤ k)
-    (fun _ _ ⟨m, h, h', e⟩ => ⟨m, ⟨h, h'⟩, e⟩)
-    fun _ _ _ ⟨hm, h⟩ ⟨hn, h'⟩ => Nat.le_antisymm (h _ hn) (h' _ hm)
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.FewestCoins

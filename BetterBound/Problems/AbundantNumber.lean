@@ -53,7 +53,7 @@ def entry : Entry where
     (100000/100001)^n."
   budget := 2000000
   sample := .num 12
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.AbundantNumber

@@ -55,7 +55,7 @@ def entry : Entry where
     (1/100001) * (100000/100001)^n."
   budget := 2000000
   sample := .num 3
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.Rule30

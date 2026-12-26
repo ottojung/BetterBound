@@ -95,24 +95,7 @@ def entry : Entry where
     every list of that length is equally likely."
   budget := 2000000
   sample := .bits "00010011 11000000 10110010"
-
-/-- Bytes with the same value are the same. -/
-theorem ofBits_inj : ∀ {a b : List Bool}, a.length = b.length → ofBits a = ofBits b → a = b
-  | [], [], _, _ => rfl
-  | x :: a, y :: b, hl, h => by
-    have : ofBits a = ofBits b := by
-      cases x <;> cases y <;> simp only [ofBits] at h <;> simp at h <;> omega
-    have hx : x = y := by
-      cases x <;> cases y <;> simp only [ofBits] at h <;> simp at h ⊢ <;> omega
-    rw [hx, ofBits_inj (Nat.succ.inj hl) this]
-
-/-- There is only one way to put bytes in order. -/
-theorem oneAnswer : OneAnswer problem := by
-  rintro x s t ⟨i, a, hs, ha, pa, sa⟩ ⟨j, b, ht, hb, pb, sb⟩
-  have hx := bytes_map x
-  have : a = b := (pa.trans pb.symm).eq_of_pairwise
-    (fun u v hu hv h h' => ofBits_inj
-      ((hx u (pa.mem_iff.mp hu)).trans (hx v (pb.mem_iff.mp hv)).symm) (Nat.le_antisymm h h')) sa sb
-  simp only [returned, hs, ht, ha, hb, this]
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.SortBytes

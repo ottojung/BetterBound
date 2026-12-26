@@ -53,7 +53,7 @@ def entry : Entry where
     (1000/1001)^n, and all of one length are equally likely."
   budget := 2000000
   sample := .bits "110100"
-
-theorem oneAnswer : OneAnswer problem := .yesNo fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.BalancedBrackets

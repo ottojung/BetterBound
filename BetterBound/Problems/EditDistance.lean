@@ -132,7 +132,7 @@ def entry : Entry where
     that this cannot give, such as AC and TTTTT, never come up."
   budget := 2000000
   sample := .bits "11110001 00111000 111"
-
-theorem oneAnswer : OneAnswer problem := .number fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.EditDistance

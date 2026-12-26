@@ -77,7 +77,7 @@ def entry : Entry where
     (16/17)^k, and all pairs of grids of that size are equally likely."
   budget := 2000000
   sample := .bits "11011011011"
-
-theorem oneAnswer : OneAnswer problem := .row fun _ _ h => h
+  oneAnswer := true
+  forbids := []
 
 end BetterBound.Problems.GridProduct
