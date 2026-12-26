@@ -181,7 +181,7 @@ theorem makes_negative {x : Int} (h : Makes (program R z) vs H e (.whole x) k) :
     Makes (program R z) vs H (negative e) (.bool (x < 0)) (k + 2) := makes_ref h rfl
 
 theorem digits_isTrue {n : Nat} : (Data.digits (toBits n)).isTrue = decide (0 < n) := by
-  rw [Digits.toBits_eq]
+  rw [toBits_eq]
   split <;> simp [Data.digits, Data.list, Data.isTrue] <;> omega
 
 /-- Whether a number is above 0. -/

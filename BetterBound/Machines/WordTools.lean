@@ -18,8 +18,6 @@ theorem ofBits_append (a b : List Bool) : ofBits (a ++ b) = ofBits a + 2 ^ a.len
     rw [Nat.mul_add, Nat.mul_right_comm, Nat.mul_comm (2 ^ a.length * ofBits b) 2]
     simp only [← Nat.mul_assoc]; omega
 
-theorem ofBits_toBits (n : Nat) : ofBits (toBits n) = n := ofBits_go n n (Nat.le_refl _)
-
 theorem testBit_ofBits (a : List Bool) : ∀ i, (ofBits a).testBit i = a.getD i false := by
   induction a with
   | nil => simp [ofBits]
@@ -60,19 +58,8 @@ theorem under_eq (l : List Bool) : ∀ n, Digits.under l n = ofBits l.reverse + 
       Nat.mul_add]
     rw [Nat.mul_assoc]; omega
 
-theorem toBits_ofBits (a : List Bool) : toBits (ofBits (a ++ [true])) = a ++ [true] := by
-  have hp : ∀ a : List Bool, 0 < ofBits (a ++ [true]) := fun a => by
-    rw [ofBits_append]; exact Nat.lt_of_lt_of_le (Nat.two_pow_pos a.length) (by simp [ofBits])
-  induction a with
-  | nil => rfl
-  | cons d a ih =>
-    have := hp (d :: a)
-    rw [List.cons_append] at this ⊢
-    rw [Digits.toBits_eq, ite_eq_right (by omega),
-      show ofBits (d :: (a ++ [true])) / 2 = ofBits (a ++ [true]) by
-        cases d <;> simp [ofBits] <;> omega, ih]
-    congr 1
-    cases d <;> simp [ofBits] <;> omega
+theorem toBits_ofBits (a : List Bool) : toBits (ofBits (a ++ [true])) = a ++ [true] :=
+  (BetterBound.toBits_ofBits a).1
 
 /-- Without the 0s on top, a pile holds the binary digits of its number. -/
 theorem drop_reverse (l : List Bool) :
@@ -381,7 +368,7 @@ theorem shiftList_add (up : Bool) (a : List Bool) (j k : Nat) :
   cases up <;> simp [shiftList, ← List.append_assoc, List.replicate_append_replicate, Nat.add_comm]
 
 theorem toBits_pos {k : Nat} (h : 0 < k) : toBits k = decide (k % 2 = 1) :: toBits (k / 2) := by
-  rw [Digits.toBits_eq, ite_eq_right (by omega)]
+  rw [toBits_eq, ite_eq_right (by omega)]
 
 /-- Shift by `n` times the number with the digits of `k`. Once `n` has reached `w`, everything that
 is left shifts all digits out. -/

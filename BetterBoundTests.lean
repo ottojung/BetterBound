@@ -1,4 +1,5 @@
 import BetterBoundTests.Costs
 import BetterBoundTests.Ledger
+import BetterBoundTests.Machines
 import BetterBoundTests.Reader
 import BetterBoundTests.Registry
