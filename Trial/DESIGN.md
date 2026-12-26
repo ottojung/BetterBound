@@ -49,7 +49,8 @@ On top of that, some operations do an amount of work that depends on their value
 - making a vector (`make-vector`, `vector`, `number->vector`): one step per cell
 - `vector->number`: one step per cell
 - `+` and `-`: one step for each binary digit after the first, of the longest of three numbers: the
-  two that go in and the result. So `(+ 1 1)` is 4 and `(+ 255 1)` is 11.
+  two that go in and the result. So `(+ i 1)` is 2 for i = 0,
+  3 for i = 1 and 11 for i = 1,000.
 - `=` and `<`: one step for each binary digit of the shorter number after its first. Comparing with 0
   or 1 has no extra.
 
@@ -68,7 +69,8 @@ back a constant, and goes the same way whatever the variables and the vectors ho
 above twice make 2^40 calls in no steps, and `(define (f) (f))` never ends. Whatever runs programs
 (the page, the check on every input, the kernel) needs its own limit on calls. One way that needs no
 running: write out every call of an earlier procedure in the text of the last one and refuse a
-program that gets too long; between two paid steps a run can do no more than that much.
+program that gets too long; between two paid steps a run that ends does no more
+than that much.
 
 A procedure's definition costs nothing. The score is the average number of steps over the problem's
 random inputs, exact constants count, and a submission must prove correctness and its bound in Lean.
