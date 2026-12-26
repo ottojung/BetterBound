@@ -4,9 +4,31 @@ date: 2026/12/09
 source: @ottojung
 kind: requirement
 
-Each problem version fixes a formal correctness predicate, the set of
-valid inputs, and the representations of inputs and outputs on the
-machine.
+Each problem fixes the set of valid inputs, the values that a program is
+called with for each of them, and a formal predicate that says which
+answers are right.
+
+$id-5132834167556280
+title: Yes-or-no problems return `#t` and `#f`
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+A program for a problem that asks a yes-or-no question returns `#t` for
+yes and `#f` for no.
+
+$id-5930739991942178
+title: One way to type inputs for all problems
+date: 2026/12/26
+source: @ottojung
+kind: requirement
+
+"delete the idea of a custom input parser": "the same input parser for all
+the programs". What a visitor types is a row of expressions of the
+language with spaces between them, such as `7 (vector 1 2 3)`, one for
+each input of the program. Expressions like `(+ 1 2)` are worked out
+before the program is called: "evaluate them before passing to the
+function". That costs no steps.
 
 $id-4490828758730786
 title: Each problem chooses its own input distribution
@@ -14,7 +36,7 @@ date: 2026/12/10
 source: @ottojung
 kind: requirement
 
-Each problem version defines a probability distribution over all of its
+Each problem defines a probability distribution over all of its
 valid inputs, with no size cutoff. Any probability distribution that can
 be defined in Lean is allowed. Shapes such as a horizon, or "earthly"
 and "galactic" choices, are suggestions for problem designers and never
@@ -29,9 +51,8 @@ kind: requirement
 Every problem has a reference program whose score is proved, and its
 starting record B₀ is that proved score: "the reference program must
 automatically define the steps". A problem whose reference program cannot
-be proved correct is not a problem here; the Collatz problem was removed for
-that reason: "collatz is actually a bad example since it cannot be proved.
-let's delete collatz problem from the website." Correctness on every valid
+be proved correct is not a problem here: "collatz is actually a bad example
+since it cannot be proved." Correctness on every valid
 input stays required of every submission.
 
 $id-2581742747057230
@@ -44,23 +65,37 @@ A problem may require more of a program than a correct answer on every valid
 input: "we should be able to not only require that the program is correct on
 all inputs, but also that the program ... behaves certain ways. And one of
 those ways is that it uses at most this much space." A certificate proves the
-requirement along with correctness. A limit may be stated as a rate of growth,
-with one constant for every input; the first example is a sorting problem that
-requires space usage "to be logarithmic". Limits on space are expected to be
-common, so the reasoning about them is part of the shared library. Such a limit
-is a yes or no requirement of its problem; the score is still the expected
-number of steps.
+requirement along with correctness. It is a yes or no requirement of its
+problem; the score is still the expected number of steps.
+
+$id-9023371453413223
+title: A limit on space is a program that makes no vector
+date: 2026/12/26
+source: @ottojung
+kind: decision
+
+Proposed by Claude and accepted with the language. A problem that limits a
+program's space does so by ruling out the operations that make a vector.
+The program then has only the vectors of its input.
 
 $id-9827676890149375
-title: Program description cap
+title: Programs have a maximum length
 date: 2026/12/09
 source: @ottojung
 kind: requirement
 
-Each problem version sets a maximum program description length in bytes.
-It is measured on a canonical binary encoding of the whole closed
-submitted program, including embedded constants, tables and non-platform
-dependencies. Proofs do not count toward it.
+Each problem sets a maximum length for programs. It counts everything in
+the program, including constants and tables. Proofs do not count toward it.
+
+$id-9006260934804596
+title: The maximum is 1,000 words
+date: 2026/12/26
+source: @ottojung
+kind: decision
+
+Proposed by Claude and accepted with the language. A program has at most
+1,000 words, on every problem. Every name, number and operation is a word,
+and a written number counts one word for each of its binary digits.
 
 $id-5847988804896042
 title: Correctness on every valid input
@@ -78,11 +113,11 @@ date: 2026/12/26
 source: @ottojung
 kind: requirement
 
-Changing a problem's task, distribution, input encoding or cost semantics, or
-lowering its description cap, creates a new problem, and the old board closes
-($id-4433315622985627). A change that leaves every record true, such as a higher
-cap, a new operation or a lower price, keeps the board. No change may
-silently reset or reprice an existing score history.
+Changing a problem's task, distribution, input values or prices, or
+lowering its maximum program length, creates a new problem, and the old
+board closes ($id-4433315622985627). A change that leaves every record true,
+such as a higher maximum, a new operation or a lower price, keeps the board.
+No change may silently reset or reprice an existing score history.
 
 $id-2122960737500393
 title: Every problem is represented the same way
@@ -96,7 +131,7 @@ page." Every problem has the same fields with the same meaning, in the
 registry, in the data the tools write and in the site's words, and no tool
 or page asks which kind of problem it is. Every accepted result is recorded
 the same way and at once; no problem holds results back ("remove the
-hold"). A problem's own rules, such as a memory limit, are part of its
+hold"). A problem's own rules, such as making no vector, are part of its
 definition and are written in the same fields as every other problem's.
 Every problem has a reference program: "each with a reference program."
 

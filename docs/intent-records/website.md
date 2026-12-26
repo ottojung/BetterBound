@@ -285,15 +285,7 @@ date: 2026/12/26
 source: @ottojung
 kind: requirement
 
-Where a problem's page says whether a visitor's answer is right, it compares with a program
-that is proved right. It has no code of its own that works out answers. Where the
-proved program would take too long, the page says that it can't tell.
-
-$id-6085347782643841
-title: Each problem may have its own way to type an input
-date: 2026/12/26
-source: @ottojung
-kind: decision
-
-A problem may have code of its own that reads what a visitor types and shows an input:
-"a custom parser for a problem is fine. Like it's an accessibility or like an comfort thing."
+Where a problem's page says whether a visitor's answer is right, a program that is proved
+right decides: one that solves the problem, or one that judges an answer where several are
+right. The page has no code of its own that works out answers. Where the proved program would
+take too long, the page says that it can't tell.
