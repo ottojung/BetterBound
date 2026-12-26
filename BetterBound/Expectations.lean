@@ -152,6 +152,85 @@ theorem le_logsP (a b k n : ℕ) : ∀ css : List (List ℕ),
       (le_logP (scaleP (2 ^ (k * css.length)) cs) (logsP a b k css) a b k n)
     rw [polyAt_scaleP, logsAt, List.length_cons, Nat.mul_succ, Nat.pow_add]; ring
 
+/-- `le_logP` for means: the mean of `cs + ds * log2 (a n + b)`, as in `SizedBy.certify`. -/
+theorem expect_log_le (m : ℕ) (cs ds : List ℕ) (a b k : ℕ) {num den : ℕ}
+    (h : 0 < den ∧ polyMean m (logP cs ds a b k) * den ≤ num * 2 ^ k) :
+    ∑' n, lengthMass m n * ((polyAt cs n + polyAt ds n * (a * n + b).log2 : ℕ) : ℝ≥0∞) ≤
+      (num : ℝ≥0∞) / den := by
+  have hd : (den : ℝ≥0∞) ≠ 0 := by exact_mod_cast h.1.ne'
+  have hk : ((2 ^ k : ℕ) : ℝ≥0∞) ≠ 0 := by exact_mod_cast (Nat.two_pow_pos k).ne'
+  rw [ENNReal.le_div_iff_mul_le (.inl hd) (.inl (ENNReal.natCast_ne_top _)),
+    ← ENNReal.mul_le_mul_iff_right hk (ENNReal.natCast_ne_top _)]
+  calc ((2 ^ k : ℕ) : ℝ≥0∞) * ((∑' n, lengthMass m n *
+          ((polyAt cs n + polyAt ds n * (a * n + b).log2 : ℕ) : ℝ≥0∞)) * den)
+      = (∑' n, lengthMass m n *
+          ((2 ^ k * (polyAt cs n + polyAt ds n * (a * n + b).log2) : ℕ) : ℝ≥0∞)) * den := by
+        rw [← mul_assoc, ← ENNReal.tsum_mul_left]
+        congr 2; funext n; push_cast; ring
+    _ ≤ (∑' n, lengthMass m n * ((polyAt (logP cs ds a b k) n : ℕ) : ℝ≥0∞)) * den := by
+        gcongr with n; exact le_logP cs ds a b k n
+    _ ≤ (polyMean m (logP cs ds a b k) : ℕ) * den := by gcongr; exact expect_polyAt_le m _
+    _ ≤ ((2 ^ k : ℕ) : ℝ≥0∞) * num := by rw [mul_comm _ (num : ℝ≥0∞)]; exact_mod_cast h.2
+
+/-! ### Programs that stop early
+
+A bound on the steps for the worst list of each length can be far above the mean, if a
+program stops at the first element that settles the question. These work with the mean over
+all lists of one length. -/
+
+section
+variable (α : Type) [Fintype α]
+
+/-- A list of n + 1 elements is its first element and the n others. -/
+def consEquiv (n : ℕ) : α × List.Vector α n ≃ List.Vector α (n + 1) where
+  toFun p := p.1 ::ᵥ p.2
+  invFun v := (v.head, v.tail)
+  left_inv p := by simp
+  right_inv v := by simp
+
+/-- `g` is what going through a list costs: an element `c` costs `k c`, and the rest of the
+list is only looked at if `go c`. If `B` is enough for one element and, where it goes on, for
+the rest, then `B` is enough for lists of every length, on average. -/
+theorem sum_while_le (g : List α → ℕ) (k : α → ℕ) (go : α → Bool) (B : ℕ) (h0 : g [] ≤ B)
+    (hg : ∀ c l, g (c :: l) ≤ k c + if go c then g l else 0)
+    (hB : ∑ c, (k c + if go c then B else 0) ≤ Fintype.card α * B) (n : ℕ) :
+    ∑ v : List.Vector α n, g v.toList ≤ Fintype.card α ^ n * B := by
+  induction n with
+  | zero =>
+    calc ∑ v : List.Vector α 0, g v.toList ≤ ∑ _v : List.Vector α 0, B :=
+          Finset.sum_le_sum fun v _ => by
+            rw [List.eq_nil_of_length_eq_zero v.toList_length]; exact h0
+      _ = _ := by simp [card_vector]
+  | succ n ih =>
+    rw [← (consEquiv α n).sum_comp, Fintype.sum_prod_type]
+    calc ∑ c, ∑ v : List.Vector α n, g (consEquiv α n (c, v)).toList
+        ≤ ∑ c, ∑ v : List.Vector α n, (k c + if go c then g v.toList else 0) :=
+          Finset.sum_le_sum fun c _ => Finset.sum_le_sum fun v _ => hg c v.toList
+      _ ≤ ∑ c, Fintype.card α ^ n * (k c + if go c then B else 0) :=
+          Finset.sum_le_sum fun c _ => by
+            rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, card_vector,
+              smul_eq_mul, Nat.mul_add]
+            refine Nat.add_le_add_left ?_ _
+            split
+            · exact ih
+            · simp
+      _ ≤ Fintype.card α ^ n * (Fintype.card α * B) := by
+          rw [← Finset.mul_sum]; exact Nat.mul_le_mul_left _ hB
+      _ = _ := by rw [pow_succ, mul_assoc]
+
+/-- A bound on the mean over the lists of each length bounds the mean over all lists. -/
+theorem expect_le_of_sum_le [Nonempty α] (m : ℕ) (f : List α → ℕ) (b : ℕ → ℕ)
+    (h : ∀ n, ∑ v : List.Vector α n, f v.toList ≤ Fintype.card α ^ n * b n) :
+    ∑' l, geomUniform α m l * (f l : ℝ≥0∞) ≤ ∑' n, lengthMass m n * (b n : ℝ≥0∞) := by
+  rw [tsum_by_length]
+  refine ENNReal.tsum_le_tsum fun n => ?_
+  simp only [geomUniform_apply, List.Vector.toList_length]
+  rw [← Finset.mul_sum, ← card_pow_mul_mass α m n, mul_comm (_ ^ n) (mass α m n), mul_assoc]
+  gcongr
+  exact_mod_cast h n
+
+end
+
 end Lists
 
 /-! ## Whole numbers -/
