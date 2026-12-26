@@ -1,0 +1,33 @@
+{
+  "verdict": {
+    "reason": "accepted",
+    "problem": "sort-bytes-low-memory",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 5588,
+    "exportSha256": "7bf3abce99c52eeb74ab2944e5cb0f29e30e5635b494861b409686b860102884",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/51999699195",
+    "checkers": [
+      "Lean 4.37.0 kernel",
+      "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "17822318",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "accepted": true
+  },
+  "recordedAt": "2026-12-26T19:52:41Z",
+  "recordBefore": "162932420",
+  "recordAfter": "17822318",
+  "pr": "105",
+  "points": "145110102",
+  "id": "insertion-sort",
+  "checkedBy": "295189b1243b00008966543da9814df730444a18",
+  "bound": "17822318",
+  "account": "ottojung",
+  "accountId": 121908118
+}
