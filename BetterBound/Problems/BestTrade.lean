@@ -24,7 +24,9 @@ noncomputable def problem : Problem where
 
 theorem oneAnswer : problem.OneAnswer := by
   rintro x _ _ ⟨m, rfl, ⟨a, b, c, h1, h2⟩, h3⟩ ⟨n, rfl, ⟨a', b', c', h4, h5⟩, h6⟩
-  rw [le_antisymm (h2 ▸ h6 _ _ _ h1) (h5 ▸ h3 _ _ _ h4)]
+  have := h6 a b c h1
+  have := h3 a' b' c' h4
+  rw [show m = n by omega]
 
 /-- The size of an input, which decides how likely it is. -/
 def size : problem.Input → ℕ := List.length (α := Bool)

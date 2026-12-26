@@ -6,7 +6,8 @@ import BetterBound.Problems.RepeatedNumber.Reference
 
 * **Distribution:** a list has n numbers with probability (1/101) · (100/101)^n, 100 on average,
   and all lists of one length are equally likely.
-* **Reference program:** compares every number with every later one (`RepeatedNumber/Reference.lean`).
+* **Reference program:** compares every number with every later one
+  (`RepeatedNumber/Reference.lean`).
 -/
 
 namespace BetterBound.Problems.RepeatedNumber
@@ -35,7 +36,8 @@ theorem bound (n : ℕ) : n * n * pair n + n * extra n + 2 * n.log2 + 18 =
 
 /-- The reference program takes at most 520,100 steps on average. -/
 theorem reference_certified : Certified problem reference 520100 1 :=
-  sizedBy.certify_times 2 [18, 23, 35] [2, 6, 2] 1 0 8 (by decide +kernel) (by decide +kernel) trivial
+  sizedBy.certify_times 2 [18, 23, 35] [2, 6, 2] 1 0 8 (by decide +kernel) (by decide +kernel)
+    trivial
     (fun x => (spec _ (small x)).mono fun d n ⟨h1, h2⟩ => ⟨h1, by
       rw [show (List.map Fin.val x).length = size x from List.length_map _, bound] at h2
       exact h2⟩)
@@ -46,8 +48,9 @@ def entry : Entry where
   id := "repeated-number"
   title := "Is some number in the list twice?"
   summary := "The program takes a vector of whole numbers from 0 to 65,535. It returns #t if \
-    some number is in the vector more than once, and #f otherwise. Lists have 100 numbers on average: the length is n with probability \
-    (1/101) * (100/101)^n, and all lists of one length are equally likely."
+    some number is in the vector more than once, and #f otherwise. Lists have 100 numbers on \
+    average: the length is n with probability (1/101) * (100/101)^n, and all lists of one \
+    length are equally likely."
   budget := 2000000
   sample := [.nums [5, 9, 5]]
 

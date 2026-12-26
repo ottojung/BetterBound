@@ -39,16 +39,17 @@ def follow (gain best : Int) : List Int → Int
   | [] => best
   | c :: x => follow (gain + c) (max (gain + c) best) x
 
-def try' (best : Int) : List Int → Int
+/-- The best gain, starting from `best`, of all trades in the days `x`. -/
+def bestFrom (best : Int) : List Int → Int
   | [] => best
-  | c :: x => try' (follow 0 best (c :: x)) x
+  | c :: x => bestFrom (follow 0 best (c :: x)) x
 
 theorem le_follow (gain best : Int) (x : List Int) : best ≤ follow gain best x := by
   induction x generalizing gain best with
   | nil => exact Int.le_refl _
   | cons c x ih => have := ih (gain + c) (max (gain + c) best); simp only [follow]; omega
 
-theorem le_try (best : Int) (x : List Int) : best ≤ try' best x := by
+theorem le_bestFrom (best : Int) (x : List Int) : best ≤ bestFrom best x := by
   induction x generalizing best with
   | nil => exact Int.le_refl _
   | cons c x ih => exact Int.le_trans (le_follow ..) (ih _)
@@ -63,16 +64,18 @@ theorem follow_all {gain best : Int} {x : List Int} (h : gain ≤ best) (b c) (h
     have := ih (gain := gain + d) (best := max (gain + d) best) (by omega) rfl
     simp only [List.cons_append, follow, List.sum_cons]; omega
 
-theorem try_all {best : Int} (h : 0 ≤ best) {x : List Int} (a b c) (hx : x = a ++ b ++ c) :
-    b.sum ≤ try' best x := by
+theorem bestFrom_all {best : Int} (h : 0 ≤ best) {x : List Int} (a b c) (hx : x = a ++ b ++ c) :
+    b.sum ≤ bestFrom best x := by
   induction a generalizing best x with
   | nil =>
     cases x with
-    | nil => simp only [List.nil_append, List.nil_eq, List.append_eq_nil_iff] at hx; simpa [hx.1, try'] using h
+    | nil =>
+      simp only [List.nil_append, List.nil_eq, List.append_eq_nil_iff] at hx
+      simpa [hx.1, bestFrom] using h
     | cons d x =>
       have := follow_all h b c (by simpa using hx)
-      have := le_try (follow 0 best (d :: x)) x
-      simp only [try']; omega
+      have := le_bestFrom (follow 0 best (d :: x)) x
+      simp only [bestFrom]; omega
   | cons d a ih =>
     subst hx
     exact ih (Int.le_trans h (le_follow ..)) rfl
@@ -90,21 +93,21 @@ theorem follow_made (gain best : Int) (x : List Int) :
       · exact .inr ⟨[d], x, rfl, by simp only [List.sum_cons, List.sum_nil]; omega⟩
     · exact .inr ⟨d :: b, c, rfl, by simp only [follow, ← h, List.sum_cons]; omega⟩
 
-theorem try_made (best : Int) (x : List Int) :
-    try' best x = best ∨ ∃ a b c, x = a ++ b ++ c ∧ b.sum = try' best x := by
+theorem bestFrom_made (best : Int) (x : List Int) :
+    bestFrom best x = best ∨ ∃ a b c, x = a ++ b ++ c ∧ b.sum = bestFrom best x := by
   induction x generalizing best with
   | nil => exact .inl rfl
   | cons d x ih =>
     rcases ih (follow 0 best (d :: x)) with h | ⟨a, b, c, h1, h⟩
-    · simp only [try', h]
+    · simp only [bestFrom, h]
       rcases follow_made 0 best (d :: x) with h | ⟨b, c, h1, h⟩
       · exact .inl h
       · exact .inr ⟨[], b, c, h1, by omega⟩
     · exact .inr ⟨d :: a, b, c, by rw [h1]; rfl, h⟩
 
-theorem try_best (x : List Int) : Best x (try' 0 x) := by
-  refine ⟨?_, try_all (Int.le_refl 0)⟩
-  rcases try_made 0 x with h | h
+theorem bestFrom_best (x : List Int) : Best x (bestFrom 0 x) := by
+  refine ⟨?_, bestFrom_all (Int.le_refl 0)⟩
+  rcases bestFrom_made 0 x with h | h
   · exact ⟨[], [], x, rfl, h.symm⟩
   · exact h
 
@@ -122,7 +125,8 @@ theorem larger_spec (n : Nat) (a b : Int) (hb : b.natAbs ≤ n) (h : Heap) (t : 
   · next h => rw [Int.max_eq_right (by omega)]; exact ⟨rfl, by omega⟩
   · next h => rw [Int.max_eq_left (by omega)]; exact ⟨rfl, by omega⟩
 
-/-- What a day of a trade costs, in a list of `n` days. -/
+/-- What following a price for one day costs, in a list of `n` days: 27 steps, and four
+operations on numbers up to `n`. -/
 def dayCost (n : Nat) : Nat := 27 + 4 * n.log2
 
 theorem follow_spec (x : List Int) (hx : Small x) (k i t : Nat) (gain best : Int)
@@ -161,13 +165,13 @@ def extra (n : Nat) : Nat := 73 + 10 * n.log2
 theorem try_spec (x : List Int) (hx : Small x) (k i t : Nat) (best : Int)
     (hk : i + k = x.length) (h0 : 0 ≤ best) (hb : best.natAbs ≤ x.length) :
     Calls reference 2 [.vec 0, .int i, .int best] ⟨[x.map .int], t⟩ fun v s =>
-      v = .int (try' best (x.drop i)) ∧ 2 * s.steps ≤
+      v = .int (bestFrom best (x.drop i)) ∧ 2 * s.steps ≤
         2 * t + k * k * dayCost x.length + k * extra x.length + 2 * x.length.log2 + 16 := by
   have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
   induction k generalizing i best t with
   | zero =>
     enter
-    simp [show i = x.length by omega, try'] at he ⊢; omega
+    simp [show i = x.length by omega, bestFrom] at he ⊢; omega
   | succ k ih =>
     have hi : i < x.length := by omega
     have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
@@ -177,7 +181,8 @@ theorem try_spec (x : List Int) (hx : Small x) (k i t : Nat) (best : Int)
       Nat.succ_mul ..
     have hq := square_succ k (dayCost x.length)
     enter
-    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, try', ← List.drop_eq_getElem_cons hi]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi, bestFrom,
+      ← List.drop_eq_getElem_cons hi]
     refine (follow_spec x hx (k + 1) i _ 0 best (by omega) (by simp) h0 hb).mono ?_
     rintro _ ⟨_, _⟩ ⟨rfl, rfl, h2, h3⟩
     simp only at h3
@@ -192,6 +197,6 @@ theorem spec (x : List Int) (hx : Small x) : reference.Answers (args x) fun d n 
   simp only [Program.Answers, args, putAll, Data.put, putAll_ints]
   enter
   exact (try_spec x hx x.length 0 _ 0 (by omega) (Int.le_refl 0) (by simp)).mono fun v s ⟨h1, h2⟩ =>
-    ⟨.int _, h1, ⟨_, rfl, try_best x⟩, by omega⟩
+    ⟨.int _, h1, ⟨_, rfl, bestFrom_best x⟩, by omega⟩
 
 end BetterBound.Problems.BestTrade

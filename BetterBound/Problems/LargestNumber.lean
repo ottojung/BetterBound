@@ -4,9 +4,10 @@ import BetterBound.Problems.LargestNumber.Reference
 /-!
 # Problem `largest-number`: what is the largest number of a list?
 
-* **Distribution:** a list has n numbers with probability (1/1001) · (1000/1001)^n, 1,000 on average,
-  and all lists of one length are equally likely.
-* **Reference program:** looks at one number after another and remembers the largest (`LargestNumber/Reference.lean`).
+* **Distribution:** a list has n numbers with probability (1/1001) · (1000/1001)^n, 1,000 on
+  average, and all lists of one length are equally likely.
+* **Reference program:** looks at one number after another and remembers the largest
+  (`LargestNumber/Reference.lean`).
 -/
 
 namespace BetterBound.Problems.LargestNumber
@@ -46,8 +47,9 @@ def entry : Entry where
   id := "largest-number"
   title := "What is the largest number in a list?"
   summary := "The program takes a vector of whole numbers from 0 to 255. It returns the \
-    largest one, or 0 if the vector is empty. Lists have 1,000 numbers on average: the length is n with probability \
-    (1/1001) * (1000/1001)^n, and all lists of one length are equally likely."
+    largest one, or 0 if the vector is empty. Lists have 1,000 numbers on average: the length \
+    is n with probability (1/1001) * (1000/1001)^n, and all lists of one length are equally \
+    likely."
   budget := 2000000
   sample := [.nums [7, 200, 31]]
 

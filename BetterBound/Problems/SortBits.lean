@@ -4,8 +4,8 @@ import BetterBound.Problems.SortBits.Reference
 /-!
 # Problem `sort-bits`: put a list of 0s and 1s in order
 
-* **Distribution:** a list has n numbers with probability (1/1001) · (1000/1001)^n, 1,000 on average,
-  and all lists of one length are equally likely.
+* **Distribution:** a list has n numbers with probability (1/1001) · (1000/1001)^n, 1,000 on
+  average, and all lists of one length are equally likely.
 * **Reference program:** bubble sort (`SortBits/Reference.lean`).
 -/
 
@@ -35,7 +35,8 @@ theorem bound (n : ℕ) : n * n * place n + 18 =
 
 /-- The reference program takes at most 87,917,980 steps on average. -/
 theorem reference_certified : Certified problem reference 87917980 1 :=
-  sizedBy.certify_times 2 [18, 0, 42] [0, 0, 4] 1 0 11 (by decide +kernel) (by decide +kernel) trivial
+  sizedBy.certify_times 2 [18, 0, 42] [0, 0, 4] 1 0 11 (by decide +kernel) (by decide +kernel)
+    trivial
     (fun x => (spec _ (small x)).mono fun d n ⟨h1, h2⟩ => ⟨h1, by
       rw [show (List.map Fin.val x).length = size x from List.length_map _, bound] at h2
       exact h2⟩)
@@ -47,8 +48,8 @@ def entry : Entry where
   title := "Put a list of 0s and 1s in order"
   summary := "The program takes a vector of the numbers 0 and 1. It returns a vector of the \
     same numbers in order, all the 0s and then all the 1s, which may be the input vector \
-    itself. Lists have 1,000 numbers on average: the length is n with probability \
-    (1/1001) * (1000/1001)^n, and all lists of one length are equally likely."
+    itself. Lists have 1,000 numbers on average: the length is n with probability (1/1001) * \
+    (1000/1001)^n, and all lists of one length are equally likely."
   budget := 2000000
   sample := [.nums [1, 0, 1]]
 
