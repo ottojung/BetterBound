@@ -30,7 +30,10 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
 /-- A bound on 25 times the steps, as polynomials in the amount and a logarithm. -/
 theorem bound (n : ℕ) : 25 * (greedy n * perCoin n + 6) ≤
     Lists.polyAt [3804, 29] n + Lists.polyAt [252, 2] n * (1 * n + 77).log2 := by
-  have h : 25 * greedy n ≤ n + 126 := by unfold greedy; omega
+  have h : 25 * greedy n ≤ n + 126 := by
+    have : ∀ r < 25, 25 * (r / 10 + r % 10 / 5 + r % 10 % 5) ≤ r + 126 := by decide
+    have := this (n % 25) (Nat.mod_lt n (by omega))
+    unfold greedy; omega
   calc _ = 25 * greedy n * perCoin n + 150 := by ring
     _ ≤ (n + 126) * perCoin n + 150 := by gcongr
     _ = _ := by simp only [Lists.polyAt, perCoin, one_mul]; ring
