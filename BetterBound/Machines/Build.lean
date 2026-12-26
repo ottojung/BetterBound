@@ -171,6 +171,31 @@ theorem makes_call {f : Nat} {es : List Expr} {ds : List Data} {c' : Nat}
   have : (Expr.call f es).use = 1 := rfl
   omega
 
+theorem showsAll_cons {vs : List Val} {ds : List Data} :
+    ShowsAll H vs (d :: ds) ↔ ∃ v ws, vs = v :: ws ∧ Shows H v d ∧ ShowsAll H ws ds := by
+  simp [ShowsAll]
+
+/-- A test, and then one of two ways to go on. -/
+theorem wp_test {t e' : Expr} {b : Data} {s : State} {Q : Val → State → Prop} (h : Makes p env H e b c)
+    (hs : H <+: s.heap)
+    (h1 : b.isTrue = true → ∀ u : State, s.heap <+: u.heap → u.steps ≤ s.steps + c + 1 → WP p env t u Q)
+    (h2 : b.isTrue = false → ∀ u : State, s.heap <+: u.heap → u.steps ≤ s.steps + c + 1 →
+      WP p env e' u Q) : WP p env (.ite e t e') s Q := by
+  rw [wp_ite]
+  refine (h (s.pay 1) hs).mono fun v u ⟨h3, h4, h5⟩ => ?_
+  simp only [State.pay] at h3 h5
+  split
+  · next hv => exact h2 ((shows_false h4).mp hv) _ h3 (by simp only [State.pay]; omega)
+  · next hv => exact h1 (by simpa using mt (shows_false h4).mpr hv) _ h3 (by simp only [State.pay]; omega)
+
+/-- A call as the last step. -/
+theorem wp_last {f : Nat} {es : List Expr} {ds : List Data} {s : State} {Q : Val → State → Prop}
+    (h : MakesAll p env H es ds c) (hs : H <+: s.heap)
+    (h1 : ∀ vs H' t', ShowsAll H' vs ds → t' ≤ s.steps + c → Calls p f vs ⟨H', t'⟩ Q) :
+    WP p env (.call f es) s Q := by
+  rw [wp_call]
+  exact WPa.mono (h s hs) fun vs t ⟨_, h3, h4⟩ => h1 vs t.heap t.steps h3 h4
+
 /-- Find the value of an expression and what it costs, going through it from the outside in. -/
 syntax "makes" (" [" term,* "]")? : tactic
 macro_rules
@@ -273,6 +298,34 @@ theorem call_ok {f : Nat} {es : List Expr} {q : Proc} (h : ∀ e ∈ es, Fine p 
   obtain ⟨h1, -⟩ := argsOk_of h
   simpa [Expr.ok, h1, hf, hq] using hs
 
+theorem fine_call {f : Nat} {es : List Expr} {q : Proc} (h : ∀ e ∈ es, Fine p [] self names e)
+    (hf : p[f]? = some q) (hq : q.params.length = es.length) (hs : f < self) :
+    Fine p [] self names (.call f es) := by
+  obtain ⟨-, h2⟩ := argsOk_of h
+  exact ⟨by simp [Expr.value], by simp [Expr.writes, h2], call_ok h hf hq (.inl hs)⟩
+
+/-- An expression that may be the last step: it gives a value, writes to nothing, and keeps to the
+rules. -/
+def Last (p : Program) (self : Nat) (names : List String) (e : Expr) : Prop :=
+  e.value [] = true ∧ e.writes [] = false ∧ e.ok p [] self names true = true
+
+theorem last_call {f : Nat} {es : List Expr} {q : Proc} (h : ∀ e ∈ es, Fine p [] self names e)
+    (hf : p[f]? = some q) (hq : q.params.length = es.length) (hs : f ≤ self) :
+    Last p self names (.call f es) := by
+  obtain ⟨-, h2⟩ := argsOk_of h
+  exact ⟨by simp [Expr.value], by simp [Expr.writes, h2], call_ok h hf hq
+    ((Nat.lt_or_eq_of_le hs).imp id fun h => ⟨rfl, h⟩)⟩
+
+theorem last_var {x : Nat} (h : x < names.length) : Last p self names (.var x) := by
+  simp [Last, Expr.value, Expr.writes, Expr.ok, h]
+
+theorem last_ite {c t e : Expr} (hc : Fine p [] self names c) (ht : Last p self names t)
+    (he : Last p self names e) : Last p self names (.ite c t e) := by
+  obtain ⟨h1, h2, h3⟩ := hc
+  obtain ⟨h4, h5, h6⟩ := ht
+  obtain ⟨h7, h8, h9⟩ := he
+  simp [Last, Expr.value, Expr.writes, Expr.ok, *]
+
 theorem fine_ite {c t e : Expr} (hc : Fine p g self names c) (ht : Fine p g self names t)
     (he : Fine p g self names e) : Fine p g self names (.ite c t e) := by
   obtain ⟨h1, h2, h3⟩ := hc
@@ -297,6 +350,16 @@ theorem switch_ok {e : Expr} {n : Nat} {f : Nat → Expr} (he : Fine p g self na
       (by simp [he, fine_int]) rfl (by simp)
     simp only [switch, Expr.ok, Expr.value, h, ih, Bool.true_and, Bool.and_true]
     simpa [Expr.ok] using h1
+
+theorem last_switch {e : Expr} {n : Nat} {f : Nat → Expr} (he : Fine p [] self names e)
+    (h : ∀ j, Last p self names (f j)) : Last p self names (switch e n f) := by
+  refine ⟨switch_value fun j => (h j).1, ?_, switch_ok he fun j => (h j).2.2⟩
+  induction n with
+  | zero => exact (h 0).2.1
+  | succ n ih => simp [switch, Expr.writes, anyWrites, he.2.1, (h _).2.1, ih]
+
+theorem forall_mem_two {α : Type} {P : α → Prop} {a b : α} (ha : P a) (hb : P b) :
+    ∀ e ∈ [a, b], P e := by simp [ha, hb]
 end
 
 end BetterBound.Machines
