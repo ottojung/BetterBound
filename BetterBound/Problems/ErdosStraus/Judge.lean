@@ -92,11 +92,14 @@ def judge : Program := scheme! "
                   #t))
           #f)))"
 
+namespace Judging
+
 /-! ## Binary digits -/
 
 /-- Digit `i` of `x`, and nothing is left after the last one. -/
 theorem go_spec : ∀ fuel x, x ≤ fuel →
-    (∀ i, i < (toBits.go fuel x).length → (toBits.go fuel x)[i]? = some (decide (x / 2 ^ i % 2 = 1))) ∧
+    (∀ i, i < (toBits.go fuel x).length →
+        (toBits.go fuel x)[i]? = some (decide (x / 2 ^ i % 2 = 1))) ∧
       x / 2 ^ (toBits.go fuel x).length = 0
   | 0, x, h => by
     have : x = 0 := by omega
@@ -433,6 +436,9 @@ theorem putAll_eq (l : List Nat) (ds : List Data) (h : Heap) :
     | nil => simp [putAll]
     | cons n l => cases d <;> simp [putAll, Data.put, ih]
 
+end Judging
+
+open Judging in
 /-- The judge says `#t` to right answers and to nothing else. -/
 theorem judge_spec (n : Nat) (hn : 0 < n) (d : Data) :
     (judge.Answers (args n ++ [d]) fun e _ => e = .bool true) ↔ Correct n d := by

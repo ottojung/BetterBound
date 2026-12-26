@@ -75,6 +75,8 @@ theorem log2_add_le {a b : Nat} (ha : 0 < a) (hb : 0 < b) : a.log2 + b.log2 ≤ 
 
 variable {H : Heap} {M : Nat}
 
+/-- The logarithm of d and that of `count` are together at most that of `M`, because the
+product stays below `M`. -/
 theorem divide_spec (d x c t : Nat) (hd : 0 < d) (hx : x ≤ M) (hc : d * (c + x / d) ≤ M) :
     Calls reference 0 [.int x, .int d, .int c] ⟨H, t⟩ fun v s =>
       v = .int (if d ∣ x then c + x / d else 0 : Nat) ∧ s.heap = H ∧
@@ -236,7 +238,8 @@ theorem find_a_spec (n : Nat) (hn : 0 < n) (k a t : Nat) (ha : 0 < a) (hk : a + 
             ((∀ a', a ≤ a' → n < 4 * a' → a' ≤ n → ∀ b c, b ≤ c →
               ¬ Pair (4 * a' - n) (n * a') b c) ∧ Gives s.heap v [])) ∧
           s.steps ≤ t + (sumFrom (triesAt n) a (k + 1) * perTry M.log2 +
-            (sumFrom (takesAt n) a (k + 1) * perTake M.log2 + ((k + 1) * perA M.log2 + (M.log2 + 6)))) := by
+            (sumFrom (takesAt n) a (k + 1) * perTake M.log2 +
+              ((k + 1) * perA M.log2 + (M.log2 + 6)))) := by
       have := ih (H := H') (a + 1) t' (by omega) (by omega) (shorter_log (by omega))
       rw [hq3, show ((4 * (a + 1) : Nat) : Int) - n = (4 * a : Nat) - n + 4 by omega] at this
       refine this.mono fun v s ⟨h9, h10⟩ =>

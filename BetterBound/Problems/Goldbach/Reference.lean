@@ -108,7 +108,8 @@ theorem two_primes_spec (m T : Nat) (hT : ∀ p q, p + q ≤ m → cost p + cost
     enter
     split
     · next h =>
-      exact ⟨says_false fun ⟨a, b, h2, h3, h4, h5⟩ => by have := h5.1; have := h4.1; omega, by omega⟩
+      exact ⟨says_false fun ⟨a, b, _, h3, h4, h5⟩ => by
+        have := h5.1; have := h4.1; omega, by omega⟩
     refine (prime_call p _).mono ?_
     rintro _ ⟨_, _⟩ ⟨⟨b, rfl, hb⟩, rfl, h6⟩
     simp only at h6
