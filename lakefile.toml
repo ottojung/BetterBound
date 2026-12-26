@@ -43,3 +43,7 @@ root = "Tools.R5RSMain"
 [[lean_exe]]
 name = "bb-steps"
 root = "Tools.StepsMain"
+
+[[lean_lib]]
+name = "Trial"
+globs = ["Trial.*"]

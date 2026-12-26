@@ -1,0 +1,365 @@
+import Trial.Attr
+import Trial.Core
+/-!
+# Proving what a program does
+-/
+namespace Steps
+
+/-- An outcome that is known. -/
+@[wp] theorem ex_some {α β : Type} {a : α} {b : β} {Q : α → β → Prop} :
+    (∃ v t, some (a, b) = some (v, t) ∧ Q v t) ↔ Q a b := by
+  constructor
+  · rintro ⟨v, t, h, hq⟩; cases h; exact hq
+  · exact fun h => ⟨a, b, rfl, h⟩
+
+theorem ex_pair {α β : Type} {a : α} {b : β} {Q : α → β → Prop} :
+    (∃ v t, (a = v ∧ b = t) ∧ Q v t) ↔ Q a b :=
+  ⟨fun ⟨_, _, ⟨h, h'⟩, hq⟩ => h ▸ h' ▸ hq, fun h => ⟨a, b, ⟨rfl, rfl⟩, h⟩⟩
+
+theorem exists_const_iff_nat {a : Prop} : (∃ _ : Nat, a) ↔ a := ⟨fun ⟨_, h⟩ => h, fun h => ⟨0, h⟩⟩
+
+theorem evalAll_mono {ev ev' : Expr → State → Option (Val × State)}
+    (h : ∀ e s r, ev e s = some r → ev' e s = some r) :
+    ∀ es s r, evalAll ev es s = some r → evalAll ev' es s = some r
+  | [], s, r, hr => hr
+  | e :: es, s, r, hr => by
+    simp only [evalAll, Option.bind_eq_bind, Option.bind_eq_some_iff] at hr ⊢
+    obtain ⟨a, h1, b, h2, h3⟩ := hr
+    exact ⟨a, h _ _ _ h1, b, evalAll_mono h _ _ _ h2, h3⟩
+
+theorem eval_succ (p : Program) : ∀ n env e s r, eval p n env e s = some r →
+    eval p (n + 1) env e s = some r := by
+  intro n
+  induction n with
+  | zero => intro _ _ _ _ h; simp [eval] at h
+  | succ n ih =>
+    intro env e s r h
+    rw [eval.eq_def] at h ⊢
+    simp only at h ⊢
+    cases e with
+    | int | bool | var => exact h
+    | op o args =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, h2⟩ := h
+      exact ⟨a, evalAll_mono (ih env) _ _ _ h1, h2⟩
+    | call f args =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, g, h2, h3⟩ := h
+      refine ⟨a, evalAll_mono (ih env) _ _ _ h1, g, h2, ?_⟩
+      split at h3
+      · next hl => rw [ite_eq_left hl]; exact ih _ _ _ _ h3
+      · cases h3
+    | ite c t e =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, h2⟩ := h
+      refine ⟨a, ih _ _ _ _ h1, ?_⟩
+      split at h2
+      · next hl => rw [ite_eq_left hl]; exact ih _ _ _ _ h2
+      · next hl => rw [ite_eq_right hl]; exact ih _ _ _ _ h2
+    | ifThen c t =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, h2⟩ := h
+      refine ⟨a, ih _ _ _ _ h1, ?_⟩
+      split at h2
+      · next hl => rw [ite_eq_left hl]; exact h2
+      · next hl => rw [ite_eq_right hl]; exact ih _ _ _ _ h2
+    | bind _ e b =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, h2⟩ := h
+      exact ⟨a, ih _ _ _ _ h1, ih _ _ _ _ h2⟩
+    | begin es =>
+      simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, h1, h2⟩ := h
+      exact ⟨a, evalAll_mono (ih env) _ _ _ h1, h2⟩
+
+theorem eval_le {p : Program} {m n : Nat} (h : m ≤ n) {env e s r}
+    (hr : eval p m env e s = some r) : eval p n env e s = some r := by
+  induction h with
+  | refl => exact hr
+  | step _ ih => exact eval_succ _ _ _ _ _ _ ih
+
+/-- `e` runs without an error, and its value and the state after it are as `Q` says. -/
+def WP (p : Program) (env : List Val) (e : Expr) (s : State) (Q : Val → State → Prop) : Prop :=
+  ∃ n v t, eval p n env e s = some (v, t) ∧ Q v t
+
+/-- The same for several expressions, one after another. -/
+def WPs (p : Program) (env : List Val) (es : List Expr) (s : State)
+    (Q : List Val → State → Prop) : Prop :=
+  ∃ n vs t, evalAll (eval p n env) es s = some (vs, t) ∧ Q vs t
+
+/-- The procedure at position `f`, called with `args`, ends as `Q` says. -/
+def Calls (p : Program) (f : Nat) (args : List Val) (s : State) (Q : Val → State → Prop) : Prop :=
+  ∃ g, p[f]? = some g ∧ args.length = g.params.length ∧ WP p args g.body s Q
+
+section
+variable {p : Program} {env : List Val} {s : State} {Q Q' : Val → State → Prop}
+
+theorem WP.mono {e} (h : WP p env e s Q) (hq : ∀ v t, Q v t → Q' v t) : WP p env e s Q' := by
+  obtain ⟨n, v, t, h1, h2⟩ := h; exact ⟨n, v, t, h1, hq _ _ h2⟩
+
+theorem Calls.mono {f args} (h : Calls p f args s Q) (hq : ∀ v t, Q v t → Q' v t) :
+    Calls p f args s Q' := by
+  obtain ⟨g, h1, h2, h3⟩ := h; exact ⟨g, h1, h2, h3.mono hq⟩
+
+theorem Calls.intro {f args g} (h1 : p[f]? = some g) (h2 : args.length = g.params.length)
+    (h3 : WP p args g.body s Q) : Calls p f args s Q := ⟨g, h1, h2, h3⟩
+
+/-- The rule shared by all expressions with parts. -/
+private theorem wp_shift {e : Expr} {A : Nat → Option (Val × State)}
+    (h : ∀ n, eval p (n + 1) env e s = A n) :
+    WP p env e s Q ↔ ∃ n v t, A n = some (v, t) ∧ Q v t := by
+  constructor
+  · rintro ⟨n, v, t, h1, h2⟩
+    cases n with
+    | zero => simp [eval] at h1
+    | succ n => exact ⟨n, v, t, by rw [← h]; exact h1, h2⟩
+  · rintro ⟨n, v, t, h1, h2⟩
+    exact ⟨n + 1, v, t, by rw [h]; exact h1, h2⟩
+
+@[wp] theorem wps_nil {Q} : WPs p env [] s Q ↔ Q [] s := by
+  simp only [WPs, evalAll, ex_some, exists_const_iff_nat]
+
+@[wp] theorem wps_cons {e es Q} : WPs p env (e :: es) s Q ↔
+    WP p env e s fun v s => WPs p env es s fun vs s => Q (v :: vs) s := by
+  constructor
+  · rintro ⟨n, vs, t, h1, h2⟩
+    simp only [evalAll, Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨⟨a, s1⟩, h3, ⟨b, s2⟩, h4, h5⟩ := h1
+    cases h5
+    exact ⟨n, a, s1, h3, n, b, _, h4, h2⟩
+  · rintro ⟨n, a, s1, h3, m, b, s2, h4, h2⟩
+    refine ⟨max n m, a :: b, s2, ?_, h2⟩
+    simp only [evalAll, eval_le (Nat.le_max_left n m) h3, Option.bind_eq_bind, Option.bind_some,
+      evalAll_mono (fun _ _ _ => eval_le (Nat.le_max_right n m)) _ _ _ h4]
+
+@[wp] theorem wp_int {k} : WP p env (.int k) s Q ↔ Q (.int k) (s.pay 1) := by
+  rw [wp_shift (fun n => by rw [eval])]; simp only [ex_some, exists_const_iff_nat]
+@[wp] theorem wp_bool {b} : WP p env (.bool b) s Q ↔ Q (.bool b) (s.pay 1) := by
+  rw [wp_shift (fun n => by rw [eval])]; simp only [ex_some, exists_const_iff_nat]
+theorem wp_var {x} : WP p env (.var x) s Q ↔ ∃ v, env[x]? = some v ∧ Q v (s.pay 1) := by
+  rw [wp_shift (fun n => by rw [eval])]
+  cases env[x]? <;> simp [ex_pair]
+
+@[wp] theorem wp_var_zero {v env'} : WP p (v :: env') (.var 0) s Q ↔ Q v (s.pay 1) := by
+  simp [wp_var]
+@[wp] theorem wp_var_succ {v env' x} : WP p (v :: env') (.var (x + 1)) s Q ↔
+    WP p env' (.var x) s Q := by simp [wp_var]
+
+@[wp] theorem wp_op {o args} : WP p env (.op o args) s Q ↔
+    WPs p env args (s.pay 1) fun vs s => ∃ v t, o.run vs s = some (v, t) ∧ Q v t := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t, h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, h3⟩ := h1
+    exact ⟨n, a.1, a.2, h1, v, t, h3, h2⟩
+  · rintro ⟨n, vs, s1, h1, v, t, h3, h2⟩
+    exact ⟨n, v, t, by simp [h1, h3], h2⟩
+
+@[wp] theorem wp_call {f args} : WP p env (.call f args) s Q ↔
+    WPs p env args (s.pay 1) fun vs s => Calls p f vs s Q := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t, h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, g, h3, h4⟩ := h1
+    split at h4
+    · next hl => exact ⟨n, a.1, a.2, h1, g, h3, hl, n, v, t, h4, h2⟩
+    · cases h4
+  · rintro ⟨n, vs, s1, h1, g, h3, hl, m, v, t, h4, h2⟩
+    refine ⟨max n m, v, t, ?_, h2⟩
+    simp only [evalAll_mono (fun _ _ _ => eval_le (Nat.le_max_left n m)) _ _ _ h1,
+      Option.bind_eq_bind, Option.bind_some, h3, hl, ite_true, eval_le (Nat.le_max_right n m) h4]
+
+@[wp] theorem wp_ite {c t e} : WP p env (.ite c t e) s Q ↔
+    WP p env c (s.pay 1) fun v s =>
+      if v = .bool false then WP p env e s Q else WP p env t s Q := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t', h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, h3⟩ := h1
+    refine ⟨n, a.1, a.2, h1, ?_⟩
+    split at h3 <;> next hl => simp only [hl, ite_true, ite_false]; exact ⟨n, v, t', h3, h2⟩
+  · rintro ⟨n, a, s1, h1, h⟩
+    split at h <;> next hl =>
+      obtain ⟨m, v, t', h3, h2⟩ := h
+      refine ⟨max n m, v, t', ?_, h2⟩
+      simp only [eval_le (Nat.le_max_left n m) h1, Option.bind_eq_bind, Option.bind_some, hl,
+        ite_true, ite_false, eval_le (Nat.le_max_right n m) h3]
+
+@[wp] theorem wp_ifThen {c t} : WP p env (.ifThen c t) s Q ↔
+    WP p env c (s.pay 1) fun v s =>
+      if v = .bool false then Q (.bool false) s else WP p env t s Q := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t', h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, h3⟩ := h1
+    refine ⟨n, a.1, a.2, h1, ?_⟩
+    split at h3 <;> next hl => simp only [hl, ite_true, ite_false]; first
+      | exact ⟨n, v, t', h3, h2⟩
+      | (cases h3; exact h2)
+  · rintro ⟨n, a, s1, h1, h⟩
+    split at h <;> next hl =>
+      first
+      | exact ⟨n, _, _, by simp only [h1, Option.bind_eq_bind, Option.bind_some, hl, ite_true], h⟩
+      | obtain ⟨m, v, t', h3, h2⟩ := h
+        refine ⟨max n m, v, t', ?_, h2⟩
+        simp only [eval_le (Nat.le_max_left n m) h1, Option.bind_eq_bind, Option.bind_some, hl,
+          ite_false, eval_le (Nat.le_max_right n m) h3]
+
+@[wp] theorem wp_bind {x e b} : WP p env (.bind x e b) s Q ↔
+    WP p env e (s.pay 1) fun v s => WP p (env ++ [v]) b s Q := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t', h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, h3⟩ := h1
+    exact ⟨n, a.1, a.2, h1, n, v, t', h3, h2⟩
+  · rintro ⟨n, a, s1, h1, m, v, t', h3, h2⟩
+    refine ⟨max n m, v, t', ?_, h2⟩
+    simp only [eval_le (Nat.le_max_left n m) h1, Option.bind_eq_bind, Option.bind_some,
+      eval_le (Nat.le_max_right n m) h3]
+
+@[wp] theorem wp_begin {es} : WP p env (.begin es) s Q ↔
+    WPs p env es (s.pay 1) fun vs s => ∃ v, vs.getLast? = some v ∧ Q v s := by
+  rw [wp_shift (fun n => by rw [eval])]
+  constructor
+  · rintro ⟨n, v, t, h1, h2⟩
+    simp only [Option.bind_eq_bind, Option.bind_eq_some_iff] at h1
+    obtain ⟨a, h1, b, h3, h4⟩ := h1
+    cases h4
+    exact ⟨n, a.1, _, h1, v, h3, h2⟩
+  · rintro ⟨n, vs, s1, h1, v, h3, h2⟩
+    exact ⟨n, v, s1, by simp [h1, h3], h2⟩
+
+/-! ## Operations -/
+
+/-- `o` runs on `args` without an error and ends as `Q` says. -/
+def Op.Runs (o : Op) (args : List Val) (s : State) (Q : Val → State → Prop) : Prop :=
+  ∃ v t, o.run args s = some (v, t) ∧ Q v t
+
+@[wp] theorem op_runs {o : Op} {args} :
+    (∃ v t, o.run args s = some (v, t) ∧ Q v t) ↔ o.Runs args s Q := Iff.rfl
+@[wp] theorem runs_add {a b : Int} : Op.add.Runs [.int a, .int b] s Q ↔
+    Q (.int (a + b)) (s.pay (carry a b)) := ex_some
+@[wp] theorem runs_sub {a b : Int} : Op.sub.Runs [.int a, .int b] s Q ↔
+    Q (.int (a - b)) (s.pay (carry a b)) := ex_some
+@[wp] theorem runs_eq {a b : Int} : Op.eq.Runs [.int a, .int b] s Q ↔
+    Q (.bool (a = b)) s := ex_some
+@[wp] theorem runs_lt {a b : Int} : Op.lt.Runs [.int a, .int b] s Q ↔
+    Q (.bool (a < b)) s := ex_some
+@[wp] theorem runs_vector {vs : List Val} : Op.vector.Runs vs s Q ↔
+    Q (.vec s.heap.length) ⟨s.heap ++ [vs], s.steps + vs.length⟩ := by
+  simp only [Op.Runs, Op.run, State.new, ex_some]
+@[wp] theorem runs_makeVector {n : Int} {v} : Op.makeVector.Runs [.int n, v] s Q ↔
+    0 ≤ n ∧ Q (.vec s.heap.length) ⟨s.heap ++ [List.replicate n.toNat v], s.steps + n.toNat⟩ := by
+  simp only [Op.Runs, Op.run, State.new, List.length_replicate]
+  by_cases h : 0 ≤ n
+  · simp only [h, ite_true, ex_some, true_and]
+  · simp [h]
+@[wp] theorem runs_ref {id} {i : Int} : Op.vectorRef.Runs [.vec id, .int i] s Q ↔
+    0 ≤ i ∧ ∃ cells, s.heap[id]? = some cells ∧ ∃ v, cells[i.toNat]? = some v ∧ Q v s := by
+  simp only [Op.Runs, Op.run]
+  by_cases h : 0 ≤ i
+  · cases h1 : s.heap[id]? with
+    | none => simp
+    | some cells => cases h2 : cells[i.toNat]? <;> simp [h, h2, ex_pair]
+  · cases h1 : s.heap[id]? <;> simp [h]
+@[wp] theorem runs_set {id} {i : Int} {v} : Op.vectorSet.Runs [.vec id, .int i, v] s Q ↔
+    0 ≤ i ∧ ∃ cells, s.heap[id]? = some cells ∧ i.toNat < cells.length ∧
+      Q (.bool false) ⟨s.heap.set id (cells.set i.toNat v), s.steps⟩ := by
+  simp only [Op.Runs, Op.run]
+  cases h1 : s.heap[id]? with
+  | none => simp
+  | some cells =>
+    by_cases h : 0 ≤ i ∧ i.toNat < cells.length
+    · simp only [h, Option.bind_eq_bind, Option.bind_some, ite_true, true_and,
+        exists_eq_left', Option.some.injEq]
+      exact ⟨fun ⟨_, _, e, q⟩ => by cases e; exact q, fun q => ⟨_, _, rfl, q⟩⟩
+    · simp only [Option.bind_eq_bind, Option.bind_some, h, ite_false]
+      constructor
+      · rintro ⟨_, _, h, _⟩; cases h
+      · rintro ⟨h2, _, h3, h4, _⟩; cases h3; exact absurd ⟨h2, h4⟩ h
+@[wp] theorem runs_length {id} : Op.vectorLength.Runs [.vec id] s Q ↔
+    ∃ cells, s.heap[id]? = some cells ∧ Q (.int cells.length) s := by
+  simp only [Op.Runs, Op.run]
+  cases h1 : s.heap[id]? <;> simp [ex_pair]
+@[wp] theorem runs_toNumber {id} : Op.toNumber.Runs [.vec id] s Q ↔
+    ∃ cells, s.heap[id]? = some cells ∧ ∃ bs, bools cells = some bs ∧
+      Q (.int (ofBits bs)) (s.pay bs.length) := by
+  simp only [Op.Runs, Op.run]
+  cases h1 : s.heap[id]? with
+  | none => simp
+  | some cells => cases h2 : bools cells <;> simp [h2, ex_pair]
+@[wp] theorem runs_toVector {n : Int} : Op.toVector.Runs [.int n] s Q ↔
+    0 ≤ n ∧ Q (.vec s.heap.length)
+      ⟨s.heap ++ [(toBits n.toNat).map .bool], s.steps + (toBits n.toNat).length⟩ := by
+  simp only [Op.Runs, Op.run, State.new, List.length_map]
+  by_cases h : 0 ≤ n
+  · simp only [h, ite_true, ex_some, true_and]
+  · simp [h]
+end
+
+/-! ## Tidying up -/
+
+@[wp] theorem pay_mk {h : List (List Val)} {n k : Nat} : State.pay ⟨h, n⟩ k = ⟨h, n + k⟩ := rfl
+@[wp] theorem pay_pay {s : State} {j k : Nat} : (s.pay j).pay k = s.pay (j + k) := by
+  simp [State.pay, Nat.add_assoc]
+@[wp] theorem pay_heap {s : State} {k : Nat} : (s.pay k).heap = s.heap := rfl
+@[wp] theorem pay_steps {s : State} {k : Nat} : (s.pay k).steps = s.steps + k := rfl
+
+theorem bool_eq_false {c : Prop} [Decidable c] : (Val.bool (decide c) = .bool false) ↔ ¬ c := by
+  simp
+
+/-- Adding or subtracting 1 costs nothing beyond the operation's own step. -/
+@[wp] theorem carry_one {a : Int} : carry a 1 = 0 := by
+  have : min a.natAbs 1 = 0 ∨ min a.natAbs 1 = 1 := by omega
+  rcases this with h | h <;> simp only [carry] <;> (show Nat.log2 (min a.natAbs 1) = 0) <;> rw [h] <;> decide
+
+/-! Vectors that the program makes come after the ones that are there. -/
+
+/-- What is in the heap stays there when vectors are added. -/
+theorem keep {α : Type} {h : List α} {i : Nat} {c : α} (hi : h[i]? = some c) (h' : List α) :
+    (h ++ h')[i]? = some c := by
+  rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp hi).1, hi]
+@[wp] theorem get_last {α : Type} {h : List α} {c : α} : (h ++ [c])[h.length]? = some c := by simp
+@[wp] theorem set_last {α : Type} {h : List α} {c d : α} :
+    (h ++ [c]).set h.length d = h ++ [d] := by simp
+
+/-! Numbers that cannot be negative stay natural numbers. -/
+
+@[wp] theorem cast_add {a b : Nat} : (a : Int) + b = ((a + b : Nat) : Int) := rfl
+@[wp] theorem cast_add_lit {a n : Nat} :
+    (a : Int) + no_index (OfNat.ofNat n) = ((a + OfNat.ofNat n : Nat) : Int) := rfl
+@[wp] theorem cast_sub_lit {a n : Nat} :
+    ((a + no_index (OfNat.ofNat n) : Nat) : Int) - no_index (OfNat.ofNat n) = a :=
+  Int.add_sub_cancel (a : Int) (n : Int)
+@[wp] theorem cast_eq_lit {a n : Nat} :
+    ((a : Int) = no_index (OfNat.ofNat n)) = (a = OfNat.ofNat n) := by
+  simp only [eq_iff_iff]; exact Int.natCast_inj (m := a) (n := OfNat.ofNat n)
+attribute [wp] Int.natCast_inj Int.natCast_eq_zero Int.ofNat_lt List.length_map
+attribute [wp] List.cons_append List.nil_append List.getElem?_cons_zero List.getElem?_cons_succ
+  List.length_cons List.length_nil List.getLast?_singleton List.getLast?_cons_cons
+  List.set_cons_zero List.set_cons_succ
+  Option.some.injEq exists_eq_left' exists_eq_left true_and and_true Int.toNat_natCast
+  Int.natCast_nonneg ite_true ite_false ite_not Val.bool.injEq decide_eq_false_iff_not Nat.zero_add
+  Nat.add_zero reduceCtorEq Bool.false_eq_true Bool.true_eq_false
+
+/-- Work out what is left to show about the code in front of the goal, using the
+facts in the brackets. -/
+syntax "step" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
+macro_rules
+  | `(tactic| step) => `(tactic| step [])
+  | `(tactic| step [$xs,*]) =>
+    `(tactic| simp only [wp, Nat.reduceAdd, Nat.reduceMul, Nat.add_assoc, Int.toNat_natCast,
+      Int.reduceToNat, Int.reduceLE, Int.reduceLT, $xs,*])
+
+/-- Go into the procedure that is called. -/
+syntax "enter" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
+macro_rules
+  | `(tactic| enter) => `(tactic| enter [])
+  | `(tactic| enter [$xs,*]) => `(tactic| (refine Calls.intro rfl rfl ?_; step [$xs,*]))
+
+end Steps
