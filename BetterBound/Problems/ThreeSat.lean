@@ -52,7 +52,7 @@ def fails (l : List Bool) (s : Statement) : ℕ := if holds l (number s) then 0 
 /-- Half of the 24 statements hold, whatever the choice is. -/
 theorem sum_fails (l : List Bool) : ∑ s, fails l s = 12 := by
   have h (v : Fin 12) (b : Bool) : holds l (number (v, b)) = (l.getD v false == b) := by
-    have h1 : (number (v, b)).natAbs - 1 = v := by unfold number; split <;> simp <;> omega
+    have h1 : (number (v, b)).natAbs - 1 = v := by unfold number; split <;> simp
     have h2 : decide (0 < number (v, b)) = b := by cases b <;> simp [number] <;> omega
     rw [holds, h1, h2]
   have h1 (v : Fin 12) : ∑ b, fails l (v, b) = 1 := by
@@ -71,11 +71,11 @@ theorem sum_perCondition (d : ℕ) (l : List Bool) :
         fails l c.1 * (fails l c.2.1 * (fails l c.2.2 * average d)) =
       39 + 2 * d + 20 * fails l c.1 + 20 * (fails l c.1 * fails l c.2.1) + average d := by
     simp only [perCondition, looks, met, condition, fails]
-    cases holds l (number c.1) <;> cases holds l (number c.2.1) <;>
-      cases holds l (number c.2.2) <;> simp <;> omega
+    cases h1 : holds l (number c.1) <;> cases h2 : holds l (number c.2.1) <;>
+      cases h3 : holds l (number c.2.2) <;> simp [h1, h2, h3] <;> omega
   have h1 := Finset.sum_congr rfl fun c (_ : c ∈ Finset.univ) => h c
   rw [Finset.sum_add_distrib] at h1
-  simp only [Fintype.sum_prod_type, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
+  simp only [Fintype.sum_prod_type (α₁ := Statement), Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
     Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, Fintype.card_bool,
     smul_eq_mul, sum_fails] at h1 ⊢
   unfold average at h1 ⊢
