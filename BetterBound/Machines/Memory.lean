@@ -85,7 +85,7 @@ theorem toBits_inj {a b : Nat} : toBits a = toBits b ↔ a = b :=
    fun h => h ▸ rfl⟩
 
 /-- Cell `i` of the memory `m` becomes `y`. -/
-def write (m : Nat → Int) (i : Nat) (y : Int) : Nat → Int := fun j => if j = i then y else m j
+def write {α : Type} (m : Nat → α) (i : Nat) (y : α) : Nat → α := fun j => if j = i then y else m j
 
 theorem Tree.Is.write {t : Tree} {m : Nat → Int} (h : t.Is m) (i : Nat) (y : Int) :
     (t.set y (toBits i)).Is (write m i y) := fun j => by
@@ -193,5 +193,58 @@ theorem does_put_way (y : Int) (a : List Bool) : ∀ (t : Tree) (w : List (Bool 
 theorem does_put (t : Tree) (a : List Bool) (y : Int) :
     Does tools 21 [t.data, .digits a, .whole y, .bool false] (t.set y a).data
       (120 * a.length + 80) := does_put_way y a t []
+
+/-! ## Filling the memory at the start -/
+
+/-- Put a list of numbers into the cells `i`, `i + 1`, and so on. -/
+def fill : Program := procedures!
+  "digit rest differ? same? smaller? drop-zeros turn-round more? plus minus signed add-signed
+   add subtract equal less value zero-side one-side find climb put" "
+(define (fill numbers i mem)
+  (if numbers
+      (fill (vector-ref numbers 1)
+            (add i (vector #f (vector #t #f)))
+            (put mem (vector-ref i 1) (vector-ref numbers 0) #f))
+      mem))"
+
+/-- The tree `t` after writing `x` to the cells from `i` on. -/
+def filled (t : Tree) (i : Nat) : List Int → Tree
+  | [] => t
+  | a :: x => filled (t.set a (toBits i)) (i + 1) x
+
+theorem filled_get (x : List Int) : ∀ (t : Tree) (i j : Nat), (filled t i x).get (toBits j) =
+    if j < i then t.get (toBits j) else x.getD (j - i) (t.get (toBits j)) := by
+  induction x with
+  | nil => intro t i j; simp [filled]
+  | cons a x ih =>
+    intro t i j
+    rw [filled, ih]
+    simp only [Tree.get_set, toBits_inj]
+    by_cases h1 : j < i
+    · rw [ite_eq_left (by omega), ite_eq_left h1, ite_eq_right (by omega)]
+    · by_cases h2 : j = i
+      · subst h2; simp
+      · rw [ite_eq_right (by omega), ite_eq_right h1, ite_eq_right (by omega),
+          show j - i = (j - (i + 1)) + 1 by omega, List.getD_cons_succ]
+
+theorem does_fill (N : Nat) (x : List Int) : ∀ (t : Tree) (i : Nat), i + x.length ≤ N →
+    Does (tools ++ fill) 22 [.list (x.map .whole), .whole i, t.data] (filled t i x).data
+      (x.length * (300 * N.log2 + 700) + 10) := by
+  induction x with
+  | nil => intro t i _; does; simp
+  | cons a x ih =>
+    intro t i hi
+    rw [List.length_cons] at hi
+    have h1 := ih (t.set a (toBits i)) (i + 1) (by omega)
+    have h2 := ((does_add i 1).append treeProcedures).append fill
+    have h3 := (does_put t (toBits i) a).append fill
+    have h4 : longest i 1 (i + 1) ≤ N.log2 := longest_log (by omega) (by omega) (by omega)
+    have h5 := Nat.le_trans (length_toBits_le i) (Nat.succ_le_succ (log2_mono (show i ≤ N by omega)))
+    does [h1, h2, h3]
+    have h6 : (a :: x).length * (300 * N.log2 + 700) =
+      x.length * (300 * N.log2 + 700) + (300 * N.log2 + 700) := by rw [List.length_cons, Nat.succ_mul]
+    rw [h6]
+    simp only [List.length_cons, List.length_nil]
+    omega
 
 end BetterBound.Machines

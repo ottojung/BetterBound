@@ -117,6 +117,12 @@ theorem does_subtract (x y : Int) : Does Digits.digits 13 [.whole x, .whole y] (
   exact (Digits.subtract_spec (whole_iff.mpr h1) (whole_iff.mpr h2)).mono
     fun u s ⟨⟨H', h3⟩, h4, h5⟩ => ⟨⟨H', h3.symm⟩, whole_iff.mp h4, h5⟩
 
+theorem does_less (x y : Int) : Does Digits.digits 15 [.whole x, .whole y] (.bool (x < y))
+    (50 * (1 + shorter x y)) := fun H vs t hs => by
+  obtain ⟨v, w, rfl, h1, h2⟩ := showsAll_two hs
+  exact (Digits.less_spec (whole_iff.mpr h1) (whole_iff.mpr h2)).mono
+    fun u s ⟨h3, h4, h5⟩ => ⟨h4 ▸ List.prefix_refl _, by simpa [Shows] using h3, h5⟩
+
 /-! ## Constants -/
 
 /-- An expression that makes a list of digits. -/

@@ -358,6 +358,10 @@ theorem last_switch {e : Expr} {n : Nat} {f : Nat → Expr} (he : Fine p [] self
   | zero => exact (h 0).2.1
   | succ n ih => simp [switch, Expr.writes, anyWrites, he.2.1, (h _).2.1, ih]
 
+theorem forall_mem_three {α : Type} {P : α → Prop} {a b c : α} (ha : P a) (hb : P b) (hc : P c) :
+    ∀ e ∈ [a, b, c], P e := by simp [ha, hb, hc]
+theorem forall_mem_four {α : Type} {P : α → Prop} {a b c d : α} (ha : P a) (hb : P b) (hc : P c)
+    (hd : P d) : ∀ e ∈ [a, b, c, d], P e := by simp [ha, hb, hc, hd]
 theorem forall_mem_two {α : Type} {P : α → Prop} {a b : α} (ha : P a) (hb : P b) :
     ∀ e ∈ [a, b], P e := by simp [ha, hb]
 end
