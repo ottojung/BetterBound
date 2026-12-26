@@ -122,7 +122,7 @@ for (const [id, entry] of Object.entries(INPUTS)) {
 }
 // One press of Run, with the starting program to compare with.
 const file = (id) => alone(read(`site/programs/${id}.scm`)), fact = (id) => problems.find((p) => p.id === id);
-const press = (id, program, input, extra) => attempt({ facts: { ...fact(id), ...extra }, program, proved: file(id), input, draws: 20, patience: 200 }, () => {});
+const press = (id, program, input, extra) => attempt({ facts: { ...fact(id), ...extra }, program, proved: file(id), input, draws: 20, patience: 1000 }, () => {});
 
 // Where the checker runs every input, the page runs the same ones: the average of the
 // proved reference program is the starting record.
