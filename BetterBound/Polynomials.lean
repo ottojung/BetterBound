@@ -51,4 +51,15 @@ def succP : List Nat → List Nat
 def logP (cs ds : List Nat) (a b k : Nat) : List Nat :=
   addP (scaleP (2 ^ k) cs) (addP (scaleP (2 ^ k * (k - 1) + b) ds) (0 :: scaleP a ds))
 
+/-- A polynomial in `n` for every power of a logarithm `l`, lowest first. -/
+def logsAt : List (List Nat) → Nat → Nat → Nat
+  | [], _, _ => 0
+  | cs :: css, n, l => polyAt cs n + l * logsAt css n l
+
+/-- `2 ^ (k * css.length)` times `logsAt css n (a n + b).log2`, with the same line as in `logP`
+above the logarithm. -/
+def logsP (a b k : Nat) : List (List Nat) → List Nat
+  | [] => []
+  | cs :: css => logP (scaleP (2 ^ (k * css.length)) cs) (logsP a b k css) a b k
+
 end BetterBound.Lists

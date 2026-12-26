@@ -97,6 +97,23 @@ theorem SizedBy.certify_sq {p : Program} (q : ℕ) (cs ds es : List ℕ) (a b k 
         2 ^ k * (Lists.polyAt ds (size x) + Lists.polyAt es (size x) * l) * l) := by ring
     _ ≤ _ := by gcongr
 
+/-- The same with several powers of the logarithm: `d` times the steps are at most
+`css` at `log2 (a n + b)`, where `css` has a polynomial in n for each power, lowest first. -/
+theorem SizedBy.certify_logs {p : Program} (d : ℕ) (css : List (List ℕ)) (a b k : ℕ) {num den : ℕ}
+    (hvalid : p.valid = true) (hsize : p.size ≤ P.maxSize) (hbeh : P.Behaves p)
+    (h : ∀ x, p.Answers (P.args x) fun e n => P.Correct x e ∧
+      d * n ≤ Lists.logsAt css (size x) (a * size x + b).log2)
+    (hb : 0 < d ∧ 0 < den ∧
+      Lists.polyMean m (Lists.logsP a b k css) * den ≤ num * (2 ^ (k * css.length) * d)) :
+    Certified P p num den :=
+  have h2 := Nat.two_pow_pos (k * css.length)
+  (hs.certify_mean (2 ^ (k * css.length) * d) (Nat.mul_pos h2 hb.1)
+    (Lists.polyAt (Lists.logsP a b k css)) hvalid hsize hbeh
+    (fun x => (h x).mono fun _ _ ⟨h3, h4⟩ => ⟨h3, by
+      rw [Nat.mul_assoc]
+      exact le_trans (Nat.mul_le_mul_left _ h4) (Lists.le_logsP a b k _ css)⟩)
+    (Lists.expect_polyAt_le m _)).weaken num den (Nat.mul_pos h2 hb.1) hb.2.1 hb.2.2
+
 end
 
 /-- A list: its size is its length. -/
