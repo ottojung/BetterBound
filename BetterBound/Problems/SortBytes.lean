@@ -28,11 +28,17 @@ theorem sizedBy : SizedBy problem size 1000 := sizedBy_length 1000
 theorem small (x : List (Fin 256)) : Small (x.map Fin.val) := by
   intro n hn; obtain ⟨k, -, rfl⟩ := List.mem_map.mp hn; exact k.isLt
 
+/-- The program's bound, as polynomials in the length and its logarithm. -/
+theorem bound (n : ℕ) : n * onePass n + 9 =
+    Lists.polyAt [9, 18, 47] n + Lists.polyAt [0, 2, 3] n * (1 * n + 0).log2 := by
+  simp only [Lists.polyAt, onePass, place, one_mul, add_zero]; ring
+
 /-- The reference program takes at most 162,932,420 steps on average. -/
 theorem reference_certified : Certified problem reference 162932420 1 :=
   sizedBy.certify [9, 18, 47] [0, 2, 3] 1 0 11 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec _ (small x)).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_trans h2 (le_of_eq (by
-      simp only [Lists.polyAt, onePass, place, size, one_mul, add_zero, List.length_map]; ring))⟩)
+    (fun x => (spec _ (small x)).mono fun d n ⟨h1, h2⟩ => ⟨h1, by
+      rw [show (List.map Fin.val x).length = size x from List.length_map _, bound] at h2
+      exact h2⟩)
     (by decide +kernel)
 
 /-- What the site says about the problem. -/

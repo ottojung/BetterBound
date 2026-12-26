@@ -25,11 +25,15 @@ def size : problem.Input → ℕ := List.length (α := Bool)
 
 theorem sizedBy : SizedBy problem size 1 := sizedBy_length 1
 
+/-- The program's bound, as polynomials in the length and its logarithm. -/
+theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
+    Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
+  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
+
 /-- The reference program takes at most 27.5 steps on average. -/
 theorem reference_certified : Certified problem reference 55 2 :=
   sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_trans h2 (le_of_eq (by
-      simp only [Lists.polyAt, round, size, one_mul, add_zero]; ring))⟩)
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
     (by decide +kernel)
 
 /-- What the site says about the problem. -/
