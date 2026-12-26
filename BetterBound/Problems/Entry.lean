@@ -12,7 +12,7 @@ that name:
 * `entry`, what cannot be worked out from these two;
 * `listing` and `everyInput`, if the checker can run a program on every input.
 
-`bb-registry` reads all other facts off these, so none of them is written twice.
+`scripts/problem-facts.lean` reads all other facts off these, so none of them is written twice.
 -/
 
 namespace BetterBound

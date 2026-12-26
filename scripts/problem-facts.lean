@@ -3,9 +3,10 @@ import BetterBound.Problems.Entry
 import BetterBound.Semantics
 
 /-!
-# `bb-registry`: everything the tools and the site know about the problems
+# Everything the tools and the site know about the problems
 
-    lake env .lake/build/bin/bb-registry [DIR]
+    lake build BetterBound.Problems
+    lake env lean --run scripts/problem-facts.lean [DIR]
 
 A problem's own files say everything about it once (`BetterBound.Problems.Entry`). This
 tool goes through the problems that `BetterBound/Problems.lean` imports, in that order,
@@ -25,7 +26,7 @@ facts that decide about records.
 
 open Lean Meta
 
-namespace BetterBound.RegistryTool
+namespace BetterBound.ProblemFacts
 
 /-- One problem, with what was read off its definition. -/
 structure Found where
@@ -111,7 +112,7 @@ def registry (all : List Found) : String :=
     sampleAnswer := {i.sampleAnswer.quote} }"
   s!"import BetterBound.ProblemInfo
 
-/-! Written by `bb-registry` from the problems' own files. Do not change it by hand. -/
+/-! Written by `scripts/problem-facts.lean` from the problems' own files. Do not change it by hand. -/
 
 namespace BetterBound
 
@@ -130,7 +131,7 @@ def listings (all : List Found) : String :=
   let few := all.filterMap fun f => f.listing?.map (f.info.id, ·)
   s!"{"\n".intercalate (few.map fun (_, _, module) => s!"import {module}")}
 
-/-! Written by `bb-registry` from the problems' own files. Do not change it by hand. -/
+/-! Written by `scripts/problem-facts.lean` from the problems' own files. Do not change it by hand. -/
 
 namespace BetterBound
 
@@ -201,13 +202,13 @@ unsafe def main (args : List String) : IO UInt32 := do
   let some i := env.getModuleIdx? list | throw (IO.userError s!"no module {list}")
   let modules := (env.header.moduleData[i.toNat]!.imports.map (·.module)).filter (list.isPrefixOf ·)
   let (all, _, _) ← MetaM.toIO (modules.toList.mapM fun m => find m)
-    { fileName := "bb-registry", fileMap := default, maxHeartbeats := 0 } { env }
+    { fileName := "problem-facts", fileMap := default, maxHeartbeats := 0 } { env }
   let ids := all.map (·.info.id)
   if ids.eraseDups != ids then throw (IO.userError "two problems have the same id")
   write (args.headD ".") all
   IO.println s!"wrote the facts about {all.length} problems"
   return 0
 
-end BetterBound.RegistryTool
+end BetterBound.ProblemFacts
 
-unsafe def main (args : List String) : IO UInt32 := BetterBound.RegistryTool.main args
+unsafe def main (args : List String) : IO UInt32 := BetterBound.ProblemFacts.main args

@@ -42,5 +42,5 @@ import BetterBound.Problems.MiddleOfThree
 /-!
 # Every problem, in the order of the site's catalog
 
-A new problem needs its import here. `bb-registry` goes through this list.
+A new problem needs its import here. `scripts/problem-facts.lean` goes through this list.
 -/

@@ -1,6 +1,6 @@
 name = "BetterBound"
 version = "0.1.0"
-defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-prove", "bb-ledger", "bb-r5rs", "bb-steps", "bb-registry"]
+defaultTargets = ["BetterBound", "BetterBoundTests", "bb-check", "bb-export", "bb-prove", "bb-ledger", "bb-r5rs", "bb-steps"]
 
 [leanOptions]
 autoImplicit = false
@@ -43,9 +43,3 @@ root = "Tools.R5RSMain"
 [[lean_exe]]
 name = "bb-steps"
 root = "Tools.StepsMain"
-
-# It evaluates the problems' entries, so it needs Lean's interpreter.
-[[lean_exe]]
-name = "bb-registry"
-root = "Tools.RegistryMain"
-supportInterpreter = true

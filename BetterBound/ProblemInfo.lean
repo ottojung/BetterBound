@@ -2,7 +2,7 @@
 # What the tools know about a problem
 
 Everything here is read off the problem's Lean definition and written to
-`BetterBound.Registry` by `bb-registry`. This file needs nothing else, so that the
+`BetterBound.Registry` by `scripts/problem-facts.lean`. This file needs nothing else, so that the
 recording tool stays small.
 -/
 

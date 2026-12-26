@@ -14,8 +14,8 @@ such as `Josephus`, and `<id>` its name everywhere else, such as `josephus`.
 
 Then have the rest written:
 
-    lake build bb-registry
-    lake env .lake/build/bin/bb-registry
+    lake build BetterBound.Problems
+    lake env lean --run scripts/problem-facts.lean
 
 This reads the starting record, the size cap, the number of inputs and the starting program
 off the definitions, and writes `BetterBound/Registry.lean`, `BetterBound/Listings.lean`,

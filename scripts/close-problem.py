@@ -7,7 +7,7 @@ the problem's entries from site/problems.json and site/words.json to site/closed
 the date and the commit that defines the problem for the last time, so run it before
 changing anything else. Then take the problem out of BetterBound/Problems.lean,
 BetterBound/Problems/, site/js/inputs.js, site/programs/ and test-submissions/, run
-bb-registry, and add the repaired one under a new id. The records
+scripts/problem-facts.lean, and add the repaired one under a new id. The records
 on the data branch are left as they are.
 """
 

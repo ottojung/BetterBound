@@ -22,11 +22,11 @@ could make records untrue closes every board and opens new ones.
 | `BetterBound/Expectations.lean` | Means of polynomials in the input's size, for lists, whole numbers and other inputs with a size. |
 | `BetterBound/EveryInput.lean`, `BetterBound/Listings.lean` | Running a program on every input of a problem in a way the kernel computes quickly, the proof that this says what the machine does, and the problems it is used for; see [Programs without a proof](#programs-without-a-proof). Core Lean only. |
 | `BetterBound/Ledger.lean` | The record and points rule. Core Lean only. |
-| `BetterBound/ProblemInfo.lean`, `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. `bb-registry` writes the second. |
+| `BetterBound/ProblemInfo.lean`, `BetterBound/Registry.lean` | Facts about each problem that the tools need. Core Lean only. `scripts/problem-facts.lean` writes the second. |
 | `BetterBound/Problems.lean` | The list of problems, in the site's order. |
 | `BetterBound/Problems/` | One file per problem version, with its reference program and its certificate. A problem's folder holds `Task.lean`, what the problem asks, and `Reference.lean`, the program and its proof of correctness and steps, both without Mathlib; the file beside the folder adds the distribution and the score. `Certify.lean` turns a bound on the steps into a certificate, and `Rows.lean` has the lemmas about numbers written one after another in a vector. `SortBytes/` holds the sorting problem's list lemmas and its reference program, proved without Mathlib; only the score lemma needs Mathlib. |
 | `BetterBoundTests/` | Conformance cases and machine examples, checked by `lake build`. `R5RS.lean` holds the programs that `scripts/test-r5rs.sh` runs in an ordinary R5RS Scheme. |
-| `Tools/RegistryMain.lean` | `bb-registry`, which reads the facts about every problem off its Lean files and writes them where the tools and the site need them; see [Adding a problem](adding-a-problem.md). |
+| `scripts/problem-facts.lean` | Reads the facts about every problem off its Lean files and writes them where the tools and the site need them; see [Adding a problem](adding-a-problem.md). |
 | `Tools/R5RSMain.lean` | `bb-r5rs`, which writes the programs of `BetterBoundTests/R5RS.lean` as R5RS files with the machine's answers. |
 | `Tools/StepsMain.lean` | `bb-steps`, which runs given programs on the machine, so that CI can compare the website's own step counter with it; see [Trying a program in the browser](#trying-a-program-in-the-browser). |
 | `Tools/Decode.lean` | Reads a certified program back from the kernel's environment, so that `bb-check` can print it as an R5RS file. |
@@ -38,7 +38,7 @@ could make records untrue closes every board and opens new ones.
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`, which compiles, checks and signs there), `submissions.yml` (from main, every few minutes: checks the signatures and records), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
 | `scripts/submit.sh` | Sends a submission in from a contributor's computer with one command, from making the fork to the answer. `scripts/test-submit.py` plays it against a stand-in for `gh`. |
 | `config/submissions.json` | The pause switch and the limits on taking in submissions; see [Taking in submissions](#taking-in-submissions). |
-| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `bb-registry`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
+| `site/`, `scripts/site/` | The static website, its builder and its checks. `site/problems.json` is written by `scripts/problem-facts.lean`; `site/words.json` holds what people write by hand about each problem; see [The website's catalog](#the-websites-catalog). Every problem has an entry there. |
 
 ## Machine details chosen while building
 
@@ -277,7 +277,7 @@ the submitter deletes the fork. The first three records were made before results
 The compiled text is not kept: a sorting proof's is up to 0.4 MB when packed, every run
 fetches the whole data branch, and `scripts/reproduce.sh` makes the text again from the file.
 
-For every problem's reference program, `bb-registry` writes the file, and CI fails if the
+For every problem's reference program, `scripts/problem-facts.lean` writes the file, and CI fails if the
 committed ones are out of date. CI runs every such file, unchanged, in chibi-scheme's R5RS
 mode, including the files `bb-check` wrote for the accepted test submissions, and compares
 each answer with the proved reference program's (`scripts/test-program-files.py`).
@@ -627,7 +627,7 @@ One more limit exists only in the browser: a vector may have at most 2^25 cells.
 
 Every problem has the same fields, with the same meaning, so no tool or page
 asks which kind of problem it is (`$id-2122960737500393`). `site/problems.json`,
-which `bb-registry` writes, gives each problem `id`,
+which `scripts/problem-facts.lean` writes, gives each problem `id`,
 `title`, `summary`, `problemConst`, `module`, `initialRecord`, `sizeCap`,
 `budget`, `inputsRun`, `forbids` and `oneAnswer`. `site/words.json` gives each problem all of these, and
 `scripts/site/test.mjs` checks that every problem has every field, filled:
