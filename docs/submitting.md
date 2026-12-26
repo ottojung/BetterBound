@@ -106,7 +106,7 @@ first input with a wrong answer. The problem's page on the site shows the same a
 try programs there first.
 
 The kernels do the runs again when the submission is checked. A program that takes more than
-300,000 steps and calls on all inputs together is too slow for that and needs a proof of its own.
+300,000 steps on all inputs together is too slow for that and needs a proof of its own.
 
 ## The language
 

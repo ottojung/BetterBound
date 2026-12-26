@@ -256,6 +256,8 @@ export function prepare(program) {
       if (steps > STEPS || calls > CALLS) throw new TooLarge("The program was stopped after 100 billion steps or 10 billion calls. It may need more, or it may never end.");
       return { calls: EVERY, steps: steps + EVERY };
     };
+    const takes = program.at(-1).params.length;
+    if (takes !== args.length) throw new Fault(`The last procedure takes ${takes} inputs, not ${args.length}.`);
     try {
       return start(help, watch)(args.map(copy));
     } catch (e) {
