@@ -10,7 +10,7 @@ cannot be avoided by a better program.
 
 * Adding `n` pairs of words. A word RAM does it in `8 * n + 4` instructions (`sums_fast`), and every
   program of our language needs at least `n * w` steps (`sums_slow` in `NewNumbers`).
-* Checking `n` marks in a linked list. Our language does it in `10 * n + 10` steps (`all_fast`), and
+* Checking `n` marks in a linked list. Our language does it in `12 * n + 10` steps (`all_fast`), and
   every program of the RAM that pays for each digit pays for the address of every mark (`all_slow`).
 -/
 namespace BetterBound.Machines
@@ -110,4 +110,225 @@ theorem sums_fast (w : Nat) (x y : List Nat) (hl : x.length = y.length) (hw : 2 
   exact .one (c' := ⟨3, r₃, m₀⟩) (by simp [step, sums, h1, r₃]) h2
 
 end WordRam
+
+/-! ## Checking marks in a linked list -/
+
+/-- Are all marks of the list set? -/
+def allMarks : Program := scheme! "
+(define (all-marks list)
+  (if list
+      (if (vector-ref list 0) (all-marks (vector-ref list 1)) #f)
+      #t))"
+
+/-- **Our language checks a linked list of `n` marks in `12 * n + 10` steps.** -/
+theorem all_fast (l : List Bool) : allMarks.Answers [.digits l] fun d n =>
+    d = .bool (l.all id) ∧ n ≤ 12 * l.length + 10 := by
+  have h : ∀ l : List Bool, Does allMarks 0 [.digits l] (.bool (l.all id)) (12 * l.length + 10) := by
+    intro l
+    induction l with
+    | nil => does; decide
+    | cons b l ih =>
+      cases b with
+      | false => does; simp only [List.length_cons]; omega
+      | true => does [ih]; simp only [List.length_cons]; omega
+  exact (h l _ _ 0 (putAll_spec [.digits l] []).2).mono fun v s ⟨_, h2, h3⟩ =>
+    ⟨_, h2, rfl, by simpa using h3⟩
+
+namespace LogRam
+
+/-- The cells that an instruction names. -/
+def Instr.named : Instr → List Nat
+  | .const i _ => [i]
+  | .add i j k | .sub i j k => [i, j, k]
+  | .load i j | .store i j => [i, j]
+  | .jump _ j => [j]
+
+/-- What the addresses in a list cost together. -/
+def addressCost (l : List Nat) : Nat := (l.map fun a : Nat => len a).sum
+
+theorem write_comm {α : Type} (m : Nat → α) {i a : Nat} (h : a ≠ i) (x y : α) :
+    write (write m a y) i x = write (write m i x) a y := by
+  funext j; simp only [write_apply]; split <;> split <;> first | rfl | omega
+
+theorem write_ne {α : Type} (m : Nat → α) {j a : Nat} (h : a ≠ j) (y : α) : write m a y j = m j := by
+  simp only [write_apply]; rw [ite_eq_right (Ne.symm h)]
+
+/-- The addresses that a run reaches have to be paid for, and it knows nothing about other cells: if one
+of them holds something else, the run is the same. -/
+theorem visits {R : List Instr} {c d : Config} {t : Nat} (h : Halts (step R) c t d) :
+    ∃ S : List Nat, addressCost S ≤ t ∧ ∀ (a : Nat) (y : Int), a ∉ S → a ∉ R.flatMap Instr.named →
+      Halts (step R) ⟨c.line, write c.mem a y⟩ t ⟨d.line, write d.mem a y⟩ := by
+  have named : ∀ {l : Nat} {i : Instr} {a : Nat}, R[l]? = some i → a ∉ R.flatMap Instr.named →
+      a ∉ i.named := fun hi ha h => ha (List.mem_flatMap.mpr ⟨_, List.mem_of_getElem? hi, h⟩)
+  induction h with
+  | @stop c h =>
+    refine ⟨[], by simp [addressCost], fun a y _ ha => .stop ?_⟩
+    unfold step at h ⊢
+    dsimp only at h ⊢
+    cases hi : R[c.line]? with
+    | none => rfl
+    | some i =>
+      have hn := named hi ha
+      rw [hi] at h
+      cases i <;> simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn <;>
+        simp only [reduceCtorEq] at h
+      · split at h
+        · next h1 => simp only [write_ne _ hn.2, h1, ite_true]
+        · cases h
+      · split at h
+        · next h1 => simp only [write_ne _ hn.1, h1, ite_true]
+        · cases h
+  | @step c c' d k t h _ ih =>
+    obtain ⟨S, h1, h2⟩ := ih
+    unfold step at h
+    dsimp only at h
+    cases hi : R[c.line]? with
+    | none => rw [hi] at h; cases h
+    | some i =>
+      rw [hi] at h
+      cases i with
+      | const i z =>
+        cases h
+        refine ⟨S, by omega, fun a y ha hR => .step ?_ (h2 a y ha hR)⟩
+        have hn := named hi hR
+        simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false] at hn
+        simp only [step, hi, write_comm _ hn]
+      | add i j k | sub i j k =>
+        cases h
+        refine ⟨S, by omega, fun a y ha hR => .step ?_ (h2 a y ha hR)⟩
+        have hn := named hi hR
+        simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn
+        simp only [step, hi, write_comm _ hn.1, write_ne _ hn.2.1, write_ne _ hn.2.2]
+      | load i j =>
+        dsimp only at h
+        split at h
+        · cases h
+        · next h3 =>
+          cases h
+          refine ⟨(c.mem j).toNat :: S, ?_, fun a y ha hR => ?_⟩
+          · simp only [addressCost, List.map_cons, List.sum_cons] at h1 ⊢
+            rw [Int.toNat_of_nonneg (by omega)]; omega
+          · have hn := named hi hR
+            simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn ha
+            refine .step ?_ (h2 a y ha.2 hR)
+            simp only [step, hi, write_ne _ hn.2, h3, ite_false, write_ne _ ha.1, write_comm _ hn.1]
+      | store i j =>
+        dsimp only at h
+        split at h
+        · cases h
+        · next h3 =>
+          cases h
+          refine ⟨(c.mem i).toNat :: S, ?_, fun a y ha hR => ?_⟩
+          · simp only [addressCost, List.map_cons, List.sum_cons] at h1 ⊢
+            rw [Int.toNat_of_nonneg (by omega)]; omega
+          · have hn := named hi hR
+            simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false, not_or] at hn ha
+            refine .step ?_ (h2 a y ha.2 hR)
+            simp only [step, hi, write_ne _ hn.1, write_ne _ hn.2, h3, ite_false, write_comm _ ha.1]
+      | jump m j =>
+        cases h
+        refine ⟨S, by omega, fun a y ha hR => .step ?_ (h2 a y ha hR)⟩
+        have hn := named hi hR
+        simp only [Instr.named, List.mem_cons, List.not_mem_nil, or_false] at hn
+        simp only [step, hi, write_ne _ hn]
+
+theorem addressCost_append (a b : List Nat) : addressCost (a ++ b) = addressCost a + addressCost b := by
+  simp [addressCost]
+
+theorem addressCost_erase {L : List Nat} {a : Nat} (h : a ∈ L) :
+    addressCost L = len a + addressCost (L.erase a) := by
+  induction L with
+  | nil => cases h
+  | cons b L ih =>
+    by_cases hb : b = a
+    · subst hb; simp [addressCost]
+    · have := ih (by simpa [Ne.symm hb] using h)
+      rw [List.erase_cons_tail (by simpa using hb)]
+      simp only [addressCost, List.map_cons, List.sum_cons] at this ⊢; omega
+
+theorem addressCost_le {l : List Nat} (hd : l.Nodup) : ∀ {L : List Nat}, (∀ a ∈ l, a ∈ L) →
+    addressCost l ≤ addressCost L ∧ l.length ≤ L.length := by
+  induction l with
+  | nil => intro L _; simp [addressCost]
+  | cons a l ih =>
+    intro L h
+    obtain ⟨h1, h2⟩ := List.nodup_cons.mp hd
+    have h3 := h a (by simp)
+    rw [addressCost_erase h3]
+    have := ih h2 (L := L.erase a) fun b hb =>
+      (List.mem_erase_of_ne (by rintro rfl; exact h1 hb)).mpr (h b (by simp [hb]))
+    rw [List.length_erase_of_mem h3] at this
+    have := List.length_pos_of_mem h3
+    have e : addressCost (a :: l) = len a + addressCost l := by simp [addressCost]
+    rw [e, List.length_cons]; omega
+
+/-- Different addresses are long on average. -/
+theorem addressCost_ge {l : List Nat} (hd : l.Nodup) : l.length / 2 * l.length.log2 ≤ addressCost l := by
+  let h := l.length / 2
+  have h1 : (l.filter (· < h)).length ≤ h := by
+    have := (addressCost_le (hd.filter (· < h)) (L := List.range h) (by simp)).2
+    simpa using this
+  have h3 : ∀ (l' : List Nat) (n : Nat), n / 2 = h →
+      l'.length * n.log2 ≤ addressCost l' + (l'.filter (· < h)).length * n.log2 := by
+    intro l' n hn
+    induction l' with
+    | nil => simp [addressCost]
+    | cons a l' ih =>
+      have h4 : ¬ a < h → n.log2 ≤ len a := by
+        intro ha
+        have := log2_mono (show h ≤ a by omega)
+        rw [← hn] at this
+        simp only [len, Int.natAbs_natCast]
+        by_cases h2 : 2 ≤ n
+        · rw [Nat.log2_def n, ite_eq_left h2]; omega
+        · rw [Nat.log2_def n, ite_eq_right h2]; omega
+      rw [List.length_cons, Nat.succ_mul, List.filter_cons]
+      simp only [addressCost, List.map_cons, List.sum_cons] at ih ⊢
+      by_cases ha : a < h
+      · simp only [ha, decide_true, ite_true, List.length_cons, Nat.succ_mul]; omega
+      · have := h4 ha
+        simp only [ha, decide_false, Bool.false_eq_true, ite_false]; omega
+  have h4 := h3 l l.length rfl
+  have h5 := Nat.mul_le_mul_right l.length.log2 h1
+  have h6 : l.length * l.length.log2 = (l.length - h) * l.length.log2 + h * l.length.log2 := by
+    rw [← Nat.add_mul]; congr 1; omega
+  have h7 := Nat.mul_le_mul_right l.length.log2 (show h ≤ l.length - h by omega)
+  change h * _ ≤ _
+  omega
+
+/-- **The RAM that pays for each digit cannot check `n` marks that fast.** Let the marks be in `n`
+different cells `place 0`, `place 1`, ..., with anything at all in the other cells. Let the program `R`
+answer in cell 0: above 0 for the memory `m`, where all marks are set, and not above 0 if one of them
+is 0. Then its run on `m` costs at least `n / 2 * log n`, less a number that depends only on `R`. -/
+theorem all_slow (R : List Instr) (n : Nat) (place : Nat → Nat) (m : Nat → Int) (l t : Nat)
+    (m' : Nat → Int) (hp : ∀ i j, i < n → j < n → place i = place j → i = j)
+    (h0 : ∀ i, i < n → place i ≠ 0)
+    (h : Halts (step R) ⟨0, m⟩ t ⟨l, m'⟩) (hyes : 0 < m' 0)
+    (hno : ∀ i, i < n → ∃ l t m'', Halts (step R) ⟨0, write m (place i) 0⟩ t ⟨l, m''⟩ ∧ ¬ 0 < m'' 0) :
+    n / 2 * n.log2 ≤ t + addressCost (R.flatMap Instr.named) := by
+  obtain ⟨S, h1, h2⟩ := visits h
+  have hd : ((List.range n).map place).Nodup := by
+    rw [List.Nodup, List.pairwise_map]
+    refine List.Pairwise.imp_of_mem ?_ (List.pairwise_lt_range (n := n))
+    intro i j hi hj hij e
+    rw [List.mem_range] at hi hj
+    have := hp i j hi hj e; omega
+  have h3 : ∀ a ∈ (List.range n).map place, a ∈ S ++ R.flatMap Instr.named := by
+    intro a ha
+    simp only [List.mem_map, List.mem_range] at ha
+    obtain ⟨i, hi, rfl⟩ := ha
+    refine Classical.byContradiction fun hn => ?_
+    simp only [List.mem_append, not_or] at hn
+    obtain ⟨l', t', m'', h4, h5⟩ := hno i hi
+    have h6 := (Halts.unique h4 (h2 _ 0 hn.1 hn.2)).2
+    rw [Config.mk.injEq] at h6
+    rw [h6.2, write_ne _ (h0 i hi)] at h5
+    exact h5 hyes
+  have h4 := (addressCost_le hd h3).1
+  have h5 := addressCost_ge hd
+  rw [List.length_map, List.length_range] at h5
+  rw [addressCost_append] at h4
+  omega
+
+end LogRam
 end BetterBound.Machines
