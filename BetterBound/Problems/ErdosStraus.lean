@@ -27,7 +27,8 @@ noncomputable def problem : Problem where
   Correct x := Correct (x + 1)
   dist := Nats.geom 1000
 
-theorem judge_right : problem.Judges judge := fun x => judge_spec (x + 1) (Nat.succ_pos x)
+theorem judge_right : problem.Judges judge :=
+  fun x : ℕ => judge_spec (x + 1) (Nat.succ_pos x)
 
 /-- The size of an input, which decides how likely it is. -/
 def size (x : problem.Input) : ℕ := x
