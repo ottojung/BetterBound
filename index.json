@@ -217,15 +217,9 @@
   },
   {
     "id": "count-ones",
-    "record": null,
+    "record": "53882",
     "issued": "0",
-    "submissions": 0
-  },
-  {
-    "id": "multiply-small",
-    "record": null,
-    "issued": "0",
-    "submissions": 0
+    "submissions": 1
   },
   {
     "id": "leap-year",
