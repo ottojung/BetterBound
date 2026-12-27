@@ -12,9 +12,11 @@ on the data branch are left as they are.
 
 import argparse
 import datetime
+import importlib
 import json
 import os
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -30,7 +32,7 @@ def read(name):
 
 def write(name, value):
     with open(path(name), "w", encoding="utf-8") as f:
-        json.dump(value, f, indent=1 if name == "problems.json" else 2, ensure_ascii=False)
+        json.dump(value, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
 
@@ -47,7 +49,7 @@ def main():
     commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
     closed.append({"id": args.problem, "closedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"),
                    "why": args.why, "next": args.next, "commit": commit, "problem": entry, "words": words.pop(args.problem)})
-    write("problems.json", [p for p in problems if p is not entry])
+    importlib.import_module("problem-facts").save([p for p in problems if p is not entry])
     write("words.json", words)
     write("closed.json", closed)
 

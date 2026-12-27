@@ -40,7 +40,7 @@ where they came in as submissions. The library's own lemmas are of two kinds. Th
 uses through both kernels, along with the submission. `Machines/` and `Prices/` back up what the
 design says, and nothing uses them. CI does not look at them. To check them:
 
-    lake exe cache get && lake build BetterBound.Machines BetterBound.Prices.Digits BetterBound.Prices.Free
+    lake exe cache get && lake build BetterBound.Machines.Examples BetterBound.Prices.Digits BetterBound.Prices.Free
 
 ## Changing something
 

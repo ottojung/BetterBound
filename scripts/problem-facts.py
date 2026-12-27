@@ -73,6 +73,12 @@ def written(p):
     return "{" + ",\n  ".join(f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(',', ':'))}" for k, v in p.items()) + "}"
 
 
+def save(entries):
+    """Write the file again, with these entries."""
+    with open(FILE, "w", encoding="utf-8") as f:
+        f.write("[\n " + ",\n ".join(map(written, entries)) + "\n]\n")
+
+
 def main():
     args = sys.argv[1:]
     with open(FILE, encoding="utf-8") as f:
@@ -97,8 +103,7 @@ def main():
     ids = [p["id"] for p in entries.values()]
     if len(set(ids)) < len(ids):
         sys.exit("two problems have the same id")
-    with open(FILE, "w", encoding="utf-8") as f:
-        f.write("[\n " + ",\n ".join(map(written, entries.values())) + "\n]\n")
+    save(entries.values())
     print(f"wrote the facts about {len(found)} problems")
 
 
