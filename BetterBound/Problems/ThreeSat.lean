@@ -2,7 +2,7 @@ import BetterBound.Entry
 import BetterBound.Problems.ThreeSat.Reference
 
 /-!
-# Problem `three-sat`: can these conditions all be true at once?
+# Problem `three-sat`: can all conditions be true at once?
 
 * **Distribution:** there are 51 conditions on average, about 4.26 for each unknown, where
   random puzzles are hardest to settle. The number of conditions is m with probability
@@ -121,7 +121,7 @@ theorem reference_certified : Certified problem reference 2400658 1 :=
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "three-sat"
-  title := "Can these conditions all be true at once? (3-SAT)"
+  title := "3-SAT: can all conditions be true at once?"
   summary := "There are 12 unknowns, numbered 1 to 12, each true or false. The program takes a \
     vector of conditions. Each condition is a vector of three whole numbers from -12 to 12, \
     without 0: 7 says that unknown 7 is true, and -7 says that it is false. A condition is \

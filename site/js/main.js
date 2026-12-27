@@ -140,7 +140,7 @@ try {
   site = await data.site("{{version}}");
   document.getElementById("links").innerHTML = `
     <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/rules">Rules</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
-    <p class="built">Updated ${day(site.builtAt.slice(0, 10))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p>`;
+    <p class="built">Updated ${day(site.builtAt.slice(0, 10))}</p>`;
   addEventListener("hashchange", route);
   await route();
 } catch (e) { app.innerHTML = trouble(e); }
