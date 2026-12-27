@@ -23,7 +23,7 @@ theorem turns_spec (H : Heap) (a b c : Bool) (s : Nat) :
   cases a <;> cases b <;> cases c <;> simp [turnsBlack]
 
 /-- What a cell costs, with numbers up to `N`. -/
-def perCell (N : Nat) : Nat := 40 + 4 * N.log2
+def perCell (N : Nat) : Nat := 36 + 4 * N.log2
 
 /-- `sweep` with `k` cells to go. `new` is done, and `old` are the old colours from here on. -/
 theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new old rest : List Bool) (s : Nat),
@@ -31,7 +31,7 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new old rest : List Bool) (s : Nat
     Calls program 1 [.vec 0, .int new.length, .int (new.length + k : Nat)]
       ⟨cells (new ++ (old ++ rest)), s⟩ fun _ u =>
         (∃ rest', u.heap = cells (new ++ (next old ++ rest'))) ∧
-          u.steps ≤ s + k * perCell N + N.log2 + 4 := by
+          u.steps ≤ s + k * perCell N + N.log2 + 5 := by
   induction k with
   | zero =>
     intro new old rest s ho hN
@@ -51,14 +51,14 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new old rest : List Bool) (s : Nat
       longest_log (by omega) (by omega) (by omega)
     have h3 : longest new.length 2 (new.length + 2 : Nat) ≤ N.log2 :=
       longest_log (by omega) (by omega) (by omega)
-    have h4 : (k + 1) * perCell N = k * perCell N + (40 + 4 * N.log2) := Nat.succ_mul ..
-    have c0 : ((new ++ (a :: b :: c :: old ++ rest)).map Val.bool)[new.length]? = some (.bool a) := by
+    have h4 : (k + 1) * perCell N = k * perCell N + (36 + 4 * N.log2) := Nat.succ_mul ..
+    have c0 : ((new ++ a :: b :: c :: (old ++ rest)).map Val.bool)[new.length]? = some (.bool a) := by
       simp
-    have c1 : ((new ++ (a :: b :: c :: old ++ rest)).map Val.bool)[new.length + 1]? =
-        some (.bool b) := by simp [List.getElem?_append_right]
-    have c2 : ((new ++ (a :: b :: c :: old ++ rest)).map Val.bool)[new.length + 2]? =
-        some (.bool c) := by simp [List.getElem?_append_right]
-    have hl : new.length < ((new ++ (a :: b :: c :: old ++ rest)).map Val.bool).length := by simp
+    have c1 : ((new ++ a :: b :: c :: (old ++ rest)).map Val.bool)[new.length + 1]? =
+        some (.bool b) := by simp
+    have c2 : ((new ++ a :: b :: c :: (old ++ rest)).map Val.bool)[new.length + 2]? =
+        some (.bool c) := by simp
+    have hl : new.length < ((new ++ a :: b :: c :: (old ++ rest)).map Val.bool).length := by simp
     unfold cells
     enter [c0, c1, c2]
     rw [ite_eq_left (by omega)]
@@ -68,7 +68,7 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new old rest : List Bool) (s : Nat
     refine ⟨by simp, ?_⟩
     have ih := fun s => ih (new ++ [turnsBlack a b c]) (b :: c :: old) rest s
       (by simp at ho ⊢; omega) (by simp; omega)
-    have e : ((new ++ (a :: b :: c :: old ++ rest)).map Val.bool).set new.length
+    have e : ((new ++ a :: b :: c :: (old ++ rest)).map Val.bool).set new.length
         (.bool (turnsBlack a b c)) =
         (new ++ [turnsBlack a b c] ++ (b :: c :: old ++ rest)).map .bool := by
       simp [List.set_append_right]
@@ -85,14 +85,14 @@ theorem next_length : ∀ (k : Nat) (row : List Bool), row.length = k + 2 → (n
     rw [next_length k (b :: c :: row) (by simp; omega)]
 
 /-- What a round costs beside its cells. -/
-def perRound (N : Nat) : Nat := 40 + 40 * N.log2
+def perRound (N : Nat) : Nat := 17 + 3 * N.log2
 
 /-- `play` with `r` rounds to go. -/
 theorem play_spec {N : Nat} (r : Nat) : ∀ (row rest : List Bool) (s : Nat),
     row.length = 2 * r + 1 → 2 * r + 1 ≤ N →
     Calls program 2 [.vec 0, .int (2 * r + 1 : Nat)] ⟨cells (row ++ rest), s⟩ fun v u =>
       (∃ b, v = .bool b ∧ after r row = [b]) ∧
-        u.steps ≤ s + r * r * perCell N + r * perRound N + 40 := by
+        u.steps ≤ s + r * r * perCell N + r * perRound N + 8 := by
   induction r with
   | zero =>
     intro row rest s hr hN
@@ -101,12 +101,12 @@ theorem play_spec {N : Nat} (r : Nat) : ∀ (row rest : List Bool) (s : Nat),
     simp [cells, after, shorter]
   | succ r ih =>
     intro row rest s hr hN
-    have h1 : shorter (2 * (r + 1) + 1 : Nat) 1 ≤ N.log2 := shorter_log (by omega)
+    have h1 : shorter (2 * (r + 1) + 1 : Nat) 1 ≤ 0 := shorter_le (by omega)
     have h2 : longest (2 * (r + 1) + 1 : Nat) 2 (2 * r + 1 : Nat) ≤ N.log2 :=
       longest_log (by omega) (by omega) (by omega)
     have h3 : (r + 1) * (r + 1) * perCell N = r * r * perCell N + (2 * r + 1) * perCell N := by
       ring
-    have h4 : (r + 1) * perRound N = r * perRound N + (40 + 40 * N.log2) := Nat.succ_mul ..
+    have h4 : (r + 1) * perRound N = r * perRound N + (17 + 3 * N.log2) := Nat.succ_mul ..
     have sweep := fun s => sweep_spec (N := N) (2 * r + 1) [] row rest s (by omega)
       (by simp; omega)
     simp only [List.nil_append, List.length_nil, Nat.zero_add] at sweep
@@ -116,14 +116,13 @@ theorem play_spec {N : Nat} (r : Nat) : ∀ (row rest : List Bool) (s : Nat),
     refine (sweep _).mono ?_
     rintro _ ⟨_, _⟩ ⟨⟨rest', rfl⟩, hs⟩
     step
-    rw [show ((2 * (r + 1) + 1 : Nat) : Int) - 2 = (2 * r + 1 : Nat) by omega]
     exact (ih (next row) rest' _ (next_length _ _ (by omega)) (by omega)).mono
       fun v u ⟨h5, h6⟩ => ⟨h5, by simp only at hs; omega⟩
 
 /-- The program is right, and this is how many steps it takes at most. -/
 theorem spec (n : Nat) (row : List Bool) (h : row.length = 2 * n + 1) :
     program.Answers (args row) fun d k => Correct n row d ∧
-      k ≤ n * n * perCell (2 * n + 1) + n * perRound (2 * n + 1) + 43 := by
+      k ≤ n * n * perCell (2 * n + 1) + n * perRound (2 * n + 1) + 12 := by
   have play := fun s => play_spec (N := 2 * n + 1) n row [] s h (Nat.le_refl _)
   simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
   simp only [cells, List.append_nil] at play
@@ -137,15 +136,15 @@ def size (x : problem.Input) : ℕ := x.1
 
 theorem sizedBy : SizedBy problem size 1000 := sizedBy_sized Row 1000
 
-theorem bound (n : ℕ) : n * n * perCell (2 * n + 1) + n * perRound (2 * n + 1) + 43 =
-    Lists.polyAt [43, 40, 40] n + Lists.polyAt [0, 40, 4] n * (2 * n + 1).log2 := by
+theorem bound (n : ℕ) : n * n * perCell (2 * n + 1) + n * perRound (2 * n + 1) + 12 =
+    Lists.polyAt [12, 17, 36] n + Lists.polyAt [0, 3, 4] n * (2 * n + 1).log2 := by
   simp only [Lists.polyAt, perCell, perRound]; ring
 
 #eval ([9, 10, 11, 12, 13] : List Nat).map fun k =>
-  (Lists.polyMean 1000 (Lists.logP [43, 40, 40] [0, 40, 4] 2 1 k) : Rat) / 2 ^ k
+  (Lists.polyMean 1000 (Lists.logP [12, 17, 36] [0, 3, 4] 2 1 k) : Rat) / 2 ^ k
 
 theorem certificate : Certified problem program 400000000 1 :=
-  sizedBy.certify [43, 40, 40] [0, 40, 4] 2 1 12
+  sizedBy.certify [12, 17, 36] [0, 3, 4] 2 1 12
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x.1 x.2.toList x.2.toList_length).mono fun d n ⟨h1, h2⟩ =>
       ⟨h1, h2.trans (bound _).le⟩)
