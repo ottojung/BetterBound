@@ -1,43 +1,70 @@
-// Better Bound's website. Everything shown comes from data/site.json, which
-// the build made from the repository. The browser never calls GitHub.
-import { esc, code, day } from "./text.js";
-import { home, problem, submission } from "./views.js";
+// Better Bound's website. Everything shown comes from files that the build made from the
+// repository (data.js). A page is drawn when the files that it shows are there.
+import { esc, day } from "./text.js";
+import { home, problem, submission, KINDS } from "./views.js";
 import { how, submit } from "./guide.js";
-import { agents } from "./agents.js";
+import { agents, CHOICE } from "./agents.js";
 import { queue } from "./queue.js";
 import { support } from "./support.js";
 import { rules } from "./rules.js";
-import { scheme } from "./paint.js";
 import * as meter from "./meter.js";
 import * as tryit from "./tryit.js";
+import * as data from "./data.js";
+import * as long from "./long.js";
 import { catalog, newIssue, entries, filters, results, address, parse } from "./catalog.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip");
-let site = null, first = true;
+let site = null, first = true, list = null, turn = 0, slow = 0;
 const gh = (path) => `https://github.com/${site.repository}/${path}`;
 
-function page([a, b, c], query) {
-  if (a === "problems") return ["problems", catalog(site, query)];
-  if (a === "agents") return ["agents", agents(site, gh, b)];
-  if (a === "problem" && b) return ["problems", problem(site, gh, b)];
-  if (a === "submission" && c) return ["problems", submission(site, gh, b, c)];
-  if (a === "submit") return ["submit", submit(site, gh, b)];
+// The list of problems, once a page needs it.
+async function problems() {
+  list ||= entries(await data.get("problems.json"));
+  return list;
+}
+// The choice of problem on some pages, where they are few enough to choose from.
+const choice = () => (site.front.problems <= CHOICE ? problems() : null);
+
+async function page([a, b, c], query) {
+  if (a === "problems") return ["problems", catalog(site, await problems(), query)];
+  if (a === "agents") {
+    const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);
+    return ["agents", agents(site, all, one && !one.closed ? one.problem : null)];
+  }
+  if (a === "problem" && b) return ["problems", problem(site, gh, await data.board(b))];
+  if (a === "submission" && c) return ["problems", submission(gh, await data.submission(b, c))];
+  if (a === "submit") {
+    const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);
+    return ["submit", submit(site, gh, all, one && !one.closed ? one : await data.board(site.front.rows[0].id))];
+  }
   if (a === "queue") return ["submit", queue(site, gh)];
   if (a === "support") return ["support", support(site, gh)];
   if (a === "rules") return ["how", rules(site, gh)];
   if (a === "how") return ["how", how(site, gh)];
-  return ["home", home(site)];
+  return ["home", home(site, await Promise.all(KINDS.map(([, id]) => data.board(id))))];
 }
 
-function route() {
+const trouble = (e) => `<section class="band"><div class="wrap"><h1>The records did not load</h1>
+    <p class="intro">Reload the page to try again. (${esc(e.message)})</p></div></section>`;
+
+async function route() {
   if (!first && location.hash && !location.hash.startsWith("#/")) return; // an in-page link
   const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
   const parts = path.split("/").map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
-  const [nav, { title, html }] = page(parts, query);
+  const mine = ++turn;
+  clearTimeout(slow);
+  slow = setTimeout(() => document.body.classList.add("loading"), 300);
+  let drawn;
+  try { drawn = await page(parts, query); } catch (e) { drawn = ["", { title: "", html: trouble(e) }]; }
+  if (mine !== turn) return; // somebody went on to another page before this one was there
+  const [nav, { title, html }] = drawn;
   tip.hidden = true;
   app.innerHTML = html;
+  long.forget(app);
+  clearTimeout(slow);
+  document.body.classList.remove("loading");
   document.title = title ? `${title} | Better Bound` : "Better Bound: find a faster algorithm and set the record";
   for (const a of document.querySelectorAll("[data-nav]")) {
     if (a.dataset.nav === nav) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
@@ -59,22 +86,19 @@ document.addEventListener("click", async (e) => {
     } catch { copy.textContent = "Select and copy"; }
     setTimeout(() => { copy.textContent = "Copy"; }, 1600);
   }
-  if (more) {
-    const extra = [...more.parentElement.querySelectorAll("[data-extra]")], n = Number(more.dataset.more) || extra.length;
-    for (const row of extra.slice(0, n)) { row.hidden = false; row.removeAttribute("data-extra"); }
-    if (extra.length <= n) more.remove();
-  }
+  if (more) long.more(more);
   const rail = e.target.closest("[data-rail]");
   if (rail) rail.setAttribute("aria-expanded", String(rail.getAttribute("aria-expanded") !== "true"));
 });
 
 // The catalog's search and filters: redraw the list, keep the address in step.
 function narrow(el) {
-  const f = { ...parse(location.hash.split("?")[1]), [el.name]: el.value.trim() }, list = entries(site);
+  const f = { ...parse(location.hash.split("?")[1]), [el.name]: el.value.trim() };
   history.replaceState(null, "", address(f));
   document.getElementById("results").innerHTML = results(list, f);
-  const form = document.getElementById("filters");
+  const form = document.getElementById("filters"), open = form.querySelector("details")?.open;
   form.innerHTML = filters(list, f);
+  if (open) form.querySelector("details").open = true;
   if (el.type === "radio") form.querySelector(`[name="${el.name}"]:checked`).focus();
 }
 
@@ -83,30 +107,10 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("submit", (e) => e.preventDefault());
 
-// A program's code is fetched when someone opens it.
-document.addEventListener("toggle", async (e) => {
-  const box = e.target.matches("details[data-src]") && e.target.open && e.target.querySelector("div:empty");
-  if (!box) return;
-  try {
-    const r = await fetch(e.target.dataset.src);
-    if (!r.ok) throw new Error(r.status);
-    box.innerHTML = code(await r.text(), scheme);
-  } catch { box.textContent = "The code did not load. The download above has the same text."; }
-}, true);
-
 document.addEventListener("input", (e) => {
   tryit.typed(e.target);
   if (e.target.matches("[data-filter]")) { narrow(e.target); return; }
-  if (!e.target.matches("[data-find]")) return;
-  const list = e.target.closest(".listing"), q = e.target.value.trim().replace(/^@/, "").toLowerCase();
-  let any = false;
-  for (const tr of list.querySelectorAll("tbody tr")) {
-    tr.hidden = q ? !tr.dataset.name.includes(q) : tr.hasAttribute("data-extra");
-    any = any || !tr.hidden;
-  }
-  list.querySelector(".none").hidden = any;
-  const more = list.querySelector("[data-more]");
-  if (more) more.hidden = !!q;
+  if (e.target.matches("[data-find]")) long.find(e.target);
 });
 
 function showTip(target, x, y) {
@@ -128,16 +132,11 @@ document.addEventListener("focusout", () => { tip.hidden = true; });
 document.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
 
 try {
-  const r = await fetch("data/site.json");
-  if (!r.ok) throw new Error(`the server answered ${r.status}`);
-  site = await r.json();
+  site = await data.site("{{version}}");
   document.getElementById("links").innerHTML = `
     <p><b>Better Bound</b> An open record book for algorithms.</p>
     <p><a href="${gh("")}">Code and proofs on GitHub</a> <a href="${gh("tree/data")}">All records as files</a> <a href="#/rules">Rules</a> <a href="#/queue">Queue</a> <a href="${newIssue(site, "problem")}">Propose a problem</a> <a href="${newIssue(site, "trouble")}">Report trouble</a> <a href="#/support">Support this project</a></p>
     <p class="built">Updated ${day(site.builtAt.slice(0, 10))}, ${esc(site.builtAt.slice(11))}${site.dataCommit ? ` from <a href="${gh(`commit/${esc(site.dataCommit)}`)}"><code>${esc(site.dataCommit.slice(0, 10))}</code></a>` : ""}</p>`;
   addEventListener("hashchange", route);
-  route();
-} catch (e) {
-  app.innerHTML = `<section class="band"><div class="wrap"><h1>The records did not load</h1>
-    <p class="intro">Reload the page to try again. (${esc(e.message)})</p></div></section>`;
-}
+  await route();
+} catch (e) { app.innerHTML = trouble(e); }

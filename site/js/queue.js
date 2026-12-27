@@ -12,10 +12,7 @@ const WAITS = {
 };
 
 const pull = (gh, pr) => `<a href="${gh(`pull/${encodeURIComponent(pr)}`)}">#${esc(pr)}</a>`;
-function task(site, id) {
-  const p = site.problems.find((x) => x.id === id);
-  return p ? `<a href="#/problem/${esc(p.id)}">${esc(p.title)}</a>` : esc(id || "Not clear yet");
-}
+const task = (s) => (s.title ? `<a href="#/problem/${esc(s.problem)}">${esc(s.title)}</a>` : esc(s.problem || "Not clear yet"));
 
 const table = (last, rows) => `<div class="listing"><table class="log"><thead><tr><th>Pull request</th><th>Account</th><th class="wide">Problem</th><th>${last}</th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="wide">${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div>`;
@@ -34,7 +31,7 @@ export function queue(site, gh) {
     <p class="intro">${q.paused ? "Send yours anyway. It keeps its place here and is recorded when recording starts again."
       : "Most submissions are recorded within ten minutes. Some have to wait their turn."}</p></div></section>
   <div class="wrap block">
-    ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account || "ghost"), task(site, s.problem), esc(WAITS[s.waitingFor] || s.waitingFor)]))
+    ${q.waiting.length ? table("Waits for", q.waiting.map((s) => [`${pull(gh, s.pr)}<small>${time(s.openedAt)}</small>`, person(s.account || "ghost"), task(s), esc(WAITS[s.waitingFor] || s.waitingFor)]))
       : `<div class="empty"><p><b>Nobody is waiting.</b></p></div>`}
     ${q.count > q.waiting.length ? `<p class="aside after">And ${count(q.count - q.waiting.length, "more", "more")}.</p>` : ""}
     <p class="aside after"><a href="${gh("pulls")}">All open pull requests on GitHub</a></p></div>

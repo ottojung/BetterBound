@@ -1,7 +1,7 @@
 // The way in for AI agents: one line to copy. It names a plain text file that
 // the build writes from the repository, so an agent needs no browser.
 import { esc, code } from "./text.js";
-import { entries, noProof } from "./catalog.js";
+import { noProof } from "./catalog.js";
 
 export const textFile = (site, p) => `${site.url}${p ? `agents/${encodeURIComponent(p.id)}.txt` : "agents.txt"}`;
 
@@ -14,21 +14,26 @@ export function handoff(site, p = null) {
     ${code(line(site, p))}</div>`;
 }
 
-// A choice of problem that still works with hundreds of them, by topic.
-export function picker(site, target, id, any = "") {
+// A choice of problem, by topic. Where there are more than CHOICE, `list` is null and the list of
+// problems is the place to choose.
+export const CHOICE = 200;
+export function picker(list, target, p, any = "") {
+  const id = p && p.id;
+  if (!list) return `<p class="pick">${p ? `<b>${esc(p.title)}</b> <a href="#/problems">Another problem</a>` : `<a href="#/problems">Choose a problem</a>`}</p>`;
   const byTopic = new Map();
-  for (const e of entries(site)) byTopic.set(e.topic, [...(byTopic.get(e.topic) || []), e.p]);
+  for (const e of list) byTopic.set(e.topic, [...(byTopic.get(e.topic) || []), e]);
   const groups = [...byTopic].map(([t, ps]) => `<optgroup label="${esc(t)}">${ps.map((p) =>
     `<option value="${esc(p.id)}"${p.id === id ? " selected" : ""}>${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
   return `<p class="pick"><label for="pick">Problem</label><select id="pick" data-go="${target}">${any ? `<option value="">${any}</option>` : ""}${groups}</select></p>`;
 }
 
-export function agents(site, gh, id) {
-  const p = site.problems.find((x) => x.id === id) || null, alone = p !== null && noProof(p);
+// `p` is the problem that somebody chose, or null.
+export function agents(site, list, p) {
+  const alone = p !== null && noProof(p);
   return { title: "For AI agents", html: `
   <section class="band"><div class="wrap"><h1>Put an AI agent on a problem</h1>
     <p class="intro">Paste this line into an agent that can run commands on your computer.</p>
-    ${picker(site, "agents", p && p.id, "Let the agent choose")}
+    ${picker(list, "agents", p, "Let the agent choose")}
     ${code(line(site, p))}</div></section>
   <div class="wrap block guide">
     <section><h2>What it will do</h2><div><ol class="flow">
@@ -37,6 +42,6 @@ export function agents(site, gh, id) {
       <li>${alone ? `It runs the program on all ${p.inputsRun} possible inputs. There is no proof to write.` : "It runs the same check as the site, on your computer, until the proof passes."}</li>
       <li>It sends the files in from your GitHub account, where they are public. Machines check them there, and a record it sets is in your name.</li></ol></div></section>
     <section><h2>What you need</h2><div><p>An agent with a command line${alone ? " and a GitHub account" : `, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean`}. The final check runs in your own copy of the repository on GitHub, which the agent can make for you.</p>
-      <p>To build something of your own, take <a href="data/site.json">all problems and records as data</a>.</p></div></section>
+      <p>To build something of your own, take <a href="data/problems.json">all problems as data</a>. Each board is in a file like <a href="data/boards/${esc(encodeURIComponent((p || site.front.rows[0]).id))}.json">this one</a>.</p></div></section>
   </div>` };
 }

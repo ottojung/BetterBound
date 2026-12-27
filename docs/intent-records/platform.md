@@ -59,3 +59,13 @@ An AI agent can go from a finished program to a record by itself. Nothing
 that Better Bound writes tells it to ask first, and "no human review may be
 necessary". What it needs to know is said as a fact: the files become public
 under the license, and the points go to the account that sends them.
+
+$id-7562167616970967
+title: Room for thousands of problems
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+The project's own automation can handle the website when it hosts thousands
+of problems and tens of thousands of submissions. Each run then still takes
+less than 20 minutes.

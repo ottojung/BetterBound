@@ -258,7 +258,11 @@ check("the ledger is the same with or without names",
 out = os.path.join(tmp, "site")
 subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
                 "--out", out], check=True)
-shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]["contains-one"]["submissions"]
+def on_site(*path):
+    return json.load(open(os.path.join(out, "data", *path)))
+
+
+shown = on_site("boards", "contains-one.json")["ledger"]["submissions"]
 check("the website gets both fields for every submission",
       [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
 
@@ -267,7 +271,7 @@ check("the board keeps the files", {n: databranch.content(f"submissions/contains
       for n in ("program.scm", "proof.lean", "r5rs.scm")}
       == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": b"(define (main) 0)\n"})
 check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
-      and shown[0]["signed"])
+      and on_site("submissions", "contains-one", "0.json")[0]["signed"])
 
 check("the records add up", not mistakes())
 
@@ -878,9 +882,10 @@ check("a closed board takes nothing new and says why", "is closed: It missed a c
 submit("sort-bytes", "after", "alice", 7)
 check("the other boards go on", on_data("problems", "sort-bytes", "ledger.json")["submissions"][-1]["id"] == "after")
 subprocess.run([sys.executable, os.path.join(own, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR, "--out", out], check=True)
-shown = json.load(open(os.path.join(out, "data", "site.json")))
-check("the website shows the closed board with its records", shown["closed"][0]["id"] == "contains-one"
-      and len(shown["ledgers"]["contains-one"]["submissions"]) == len(kept["submissions"])
+shown = on_site("boards", "contains-one.json")
+check("the website shows the closed board with its records", on_site("site.json")["closed"][0]["id"] == "contains-one"
+      and shown["closed"]["nextTitle"] == next(p["title"] for p in databranch.problems() if p["id"] == "sort-bytes")
+      and [s["id"] for s in shown["ledger"]["submissions"]] == [s["id"] for s in kept["submissions"]]
       and "goes on as sort-bytes" in open(os.path.join(out, "agents", "contains-one.txt")).read())
 databranch.MAIN_DIR = ROOT
 
