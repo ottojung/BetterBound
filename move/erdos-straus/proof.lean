@@ -107,8 +107,7 @@ end
 /-!
 # The program for `erdos-straus`
 
-It tries every a up to n, and for each a every b until c would be below b. This file uses only
-Lean's core library.
+It tries every a up to n, and for each a every b until c would be below b.
 -/
 
 section

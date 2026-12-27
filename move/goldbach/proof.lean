@@ -7,7 +7,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 /-! # The starting program for `goldbach`
 
 It takes one even number after another. For each it tries all pairs of numbers from 2 on with
-that sum, until it finds two primes. It tests primes with the reference program for `prime`,
+that sum, until it finds two primes. It tests primes with the starting program for `prime`,
 whose procedures come first here too.
 -/
 
