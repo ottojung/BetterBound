@@ -1,6 +1,6 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ import { agents as agentsPage } from "../../site/js/agents.js";
 import { catalog as list_, entries, filters, results, topics, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
 import { inputs, Misread, how as kinds, readInputs, write } from "../../site/js/inputs.js";
-import { alone, read as program, expressions, size, Refused } from "../../site/js/scheme.js";
+import { alone, read as program, expressions, place, size, Refused } from "../../site/js/scheme.js";
 import { prepare, text, same } from "../../site/js/run.js";
 import { attempt } from "../../site/js/attempt.js";
 import * as tryit from "../../site/js/tryit.js";
@@ -174,6 +174,13 @@ for (const [source, why] of [
   ["(define (f x) (let* ((x 1)) x))", /already taken/], ["(define (f x) (set! x 1) x)", /set!/], ["(define (f X) X)", /X cannot be used as a name/],
   [`(define (f x) ${"(+ 1 ".repeat(100000)}1${")".repeat(100000)})`, /too deep/],
 ]) assert.throws(() => program(source), (e) => e instanceof Refused && why.test(e.message), source.slice(0, 80));
+// It says where the mistake is.
+for (const [source, piece] of [["(define (f x)\n  (if x\n    y\n    y))", "y"], ["; (\n(define (f x) (g (h x)))", "h"], ["(define (f x) (+ 1 (begin\r\n x (if x 1))))", "(begin\r\n x (if x 1))"],
+  ["(define (f x) (let* ((a 1)\n (x 2)) x))", "(x 2)"], ["(define (f x) (let* ((a 1) b) x))", "b"], ["(define (f x) (+ (f 0) 1))", "(f 0)"], ["(define (f x) x))", ")"], ["(define (f x) x)\n(define (g x) (+ x 1)\n", "("],
+  ["(define (f x) x) (define (f y) y)", "(f y)"], ["(define (f x) x)\nf", "f"], ["(define (f x) (vector-set! x 0 1))", "(f x)"], ["(define (f x) ( ))", "( )"], ["(define (f x)\r\n é)", "é"]]) {
+  assert.throws(() => program(source), (e) => source.slice(...e.at) === piece && (piece === "h" ? e.at[0] === source.indexOf("(h") + 1 : true), source);
+}
+assert.deepEqual(place("(a\n  b)", [5, 6]), { line: 2, column: 3, from: 5, to: 6 });
 assert.equal(size(program("(define (f x) (+ x 1000))")), 2 + 1 + 1 + 10);
 assert.throws(() => expressions(")"), Refused);
 {
@@ -219,15 +226,18 @@ const longer = (id) => { const p = program(file(id)).at(-1); return `${file(id)}
 const OTHER = "(define (f n) (vector 2 5 10))";
 for (const [html, expected] of [
   [tried("sort-bytes", file("sort-bytes"), "(vector 200 3 77)"), /<strong>255<\/strong> steps on this input.*Right.*<code>\(vector 3 77 200\)<\/code>.*record, 13\.5, is an average.*How to send a proof.*Size 74 of 1,000 words/s],
-  [tried("contains-one", file("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*an estimate from 20 inputs/s],
+  [tried("contains-one", file("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*an estimate from 20 inputs\. The record, 13\.5, is the average that was proved\. The real one can be lower\./s],
   [tried("count-ones", file("count-ones"), null), /160\.19.*steps on average over all 256 inputs.*on all 256.*record is 13\.5.*send a program/s],
   [outcome({ done: 256, steps: 256 * 13, exact: true, checked: 256, small: 0, words: 9 }, fact("count-ones"), "27/2"), /<strong>13<.*beats the record.*problem<\/?[^>]*> program <[^>]*>13<\/span> <[^>]*>1<|<strong>13<.*beats the record.*Certified CountOnes\.problem program/s],
   [tried("count-ones", file("count-ones"), "(vector #t #f #t #t #f #f #f #f)"), /is an average.*other Run button/s],
   [tried("contains-one", "(define (f x) #f)", "(vector #f #t)"), /<strong>0<\/strong> steps.*Wrong.*<code>#f<\/code>.*The right answer is <code>#t<\/code>/s],
-  [tried("three-in-a-row", "(define (f x) 2)", null), /A wrong answer.*data-use="\(vector /s],
-  [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped with an error\.<\/b> It looks for cell 2 of a vector with 2 cells/],
+  [tried("three-in-a-row", "(define (f x) 2)", null), /A wrong answer<\/b> on the input <code>\(vector [^<]*<\/code>\. The program answers.*data-use="\(vector /s],
+  [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped with an error in <button type="button" data-from="14" data-to="30">line 1<\/button>\.<\/b> It looks for cell 2 of a vector with 2 cells/],
+  [tried("three-in-a-row", "(define (g x)\n  (vector-ref x 9))\n(define (f x) (+ 1 (g x)))", null), /It stopped with an error in <button type="button" data-from="16" data-to="32">line 2<\/button><\/b> on the input <code>\(vector .*cell 9/s],
+  [tried("sort-bytes", "(define (f x) (+ (vector-length x) (- 0 x)))", `(vector${" 7".repeat(150)})`), /data-from="35" data-to="42">line 1/],
+  [outcome({ input: `(vector${" 7".repeat(150)})`, say: "1", should: "2" }, fact("sort-bytes"), "9"), /A wrong answer<\/b> on one of the random inputs\. The program/],
   [tried("prime", "(define (f x) (vector-ref (make-vector x 0) 1))", "99999999999"), /This is too much for this page\.<\/b> The program makes a vector that is too large for this page/],
-  [tried("contains-one", "(define (f x) <img>)", "(vector)"), /cannot run:<\/b> in &#39;f&#39;: &#39;&lt;img&gt;&#39; is not a name/],
+  [tried("contains-one", "(define (f x) <img>)", "(vector)"), /cannot run\.<\/b> <button type="button" data-from="14" data-to="19">Line 1<\/button>: &#39;&lt;img&gt;&#39; is not a name/],
   [tried("contains-one", file("contains-one"), "(vector <img>)"), /cannot be read: &#39;&lt;img&gt;&#39; is not a value/],
   [tried("prime", file("prime"), "97", { maxSize: 30 }), /it has \d+ words, and this problem allows 30/],
   [tried("prime", "(define (f x y) #t)", "97"), /its last procedure, f, takes 2 inputs, and this problem has 1/],
@@ -250,8 +260,35 @@ for (const [html, expected] of [
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
 
 // A character that no program may hold is shown with its line.
-for (const [source, why] of [["(define (f x)\n  x) ; it’s", /^line 2 has the character ’ in it\. Use only plain English/], ["\u00a0(define (f x) x)", /^line 1 has an unusual space or an invisible character in it/],
-  ["; \u{1f600}\r\n(define (f x) x)", /^line 1 has the character \u{1f600} in it/u]]) assert.match(press("prime", source, "97").refused, why);
+for (const [source, line, why] of [["(define (f x)\n  x) ; it’s", 2, /^the character ’ cannot be in a program\. Use only plain English/], ["\u00a0(define (f x) x)", 1, /^an unusual space or an invisible character cannot be/],
+  ["; \u{1f600}\r\n(define (f x) x)", 1, /^the character \u{1f600} cannot be/u]]) {
+  const { refused, at } = press("prime", source, "97");
+  assert.match(refused, why);
+  assert.equal(at.line, line);
+}
+
+// The same from the command line, with the average held against the record.
+const script = (...args) => {
+  const { status, stdout, stderr } = spawnSync("node", ["scripts/try-program.mjs", ...args], { cwd: fileURLToPath(root), env: { ...process.env, BB_DATA: "test-data" }, encoding: "utf8" });
+  return `${status} ${stdout}${stderr}`;
+};
+const kept = (name) => `test-submissions/count-ones/${name}/program.scm`, theFirst = (id) => `test-data/submissions/${id}/starting-program/program.scm`;
+for (const [args, expected] of [
+  [["count-ones", theFirst("count-ones")], /^0 .*all 256 inputs.*That equals the record, 160\.19, so it would earn nothing\./s],
+  [["count-ones", kept("without-proof")], /^0 .*That does not beat the record, 160\.19, so it would earn nothing\./s],
+  [["contains-one", theFirst("contains-one")], /^0 .*an estimate.*The record, 27\.5, is the average that was proved\. The real one can be lower\./s],
+  [["count-ones", kept("error")], /^1 Wrong on the input \(vector .*cell 8 of.*That is in line 5, column 31\./s],
+  [["count-ones", "no/such.scm"], /^2 There is no file no\/such\.scm\.\n$/], [["count-ones", "scripts"], /^2 The file scripts cannot be read\.\n$/],
+]) assert.match(script(...args), expected);
+
+// The guide's example is one that the checker's tests accept, and it is the starting program, so it
+// wins nothing. The files for agents take it from the guide.
+{
+  const guide = read("docs/submitting.md"), example = (name) => read(`test-submissions/contains-one/guide-example/${name}`);
+  for (const [name, language] of [["program.scm", "scheme"], ["proof.lean", "lean"]]) assert.ok(guide.includes(`\`\`\`${language}\n${example(name)}\`\`\``), `docs/submitting.md shows guide-example/${name}`);
+  assert.equal(example("expected.txt"), `accepted ${ledgerOf("contains-one").initialRecord}\n`);
+  assert.ok(press("contains-one", example("program.scm"), null).checked === 20 && prepare(program(example("program.scm")))([[false, true]]).steps === prepare(program(file("contains-one")))([[false, true]]).steps);
+}
 
 // The box with the program, on a stand-in for the page: nothing can be typed or run before the
 // program is there, a program that does not load can be asked for again, and only what a visitor
@@ -478,8 +515,8 @@ const base = { ...words[problems[0].id], featured: false, first: false, topic: "
 const list = entries(Array.from({ length: 60 }, (_, i) => lineOf({ ...bare, id: `p${i}`, title: `Task ${i}` }, { ...base,
   ...{ 7: { featured: true, topic: "Sorting" }, 8: { topic: "Text", win: "proof" },
     10: { topic: "Primes", win: "both", rules: [{ name: "Tiny programs", text: "x" }] } }[i] }, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] })));
-const found = (query) => select(list, parse(query)).map((e) => e.id);
-assert.deepEqual(select(entries(site(STARTED).lines), parse("proof=none")).map((e) => e.id).sort(), few.map((p) => p.id).sort());
+const found = (query) => select(list, parse(query, list)).map((e) => e.id);
+assert.deepEqual(select(entries(site(STARTED).lines), parse("proof=none", [])).map((e) => e.id).sort(), few.map((p) => p.id).sort());
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);
@@ -487,18 +524,21 @@ assert.deepEqual([found("win=proof"), found("win=program").length, found("q=tiny
 assert.deepEqual([found("state=start").length, found("state=beaten")], [59, ["p9"]]);
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");
-assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words");
+assert.equal(address(parse("topic=Two+words&q=", [{ topic: "Two words" }])), "#/problems?topic=Two+words");
+// Large and small letters are the same, and a choice that does not exist is none.
+assert.deepEqual(found("topic=text&state=Beaten&win=PROGRAM").concat(found("topic=TEXT")), ["p8"]);
+for (const wrong of ["win=bogus", "win=constructor", "win=both", "topic=Sortin", "state=x&proof=x&sort=x"]) assert.equal(address(parse(wrong, list)), "#/problems", wrong);
 // The number beside each choice is how many problems it would show. "All" has none.
 for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=program", "topic=Other&proof=none&state=beaten"]) {
-  const f = parse(query);
+  const f = parse(query, list);
   for (const [, key, value, n] of filters(list, f).matchAll(/name="(\w+)" value="([^"]+)"[^]*?<small>([\d,]+)</g)) assert.equal(Number(n), select(list, { ...f, [key]: value }).length, `${query}: ${key}=${value}`);
 }
 // A long list shows its first rows, and many topics are folded away, but never the chosen one.
 {
   const topic = (i) => `Topic ${String(i).padStart(2, "0")}`, many = entries(Array.from({ length: 90 }, (_, i) => ({ ...list[0], id: `m${i}`, topic: topic(i % 30) })));
-  assert.equal(results(many, parse("")).match(/<li /g).length, 40);
-  assert.ok(results(many, parse("")).includes("Show 40 more"));
-  const open = (query) => filters(many, parse(query)).split("<details>")[0];
+  assert.equal(results(many, parse("", many)).match(/<li /g).length, 40);
+  assert.ok(results(many, parse("", many)).includes("Show 40 more"));
+  const open = (query) => filters(many, parse(query, many)).split("<details>")[0];
   assert.ok(open("").includes(topic(3)) && !open("").includes(topic(29)) && open("topic=Topic+29").includes(topic(29)));
 }
 // A crowded board: everybody is on it, the first rows are drawn, and the drawing stays small.

@@ -52,6 +52,10 @@ const answered = (r, some) => (r.right ? `<p><b class="good">Right.</b> The answ
   : r.should ? `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. A right answer is ${value(r.should)}, and this problem can have more than one.</p>`
   : !some ? `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. ${NOTHING}</p>`
     : `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. Checking that takes too long for an input this large. Try a smaller one.</p>`);
+// The line with the mistake. A press on it selects the mistake in the program.
+const line = ({ at }, word = "line") => `<button type="button" data-from="${at.from}" data-to="${at.to}">${word} ${count(at.line)}</button>`;
+// An input that is short enough to read, in the middle of a sentence.
+const on = (r, facts) => (r.input.length > 200 ? `one of the ${facts.inputsRun > 0 ? "" : "random "}inputs` : `the input ${value(r.input)}`);
 // The same for a run on random inputs, some of which can be too large to check.
 function compared({ done, checked, small, other }, some) {
   if (!some) return `<b>Can’t tell</b> whether it is right. ${NOTHING}`;
@@ -65,18 +69,18 @@ export function outcome(r, facts, record) {
   const { id, maxSize } = facts;
   const all = facts.inputsRun > 0, more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
-  if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
+  if (r.refused) return `<p><b class="bad">This program cannot run${r.at ? `.</b> ${line(r, "Line")}` : "</b>"}: ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${r.fault ? esc(r.fault) : wrong(r)}</p>
+    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? `It stopped with an error${r.at ? ` in ${line(r)}` : ""}` : "A wrong answer"}</b> on ${on(r, facts)}. ${r.fault ? esc(r.fault) : wrong(r)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
-  if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : "The program stopped with an error."}</b> ${esc(r.fault)}</p>`;
+  if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : `The program stopped with an error${r.at ? ` in ${line(r)}` : ""}.`}</b> ${esc(r.fault)}</p>`;
   const size = `<p class="aside">Size ${count(r.words)} of ${count(maxSize)} words</p>`;
   if (r.done) {
     const average = r.steps / r.done;
     return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
       <p>${compared(r, record)}</p>
-      <p>${r.exact ? against(r, record) : `This is an estimate from ${r.done} inputs.${record ? ` The record is ${num(record)}, over all of them.` : ""}`} ${more}</p>${beats(r, record) ? `<p>This is its proof.lean:</p>${code(proofFor(facts, `${r.steps}/${r.done}`), lean)}` : ""}${size}`;
+      <p>${r.exact ? against(r, record) : `This is an estimate from ${r.done} inputs.${record ? ` The record, ${num(record)}, is the average that was proved. The real one can be lower.` : ""}`} ${more}</p>${beats(r, record) ? `<p>This is its proof.lean:</p>${code(proofFor(facts, `${r.steps}/${r.done}`), lean)}` : ""}${size}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r, record)}
     ${r.right === false ? "" : `<p>${record ? `The record, ${num(record)}, is an average over all inputs.` : "What counts is the average over all inputs."} ${all ? "The other Run button works out yours." : more}</p>`}${size}`;
@@ -207,7 +211,19 @@ export function click(target) {
   if (button.dataset.run) run(box, button.dataset.run === "many");
   if (button.dataset.load && (recall(box.dataset.try) === null || confirm("Replace the program in the box? Your changes will be lost."))) load(box, button.dataset.load);
   if ("draw" in button.dataset) inputs(box.dataset.try).then((entry) => { input.value = write(entry.draw(Math.random)); });
+  if (button.dataset.from) point(box.querySelector("#try-program"), Number(button.dataset.from), Number(button.dataset.to));
   if ("use" in button.dataset) { input.value = button.dataset.use; input.focus(); }
+}
+
+// Selects a piece of the program and brings it into view.
+function point(area, from, to) {
+  const lines = area.value.split("\n"), before = area.value.slice(0, from).split("\n");
+  area.focus({ preventScroll: true });
+  area.setSelectionRange(from, to);
+  const tall = area.scrollHeight / lines.length, wide = area.scrollWidth / Math.max(...lines.map((x) => x.length));
+  area.scrollTop = (before.length - 3) * tall;
+  area.scrollLeft = (before.at(-1).length - 8) * wide;
+  area.scrollIntoView({ block: "nearest" });
 }
 
 export function typed(target) {
