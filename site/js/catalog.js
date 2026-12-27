@@ -32,9 +32,13 @@ export function entries(lines) {
     text: `${p.id} ${p.title} ${p.plain} ${kinds(p).join(" ")}`.toLowerCase() }));
 }
 
-export function parse(query) {
+// The search and the choices in an address. A choice that is not there counts as none, so a mistyped
+// address shows all problems.
+export function parse(query, list) {
   const q = new URLSearchParams(query || "");
-  return { q: q.get("q") || "", topic: q.get("topic") || "", win: q.get("win") || "", state: q.get("state") || "", proof: q.get("proof") || "", sort: q.get("sort") || "" };
+  const one = (key, choices) => { const v = (q.get(key) || "").toLowerCase(); return choices.find((c) => c.toLowerCase() === v) || ""; };
+  return { q: q.get("q") || "", topic: one("topic", list.map((e) => e.topic)), win: one("win", ["program", "proof"]),
+    state: one("state", Object.keys(STATES)), proof: one("proof", Object.keys(PROOFS)), sort: one("sort", Object.keys(SORTS)) };
 }
 
 export function address(f) {
@@ -143,7 +147,7 @@ function closedList(site) {
 }
 
 export function catalog(site, list, query) {
-  const f = parse(query), many = list.length > FEW;
+  const f = parse(query, list), many = list.length > FEW;
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
