@@ -872,5 +872,75 @@
     "start": "It asks four times which of two numbers is smaller or larger.",
     "rules": [],
     "hint": "Three comparisons are always enough, and sometimes two are."
+  },
+  "rule-110": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Simulation",
+    "win": "program",
+    "plain": "A row has an odd number of cells, black (#t) or white (#f). In each round a cell turns black if it or its right neighbour is black, and white if neither is, or if both are and its left neighbour is too. The two cells at the ends have only one neighbour, so they drop out. Say whether the last cell left, the one in the middle, is black.",
+    "examples": [
+      [
+        "(vector #t #f #t)",
+        "#t, after one round"
+      ],
+      [
+        "(vector #t #t #t)",
+        "#f"
+      ],
+      [
+        "(vector #t #f #f #t #t)",
+        "#t, after two rounds"
+      ]
+    ],
+    "likely": "Random rows of 2,001 cells on average, which is 1,000 rounds. Played out cell by cell, that is about two million cells.",
+    "start": "",
+    "rules": [],
+    "hint": "Rule 110 can carry out any computation, and working out where it leads is P-complete: most experts think that no number of computers side by side could do it much sooner. But one program can still save steps, for example by playing several rounds at once with a small table."
+  },
+  "halving-game": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "both",
+    "plain": "Two players share a row of #t and #f, whose length is 1, 4, 16, 64 or another power of 4. In turn, each keeps the left or the right half of what is left, until one cell remains. If it is #t, the player who moved first wins. Say whether that player can always win.",
+    "examples": [
+      [
+        "(vector #t #f #t #t)",
+        "#t, by keeping the right half"
+      ],
+      [
+        "(vector #t #f #f #t)",
+        "#f, because both halves have a #f"
+      ]
+    ],
+    "likely": "Mostly rows of 64, 256 or 1,024 cells. Each cell is #t with a chance of 5 in 8, and then the first player wins about two rows in three, short or long.",
+    "start": "",
+    "rules": [],
+    "hint": "Once one half is known to win, the other half does not matter, so many cells never have to be looked at. This problem is NC¹-complete: many computers side by side can solve it very quickly."
+  },
+  "two-sat": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Puzzles",
+    "win": "program",
+    "plain": "Each unknown is true or false. The condition (vector 1 -5) says that unknown 1 is true or unknown 5 is false. Say whether some choice of the unknowns makes all the conditions hold. Three conditions come with two unknowns, six with four, and so on.",
+    "examples": [
+      [
+        "(vector (vector 1 2) (vector -1 2) (vector 1 -2))",
+        "#t, with unknowns 1 and 2 true"
+      ],
+      [
+        "(vector (vector 1 2) (vector -1 2) (vector 1 -2) (vector -1 -2))",
+        "#f"
+      ]
+    ],
+    "likely": "100 conditions on average, with two unknowns for every three. About half of the lists can be met.",
+    "start": "",
+    "rules": [],
+    "hint": "If one statement of a condition is false, the other has to be true, and that settles more conditions in turn. 3-SAT has no such chain, and no quick method is known for it. 2-SAT is NL-complete: it can be solved with very little memory by a machine that guesses right."
   }
 }
