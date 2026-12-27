@@ -2,9 +2,16 @@
 // This follows BetterBound/Reader.lean, Scheme.lean and Behaves.lean, including the
 // error messages. Those files decide; scripts/site/steps.mjs compares the two.
 
-// A text that breaks one of the language's rules, with the reason.
-export class Refused extends Error {}
-const refuse = (why) => { throw new Refused(why); };
+// A text that breaks one of the language's rules. The message has the reason, `why`, and before it
+// the procedure that it is in, as Lean says it. `at` is the place, [from, to], if there is one to name.
+export class Refused extends Error {
+  constructor(why, at, inside = "") { super(inside + why); Object.assign(this, { why, at, inside }); }
+}
+const refuse = (why, at) => { throw new Refused(why, at); };
+// Runs `f`. A refusal in it that has no place yet gets this one.
+function within(at, f, inside = "") {
+  try { return f(); } catch (e) { throw e instanceof Refused ? new Refused(e.why, e.at ?? at, inside + e.inside) : e; }
+}
 
 // Everything here goes down into the text, so a text that goes too deep is refused.
 const reading = (f) => {
@@ -18,19 +25,23 @@ const reading = (f) => {
 
 const show = (x) => (typeof x === "string" ? x : `(${x.map(show).join(" ")})`);
 
-// Words, brackets and comments, each with its place in the text.
+// Words, brackets and comments.
 const WORDS = /;[^\n]*|[()]|[^() \t\r\n;]+/g;
 
+// Every list knows where it starts and the places of its parts.
+const listFrom = (from) => Object.assign([], { from, places: [] });
 function parse(text) {
-  const open = [[]];
-  for (const [word] of text.matchAll(WORDS)) {
+  const open = [listFrom(0)];
+  const add = (x, from, to) => { open.at(-1).push(x); open.at(-1).places.push([from, to]); };
+  for (const { 0: word, index } of text.matchAll(WORDS)) {
+    const end = index + word.length;
     if (word[0] === ";") continue;
-    if (word === "(") open.push([]);
-    else if (word !== ")") open.at(-1).push(word);
-    else if (open.length === 1) refuse("there is a ')' too many");
-    else { const list = open.pop(); open.at(-1).push(list); }
+    if (word === "(") open.push(listFrom(index));
+    else if (word !== ")") add(word, index, end);
+    else if (open.length === 1) refuse("there is a ')' too many", [index, end]);
+    else { const list = open.pop(); add(list, list.from, end); }
   }
-  if (open.length > 1) refuse("a '(' is never closed");
+  if (open.length > 1) refuse("a '(' is never closed", [open[1].from, open[1].from + 1]);
   return open[0];
 }
 
@@ -45,39 +56,46 @@ function parse(text) {
 export const OPERATIONS = { "+": 2, "-": 2, "=": 2, "<": 2, "make-vector": 2, vector: null, "vector-ref": 2,
   "vector-set!": 3, "vector-length": 1, "vector->number": 1, "number->vector": 1 }; // how many arguments
 
-function expr(procs, names, x) {
-  const go = (y) => expr(procs, names, y);
+// Each expression keeps its place, `at`.
+function expr(procs, names, x, at) {
+  const e = within(at, () => made(procs, names, x));
+  e.at ??= at;
+  return e;
+}
+
+function made(procs, names, x) {
   if (typeof x === "string") {
     if (x === "#t" || x === "#f") return { k: "bool", b: x === "#t" };
     if (/^-?[0-9]+$/.test(x)) return { k: "int", n: BigInt(x) };
     const i = names.indexOf(x);
     return i < 0 ? refuse(`'${x}' is not a name in scope`) : { k: "var", x: i };
   }
-  const [head, ...rest] = x;
+  const head = x[0], rest = x.slice(1), at = x.places.slice(1), all = () => rest.map((y, i) => expr(procs, names, y, at[i]));
   if (typeof head !== "string") refuse(`not an expression: ${show(x)}`);
   if (head === "if" && (rest.length === 2 || rest.length === 3)) {
-    const [c, t, e = null] = rest.map(go);
+    const [c, t, e = null] = all();
     return { k: "if", c, t, e };
   }
   if (head === "let*" && Array.isArray(rest[0]) && !rest[0].length) refuse("let* has to give a value to at least one name");
-  if (head === "let*" && Array.isArray(rest[0])) return binds(procs, names, rest[0], rest.slice(1));
-  if (head === "begin") return { k: "begin", es: rest.map(go) };
-  const es = rest.map(go), f = procs.indexOf(head);
+  if (head === "let*" && Array.isArray(rest[0])) return binds(procs, names, rest[0], rest.slice(1), at.slice(1));
+  if (head === "begin") return { k: "begin", es: all() };
+  const es = all(), f = procs.indexOf(head);
   if (Object.hasOwn(OPERATIONS, head)) return { k: "op", o: head, es };
-  return f < 0 ? refuse(`'${head}' is not an operation, and not a procedure defined above`) : { k: "call", f, es };
+  return f < 0 ? refuse(`'${head}' is not an operation, and not a procedure defined above`, x.places[0]) : { k: "call", f, es };
 }
 
-function binds(procs, names, bs, body) {
+function binds(procs, names, bs, body, at) {
   const values = [], scope = [...names];
-  for (const b of bs) {
-    if (!(Array.isArray(b) && b.length === 2 && typeof b[0] === "string")) refuse(`let* gives a value to a name, as in (x 5), not ${show(b)}`);
-    values.push([b[0], expr(procs, scope, b[1])]);
+  bs.forEach((b, i) => {
+    if (!(Array.isArray(b) && b.length === 2 && typeof b[0] === "string")) refuse(`let* gives a value to a name, as in (x 5), not ${show(b)}`, bs.places[i]);
+    values.push([b[0], expr(procs, scope, b[1], b.places[1]), bs.places[i]]);
     scope.push(b[0]);
-  }
-  return values.reduceRight((b, [x, e]) => ({ k: "bind", x, e, b }), forms(procs, scope, body));
+  });
+  return values.reduceRight((b, [x, e, at]) => ({ k: "bind", x, e, b, at }), forms(procs, scope, body, at));
 }
 
-const forms = (procs, names, es) => (es.length === 1 ? expr(procs, names, es[0]) : { k: "begin", es: es.map((e) => expr(procs, names, e)) });
+const forms = (procs, names, es, at) => (es.length === 1 ? expr(procs, names, es[0], at[0])
+  : { k: "begin", es: es.map((e, i) => expr(procs, names, e, at[i])) });
 
 /* An expression as text again, for the messages */
 
@@ -126,15 +144,16 @@ const distinct = (names) => new Set(names).size === names.length;
 
 // Goes through an expression in procedure number `self`, and says which rule it breaks.
 // `last` tells whether it is the last step of the procedure.
-function check(p, known, self, names, last, e) {
+const check = (p, known, self, names, last, e) => within(e.at, () => checkOne(p, known, self, names, last, e));
+function checkOne(p, known, self, names, last, e) {
   const procs = p.map((f) => f.name), said = (x) => text(x, procs, names);
   const part = (what, x) => {
-    if (!gives(known, x)) refuse(`${said(x)} has no value, but ${what()} needs one`);
+    if (!gives(known, x)) refuse(`${said(x)} has no value, but ${what()} needs one`, x.at);
     check(p, known, self, names, false, x);
   };
   const args = () => e.es.forEach((x) => {
     part(() => said(e), x);
-    if (writes(known, x)) refuse(`${said(x)} may change a vector, so it cannot stand inside ${said(e)}. Give its value a name with let* first`);
+    if (writes(known, x)) refuse(`${said(x)} may change a vector, so it cannot stand inside ${said(e)}. Give its value a name with let* first`, x.at);
   });
   switch (e.k) {
     case "op":
@@ -169,38 +188,41 @@ function check(p, known, self, names, last, e) {
 function checkAll(p) {
   if (!p.length) refuse("there is no program");
   const names = p.map((f) => f.name), known = [];
-  if (!distinct(names)) refuse("two procedures have the same name");
+  if (!distinct(names)) refuse("two procedures have the same name", p.find((f, i) => names.indexOf(f.name) < i).at);
   for (const f of p) known.push({ value: gives(known, f.body), writes: writes(known, f.body) });
   p.forEach((f, i) => {
-    for (const x of [f.name, ...f.params]) if (!validName(x)) refuse(`${x} cannot be used as a name`);
-    if (!distinct([...names, ...f.params])) refuse(`in ${f.name}, two parameters have the same name, or one is called like a procedure`);
-    try { check(p, known, i, f.params, true, f.body); } catch (e) {
-      throw e instanceof Refused ? new Refused(`in ${f.name}: ${e.message}`) : e;
-    }
+    for (const x of [f.name, ...f.params]) if (!validName(x)) refuse(`${x} cannot be used as a name`, f.at);
+    if (!distinct([...names, ...f.params])) refuse(`in ${f.name}, two parameters have the same name, or one is called like a procedure`, f.at);
+    within(f.at, () => check(p, known, i, f.params, true, f.body), `in ${f.name}: `);
   });
-  if (!known.at(-1).value) refuse("the last procedure must always give back a value");
+  if (!known.at(-1).value) refuse("the last procedure must always give back a value", p.at(-1).at);
 }
 
-// The first character that a program may not hold, and its line, or null.
+// The first character that a program may not hold, and its place, or null.
 export function odd(source) {
-  const text = source.replaceAll("\r\n", "\n"), found = /[^ -~\n\t]/u.exec(text);
-  return found && { character: found[0], line: text.slice(0, found.index).split("\n").length };
+  const found = /(?!\r\n)[^ -~\n\t]/u.exec(source);
+  return found && { character: found[0], at: [found.index, found.index + found[0].length] };
 }
 
-// Read and check a program from its text: a list of { name, params, body }.
+// A place in a text for people: its line and column, counted from 1, and where it starts and ends.
+export function place(source, [from, to]) {
+  const lines = source.slice(0, from).split("\n");
+  return { line: lines.length, column: lines.at(-1).length + 1, from, to };
+}
+
+// Read and check a program from its text: a list of { name, params, body, at }, where `at` is the
+// place of its name and parameters.
 export const read = (source) => reading(() => {
   const bad = odd(source);
-  if (bad) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${bad.character.codePointAt(0)}`);
-  const p = [];
-  for (const x of parse(source)) {
+  if (bad) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${bad.character.codePointAt(0)}`, bad.at);
+  const p = [], all = parse(source);
+  all.forEach((x, i) => {
     const [define, head, ...body] = Array.isArray(x) ? x : [];
-    if (define !== "define" || !Array.isArray(head) || typeof head[0] !== "string") refuse(`a program is a list of (define (name parameter ...) body), not ${show(x)}`);
-    const [name, ...params] = head;
-    for (const y of params) if (typeof y !== "string") refuse(`not a name: ${show(y)}`);
-    try { p.push({ name, params, body: forms([...p.map((f) => f.name), name], params, body) }); } catch (e) {
-      throw e instanceof Refused ? new Refused(`in '${name}': ${e.message}`) : e;
-    }
-  }
+    if (define !== "define" || !Array.isArray(head) || typeof head[0] !== "string") refuse(`a program is a list of (define (name parameter ...) body), not ${show(x)}`, all.places[i]);
+    const [name, ...params] = head, at = x.places[1];
+    params.forEach((y, k) => { if (typeof y !== "string") refuse(`not a name: ${show(y)}`, head.places[k + 1]); });
+    p.push({ name, params, at, body: within(at, () => forms([...p.map((f) => f.name), name], params, body, x.places.slice(2)), `in '${name}': `) });
+  });
   checkAll(p);
   return p;
 });
@@ -208,7 +230,7 @@ export const read = (source) => reading(() => {
 // Expressions with spaces between them, such as "12 (+ 1 5)", each as a procedure without
 // parameters. That is how inputs are written.
 export const expressions = (source) => reading(() => parse(source).map((x) => {
-  const p = [{ name: "input", params: [], body: expr([], [], x) }];
+  const p = [{ name: "input", params: [], body: expr([], [], x, null) }];
   check(p, [], 0, [], false, p[0].body);
   if (!gives([], p[0].body)) refuse(`${show(x)} has no value`);
   return p;

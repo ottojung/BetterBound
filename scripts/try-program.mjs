@@ -11,7 +11,8 @@
 // On a problem whose every input is run, this writes the proof as well, and says what it found
 // on the error output. Lean runs the program on all inputs again when it checks that proof.
 //
-// Where every input is run, the average is the one that the checker will find. The answers
+// Where every input is run, the average is the one that the checker will find, and this says
+// whether it beats the record. The answers
 // are compared with those of the program that the board started with, which is proved right.
 // Where that is too slow for the usual inputs, smaller ones are compared. That program comes from
 // the records on GitHub, with curl; BB_DATA can name a folder with a copy of them. It ends with 0
@@ -21,6 +22,7 @@ import { readFileSync } from "node:fs";
 import { attempt } from "../site/js/attempt.js";
 import { first } from "../site/js/board.js";
 import { inputs } from "../site/js/inputs.js";
+import { cmp, short } from "../site/js/num.js";
 import { proofFor } from "../site/js/proof.js";
 
 const MOST = 300000; // steps in all that Lean runs in a few minutes
@@ -30,6 +32,11 @@ const [id, file, input = null] = args;
 const p = JSON.parse(readFileSync(new URL("../site/problems.json", import.meta.url))).find((x) => x.id === id);
 if (!p || !file) {
   console.error(id && !p ? `no problem is called ${id}` : 'usage: node scripts/try-program.mjs [--proof] PROBLEM program.scm ["INPUTS"]');
+  process.exit(2);
+}
+let program;
+try { program = readFileSync(file, "utf8"); } catch (e) {
+  console.error(e.code === "ENOENT" ? `There is no file ${file}.` : `The file ${file} cannot be read.`);
   process.exit(2);
 }
 const say = proof ? console.error : console.log;
@@ -45,22 +52,29 @@ function recorded(path) {
     throw e;
   }
 }
-// The program to compare with, or null and the reason why there is none.
+// The program to compare with and the record, or null and the reason why there is none.
 function start() {
   try {
-    const ledger = recorded(`problems/${id}/ledger.json`), at = ledger && first(JSON.parse(ledger));
-    return at ? [recorded(`submissions/${id}/${at.id}/program.scm`)] : [null, "Nobody has sent a program for this problem yet, so there is nothing to compare the answers with."];
+    const ledger = JSON.parse(recorded(`problems/${id}/ledger.json`)), at = ledger && first(ledger);
+    return at ? [recorded(`submissions/${id}/${at.id}/program.scm`), null, ledger.record] : [null, "Nobody has sent a program for this problem yet, so there is nothing to compare the answers with."];
   } catch { return [null, "The records on GitHub could not be read, so the answers are not compared with anything."]; }
 }
-const [proved, why] = start();
-const r = attempt({ facts: p, entry: await inputs(id), program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
+const [proved, why, record] = start();
+const r = attempt({ facts: p, entry: await inputs(id), program, proved, input, draws: 100, patience: 20000 }, () => {});
 const wrong = () => `The program answers ${r.say}. The right answer is ${r.should}.`;
+const where = r.at ? `line ${r.at.line}, column ${r.at.column}` : "";
+// How the average does against the record, if there is one.
+function against() {
+  const shown = short(record).text, d = cmp(`${r.steps}/${r.done}`, record);
+  if (!r.exact) return `The record, ${shown}, is the average that was proved. The real one can be lower.`;
+  return d < 0 ? `That beats the record, ${shown}.` : `That ${d ? "does not beat" : "equals"} the record, ${shown}, so it would earn nothing.`;
+}
 const SEVERAL = "This problem can have more than one right answer";
 
 if (r.problem) say(r.problem);
-else if (r.refused) say(`This program cannot run: ${r.refused}.`);
-else if (r.input !== undefined) say(`${r.limit ? "Stopped" : "Wrong"} on the input ${r.input}\n${r.fault || wrong()}`);
-else if (r.fault) say(r.limit ? r.fault : `The program stopped with an error. ${r.fault}`);
+else if (r.refused) say(`This program cannot run${where && `. In ${where}`}: ${r.refused}.`);
+else if (r.input !== undefined) say(`${r.limit ? "Stopped" : "Wrong"} on the input ${r.input}\n${r.fault ? `${r.fault}${where && ` That is in ${where}.`}` : wrong()}`);
+else if (r.fault) say(r.limit ? r.fault : `The program stopped with an error${where && ` in ${where}`}. ${r.fault}`);
 else if (input !== null) {
   say(`${count(r.steps)} ${r.steps === 1 ? "step" : "steps"} on this input.`);
   say(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong. ${wrong()}` : `The answer is ${r.say}. ${why
@@ -72,6 +86,7 @@ else if (input !== null) {
     : r.checked === r.done ? "Right on all of them."
     : r.checked + r.small ? `Right on ${[r.checked ? `${r.checked} of them` : "", smaller].filter(Boolean).join(" and on ")}. The rest are too large to check here.`
     : "Whether it is right cannot be told: checking takes too long for inputs this large."));
+  if (record) say(against());
 }
 if (r.words) say(`The program has ${count(r.words)} words, of ${count(p.maxSize)} at most.`);
 let failed = r.problem || r.refused || r.fault || r.input !== undefined || r.right === false;

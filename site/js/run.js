@@ -7,7 +7,7 @@
 // never both, so === compares numbers. #t and #f are true and false. A vector is an array, and
 // everybody who has it shares it.
 
-// The run stopped with an error, with the reason.
+// The run stopped with an error, with the reason. A traced run gives the operation's number as `op`.
 export class Fault extends Error {}
 // The run needs more than a browser has. The language itself has no such limit.
 export class TooLarge extends Error {}
@@ -37,6 +37,7 @@ const smaller = (a, b) => (a < b ? a : b);
 
 const help = {
   log2,
+  stopped(e, op) { if (e instanceof Fault) e.op = op; throw e; },
   // a + b or a - b and its price, where a number is large
   sum(name, a, b, pay) {
     if (!isNumber(a) || !isNumber(b)) fault(`It uses ${name} on ${what(isNumber(a) ? b : a)}, which is not a number.`);
@@ -127,64 +128,70 @@ function set(v, i, x) {
 }
 function len(v) { return typeof v === "object" ? v.length : h.length(v); }
 function toNumber(v) { const n = h.toNumber(v); s += v.length; return n; }
-function toVector(n) { const v = h.toVector(n); s += v.length; return v; }`;
+function toVector(n) { const v = h.toVector(n); s += v.length; return v; }
+function traced(op, f, ...xs) { try { return f(...xs); } catch (e) { h.stopped(e, op); } }`;
 
 // Using the value of an expression costs a step. A constant is free, and a name already
 // pays when it is read.
 const use = (e) => (["int", "bool", "var"].includes(e.k) ? 0 : 1);
 
 // An expression as JavaScript, with the steps it always takes. `scope` is how many names there are.
-function value(e, scope) {
-  const all = (es) => es.map((x) => { const v = value(x, scope); return { js: v.js, steps: v.steps + use(x) }; });
+// `trace` is a list that takes in every operation, or null: only a traced run can say which one
+// stopped it, and it is slower.
+function value(e, scope, trace) {
+  const all = (es) => es.map((x) => { const v = value(x, scope, trace); return { js: v.js, steps: v.steps + use(x) }; });
   const call = (f, es, own) => ({ js: `${f}(${es.map((x) => x.js).join(", ")})`, steps: es.reduce((sum, x) => sum + x.steps, own) });
   switch (e.k) {
     case "int": return { js: typeof whole(e.n) === "bigint" ? `${e.n}n` : `${e.n}`, steps: 0 };
     case "bool": return { js: `${e.b}`, steps: 0 };
     case "var": return { js: `v${e.x}`, steps: 1 };
-    case "op": return call(OPERATORS[e.o], all(e.es), 1);
+    case "op": {
+      const es = all(e.es), f = OPERATORS[e.o];
+      return trace ? call("traced", [{ js: `${trace.push(e) - 1}`, steps: 0 }, { js: f, steps: 0 }, ...es], 1) : call(f, es, 1);
+    }
     case "call": return call(`f${e.f}`, all(e.es), 0);
     case "if": {
-      const [c] = all([e.c]), branch = (x) => { const v = x ? value(x, scope) : { js: "false", steps: 0 }; return v.steps ? `(s += ${v.steps}, ${v.js})` : v.js; };
+      const [c] = all([e.c]), branch = (x) => { const v = x ? value(x, scope, trace) : { js: "false", steps: 0 }; return v.steps ? `(s += ${v.steps}, ${v.js})` : v.js; };
       return { js: `(${c.js} !== false ? ${branch(e.t)} : ${branch(e.e)})`, steps: c.steps + 1 };
     }
     case "bind": {
-      const x = value(e.e, scope), b = value(e.b, scope + 1);
+      const x = value(e.e, scope, trace), b = value(e.b, scope + 1, trace);
       return { js: `(v${scope} = ${x.js}, ${b.js})`, steps: x.steps + b.steps };
     }
     default: {
-      const es = e.es.map((x) => value(x, scope));
+      const es = e.es.map((x) => value(x, scope, trace));
       return { js: `(${es.map((x) => x.js).join(", ")})`, steps: es.reduce((sum, x) => sum + x.steps, 0) };
     }
   }
 }
 
 // The last step of procedure number `self`, as statements. `due` are steps still to pay.
-function last(e, scope, self, due, out) {
+function last(e, scope, self, due, out, trace) {
   const pay = (k) => { if (k) out.push(`s += ${k};`); };
   if (e.k === "bind") {
-    const x = value(e.e, scope);
+    const x = value(e.e, scope, trace);
     out.push(`v${scope} = ${x.js};`);
-    last(e.b, scope + 1, self, due + x.steps, out);
+    last(e.b, scope + 1, self, due + x.steps, out, trace);
   } else if (e.k === "begin") {
     let sum = due;
-    for (const x of e.es.slice(0, -1)) { const v = value(x, scope); out.push(`${v.js};`); sum += v.steps; }
-    last(e.es.at(-1), scope, self, sum, out);
+    for (const x of e.es.slice(0, -1)) { const v = value(x, scope, trace); out.push(`${v.js};`); sum += v.steps; }
+    last(e.es.at(-1), scope, self, sum, out, trace);
   } else if (e.k === "if") {
-    const c = value(e.c, scope);
+    const c = value(e.c, scope, trace);
     pay(due + c.steps + use(e.c) + 1);
     out.push(`if (${c.js} !== false) {`);
-    last(e.t, scope, self, 0, out);
+    last(e.t, scope, self, 0, out, trace);
     out.push("} else {");
-    last(e.e || { k: "bool", b: false }, scope, self, 0, out);
+    last(e.e || { k: "bool", b: false }, scope, self, 0, out, trace);
     out.push("}");
   } else if (e.k === "call" && e.f === self) {
-    const es = e.es.map((x) => ({ ...value(x, scope), use: use(x) }));
+    const es = e.es.map((x) => ({ ...value(x, scope, trace), use: use(x) }));
     es.forEach((x, i) => out.push(`const t${i} = ${x.js};`));
     es.forEach((x, i) => out.push(`v${i} = t${i};`));
     pay(es.reduce((sum, x) => sum + x.steps + x.use, due));
     out.push("continue;");
   } else {
-    const v = value(e, scope);
+    const v = value(e, scope, trace);
     pay(due + v.steps);
     out.push(`return ${v.js};`);
   }
@@ -194,11 +201,11 @@ function last(e, scope, self, due, out) {
 const depth = (e, n) => (e.k === "bind" ? Math.max(depth(e.e, n), depth(e.b, n + 1))
   : [...(e.es || []), ...(e.k === "if" ? [e.c, e.t, ...(e.e ? [e.e] : [])] : [])].reduce((m, x) => Math.max(m, depth(x, n)), n));
 
-export function javascript(program) {
+export function javascript(program, trace = null) {
   const range = (from, to) => Array.from({ length: to - from }, (_, i) => `v${from + i}`);
   const procedures = program.map(({ params, body }, self) => {
     const out = [], n = params.length, names = range(n, depth(body, n));
-    last(body, n, self, 0, out);
+    last(body, n, self, 0, out, trace);
     return `function f${self}(${range(0, n).join(", ")}) {
 ${names.length ? `let ${names.join(", ")};\n` : ""}for (;;) {
 if (--left < 0 || s >= next) tick();
@@ -243,9 +250,9 @@ const STEPS = 1e11, CALLS = 1e10; // no run goes on for longer. A call is free, 
 
 // A program ready to run: prepare(program)(args) gives { answer, steps } and leaves `args` as they
 // are. It throws a Fault or a TooLarge. Now and then it calls tick(steps), which may throw to end the run.
-export function prepare(program) {
+export function prepare(program, trace = null) {
   let start;
-  try { start = new Function("h", "watch", javascript(program)); } catch (e) {
+  try { start = new Function("h", "watch", javascript(program, trace)); } catch (e) {
     throw e instanceof RangeError ? new TooLarge("The program goes too deep for this page to run.") : e;
   }
   return (args, tick = () => {}) => {
@@ -265,4 +272,12 @@ export function prepare(program) {
       throw e;
     }
   };
+}
+
+// The operation at which a run stops with an error, found by doing the run once more. null if `tick`
+// ends that first.
+export function culprit(program, args, tick) {
+  const trace = [];
+  try { prepare(program, trace)(args, tick); } catch (e) { return trace[e.op] ?? null; }
+  return null;
 }

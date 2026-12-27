@@ -373,7 +373,7 @@ summary { cursor: pointer; }
 .editor textarea::placeholder { color: var(--ink-2); opacity: 1; }
 .unloaded { margin: .7rem 0 0; color: var(--red-ink); }
 .from { list-style: none; margin: .7rem 0 0; padding: 0; color: var(--ink-2); }
-.from button, .unloaded button { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
+.from button, .unloaded button, .outcome [data-from] { font: inherit; color: var(--ink); background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--under); text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: pointer; }
 .from button:disabled { color: var(--ink-2); cursor: default; }
 .from a { color: var(--ink); white-space: nowrap; }
 .from button { white-space: nowrap; margin-right: .9rem; }

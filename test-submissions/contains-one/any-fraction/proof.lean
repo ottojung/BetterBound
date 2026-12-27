@@ -1,38 +1,68 @@
 import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
-/-! Accepted: any positive fraction is a bound, also one that beats nothing. -/
+/-! Accepted: any positive fraction is a bound, also one that beats nothing, and the verdict
+writes it in lowest terms. -/
 
-open BetterBound BetterBound.Problems
+open BetterBound BetterBound.Problems BetterBound.Problems.ContainsOne
 
 namespace Submission
 
 def program : Program := scheme_file! "program.scm"
 
-theorem ofBits_pos (x : List Bool) : 0 < ofBits x ↔ true ∈ x := by
-  induction x with
-  | nil => simp [ofBits]
-  | cons b x ih => cases b <;> simp [ofBits, ← ih]
+/-- What a round costs on a vector of `n` cells: 16 steps, and two operations on
+numbers up to `n`. -/
+def round (n : Nat) : Nat := 16 + 2 * n.log2
 
-theorem bools_map (x : List Bool) : bools (x.map .bool) = some x := by
-  induction x with
-  | nil => rfl
-  | cons b x ih => simp [bools, ih]
+/-- From place `i` on, with `k` places left: the answer, and the steps so far. -/
+theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
+    Calls program 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
+      v = .bool ((x.drop i).contains true) ∧
+        s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hr : (k + 1) * round x.length = k * round x.length + (16 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
+        ⟨by rw [h1, h]; simp, by omega⟩
+    · next h =>
+      have h : x[i] = true := by simpa using h
+      exact ⟨by rw [h]; simp, by omega⟩
 
-theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
-    ContainsOne.Correct x d ∧ n = x.length + 4 := by
-  simp only [Program.Answers, ContainsOne.args, putAll, Data.put, putAll_bools]
-  enter [bools_map]
-  exact ⟨.bool _, rfl, Data.says_bool (by simpa using ofBits_pos x), by omega⟩
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Bool) : program.Answers (args x) fun d n =>
+    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
+  enter
+  exact (scan x x.length 0 _ (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
 
-theorem sizedBy : SizedBy ContainsOne.problem (List.length (α := Bool)) 1 := sizedBy_length 1
+/-- How likely an input is depends on its length alone, which is 1 on average. -/
+theorem sizedBy : SizedBy problem (List.length (α := Bool)) 1 := sizedBy_length 1
 
-theorem proved : Certified ContainsOne.problem program 5 1 :=
-  sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by rw [h2]; simp [Lists.polyAt]; omega⟩)
+/-- The program's bound, as polynomials in the length and its logarithm. -/
+theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
+    Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
+  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
+
+/-- The program takes at most 27.5 steps on average. -/
+theorem proved : Certified problem program 55 2 :=
+  sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
     (by decide +kernel)
 
-theorem certificate : Certified ContainsOne.problem program 7033 3 :=
-  proved.weaken 7033 3 (by decide) (by decide) (by decide)
+theorem certificate : Certified problem program 14066 6 :=
+  proved.weaken 14066 6 (by decide) (by decide) (by decide)
 
 end Submission

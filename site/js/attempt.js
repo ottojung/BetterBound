@@ -2,8 +2,8 @@
 // limits and run, on one input or on many: all of them, where a problem has few,
 // and otherwise some drawn at random. Then its answers are held against those of a
 // program that is proved right. Used by worker.js and scripts/try-program.mjs.
-import { read, odd, size, uses, Refused } from "./scheme.js";
-import { prepare, javascript, text, same, Fault, TooLarge } from "./run.js";
+import { read, odd, place, size, uses, Refused } from "./scheme.js";
+import { prepare, culprit, javascript, text, same, Fault, TooLarge } from "./run.js";
 import { readInputs, write, Misread } from "./inputs.js";
 
 const QUICK = 1e7; // steps that a proved program may take on one of the smaller inputs
@@ -16,7 +16,7 @@ const extent = (args) => (args.some(Array.isArray) ? cells(args) : args.reduce((
 const list = (names) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
 
 // A character that no program may hold. Lean says the same with the character's number.
-const strange = ({ character, line }) => `line ${line} has ${/[\p{Z}\p{C}\p{M}]/u.test(character) ? "an unusual space or an invisible character" : `the character ${character}`} in it. `
+const strange = (character) => `${/[\p{Z}\p{C}\p{M}]/u.test(character) ? "an unusual space or an invisible character" : `the character ${character}`} cannot be in a program. `
   + "Use only plain English letters, digits and the signs of an English keyboard, also in comments";
 
 // What a problem and its program have to agree on, or the reason why the program cannot run.
@@ -36,7 +36,7 @@ function refusal(facts, takes, p, words) {
 // `report` is told { steps, done } now and then, and { checking } once only checking is left. The
 // result is one of
 //   { problem }                              the input is not one of this problem
-//   { refused }                              why the program cannot run
+//   { refused, at }                          why the program cannot run
 //   { words, say, right, should, steps }     the run on one input. `should` is a right answer, or
 //                                            null if there is none to compare with or it takes too
 //                                            long. `right` is null if that leaves it open
@@ -45,28 +45,29 @@ function refusal(facts, takes, p, words) {
 //                                            answers are right, and those on `small` more, smaller inputs.
 //                                            `other` are not the ones of the proved program, on a
 //                                            problem where another answer can be right too
-//   { input, say, should } or { input, fault, limit }  the first of them that went wrong
-//   { fault, limit }                         why the one run did not end: an error, or, with `limit`,
+//   { input, say, should } or { input, fault, limit, at }  the first of them that went wrong
+//   { fault, limit, at }                     why the one run did not end: an error, or, with `limit`,
 //                                            too much for this page
+// `at` is the place in the program, { line, column, from, to }, or null if there is none to name.
 export function attempt({ facts, entry, program, proved, input, draws, patience }, report, random = Math.random) {
-  let words, run, code, given = null;
+  let words, p, run, code, given = null;
   const bad = odd(program);
-  if (bad) return { refused: strange(bad) };
+  if (bad) return { refused: strange(bad.character), at: place(program, bad.at) };
   try {
     if (/\(define \((vector->number|number->vector) /.test(program.replace(/;[^\n]*/g, ""))) {
-      return { refused: "it begins with the definitions of vector->number and number->vector that other Schemes need. Leave them out: the language has both" };
+      return { refused: "it begins with the definitions of vector->number and number->vector that other Schemes need. Leave them out: the language has both", at: null };
     }
-    const p = read(program);
+    p = read(program);
     words = size(p);
     const refused = refusal(facts, entry.takes, p, words);
-    if (refused) return { refused };
+    if (refused) return { refused, at: null };
     run = prepare(p);
     code = javascript(p);
     if (input !== null) given = readInputs(entry, facts.sample, input);
   } catch (e) {
-    if (e instanceof Refused) return { refused: e.message };
+    if (e instanceof Refused) return e.at ? { refused: e.why, at: place(program, e.at) } : { refused: e.message, at: null };
     if (e instanceof Misread) return { problem: e.message };
-    if (e instanceof TooLarge) return { fault: e.message, limit: true };
+    if (e instanceof TooLarge) return { fault: e.message, limit: true, at: null };
     throw e;
   }
   const model = proved === null ? null : read(proved), modelRun = model && prepare(model);
@@ -82,8 +83,10 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
       const { answer, steps } = run(args, tick);
       return { answer, steps, say: text(answer) };
     } catch (e) {
-      if (e instanceof Fault || e instanceof TooLarge) return { fault: e.message, limit: e instanceof TooLarge };
-      throw e;
+      if (e instanceof TooLarge) return { fault: e.message, limit: true, at: null };
+      if (!(e instanceof Fault)) throw e;
+      const enough = until(patience), op = culprit(p, args, () => { if (enough()) throw new Slow(); });
+      return { fault: e.message, limit: false, at: op && place(program, op.at) };
     }
   };
   // What the proved program says, or null if `enough` says so of its steps first.
@@ -118,8 +121,8 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
     .map((args) => ({ args, size: extent(args) })).sort((a, b) => a.size - b.size);
   let left = isModel || !model ? 0 : patience;
   for (const { args } of inputs) {
-    const { answer, steps, say, fault, limit } = once(args);
-    if (fault) return { input: write(args), fault, limit };
+    const { answer, steps, say, fault, limit, at } = once(args);
+    if (fault) return { input: write(args), fault, limit, at };
     total += steps;
     done++;
     if (left <= 0) continue;
@@ -137,8 +140,8 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
   for (let share = 1 / 4; result.checked + result.other < done && result.small < draws && share > 1e-15 && !enough();) {
     const args = entry.draw(random, share), slow = (steps) => steps > QUICK;
     if (known(args, slow) === null) { share /= 4; continue; }
-    const { answer, say, fault, limit } = once(args);
-    if (fault) return { input: write(args), fault, limit };
+    const { answer, say, fault, limit, at } = once(args);
+    if (fault) return { input: write(args), fault, limit, at };
     const { right, should } = compare(args, answer, slow);
     if (should === null) { share /= 4; continue; }
     if (right === false) return { input: write(args), say, should };

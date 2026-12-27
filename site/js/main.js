@@ -1,7 +1,7 @@
 // Better Bound's website. Everything shown comes from files that the build made from the
 // repository (data.js). A page is drawn when the files that it shows are there.
 import { esc, day } from "./text.js";
-import { home, problem, submission, KINDS } from "./views.js";
+import { home, problem, submission, missing, KINDS } from "./views.js";
 import { how, submit } from "./guide.js";
 import { agents, CHOICE } from "./agents.js";
 import { queue } from "./queue.js";
@@ -30,6 +30,7 @@ async function page([a, b, c], query) {
   if (a === "problems") return ["problems", catalog(site, await problems(), query)];
   if (a === "agents") {
     const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);
+    if (b && !one) return ["agents", missing("problem")];
     return ["agents", agents(site, all, one && !one.closed ? one.problem : null)];
   }
   if (a === "problem" && b) {
@@ -40,12 +41,14 @@ async function page([a, b, c], query) {
   if (a === "submission" && c) return ["problems", submission(gh, await data.submission(b, c))];
   if (a === "submit") {
     const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);
+    if (b && !one) return ["submit", missing("problem")];
     return ["submit", submit(site, gh, all, one && !one.closed ? one : await data.board(site.front.rows[0].id))];
   }
   if (a === "queue") return ["submit", queue(site, gh)];
   if (a === "support") return ["support", support(site, gh)];
   if (a === "rules") return ["how", rules(site, gh)];
   if (a === "how") return ["how", how(site, gh)];
+  if (a) return ["", missing("page")];
   return ["home", home(site, await Promise.all(KINDS.map(([, id]) => data.board(id))))];
 }
 
@@ -54,7 +57,8 @@ const trouble = (e) => `<section class="band"><div class="wrap"><h1>The records 
 
 async function route() {
   if (!first && location.hash && !location.hash.startsWith("#/")) return; // an in-page link
-  const [path, query] = location.hash.replace(/^#\/?/, "").split("?");
+  // An in-page link that somebody opens on its own shows the front page.
+  const [path, query] = (location.hash.startsWith("#/") ? location.hash.slice(2) : "").split("?");
   const parts = path.split("/").map((s) => {
     try { return decodeURIComponent(s); } catch { return s; }
   });
@@ -98,7 +102,7 @@ document.addEventListener("click", async (e) => {
 
 // The catalog's search and filters: redraw the list, keep the address in step.
 function narrow(el) {
-  const f = { ...parse(location.hash.split("?")[1]), [el.name]: el.value.trim() };
+  const f = { ...parse(location.hash.split("?")[1], list), [el.name]: el.value.trim() };
   history.replaceState(null, "", address(f));
   document.getElementById("results").innerHTML = results(list, f);
   const form = document.getElementById("filters"), open = form.querySelector("details")?.open;

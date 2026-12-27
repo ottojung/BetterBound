@@ -56,7 +56,7 @@ export function home(site, examples) {
   ${latest(newest)}` };
 }
 
-function missing(what) {
+export function missing(what) {
   return { title: "Not found", html: `<section class="band"><div class="wrap"><h1>No such ${what}</h1>
     <p class="intro">The link may be old or mistyped.</p><p class="acts"><a class="btn" href="#/problems">See all problems</a></p></div></section>` };
 }

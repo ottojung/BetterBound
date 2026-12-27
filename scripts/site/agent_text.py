@@ -84,7 +84,8 @@ def program_steps(site, pid, name="<name>"):
 {CREDIT}
 3. Run `node scripts/try-program.mjs {pid} <your program.scm>`. It runs
    the program on every input, names an input that goes wrong, and prints the
-   exact average. This is the number that the checker will find.
+   exact average, which is the number that the checker will find. It says whether
+   that beats the record.
 4. Next to it, write proof.lean:
    `node scripts/try-program.mjs --proof {pid} <your program.scm> > proof.lean`.
    It is always the text under "THE PROOF FILE", with your average as the two numbers.
@@ -192,7 +193,9 @@ RULES = """\
 
 PROOF_RULES = """\
 - The proof must be complete: no `sorry`, no `native_decide`, no new axioms.
-- A better proof about a program that already exists counts too. Copy its program.scm.
+- The record is the average that was proved, and the real one of its program can be
+  lower. So a better proof about a program that already exists counts too. Copy its
+  program.scm.
 """
 
 

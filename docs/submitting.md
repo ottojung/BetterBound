@@ -15,13 +15,21 @@ goes](#proving-it).
 
 ## The two files
 
-This is a complete submission for `contains-one`, which asks whether a vector contains `#t`. The
-program, `program.scm`:
+This is a complete submission for `contains-one`, which asks whether a vector contains `#t`. It is
+the program that the problem's board started with, so it earns nothing any more. The program,
+`program.scm`:
 
 ```scheme
-; the number that the cells spell is 0 exactly if they are all #f
+; look at place i, then at the ones after it
+(define (scan bits i)
+  (if (= i (vector-length bits))
+      #f
+      (if (vector-ref bits i)
+          #t
+          (scan bits (+ i 1)))))
+
 (define (contains-one bits)
-  (< 0 (vector->number bits)))
+  (scan bits 0))
 ```
 
 The proof, `proof.lean`:
@@ -30,38 +38,62 @@ The proof, `proof.lean`:
 import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
-open BetterBound BetterBound.Problems
+open BetterBound BetterBound.Problems BetterBound.Problems.ContainsOne
 
 namespace Submission
 
 def program : Program := scheme_file! "program.scm"
 
-/-- Turning cells of `#t` and `#f` into a number works. -/
-theorem bools_map (x : List Bool) : bools (x.map .bool) = some x := by
-  induction x with
-  | nil => rfl
-  | cons b x ih => simp [bools, ih]
+/-- What a round costs on a vector of `n` cells: 16 steps, and two operations on
+numbers up to `n`. -/
+def round (n : Nat) : Nat := 16 + 2 * n.log2
 
-/-- The number is more than 0 exactly if there is a `#t`. -/
-theorem ofBits_pos (x : List Bool) : 0 < ofBits x ↔ true ∈ x := by
-  induction x with
-  | nil => simp [ofBits]
-  | cons b x ih => cases b <;> simp [ofBits, ← ih]
+/-- From place `i` on, with `k` places left: the answer, and the steps so far. -/
+theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
+    Calls program 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
+      v = .bool ((x.drop i).contains true) ∧
+        s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
+  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
+  induction k generalizing i t with
+  | zero =>
+    enter
+    simp [show i = x.length by omega] at he ⊢; omega
+  | succ k ih =>
+    have hi : i < x.length := by omega
+    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
+    have hr : (k + 1) * round x.length = k * round x.length + (16 + 2 * x.length.log2) :=
+      Nat.succ_mul ..
+    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
+    enter [hc]
+    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
+    split
+    · next h =>
+      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
+        ⟨by rw [h1, h]; simp, by omega⟩
+    · next h =>
+      have h : x[i] = true := by simpa using h
+      exact ⟨by rw [h]; simp, by omega⟩
 
-/-- The program is right, and it takes at most n + 4 steps on a vector of n cells. -/
-theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
-    ContainsOne.Correct x d ∧ n ≤ 4 + x.length := by
-  simp only [Program.Answers, ContainsOne.args, putAll, Data.put, putAll_bools]
-  enter [bools_map]
-  exact ⟨.bool _, rfl, Data.says_bool (by simp [ofBits_pos]), by omega⟩
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (x : List Bool) : program.Answers (args x) fun d n =>
+    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
+  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
+  enter
+  exact (scan x x.length 0 _ (by omega)).mono fun v s ⟨h1, h2⟩ =>
+    ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
 
 /-- How likely an input is depends on its length alone, which is 1 on average. -/
-theorem sizedBy : SizedBy ContainsOne.problem (List.length (α := Bool)) 1 := sizedBy_length 1
+theorem sizedBy : SizedBy problem (List.length (α := Bool)) 1 := sizedBy_length 1
 
-theorem certificate : Certified ContainsOne.problem program 5 1 :=
-  sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
-      ⟨h1, by simpa [Lists.polyAt] using h2⟩)
+/-- The program's bound, as polynomials in the length and its logarithm. -/
+theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
+    Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
+  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
+
+/-- The program takes at most 27.5 steps on average. -/
+theorem certificate : Certified problem program 55 2 :=
+  sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
     (by decide +kernel)
 
 end Submission
@@ -73,15 +105,16 @@ The last theorem has to be called `Submission.certificate`, and its statement ha
 
 It says that the program keeps the rules of the language, is not too long, gives a right answer on
 every valid input, does what else the problem asks, and takes at most NUM/DEN steps on average.
-The bound can be **any positive fraction**, such as `5 1`, `55 2` or `41009 256`.
+The bound can be **any positive fraction**, such as `28 1`, `55 2` or `41009 256`.
 Its top and bottom are written as plain numbers with at most 1,000 digits each.
 
 The checker reads `program.scm` itself and writes this statement itself. So your proof has to be
 about exactly the program in your folder. Everything before the last theorem is up to you.
 
-**A better proof counts as much as a better program.** You may hand in a program that is on the
-board already, whoever wrote it, with a proof of a smaller bound. Copy its `program.scm`, so that
-the submission is complete.
+**A better proof counts as much as a better program.** A record is the average that was proved,
+and the program's real one can be lower. So you may hand in a program that is on the board
+already, whoever wrote it, with a proof of a smaller bound. Copy its `program.scm`, so that the
+submission is complete.
 
 ## Problems that need no proof writing
 
@@ -106,10 +139,10 @@ end Submission
 ```
 
 Only the name of the problem and the exact average change. [The submit script](#sending-it-in)
-writes this file for you, and so does
-`node scripts/try-program.mjs --proof count-ones path/to/program.scm > proof.lean`. It runs the program on every input, and tells you the average, or the
-first input with a wrong answer. The problem's page on the site shows the same average, so you can
-try programs there first.
+writes this file for you, and so does `node scripts/try-program.mjs --proof count-ones
+path/to/program.scm > proof.lean`. It runs the program on every input, and tells you the average
+and whether that beats the record, or the first input with a wrong answer. The problem's page on
+the site shows the same average, so you can try programs there first.
 
 The kernels do the runs again when the submission is checked. A program that takes more than
 300,000 steps on all inputs together is too slow for that and needs a proof of its own.
@@ -231,67 +264,16 @@ Two tactics do the walking:
 Both add up the steps on the way. Where the program looks into a vector or decides something that
 Lean does not know, the goal shows it. You can hand them facts, as in `enter [h1, h2]`.
 
-Straight code is then done in one go. In the example above, one `enter` leaves only this:
-
-    ∃ d, Shows [List.map Val.bool x] (Val.bool (decide (0 < ↑(ofBits x)))) d ∧
-      ContainsOne.Correct x d ∧ 1 + (2 + (x.length + 1)) ≤ 4 + x.length
-
-It says: the program gives back whether 0 is less than the number. Show that this is the right
-answer, and that the steps fit. For a yes-or-no question `Data.says_bool` leaves you with
-`... = true ↔ true ∈ x`, and `omega` does the arithmetic.
+Straight code is then done in one go. In `spec` above, one `enter` goes through `contains-one` and
+stops at the call of `scan`, which has a lemma of its own. At the end, `Data.says_bool` turns a
+yes-or-no answer into `... = true ↔ true ∈ x`, and `omega` does the arithmetic.
 
 ### A loop
 
-A loop needs a lemma of its own, proved by induction. This is the first program that
-`contains-one` got:
-
-```scheme
-; look at place i, then at the ones after it
-(define (scan bits i)
-  (if (= i (vector-length bits))
-      #f
-      (if (vector-ref bits i)
-          #t
-          (scan bits (+ i 1)))))
-
-(define (contains-one bits)
-  (scan bits 0))
-```
-
-Say what the loop does from any place, not only from the first one: called with `i`, `scan` says
-whether there is a `#t` from place `i` on. And say how many steps it takes when `k` places are
-left. Then do the induction on `k`:
-
-```lean
-/-- What a round costs on a vector of `n` cells: 16 steps, and two operations on
-numbers up to `n`. -/
-def round (n : Nat) : Nat := 16 + 2 * n.log2
-
-theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
-    Calls program 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
-      v = .bool ((x.drop i).contains true) ∧
-        s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
-  have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
-  induction k generalizing i t with
-  | zero =>
-    enter
-    simp [show i = x.length by omega] at he ⊢; omega
-  | succ k ih =>
-    have hi : i < x.length := by omega
-    have h1 : longest i 1 (i + 1 : Nat) ≤ x.length.log2 := longest_log (by omega) (by omega) (by omega)
-    have hr : (k + 1) * round x.length = k * round x.length + (16 + 2 * x.length.log2) :=
-      Nat.succ_mul ..
-    have hc : (x.map Val.bool)[i]? = some (.bool x[i]) := by simp [hi]
-    enter [hc]
-    rw [ite_eq_right (by omega), List.drop_eq_getElem_cons hi]
-    split
-    · next h =>
-      exact (ih (i + 1) _ (by omega) (shorter_log (by omega))).mono fun v s ⟨h1, h2⟩ =>
-        ⟨by rw [h1, h]; simp, by omega⟩
-    · next h =>
-      have h : x[i] = true := by simpa using h
-      exact ⟨by rw [h]; simp, by omega⟩
-```
+A loop needs a lemma of its own, proved by induction. In the example it is `scan`. Say what the loop
+does from any place, not only from the first one: called with `i`, it says whether there is a `#t`
+from place `i` on. And say how many steps it takes when `k` places are left. Then do the induction
+on `k`.
 
 What happens here:
 
@@ -314,19 +296,8 @@ What happens here:
    how that call ends, and `.mono` turns what `ih` says into what this round needs.
 5. If it is `#t`, the loop is over, and the answer is right.
 
-The procedure that starts the loop is short. It enters, uses the lemma and counts:
+The procedure that starts the loop is short. Its proof, `spec`, enters, uses the lemma and counts.
 
-```lean
-theorem spec (x : List Bool) : program.Answers (args x) fun d n =>
-    Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
-  simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
-  enter
-  exact (scan x x.length 0 _ (by omega)).mono fun v s ⟨h1, h2⟩ =>
-    ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
-```
-
-[The whole proof](https://github.com/ottojung/BetterBound/blob/data/submissions/contains-one/starting-program/proof.lean)
-is on its board.
 When something follows after the loop has ended, go on like this: `refine (lemma ...).mono ?_`,
 then `rintro _ ⟨_, _⟩ ⟨rfl, h⟩`, then `step`.
 [The one for `reach`](https://github.com/ottojung/BetterBound/blob/data/submissions/reach/starting-program/proof.lean)
@@ -365,24 +336,12 @@ the size:
     (c₀ + c₁ n + c₂ n² + ...) + (d₀ + d₁ n + ...) · log2 (a n + b)
 
 The two rows of numbers are written as lists. The bound above, n (16 + 2 log2 n) + log2 n + 8, has
-the lists `[8, 16]` and `[1, 2]`, with a = 1 and b = 0:
+the lists `[8, 16]` and `[1, 2]`, with a = 1 and b = 0. The theorem `bound` in the example says that
+the two forms are the same.
 
-```lean
-/-- The program's bound, as polynomials in the length and its logarithm. -/
-theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
-    Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
-  simp only [Lists.polyAt, round, one_mul, add_zero]; ring
-
-/-- The program takes at most 27.5 steps on average. -/
-theorem certificate : Certified problem program 55 2 :=
-  sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
-    (by decide +kernel)
-```
-
-The number after a and b, here 1, is `k`. The logarithm is replaced by a straight line above it
-that comes closest near 2^k. Any `k` is right, and the best one gives the smallest average. Let
-Lean work it out, with the problem's mean size first:
+In `certificate`, the number after a and b, here 1, is `k`. The logarithm is replaced by a
+straight line above it that comes closest near 2^k. Any `k` is right, and the best one gives the
+smallest average. Let Lean work it out, with the problem's mean size first:
 
 ```lean
 #eval ([0, 1, 2, 3] : List Nat).map fun k =>
@@ -390,10 +349,9 @@ Lean work it out, with the problem's mean size first:
 -- [31, 55 / 2, 115 / 4, 247 / 8]
 ```
 
-So k = 1, and the bound is `55 2`. Without a logarithm the second list is `[]` and `k` is 0, as in
-the first example. The two `decide +kernel` in the middle check the rules of the language and the
-length, `trivial` is for problems that ask for nothing more, and the last `decide +kernel` checks
-the average.
+So k = 1, and the bound is `55 2`. Without a logarithm the second list is `[]` and `k` is 0. The
+two `decide +kernel` in the middle check the rules of the language and the length, `trivial` is
+for problems that ask for nothing more, and the last `decide +kernel` checks the average.
 
 For bounds with several powers of the logarithm there is `SizedBy.certify_logs`, and for other forms
 `SizedBy.certify_mean` and `Problem.certify`, in
