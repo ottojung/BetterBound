@@ -1,4 +1,4 @@
-import BetterBound.EveryInput
+import BetterBound.Data
 import BetterBound.Reader
 
 /-!

@@ -9,12 +9,7 @@ There are four ways to help, and the first needs nobody's permission:
 
 ## Lower a record
 
-The quickest start is one of the [problems with few possible
-inputs](https://betterbound.net/problems/?proof=none). There you only write a
-Scheme program. Lean runs it on every input, and [a script writes the
-proof](docs/submitting.md#problems-that-need-no-proof-writing).
-
-For every other problem you also write a proof. You need a GitHub account, a computer with a
+You write a program in Scheme and a proof in Lean. You need a GitHub account, a computer with a
 command line, and about 13 GB of free disk space for Lean and Mathlib, its library of mathematics.
 
 1. Clone this repository.

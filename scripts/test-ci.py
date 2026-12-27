@@ -920,9 +920,16 @@ databranch.MAIN_DIR = ROOT
 
 # Starting anew empties the boards in one more commit, and forgets nothing.
 databranch.fetch()
-before = databranch.git("rev-parse", "HEAD", capture=True).stdout.strip()
 restart = [sys.executable, os.path.join(ROOT, "scripts", "ci", "start_boards.py"), "A test."]
-subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": "file://" + remote})
+ran = {"env": {**os.environ, "DATA_REMOTE": "file://" + remote}}
+check("it has to be told which boards", subprocess.run(restart, capture_output=True, **ran).returncode != 0)
+kept = on_data("problems", "contains-one", "ledger.json")
+subprocess.run([*restart, "sort-bytes"], check=True, **ran)
+databranch.fetch()
+check("one board starts anew, and the others stay", on_data("problems", "sort-bytes", "ledger.json") is None and "sort-bytes" not in databranch.git("ls-files", capture=True).stdout
+      and kept["submissions"] and on_data("problems", "contains-one", "ledger.json") == kept and not mistakes())
+before = databranch.git("rev-parse", "HEAD", capture=True).stdout.strip()
+subprocess.run([*restart, "--all"], check=True, **ran)
 index = on_data("index.json")
 check("every board starts anew", [(e["id"], e["record"], e["issued"], e["submissions"]) for e in index]
       == [(p["id"], None, "0", 0) for p in databranch.problems()]

@@ -1,4 +1,4 @@
-import BetterBound.EveryInput
+import BetterBound.Library.EveryInput
 import BetterBound.Expectations
 import BetterBound.Problem
 import BetterBound.Reader
@@ -9,7 +9,7 @@ import BetterBound.Reader
 Most problems give an input a size n, and draw the size first: n has the probability
 `Lists.lengthMass m n`, with mean m. `SizedBy P size m` says so. Then `SizedBy.certify`
 takes a bound on the steps that is a polynomial in n plus another one times a logarithm.
-`Listing.Covers.certify` is for problems whose every input can be run.
+`Listing.Covers.certify` is for a proof that goes through all inputs.
 -/
 
 open scoped ENNReal
@@ -165,7 +165,7 @@ theorem Sized.certify {T : ℕ → Type} [∀ n, Fintype (T n)] [∀ n, Nonempty
     mul_assoc]
   exact mul_le_mul' le_rfl (by exact_mod_cast h2)
 
-/-! ## Few inputs, all equally likely -/
+/-! ## Going through all inputs -/
 
 /-- `l` lists every input of `P` once, each with an answer that is right, and all inputs are
 equally likely. -/

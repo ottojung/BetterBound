@@ -8,10 +8,8 @@
 # request, waits and prints the result. A token in GH_TOKEN signs gh in too: a classic one with
 # the scope `repo`.
 #
-# FOLDER holds program.scm and proof.lean. On a problem whose every input can be run,
-# program.scm is enough: this runs it on all of them and writes the proof, for which Node has to
-# be installed. NAME is the submission's name on the board: lowercase letters, digits and
-# dashes. Without one it is the name of FOLDER.
+# FOLDER holds program.scm and proof.lean. NAME is the submission's name on the board: lowercase
+# letters, digits and dashes. Without one it is the name of FOLDER.
 #
 # It can be run again at any time. It goes on where it was, and does nothing twice.
 # It ends with 0 if the submission was accepted, 1 if it was turned down or something is
@@ -27,24 +25,18 @@ get() { local answer; if answer=$(gh api "$@" 2> /dev/null); then printf '%s' "$
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 problem=$1 name=${3:-$(basename "$(cd "$2" && pwd)")}
-[ -f "$2/program.scm" ] || stop "There is no program.scm in $2."
+for file in program.scm proof.lean; do [ -f "$2/$file" ] || stop "There is no $file in $2."; done
 for part in "$problem" "$name"; do
   [[ $part =~ ^[a-z0-9][a-z0-9-]{0,39}$ ]] || stop "\"$part\" is not a name: use lowercase letters, digits and dashes, 40 at most. The name on the board can be given as the last argument."
 done
 path=submissions/$problem/$name
-# What is sent is a copy, so that a proof written here never stays behind beside a program that changes.
+# What is sent is a copy, so that a change to the files in the meantime does no harm.
 files=$(mktemp -d)
 trap 'rm -r -- "$files"' EXIT
-cp "$2/program.scm" "$files/"
-if [ -f "$2/proof.lean" ]; then
-  cp "$2/proof.lean" "$files/"
-  # A wrong program is found here in a second.
-  if command -v node > /dev/null; then
-    node "$here/scripts/try-program.mjs" "$problem" "$files/program.scm" || stop "Nothing was sent."
-  fi
-else
-  command -v node > /dev/null || stop "There is no proof.lean in $2. On problems with few inputs this writes it, if Node is installed: https://nodejs.org"
-  node "$here/scripts/try-program.mjs" --proof "$problem" "$files/program.scm" > "$files/proof.lean" || stop "Nothing was sent."
+cp "$2/program.scm" "$2/proof.lean" "$files/"
+# A wrong program is found here in a second.
+if command -v node > /dev/null; then
+  node "$here/scripts/try-program.mjs" "$problem" "$files/program.scm" || stop "Nothing was sent."
 fi
 [ "$(cat "$files"/* | wc -c)" -le 200000 ] || stop "The two files have more than 200,000 bytes together, the most that a submission can have."
 gh --version > /dev/null 2>&1 || stop "GitHub's command line, gh, is not installed. docs/submitting.md says how to do it without."

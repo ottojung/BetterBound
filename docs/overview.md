@@ -32,9 +32,6 @@ in sets it, and earns nothing yet. To lower it, you hand in a program, a proof t
 input, and a proof that its score is at most some number. If that number is below the record, it
 becomes the record, and you earn the difference in points.
 
-On problems with only a few hundred possible inputs you write the program alone. Lean runs it on
-all of them, and a script writes the proof.
-
 ## An example
 
 The record is 10.

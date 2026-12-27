@@ -4,7 +4,7 @@ import { esc, code, day, time, person, madeBy, withAgent } from "./text.js";
 import { scheme } from "./paint.js";
 import { long } from "./long.js";
 import { handoff } from "./agents.js";
-import { entries, rows, address, FEW, noProof } from "./catalog.js";
+import { entries, rows, address, FEW } from "./catalog.js";
 import { tape } from "./tape.js";
 import { meter } from "./meter.js";
 import { steps } from "./steps.js";
@@ -116,8 +116,7 @@ export function problem(site, gh, b, entry) {
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record">${l.record === null ? `<strong>Open</strong><span>no record yet</span>` : `<strong${size(l.record)}>${num(l.record)}</strong><span>average steps to beat</span>`}<span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
-    <p class="story">${noProof(p) ? `<b>No proof needed.</b> You write the program, and Lean runs it on all ${p.inputsRun} possible inputs.`
-      : `To ${l.record === null ? "set" : "beat"} it, send a program and a Lean proof of its average.`} <a href="${to("submit", { problem: p.id })}">How to send it</a></p>
+    <p class="story">To ${l.record === null ? "set" : "beat"} it, send a program and a Lean proof of its average. <a href="${to("submit", { problem: p.id })}">How to send it</a></p>
   </div></section>
   <div class="wrap page">
     <div class="main">
@@ -163,7 +162,7 @@ export function submission(gh, b) {
     <h2>Details</h2><dl class="rows">
       ${madeBy(s) ? row("Made with", madeBy(s)) : ""}
       ${short(s.bound).exact ? "" : row("Exact average", `${esc(s.bound)}<small>What was proved, ${plain(s.bound)} steps</small>`)}
-      ${row("As it was sent", `<a href="${file("program.scm")}">program.scm</a> and <a href="${file("proof.lean")}">proof.lean</a>${noProof(p) ? `<small>Lean ran the program on all ${p.inputsRun} inputs.</small>` : ""}`)}
+      ${row("As it was sent", `<a href="${file("program.scm")}">program.scm</a> and <a href="${file("proof.lean")}">proof.lean</a>`)}
       ${row("Pull request", `<a href="${gh(`pull/${encodeURIComponent(s.pr)}`)}">#${esc(s.pr)}</a>`)}
       ${row("Checked by", `${(v.checkers || []).map(esc).join(" and ") || "Lean's kernel"}<small><a href="${gh(`blob/data/submissions/${pid}/${sid}/verdict.json`)}">The full verdict</a>${s.signed ? `, <a href="${gh(`blob/data/submissions/${pid}/${sid}/signature.json`)}">GitHub's signature on it</a>` : ""} and <a href="${gh("blob/main/scripts/reproduce.sh")}">a script that repeats the check</a></small>`)}</dl></div>` };
 }

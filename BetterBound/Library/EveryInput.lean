@@ -1,15 +1,15 @@
 import BetterBound.Data
 import BetterBound.Scheme
 /-!
-# Checking a program by running it on every input
+# A proof that goes through all inputs
 
-Some problems have only a few hundred possible inputs. Running a program on all of them
-settles whether it is always right, and its exact average. Then the proof is one line:
+Where a problem has only a few inputs, such as the 512 boards of `three-in-a-row`, a proof can have
+Lean's kernel run the program on each of them. A `Listing` numbers the inputs and says what is right
+for each. If `l.Covers problem` is proved, then `Listing.Covers.certify` makes a certificate of the
+runs. For the program `p`, `#eval l.total p l.count` is the number of steps on all inputs together.
 
-    everyInput.certify (by decide +kernel)
-
-Lean's kernel does the runs. A run stops when it goes `Listing.depth` deep, so a program that
-never ends fails.
+A run stops when it goes `Listing.depth` deep, so a program that never ends fails. This file uses
+only Lean's core library.
 -/
 namespace BetterBound
 

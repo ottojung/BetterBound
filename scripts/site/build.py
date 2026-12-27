@@ -82,7 +82,7 @@ def write(value, *path):
 def line(p, words, ledger):
     """What the list of problems says of one."""
     king = agent_text.holder(ledger)
-    return {**{k: p[k] for k in ("id", "title", "inputsRun")},
+    return {**{k: p[k] for k in ("id", "title")},
             **{k: words[k] for k in ("plain", "topic", "win", "featured", "first")},
             "rules": [r["name"] for r in words["rules"]], "start": ledger["initialRecord"], "record": ledger["record"],
             "submissions": len(ledger["submissions"]), "king": king and {k: king[k] for k in ("account", "recordedAt")}}
@@ -103,7 +103,7 @@ def front(lines, ledgers):
     rows = (sorted((e for e in lines if e["id"] in KNOWN), key=lambda e: KNOWN.index(e["id"])) + rest)[:len(KNOWN)]
     cuts = [(s["recordedAt"], e, s) for e in lines for s in ledgers[e["id"]]["submissions"] if s["points"] != "0"]
     newest = sorted(cuts, key=lambda c: c[0], reverse=True)[:5]
-    return {"problems": len(lines), "open": sum(e["king"] is None and e["record"] is not None for e in lines), "easy": sum(e["inputsRun"] > 0 for e in lines),
+    return {"problems": len(lines), "open": sum(e["king"] is None and e["record"] is not None for e in lines),
             "topics": sorted(topics.items(), key=lambda t: (-t[1], t[0].lower())), "rows": rows,
             "newest": [{"problem": {"id": e["id"], "title": e["title"]}, **{k: s[k] for k in SAID}} for _, e, s in newest]}
 

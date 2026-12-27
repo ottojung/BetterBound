@@ -15,7 +15,6 @@ building, and can be changed.
 | `BetterBound/Data.lean` | Inputs and answers as values. |
 | `BetterBound/Prices/` | Why the prices are fair (`Digits.lean`), and that nothing useful is free (`Free.lean`). |
 | `BetterBound/Machines/` | [How the steps compare to known machines](known-machines.md). |
-| `BetterBound/EveryInput.lean` | Running a program on every input of a small problem. |
 | `BetterBound/Behaves.lean` | What a problem can ask of a program beyond right answers. |
 | `BetterBound/Problem.lean` | Problems, scores, and `Certified`, the statement that every submission proves. |
 | `BetterBound/Certify.lean` and what it imports | From a bound on the steps to a bound on the average. |
@@ -125,11 +124,10 @@ through Lean's kernel.
 thousands. It does not depend on the machine. It hardly sees arithmetic on huge numbers. What
 stops a proof that lives on that is the time that the job may take.
 
-**Small problems.** `everyInput.certify (by decide +kernel)` has the kernel run the program on
-every input. It is a proof like any other: the same statement, both kernels, the three axioms.
-`scripts/try-program.mjs --proof` and the problem's page only find out the average and write the
-file, and the script refuses more than 300,000 steps over all inputs, because Lean needs minutes for
-them. A mistake there could write a proof that is turned down, but never one that is false. A run stops when it goes `Listing.depth` deep, so a program that never ends
+**Going through all inputs.** `BetterBound/Library/EveryInput.lean` is for proofs that have the kernel
+run the program on each input of a problem that has only a few. It is a proof like any other: the
+same statement, both kernels, the three axioms. The proofs on the boards of `repair-bit` and
+`three-in-a-row` use it. A run stops when it goes `Listing.depth` deep, so a program that never ends
 fails.
 
 ## Taking in submissions
@@ -260,5 +258,5 @@ visitors on to it. It is left in one name only, that of the signed check results
 - **Lean and Mathlib are pinned** to exact versions. Each verdict names them, and the commit of
   `main` that checked it, so an old check can be repeated. Moving to other versions leaves the
   records in place.
-- **Speed.** Lean's kernel runs a few thousand steps a second, so all inputs of a small problem
-  can take half a minute.
+- **Speed.** Lean's kernel runs a few thousand steps a second, so a proof that goes through a few
+  hundred inputs can take half a minute.

@@ -1,4 +1,4 @@
-import BetterBound.EveryInput
+import BetterBound.Library.EveryInput
 
 /-!
 # The task of `repair-bit`
@@ -41,7 +41,7 @@ def args (x : Nat) : List Data := [.bits (arrives x)]
 
 def answer (x : Nat) : Data := .bits (sent x)
 
-/-- Every input, with its answer: a program can be run on all of them. -/
+/-- All inputs with their answers, for proofs that go through them. -/
 def listing : Listing := ⟨128, args, answer⟩
 
 /-- In what is sent, the number of `#t` is even in each group. -/

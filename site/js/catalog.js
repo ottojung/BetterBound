@@ -7,7 +7,6 @@ import { to, toProblem } from "./address.js";
 
 export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
 export const STATES = { open: "No record yet", start: "Not beaten yet", beaten: "Beaten" };
-const PROOFS = { none: "Not needed", yours: "Needed" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
 const TOPICS = 15;  // topics to choose from before "More topics"
@@ -19,17 +18,13 @@ const helps = (e, win) => e.win === win || e.win === "both";
 // The forms in .github/ISSUE_TEMPLATE.
 export const newIssue = (site, form) => `https://github.com/${site.repository}/issues/new?template=${form}.yml`;
 
-// A problem with so few inputs that Lean runs a program on all of them, and nobody has to
-// write a proof.
-export const noProof = (p) => p.inputsRun > 0;
-
 // The short facts under a problem's name; the search finds them too.
 const FIRST = "Good first problem";
-const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would help"]), ...e.rules, ...(noProof(e) ? ["No proof needed"] : []), ...(e.first ? [FIRST] : [])];
+const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would help"]), ...e.rules, ...(e.first ? [FIRST] : [])];
 
 // The lines of data/problems.json, with what the filters go by and the text that a search looks at.
 export function entries(lines) {
-  return lines.map((p) => ({ ...p, state: p.king ? "beaten" : p.record === null ? "open" : "start", proof: noProof(p) ? "none" : "yours",
+  return lines.map((p) => ({ ...p, state: p.king ? "beaten" : p.record === null ? "open" : "start",
     text: `${p.id} ${p.title} ${p.plain} ${kinds(p).join(" ")}`.toLowerCase() }));
 }
 
@@ -39,13 +34,13 @@ export function parse(query, list) {
   const q = new URLSearchParams(query || "");
   const one = (key, choices) => { const v = (q.get(key) || "").toLowerCase(); return choices.find((c) => c.toLowerCase() === v) || ""; };
   return { q: q.get("q") || "", topic: one("topic", list.map((e) => e.topic)), win: one("win", ["program", "proof"]),
-    state: one("state", Object.keys(STATES)), proof: one("proof", Object.keys(PROOFS)), sort: one("sort", Object.keys(SORTS)) };
+    state: one("state", Object.keys(STATES)), sort: one("sort", Object.keys(SORTS)) };
 }
 
 export const address = (f) => to("problems", f);
 
 // What a choice asks of a problem, for each group of choices.
-const asks = { win: helps, state: (e, v) => e.state === v, proof: (e, v) => e.proof === v, topic: (e, v) => e.topic === v };
+const asks = { win: helps, state: (e, v) => e.state === v, topic: (e, v) => e.topic === v };
 const KEYS = Object.keys(asks);
 const terms = (f) => f.q.toLowerCase().split(/\s+/).filter(Boolean);
 
@@ -123,12 +118,11 @@ export function filters(list, f) {
   const wins = Object.entries(WINS).filter(([k]) => k !== "both" && list.some((e) => helps(e, k)));
   return group(n, f, "win", "What would help", wins)
     + group(n, f, "state", "Record", used("state", STATES))
-    + group(n, f, "proof", "Proof", used("proof", PROOFS))
     + group(n, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
 }
 
 export function results(list, f) {
-  const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state || f.proof;
+  const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state;
   const said = `<p class="found" role="status">${narrowed ? `${count(found.length, "problem")} of ${list.length.toLocaleString("en-US")}` : count(list.length, "problem")}
     ${narrowed ? `<a href="${to("problems")}">Clear the filters</a>` : ""}</p>`;
   return said + (found.length ? rows(found)
@@ -149,7 +143,7 @@ export function catalog(site, list, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
-    <p class="intro">New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
+    <p class="intro">New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>.</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>

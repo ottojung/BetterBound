@@ -39,19 +39,11 @@ unsafe def forbidden (problem : Lean.Expr) : MetaM (List Op) := do
 unsafe def facts (module : Name) : MetaM (List (String × Json)) := do
   let problem := mkConst (module ++ `problem)
   let entry ← ofExcept <| (← getEnv).evalConstCheck Entry (← getOptions) ``Entry (module ++ `entry)
-  let listing := module ++ `listing
-  let inputs ← if (← getEnv).contains listing then do
-      let covers := module ++ `everyInput
-      let claim ← mkAppM ``Listing.Covers #[mkConst listing, problem]
-      unless ← isDefEq (← inferType (mkConst covers)) claim do
-        throwError "{module} has a listing, so its EveryInput.lean has to prove {covers} : {claim}"
-      natOf listing (mkApp (mkConst ``Listing.count) (mkConst listing))
-    else pure 0
   return [
     ("id", entry.id), ("title", entry.title), ("summary", entry.summary),
     ("problemConst", toString (module ++ `problem)), ("module", toString module),
     ("maxSize", ← natOf module (mkApp (mkConst ``Problem.maxSize) problem)), ("budget", entry.budget),
-    ("inputsRun", inputs), ("forbids", toJson ((← forbidden problem).map Op.name)),
+    ("forbids", toJson ((← forbidden problem).map Op.name)),
     ("severalAnswers", entry.severalAnswers),
     ("sample", " ".intercalate (entry.sample.map Data.text))]
 
@@ -59,10 +51,8 @@ unsafe def main (names : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
   let modules := names.map (`BetterBound.Problems ++ ·.toName)
-  let lemmas ← (modules.map (· ++ `EveryInput)).filterM fun m =>
-    (modToFilePath "." m "lean").pathExists
   let env ← importModules
-    ((`BetterBound.Certify :: modules ++ lemmas).map fun module => { module }).toArray {} (loadExts := true)
+    ((`BetterBound.Certify :: modules).map fun module => { module }).toArray {} (loadExts := true)
   for module in modules do
     let (found, _, _) ← MetaM.toIO (facts module)
       { fileName := "problem-facts", fileMap := default, maxHeartbeats := 0 } { env }

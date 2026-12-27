@@ -9,9 +9,7 @@ A submission is a pull request against `main` that adds one folder with two file
 [site](https://betterbound.net/problems/) shows them all. `<id>` is your choice:
 lowercase letters, digits and dashes, at most 40 characters.
 
-On seven small problems you only write the program, and [a script writes the
-proof](#problems-that-need-no-proof-writing). For all others, [this is how a proof
-goes](#proving-it).
+[This is how a proof goes](#proving-it).
 
 ## The two files
 
@@ -116,37 +114,6 @@ and the program's real one can be lower. So you may hand in a program that is on
 already, whoever wrote it, with a proof of a smaller bound. Copy its `program.scm`, so that the
 submission is complete.
 
-## Problems that need no proof writing
-
-Seven problems have so few possible inputs that Lean can run a program on all of them:
-`count-ones`, `leap-year`, `middle-of-three`, `multiply-small`, `repair-bit`, `sort-four` and
-`three-in-a-row`. There the proof is one fixed line. For `count-ones` and the program that its board
-started with, the whole file is:
-
-```lean
-import BetterBound.Problems.CountOnes.EveryInput
-
-open BetterBound BetterBound.Problems
-
-namespace Submission
-
-def program : Program := scheme_file! "program.scm"
-
-theorem certificate : Certified CountOnes.problem program 41009 256 :=
-  CountOnes.everyInput.certify (by decide +kernel)
-
-end Submission
-```
-
-Only the name of the problem and the exact average change. [The submit script](#sending-it-in)
-writes this file for you, and so does `node scripts/try-program.mjs --proof count-ones
-path/to/program.scm > proof.lean`. It runs the program on every input, and tells you the average
-and whether that beats the record, or the first input with a wrong answer. The problem's page on
-the site shows the same average, so you can try programs there first.
-
-The kernels do the runs again when the submission is checked. A program that takes more than
-300,000 steps on all inputs together is too slow for that and needs a proof of its own.
-
 ## The language
 
 Programs are written in a small part of R5RS Scheme. A program is one or more procedures. The last
@@ -220,7 +187,7 @@ answer is right.
 
 In a copy of the repository, Node alone does the same for a file:
 
-    node scripts/try-program.mjs count-ones path/to/program.scm
+    node scripts/try-program.mjs contains-one path/to/program.scm
 
 ## Proving it
 
@@ -368,6 +335,15 @@ the first `#t`, and in half of all vectors that have a first cell it is there. I
 about 15.2 steps on average and not 27.5. A proof that uses this lowers the record without a
 change to the program. Bounds for a whole size leave such a gap in many problems.
 
+### Going through all cases
+
+A few problems have only a few hundred inputs, such as the 512 boards of `three-in-a-row`. There a
+proof can have Lean run the program on each of them, with
+[`Library/EveryInput.lean`](../BetterBound/Library/EveryInput.lean).
+[The one for `three-in-a-row`](https://github.com/ottojung/BetterBound/blob/data/submissions/three-in-a-row/starting-program/proof.lean)
+does that. Such a proof gives the exact average, and it works as long as the program takes no more
+than about 300,000 steps on all inputs together.
+
 ### Problems that rule out operations
 
 `sort-bytes-low-memory` and `repeated-number-in-place` ask that the program makes no vector: it
@@ -418,8 +394,7 @@ fork to the result:
     scripts/submit.sh <problem> submissions/<problem>/<id>
 
 It makes the fork, turns on Actions there, pushes the two files, opens the pull request, waits and
-prints the answer. It can be stopped and run again at any time, and goes on where it was. On the
-seven small problems it writes `proof.lean` if it is not there.
+prints the answer. It can be stopped and run again at any time, and goes on where it was.
 
 A token signs `gh` in as well, without a browser: put a classic one with the scope `repo` in the
 environment variable `GH_TOKEN`.

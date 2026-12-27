@@ -120,14 +120,8 @@ ci = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]
 key = next(s["with"]["key"] for s in ci["checker"]["steps"] if s.get("id") == "before")
 covered = {p for g in re.findall(r"'([^']*)'", key) for p in glob.glob(g, recursive=True)}
 reads = {"scripts/" + s for s in re.findall(r"scripts/([\w./-]+)", " ".join(s.get("run", "") for s in ci["checker"]["steps"] if s.get("id") != "facts"))}
-reads |= {"scripts/check-submission.sh", "scripts/ci/modules.py", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
-todo = ["scripts/try-program.mjs"]
-while todo:
-    at = todo.pop()
-    new = {os.path.normpath(os.path.join(os.path.dirname(at), f)) for f in re.findall(r'(?:from|import) "(\.[^"]*)"', open(at).read())} - reads
-    reads |= new
-    todo += new
-want(len(reads) > 12 and reads <= covered, f"the checker's tests run again when a file that they read changes {sorted(reads - covered)}")
+reads |= {"scripts/check-submission.sh", "scripts/ci/modules.py", "scripts/made_with.py", "scripts/scheme.py"}
+want(len(reads) > 8 and reads <= covered, f"the checker's tests run again when a file that they read changes {sorted(reads - covered)}")
 
 # Only what a submission names is built, and only if it is a module of ours or of Mathlib.
 sys.path.insert(0, "scripts/ci")

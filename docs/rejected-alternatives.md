@@ -90,6 +90,10 @@ contributors". So the first submission sets the record.
 program told whether a new one is. It needed a proof of our own. Now the website says that it can't
 tell, and the checker decides.
 
+**Problems without proof writing.** Where a problem had only a few hundred inputs, a tool ran the program
+on all of them and wrote the proof. That made two ways to submit, and it was a reason to keep
+inputs small that could be of any size. @ottojung: "I think we should just stick to proofs."
+
 **A question before an agent submits.** The text for agents told them to ask the person whose account
 it is, and the script did nothing without a `--yes`. @ottojung: "delete the cautious warnings for
 agents that prevent them from submitting algorithms automatically".
