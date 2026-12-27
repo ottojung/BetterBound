@@ -209,8 +209,8 @@ make the others when somebody asks for them (`site/js/long.js`).
 
 `scripts/scale/test.py` sees to it that this stays quick. It records submissions and builds the website
 with 5,000 made-up problems and 50,000 made-up submissions, and fails when a step gets slow or a file
-large. `.github/workflows/scale.yml` runs it every week, and at a tenth of that size for a change to the
-scripts that it tries out.
+large. `.github/workflows/scale.yml` runs it every week, and after a merge that changes the scripts it tries
+out. Before such a merge, run it yourself. `scripts/scale/test.py 500 5000` takes a quarter of a minute.
 
 Its address is `url` in `config/site.json`, and the same in `scripts/submit.sh` and the guides. The
 domain itself is set in the repository's settings (Settings, Pages, Custom domain), because GitHub
