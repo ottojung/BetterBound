@@ -11,8 +11,10 @@ import * as long from "./long.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip"), built = app.innerHTML;
 const come = () => { meter.start(app); tryit.start(app); };
+let used = false; // whether the visitor has done anything here yet
+for (const what of ["input", "click"]) document.addEventListener(what, () => { used = true; }, { capture: true });
 
-const trouble = (e) => `<section class="band"><div class="wrap"><h1>The records did not load</h1>
+const trouble = (e) => `<section class="band trouble"><div class="wrap"><h1>The records did not load</h1>
     <p class="intro">Reload the page to try again. (${esc(e.message)})</p></div></section>`;
 
 // Whether this is what the build drew. The browser writes some markup in its own way, so it has to
@@ -24,14 +26,26 @@ function same(html) {
 }
 
 async function draw() {
-  const chosen = location.search !== "";
+  const chosen = document.documentElement.classList.contains("waiting"); // set at the top of the page
   if (!chosen) come();
   try {
     const { title, html } = await page(await data.site("{{version}}"), names(location.pathname), new URLSearchParams(location.search));
-    if (!same(html)) { app.innerHTML = html; come(); } else if (chosen) come();
+    if (!same(html) && (chosen || !used)) { app.innerHTML = html; come(); } else if (chosen) come();
     document.title = full(title);
-  } catch (e) { if (chosen) app.innerHTML = trouble(e); } // otherwise the page can still be read
-  document.documentElement.classList.remove("waiting");
+  } catch (e) {
+    if (chosen) app.innerHTML = trouble(e); // otherwise the page can still be read
+    throw e;
+  } finally { document.documentElement.classList.remove("waiting"); }
+}
+const drawn = draw();
+drawn.catch(() => {});
+
+// Does what needs the records, once they are there. If they did not load, the page says so.
+async function then(act) {
+  try { await drawn; await act(); } catch (e) {
+    if (!app.querySelector(".trouble")) app.insertAdjacentHTML("afterbegin", trouble(e));
+    scrollTo(0, 0);
+  }
 }
 
 document.addEventListener("click", async (e) => {
@@ -44,7 +58,7 @@ document.addEventListener("click", async (e) => {
     } catch { copy.textContent = "Select and copy"; }
     setTimeout(() => { copy.textContent = "Copy"; }, 1600);
   }
-  if (more) long.more(more);
+  if (more) then(() => long.more(more));
   const rail = e.target.closest("[data-rail]");
   if (rail) rail.setAttribute("aria-expanded", String(rail.getAttribute("aria-expanded") !== "true"));
 });
@@ -71,8 +85,8 @@ document.addEventListener("submit", (e) => e.preventDefault());
 
 document.addEventListener("input", (e) => {
   tryit.typed(e.target);
-  if (e.target.matches("[data-filter]")) { narrow(e.target); return; }
-  if (e.target.matches("[data-find]")) long.find(e.target);
+  if (e.target.matches("[data-filter]")) { then(() => narrow(e.target)); return; }
+  if (e.target.matches("[data-find]")) then(() => long.find(e.target));
 });
 
 function showTip(target, x, y) {
@@ -92,5 +106,3 @@ document.addEventListener("focusin", (e) => {
 });
 document.addEventListener("focusout", () => { tip.hidden = true; });
 document.addEventListener("scroll", () => { tip.hidden = true; }, { passive: true });
-
-draw();

@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" href="{{root}}icon.png">
   <link rel="preload" href="{{root}}fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{root}}style.css?v={{version}}">
-  <script>if (location.search) document.documentElement.classList.add("waiting");</script>
+  <script>if (/[?&](q|topic|win|state|sort|problem|submission)=/.test(location.search)) document.documentElement.classList.add("waiting");</script>
 </head>
 <body>
   <a class="skip" href="#app">Skip to the content</a>

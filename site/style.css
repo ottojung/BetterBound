@@ -503,6 +503,7 @@ footer .built { font-size: .9rem; margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before { animation: none !important; transition: none !important; }
+  .waiting main { animation: hold 8s !important; } /* nothing moves here: it only hides */
 }
 @media (forced-colors: active) {
   .editor.colored pre { display: none; }
