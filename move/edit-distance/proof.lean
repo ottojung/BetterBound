@@ -126,7 +126,7 @@ theorem distance_le {n s t} (h : Changes n s t) : distance s t ≤ n := by
     | cons a s ih => rw [distance]; simp only [ite_true]; omega
   | one h _ ih => have := distance_change h; exact Nat.le_trans (this _) (by omega)
 
-theorem Changes.reverse {n s t} (h : Changes n s t) : Changes n s.reverse t.reverse := by
+theorem changes_reverse {n s t} (h : Changes n s t) : Changes n s.reverse t.reverse := by
   induction h with
   | none => exact .none _
   | one h _ ih =>
@@ -141,8 +141,8 @@ def table (s t : List Nat) (i j : Nat) : Nat := distance (s.take i).reverse (t.t
 
 theorem correct_table (s t : List Nat) : Correct s t (.int (table s t s.length t.length)) := by
   simp only [table, List.take_length]
-  exact ⟨_, rfl, by simpa using (changes_distance s.reverse t.reverse).reverse,
-    fun m h => distance_le h.reverse⟩
+  exact ⟨_, rfl, by simpa using changes_reverse (changes_distance s.reverse t.reverse),
+    fun m h => distance_le (changes_reverse h)⟩
 
 theorem table_top (s t : List Nat) (j : Nat) (h : j ≤ t.length) : table s t 0 j = j := by
   simp [table, distance]; omega
