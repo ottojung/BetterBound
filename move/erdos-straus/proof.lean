@@ -14,6 +14,8 @@ namespace Submission
 
 open Real (log)
 
+section
+
 /-- 1/b + 1/c = p/q, with the fractions cleared. -/
 def Pair (p q b c : Nat) : Prop := 0 < b ∧ 0 < c ∧ p * b * c = q * (b + c)
 
@@ -100,12 +102,16 @@ theorem not_pair_of_lt (h : 2 * q < p * b) {b' c : Nat} (hb : b ≤ b') (hc : b'
   rw [h3, Nat.mul_add, Nat.mul_assoc] at h5
   omega
 
+end
+
 /-!
 # The program for `erdos-straus`
 
 It tries every a up to n, and for each a every b until c would be below b. This file uses only
 Lean's core library.
 -/
+
+section
 
 def program : Program := scheme_file! "program.scm"
 
@@ -365,6 +371,8 @@ theorem spec (n : Nat) (hn : 0 < n) : program.Answers (args n) fun d k =>
     obtain ⟨a, h5, h6, b, c, h7, h8⟩ := (representable_iff hn).mp h
     exact h2 a (by omega) h5 h6 b c h7 h8
 
+end
+
 /-!
 # How much `erdos-straus` does in all
 
@@ -372,6 +380,8 @@ With p = 4a - n and q = na, `den` goes through numbers that are p apart, and `nu
 q/p + q²/(p den). So the sums over b, and then over a, are sums of 1/x for numbers x that are
 the same distance apart. A logarithm is at least as large as such a sum.
 -/
+
+section
 
 /-- 1/x is at most what the logarithm grows by up to x, divided by the distance. -/
 theorem inv_le_log {x p : ℝ} (hp : 0 < p) (hx : 0 < x) :
@@ -617,6 +627,8 @@ theorem allTakes_le : 6400 * sumFrom (takesAt n) 1 n ≤
     refine (mul_le_mul_of_nonneg_left h3 (by norm_num)).trans (le_of_eq ?_)
     simp only [μ]; ring
   exact_mod_cast h4
+
+end
 
 /-- The size of an input, which decides how likely it is. -/
 def size (x : problem.Input) : ℕ := x

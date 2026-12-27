@@ -13,6 +13,8 @@ open BetterBound BetterBound.Problems BetterBound.Problems.Prime
 
 namespace Submission
 
+section
+
 def program : Program := scheme_file! "program.scm"
 
 /-- `v` answers the question `q`: `#t` if it is so, and `#f` if not. -/
@@ -125,6 +127,8 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k => Correct n d ∧ k �
   simp only [Program.Answers, args, putAll, Data.put]
   exact (prime_spec n 0).mono fun v s ⟨⟨b, h1, h2⟩, _, h3⟩ =>
     ⟨.bool b, h1, Data.says_bool h2, by omega⟩
+
+end
 
 /-!
 # How often `prime` takes a number away

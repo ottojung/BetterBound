@@ -1,4 +1,5 @@
 import BetterBound.Problems.ThreeFriends
+import BetterBound.Problems.Reach.Task
 import BetterBound.Certify
 
 /-! # The starting program for `three-friends`
@@ -8,7 +9,7 @@ marked.
 -/
 
 set_option linter.unusedSimpArgs false
-open BetterBound BetterBound.Problems BetterBound.Problems.ThreeFriends
+open BetterBound BetterBound.Problems
 
 namespace Submission
 
@@ -17,6 +18,8 @@ namespace Submission
 namespace Reach
 
 open BetterBound.Problems.Reach
+
+section
 
 /-- The program. -/
 def reference : Program := scheme! "
@@ -281,7 +284,14 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   · have h1 : longest v 1 (v - 1) ≤ v.log2 := longest_log (by omega) (by omega) (by omega)
     simp only at h ⊢; omega
 
+end
+
 end Reach
+
+open BetterBound.Problems.ThreeFriends
+
+
+section
 
 open Reach (Holds)
 
@@ -507,6 +517,8 @@ theorem spec (v : Nat) (pairs : Pairs) (hv : ∀ p ∈ pairs, p.1 < v ∧ p.2 < 
   refine ⟨.bool b, rfl, Data.says_bool (h2.trans ?_), by omega⟩
   simp only [Bool.false_eq_true, false_or, Nat.zero_le, true_and]
   exact ⟨fun ⟨a, _, b, c, h⟩ => ⟨a, b, c, h⟩, fun ⟨a, b, c, h⟩ => ⟨a, (hv _ h.1).1, b, c, h⟩⟩
+
+end
 
 theorem pairs_in {v : ℕ} (g : Group v) : ∀ p ∈ pairsOf g, p.1 < v ∧ p.2 < v := by
   intro p hp

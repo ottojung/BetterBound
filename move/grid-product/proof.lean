@@ -12,6 +12,8 @@ open BetterBound BetterBound.Problems BetterBound.Problems.GridProduct
 
 namespace Submission
 
+section
+
 def program : Program := scheme_file! "program.scm"
 
 variable {k : Nat}
@@ -234,6 +236,8 @@ theorem spec (a b : Grid k) : program.Answers (args a b) fun d n =>
   refine (fillGrid_spec ha' hb' k 0 _ _ [] (by omega) (by simp) rfl
     (fun m h hm => absurd hm (by omega))).mono fun v s ⟨h6, h7, h8⟩ =>
       ⟨_, holds_iff.mpr ⟨_, h6, h7⟩, rfl, by omega⟩
+
+end
 
 theorem sizedBy : SizedBy problem size 16 := sizedBy_sized (fun k => Grid k × Grid k) 16
 

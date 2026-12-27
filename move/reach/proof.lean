@@ -12,6 +12,8 @@ open BetterBound BetterBound.Problems BetterBound.Problems.Reach
 
 namespace Submission
 
+section
+
 def program : Program := scheme_file! "program.scm"
 
 /-! ## Rounds on lists -/
@@ -254,6 +256,8 @@ theorem spec (v : Nat) (roads : Roads) (hv : 0 < v) (hr : ∀ r ∈ roads, r.1 <
   · rw [show ((v : Int) - 1).toNat = v - 1 by omega]; simp [hi]
   · have h1 : longest v 1 (v - 1) ≤ v.log2 := longest_log (by omega) (by omega) (by omega)
     simp only at h ⊢; omega
+
+end
 
 /-- The size of an input, which decides how likely it is. -/
 def size (x : problem.Input) : ℕ := x.1

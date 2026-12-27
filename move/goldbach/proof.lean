@@ -1,4 +1,5 @@
 import BetterBound.Problems.Goldbach
+import BetterBound.Problems.Prime.Task
 import BetterBound.Certify
 import BetterBound.Library.Extend
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -10,7 +11,7 @@ that sum, until it finds two primes. It tests primes with the reference program 
 whose procedures come first here too.
 -/
 
-open BetterBound BetterBound.Problems BetterBound.Problems.Goldbach
+open BetterBound BetterBound.Problems
 
 namespace Submission
 
@@ -19,6 +20,8 @@ namespace Submission
 namespace Prime
 
 open BetterBound.Problems.Prime
+
+section
 
 /-- The program. -/
 def reference : Program := scheme! "
@@ -152,6 +155,8 @@ theorem spec (n : Nat) : reference.Answers (args n) fun d k => Correct n d ∧ k
   exact (prime_spec n 0).mono fun v s ⟨⟨b, h1, h2⟩, _, h3⟩ =>
     ⟨.bool b, h1, Data.says_bool h2, by omega⟩
 
+end
+
 theorem takes_le_log (n k : ℕ) : ∀ d : ℕ, 2 ≤ d →
     (takes n d k : ℝ) ≤ n * (Real.log (d + k - 1) - Real.log (d - 1)) := by
   induction k with
@@ -203,6 +208,11 @@ theorem cost_le {n l : ℕ} (hl : n.log2 ≤ l) : 10 * cost n ≤ n * (270 + l *
     _ = _ := by ring
 
 end Prime
+
+open BetterBound.Problems.Goldbach
+
+
+section
 
 open Prime (IsPrime Says says_true says_false cost prime_spec)
 
@@ -338,6 +348,8 @@ theorem spec (m T : Nat) (hT : ∀ p q, p + q ≤ m → cost p + cost q ≤ T) :
   enter
   exact (evens_spec m T hT (m / 2) 4 _ (by omega) (by omega) rfl).mono
     fun v s ⟨⟨b, h1, h2⟩, h3⟩ => ⟨.bool b, h1, Data.says_bool h2, by omega⟩
+
+end
 
 open BetterBound.Problems.Prime (cost cost_le)
 
