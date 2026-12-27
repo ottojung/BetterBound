@@ -73,7 +73,7 @@ def look(chosen):
         return {}
     modules = [m for n in chosen for m in (f"BetterBound.Problems.{n}", f"BetterBound.Problems.{n}.EveryInput")
                if os.path.exists(os.path.join(ROOT, m.replace(".", "/") + ".lean"))]
-    subprocess.run(["lake", "build", "Tools.Runner", *modules], cwd=ROOT, check=True, stdout=sys.stderr)
+    subprocess.run(["lake", "build", "BetterBound.Certify", "Tools.Runner", *modules], cwd=ROOT, check=True, stdout=sys.stderr)
     out = subprocess.run(["lake", "env", "lean", "--run", "scripts/problem-facts.lean", *chosen], cwd=ROOT, stdout=subprocess.PIPE, text=True)
     if out.returncode:  # it says there what is wrong with itself
         sys.exit(out.stdout or "the facts could not be read")
