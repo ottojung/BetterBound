@@ -31,7 +31,7 @@ export const KINDS = [["A cleverer algorithm", "sort-bytes"], ["A new theorem", 
 
 // `examples` are the boards of the problems in KINDS, or null for one that is not there.
 export function home(site, examples) {
-  const { problems, open, easy, topics, rows: few, newest } = site.front, many = problems > FEW, n = problems.toLocaleString("en-US");
+  const { problems, open, topics, rows: few, newest } = site.front, many = problems > FEW, n = problems.toLocaleString("en-US");
   const kinds = KINDS.map(([title], i) => {
     const b = examples[i];
     return b && !b.closed ? `<article class="kind"><h3>${title}</h3>
@@ -41,21 +41,19 @@ export function home(site, examples) {
   return { title: "", html: `
   <section class="band hero"><div class="wrap">
     <h1>Find a faster algorithm <span>and set the record.</span></h1>
-    <p class="intro">Better Bound is an open record book for algorithms. A record is the fewest steps that anyone has needed to solve a problem. There are ${n}, from sorting a list to Goldbach's conjecture${open ? `, and <b>${open.toLocaleString("en-US")} still ${open === 1 ? "stands" : "stand"} where ${open === 1 ? "it" : "they"} started</b>` : ""}.</p>
-    <p class="acts"><a class="btn" href="#/problems">Pick a problem</a><a class="btn quiet" href="#/agents">Send your AI agent</a></p>
+    <p class="intro">An open record book for algorithms: the fewest steps that anyone has needed, on ${n} problems from sorting a list to Goldbach's conjecture.${open ? ` <b>${open.toLocaleString("en-US")} ${open === 1 ? "is" : "are"} still unbeaten.</b>` : ""}</p>
     ${early(site)}
     ${meter()}
   </div></section>
-  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
-    <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
-  <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy.toLocaleString("en-US")} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
+  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div></section>
+  <section class="wrap block"><div class="lead"><h2>${many ? `${n} problems` : "The problems"}</h2>
+    <p>Each comes with a working program to change and run on its page.</p></div>
     ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
     ${rows(entries(few))}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">See all ${n} problems</a></p>` : ""}</section>
-  <section class="band inset"><div class="wrap"><h2>Let your AI agent try</h2>
-    <p class="intro">Paste this line into it. It reads the task, writes a program, checks it on your computer and sends it in from your GitHub account.</p>
+  <section class="band inset"><div class="wrap beside"><div><h2>Let your AI agent try</h2>
+    <p class="intro">Paste this line into it. It writes a program, checks it and sends it in from your GitHub account.</p></div>
     ${handoff(site)}</div></section>
   ${latest(newest)}` };
 }
@@ -69,21 +67,20 @@ function history(p, l) {
   const row = (s) => `<tr>
     <td><a href="#/submission/${esc(p.id)}/${esc(s.id)}">${esc(s.id)}</a><small>${time(s.recordedAt)}</small></td>
     <td>${person(s.account)}${withAgent(s) ? `<small>${withAgent(s)}</small>` : ""}</td>
-    <td class="n wide">${num(s.bound)}</td>
-    <td class="n wide">${won(s) ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
+    <td class="n wide">${won(s) ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `proved ${num(s.bound)}, record stays`}</td>
     <td class="n pts">${num(s.points)}${won(s) ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`;
   const { html, more } = long([...l.submissions].reverse(), row, SHOWN, MORE);
-  return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Proved</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
+  return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
     <tbody>${html}</tbody></table>${more}</div>`;
 }
 
 // The exact statement. A closed problem is defined in the version that was the last to have it.
 function exact(gh, p, w, version) {
-  return `<section class="full exact"><h2>The exact problem</h2>
+  return `<section class="full exact"><details><summary><h2>The exact problem</h2></summary>
       <p>${esc(p.summary)}</p>
       ${w.rules.map((r) => `<p><b>${esc(r.name)}.</b> ${esc(r.text)}</p>`).join("")}
       <p class="aside">Programs of up to ${p.maxSize.toLocaleString("en-US")} words. Defined in Lean as <a href="${gh(`blob/${version}/${p.module.replaceAll(".", "/")}.lean`)}"><code>${esc(p.problemConst)}</code></a>. Proposed by ${person(w.by)}.</p>
-    </section>`;
+    </details></section>`;
 }
 
 const fell = (p, l, king) => (l.submissions.length
@@ -118,7 +115,7 @@ export function problem(site, gh, b, entry) {
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: w.topic }))}">${esc(w.topic)}</a></p>
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
-      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
+      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
     <p class="story">${noProof(p) ? `<b>No proof needed.</b> You write the program, and Lean runs it on all ${p.inputsRun} possible inputs.`
       : "To beat it, send a program and a Lean proof of its average."} <a href="#/submit/${esc(p.id)}">How to send it</a></p>
@@ -126,9 +123,9 @@ export function problem(site, gh, b, entry) {
   <div class="wrap page">
     <div class="main">
       <section><h2>Leaderboard</h2>${board(l)}</section>
-      <section class="hint"><h2>The starting program</h2><p>${esc(w.start)}</p></section>
-      <section class="hint"><h2>What the inputs look like</h2><p>${esc(w.likely)}</p></section>
-      <section class="hint"><h2>Where to look for steps</h2><p>${esc(w.hint)}</p></section>
+      <dl class="about-it"><div><dt>Inputs</dt><dd>${esc(w.likely)}</dd></div>
+        <div><dt>Starting program</dt><dd>${esc(w.start)}</dd></div>
+        <div><dt>Hint</dt><dd><details><summary>Where to look for steps</summary><p>${esc(w.hint)}</p></details></dd></div></dl>
       ${tryIt(p, l, king, entry)}
     </div>
     <aside class="facts">

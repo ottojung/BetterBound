@@ -19,7 +19,7 @@ export function tryIt(p, l, king, entry) {
     ["The starting program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`]];
   const { runs, kind } = many(p);
   return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, judge: p.judge, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>
-    <p>This is ${king ? "the program that holds the record" : "the starting program"}. Change it, run it, and see how many steps it takes.${noProof(p) ? "" : " The record is the average that was proved, so a program may really take fewer steps. Proving that beats the record too."}</p>
+    <p>This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.${noProof(p) ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
     <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the program…</textarea></div>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
@@ -27,7 +27,7 @@ export function tryIt(p, l, king, entry) {
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
-    <p class="aside">The language is a small part of R5RS Scheme. You can also write an input as a calculation, such as (+ 1 5), and that costs no steps. <a href="#/how/language">What you can write, and what it costs</a></p></section>`;
+    <p class="aside"><a href="#/how/language">The language</a> is a small part of R5RS Scheme. An input can also be a calculation, such as <span class="whole">(+ 1 5)</span>.</p></section>`;
 }
 
 /* What a run shows */
@@ -112,6 +112,7 @@ async function load(box, href) {
     const r = await fetch(href);
     if (!r.ok) throw new Error(r.status);
     area.value = alone(await r.text());
+    area.rows = Math.min(18, Math.max(8, area.value.split("\n").length + 1));
     keep(box.dataset.try, null);
   } catch { area.value = "; The program did not load. Reload the page to try again."; }
   color(box);
