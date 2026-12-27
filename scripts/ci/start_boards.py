@@ -10,7 +10,6 @@ repository for git. Then start the Website workflow.
 """
 
 import os
-import shutil
 import sys
 import tempfile
 
@@ -25,8 +24,7 @@ def main():
         import databranch as data
 
         def change():
-            for name in ("problems", "submissions"):
-                shutil.rmtree(data.path(name), ignore_errors=True)
+            data.git("rm", "-rqf", "--sparse", "--ignore-unmatch", "problems", "submissions")
             if os.path.exists(data.path("queue.json")):
                 os.remove(data.path("queue.json"))
             data.build_index()

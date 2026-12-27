@@ -1,6 +1,9 @@
 """Build the static website from main's site source and the data branch.
 
-    build.py --data DATA_DIR --out OUT_DIR [--data-commit SHA]
+    build.py --data DATA --out OUT_DIR [--data-commit SHA]
+
+DATA is a folder with the records or a git repository where the data branch is checked out
+(scripts/ci/records.py).
 
 The site only displays the repository: it copies site/ and puts every problem's
 ledger next to it as JSON, so the browser never calls GitHub. A submission's
@@ -29,7 +32,9 @@ import agent_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.append(os.path.join(ROOT, "scripts"))
+sys.path.append(os.path.join(ROOT, "scripts", "ci"))
 import made_with  # noqa: E402
+from records import records  # noqa: E402
 
 
 def stamp(out, url):
@@ -54,8 +59,7 @@ def stamp(out, url):
 def queue(data):
     """The waiting submissions, from the last sweep, with the limits as main has them now."""
     limits = json.load(open(os.path.join(ROOT, "config", "submissions.json")))
-    path = os.path.join(data, "queue.json")
-    last = json.load(open(path)) if os.path.exists(path) else {}
+    last = json.loads(next(data.many(["queue.json"]))) if "queue.json" in data.names else {}
     return {"paused": limits["paused"], **{k: limits[k] for k in ("perAccountPerDay", "mostPerAccountPerDay", "othersPerDay")},
             "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
 
@@ -76,25 +80,24 @@ def main():
     problems = json.load(open(os.path.join(ROOT, "site", "problems.json")))
     words = json.load(open(os.path.join(ROOT, "site", "words.json")))
     closed = json.load(open(os.path.join(ROOT, "site", "closed.json")))
-    ledgers = {}
-    for p in problems + [c["problem"] for c in closed]:
-        path = os.path.join(args.data, "problems", p["id"], "ledger.json")
-        if os.path.exists(path):
-            ledgers[p["id"]] = json.load(open(path))
-        else:
-            ledgers[p["id"]] = {
-                "problem": p["id"], "initialRecord": p["initialRecord"],
-                "record": p["initialRecord"], "issued": "0",
-                "balances": [], "submissions": []}
-    for pid, led in ledgers.items():
-        for s in led["submissions"]:
-            folder = os.path.join(args.data, "submissions", pid, s["id"])
-            with open(os.path.join(folder, "program.scm"), "rb") as f:
-                s.update(made_with.read(f.read())[0])
-            s["signed"] = os.path.exists(os.path.join(folder, "signature.json"))
-            dst = os.path.join(out_data, "programs", pid, s["id"] + ".scm")
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.copyfile(os.path.join(folder, "r5rs.scm"), dst)
+    data, ledgers = records(args.data), {}
+    known = {f"problems/{p['id']}/ledger.json": p for p in problems + [c["problem"] for c in closed]}
+    there = [name for name in known if name in data.names]
+    found = dict(zip(there, data.many(there)))
+    for name, p in known.items():
+        ledgers[p["id"]] = json.loads(found[name]) if name in found else {
+            "problem": p["id"], "initialRecord": p["initialRecord"],
+            "record": p["initialRecord"], "issued": "0",
+            "balances": [], "submissions": []}
+    entries = [(f"submissions/{pid}/{s['id']}/", s) for pid, led in ledgers.items() for s in led["submissions"]]
+    programs = data.many([folder + name for folder, _ in entries for name in ("program.scm", "r5rs.scm")])
+    for folder, s in entries:
+        s.update(made_with.read(next(programs))[0])
+        s["signed"] = folder + "signature.json" in data.names
+        dst = os.path.join(out_data, "programs", *folder.split("/")[1:3]) + ".scm"
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as f:
+            f.write(next(programs))
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     settings = json.load(open(os.path.join(ROOT, "config", "site.json")))
     site = {
@@ -105,7 +108,7 @@ def main():
         "closed": closed,
         "trial": settings["trial"],
         "ledgers": ledgers,
-        "queue": queue(args.data),
+        "queue": queue(data),
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,

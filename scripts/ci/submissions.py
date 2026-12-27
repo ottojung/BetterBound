@@ -292,9 +292,10 @@ def recorded_today():
     """How many submissions each account had recorded in the last day, first without those that
     `lowers` a record and then in all, and how many of all accounts did not beat a record."""
     accounts, others = {}, 0
+    yesterday = (now() - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for led in data.ledgers():
         for s in led["submissions"]:
-            if age(s["recordedAt"]) < datetime.timedelta(days=1):
+            if s["recordedAt"] > yesterday:
                 before, bound = fractions.Fraction(s["recordBefore"]), fractions.Fraction(s["bound"])
                 small, total = accounts.get(s["accountId"], (0, 0))
                 accounts[s["accountId"]] = small + (not lowers(before, bound)), total + 1
@@ -304,9 +305,9 @@ def recorded_today():
 
 def record_of(problem):
     """A problem's record as it is now."""
-    path = data.path("problems", problem, "ledger.json")
-    if os.path.exists(path):
-        return fractions.Fraction(json.load(open(path))["record"])
+    led = data.ledger(problem)
+    if led:
+        return fractions.Fraction(led["record"])
     return fractions.Fraction(next(p["initialRecord"] for p in data.problems() if p["id"] == problem))
 
 

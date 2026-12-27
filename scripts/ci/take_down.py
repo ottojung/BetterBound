@@ -2,7 +2,7 @@
 
     python3 scripts/ci/take_down.py DATA_DIR PROBLEM SUBMISSION
 
-DATA_DIR is a checkout of the data branch. Every other result on the board is judged again
+DATA_DIR is a checkout of the data branch, with all its files. Every other result on the board is judged again
 in the order in which they came: its points, the record before and after it, and the
 balances. Then commit with the reason in the message, which makes it public, and push. If
 the checker let the record through, repair the checker first: its pull request can be
@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import check_data  # noqa: E402
+from records import Folder  # noqa: E402
 
 F = fractions.Fraction
 
@@ -58,7 +59,7 @@ def main():
             e.update(record=led["record"], issued=led["issued"], submissions=len(led["submissions"]))
     write(index, entries, 2)
     site = os.path.join(check_data.ROOT, "site")
-    bad = check_data.check(root, json.load(open(os.path.join(site, "problems.json")))
+    bad = check_data.check(Folder(root), json.load(open(os.path.join(site, "problems.json")))
                            + [c["problem"] for c in json.load(open(os.path.join(site, "closed.json")))])
     sys.exit("\n".join(bad) if bad else 0)
 

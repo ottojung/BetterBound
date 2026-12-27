@@ -30,11 +30,11 @@ jobs:
         with:
           persist-credentials: false
       # If the records cannot be fetched or do not add up, this stops here and the site
-      # that is already published stays.
+      # that is already published stays. This gets the names of all files. The next steps get
+      # the contents that they read, which leaves out the proofs and the signatures
+      # (scripts/ci/records.py).
       - name: Fetch the data branch
-        run: |
-          git fetch --depth 1 origin data
-          git worktree add --detach data FETCH_HEAD
+        run: scripts/ci/fetch_data.sh data
       - name: The records add up
         run: python3 scripts/ci/check_data.py data
       - name: Build the site

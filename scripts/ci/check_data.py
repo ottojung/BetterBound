@@ -1,7 +1,8 @@
 """Check that the records on the data branch add up.
 
-    check_data.py DATA_DIR
+    check_data.py DATA
 
+DATA is a folder with the records or a git repository where the data branch is checked out (records.py).
 Plays every problem's ledger again from its starting record, in the order the submissions
 were recorded, and compares each record, award and balance with what the ledger says. It
 also checks that every submission has its files, that no file is left without an entry, and
@@ -15,6 +16,9 @@ import json
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from records import records  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 F = fractions.Fraction
 sys.set_int_max_str_digits(0)  # sums of points can have any number of digits
@@ -22,8 +26,8 @@ sys.set_int_max_str_digits(0)  # sums of points can have any number of digits
 FILES = {"program.scm", "proof.lean", "r5rs.scm", "verdict.json"}
 
 
-def ledger(problem, led, folder):
-    """The mistakes in one problem's ledger."""
+def board(problem, led, files):
+    """The mistakes in one problem's ledger. `files` has the names of each submission's files, by its id."""
     pid, bad = problem["id"], []
 
     def want(ok, what):
@@ -47,38 +51,38 @@ def ledger(problem, led, folder):
         if points:
             balances[s["account"]] = balances.get(s["account"], 0) + points
         ids.append(sid)
-        files = set(os.listdir(os.path.join(folder, sid))) if os.path.isdir(os.path.join(folder, sid)) else set()
-        want(files - {"signature.json"} == FILES, f"{sid} does not have its files")
+        want(files.get(sid, set()) - {"signature.json"} == FILES, f"{sid} does not have its files")
     want(len(set(ids)) == len(ids), "an id is used twice")
     want(F(led["record"]) == record, "the record is not the lowest bound")
     want({b["account"]: F(b["points"]) for b in led["balances"]} == balances
          and len(led["balances"]) == len(balances), "the balances are not the sums of the points")
     want(F(led["issued"]) == sum(balances.values()), "the points issued do not add up")
-    stored = set(os.listdir(folder)) if os.path.isdir(folder) else set()
-    want(stored == set(ids), f"submissions without an entry or the other way round: {sorted(stored ^ set(ids))}")
+    want(set(files) == set(ids), f"submissions without an entry or the other way round: {sorted(set(files) ^ set(ids))}")
     return bad
 
 
-def check(root, problems):
-    bad, index = [], {}
-    known = {p["id"] for p in problems}
-    for kind in ("problems", "submissions"):
-        folder = os.path.join(root, kind)
-        for pid in sorted(set(os.listdir(folder) if os.path.isdir(folder) else []) - known):
-            bad.append(f"{kind}/{pid} belongs to no problem")
-    for p in problems:
-        path = os.path.join(root, "problems", p["id"], "ledger.json")
-        folder = os.path.join(root, "submissions", p["id"])
-        if os.path.exists(path):
-            led = json.load(open(path))
-            bad += ledger(p, led, folder)
-            index[p["id"]] = (led["record"], led["issued"], len(led["submissions"]))
-        else:
-            if os.path.isdir(folder) and os.listdir(folder):
-                bad.append(f"{p['id']}: there are submissions but no ledger")
-    path = os.path.join(root, "index.json")
-    if os.path.exists(path):
-        for e in json.load(open(path)):
+def check(data, problems):
+    """The mistakes in all records, `data` being what `records` gives."""
+    bad, index, files = [], {}, {}
+    for name in data.names:
+        kind, _, rest = name.partition("/")
+        if kind == "problems":
+            files.setdefault(rest.split("/")[0], {})
+        elif kind == "submissions" and rest.count("/") < 2:
+            bad.append(f"{name} belongs to no submission")
+        elif kind == "submissions":
+            pid, sid, file = rest.split("/", 2)
+            files.setdefault(pid, {}).setdefault(sid, set()).add(file)
+    bad += [f"{pid} has records and is no problem" for pid in sorted(files.keys() - {p["id"] for p in problems})]
+    ledger = {f"problems/{p['id']}/ledger.json": p for p in problems}
+    bad += [f"{p['id']}: there are submissions but no ledger" for name, p in ledger.items() if files.get(p["id"]) and name not in data.names]
+    there = [name for name in ledger if name in data.names]
+    for name, text in zip(there, data.many(there)):
+        led, pid = json.loads(text), ledger[name]["id"]
+        bad += board(ledger[name], led, files[pid])
+        index[pid] = (led["record"], led["issued"], len(led["submissions"]))
+    if "index.json" in data.names:
+        for e in json.loads(next(data.many(["index.json"]))):
             if e["id"] in index and (e["record"], e["issued"], e["submissions"]) != index[e["id"]]:
                 bad.append(f"{e['id']}: index.json does not agree with the ledger")
     return bad
@@ -86,7 +90,7 @@ def check(root, problems):
 
 def main():
     site = os.path.join(ROOT, "site")
-    bad = check(sys.argv[1], json.load(open(os.path.join(site, "problems.json")))
+    bad = check(records(sys.argv[1]), json.load(open(os.path.join(site, "problems.json")))
                 + [c["problem"] for c in json.load(open(os.path.join(site, "closed.json")))])
     for b in bad:
         print(f"::error::{b}" if os.environ.get("GITHUB_ACTIONS") else f"FAIL {b}")
