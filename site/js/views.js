@@ -45,13 +45,13 @@ export function home(site, examples) {
     ${early(site)}
     ${meter()}
   </div></section>
-  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div></section>
   <section class="wrap block"><div class="lead"><h2>${many ? `${n} problems` : "The problems"}</h2>
     <p>Each comes with a working program to change and run on its page.</p></div>
     ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
     ${rows(entries(few))}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">See all ${n} problems</a></p>` : ""}</section>
+  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div></section>
   <section class="band inset"><div class="wrap beside"><div><h2>Let your AI agent try</h2>
     <p class="intro">Paste this line into it. It writes a program, checks it and sends it in from your GitHub account.</p></div>
     ${handoff(site)}</div></section>

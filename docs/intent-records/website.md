@@ -331,3 +331,15 @@ kind: requirement
 Making a page simpler takes away only what repeats something the page already shows. A plain
 white version with a third of the words was "way too simplistic" and "threw away useful and/or
 pretty parts".
+
+$id-1949051426791404
+title: The front page lists well-known problems first
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+After the headline and its drawing, the front page shows "the list of problem first", then
+what can set a new record, then the way to "send an agent on it".
+
+The problems in that list are "easily recognizable and maybe interesting, but mostly
+recognizable", such as 3-SAT. None of them is also an example of what sets a new record.

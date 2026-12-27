@@ -84,14 +84,19 @@ def line(p, words, ledger):
             "submissions": len(ledger["submissions"]), "king": king and {k: king[k] for k in ("account", "recordedAt")}}
 
 
+# The problems that the front page lists: ones that a programmer knows by name. The two in
+# KINDS (site/js/views.js) are shown in a section of their own there, so they are not here.
+KNOWN = ["three-sat", "prime", "multiply", "greatest-common-divisor", "edit-distance", "find-word"]
+
+
 def front(lines, ledgers):
     """What the front page shows: counts, topics, a few problems and the newest records."""
-    topics, turn = {}, []
+    topics = {}
     for e in lines:
         topics[e["topic"]] = topics.get(e["topic"], 0) + 1
-        turn.append(topics[e["topic"]])
-    # One problem of each topic before a second of any.
-    rows = [e for _, e in sorted(zip(turn, lines), key=lambda x: x[0])[:6]]
+    # When one of these has closed, another problem takes its place.
+    rest = [e for e in lines if e["id"] not in KNOWN and not e["featured"]]
+    rows = (sorted((e for e in lines if e["id"] in KNOWN), key=lambda e: KNOWN.index(e["id"])) + rest)[:len(KNOWN)]
     cuts = [(s["recordedAt"], e, s) for e in lines for s in ledgers[e["id"]]["submissions"] if s["points"] != "0"]
     newest = sorted(cuts, key=lambda c: c[0], reverse=True)[:5]
     return {"problems": len(lines), "open": sum(e["king"] is None for e in lines), "easy": sum(e["inputsRun"] > 0 for e in lines),

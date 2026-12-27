@@ -311,7 +311,11 @@ const PROGRAM = "; what it is\n(define (f x) \"<img>\")\n";
   delete st.lines;
   for (const [mine, other] of [[st, theirs], [st.front, theirs.front]]) assert.deepEqual(Object.keys(mine).filter((k) => !(k in other)), []);
   assert.deepEqual(theirs.front.topics, topics(built("problems.json")));
-  assert.equal(new Set(theirs.front.rows.map((e) => e.topic)).size, 6, "the front page shows six topics");
+  // The front page shows no problem twice, and its examples are the ones that the list puts first.
+  const shown = [...theirs.front.rows.map((e) => e.id), ...KINDS.map(([, id]) => id)];
+  assert.deepEqual([theirs.front.rows.length, new Set(shown).size], [6, 8], `the front page shows six problems and two examples: ${shown}`);
+  assert.deepEqual(KINDS.map(([, id]) => id).sort(), problems.map((p) => p.id).filter((id) => words[id].featured).sort());
+  assert.ok(theirs.front.rows[0].id === "three-sat" && theirs.front.rows[0].title.startsWith("3-SAT"));
   // Every address that carries a version carries the same one.
   const versions = new Set([theirs.version, ...[...readFileSync(join(out, "index.html"), "utf8").matchAll(/\?v=(\w+)/g), ...readFileSync(join(out, "js/main.js"), "utf8").matchAll(/(?:\?v=|data\.site\(")(\w+)/g)].map((m) => m[1])]);
   assert.equal(versions.size, 1);
