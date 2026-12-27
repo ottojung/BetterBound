@@ -247,9 +247,9 @@
   },
   {
     "id": "halving-game",
-    "record": null,
+    "record": "37709",
     "issued": "0",
-    "submissions": 0
+    "submissions": 1
   },
   {
     "id": "two-sat",

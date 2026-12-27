@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "halving-game",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 8384,
+    "exportSha256": "2a75cb2f0731c17508a816d173ba8568f2d36f6a09da6a2c08ae6a465c67d290",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52140927588",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "37709",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T16:58:53Z",
+   "recordBefore": "37709",
+   "recordAfter": "37709",
+   "pr": "166",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "b84fcf88214cabcbcd02c2dfa16147db260afab4",
+   "bound": "37709",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "37709",
+ "problem": "halving-game",
+ "issued": "0",
+ "initialRecord": "37709",
+ "balances": []
+}
