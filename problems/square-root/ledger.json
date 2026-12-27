@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "square-root",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 7588,
+    "exportSha256": "c7b866f737644545bc67c14aebf54cdc8eba8ae35b5815c6e21713b7de0033ba",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037252614",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "64502",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T01:31:15Z",
+   "recordBefore": "64502",
+   "recordAfter": "64502",
+   "pr": "149",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+   "bound": "64502",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "64502",
+ "problem": "square-root",
+ "issued": "0",
+ "initialRecord": "64502",
+ "balances": []
+}
