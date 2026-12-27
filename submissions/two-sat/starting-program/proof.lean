@@ -573,10 +573,8 @@ theorem bound (n : ℕ) : n * perUnknown n (2 * n + 1) + 12 =
     Lists.polyAt [12, 125, 184, 208] n + Lists.polyAt [0, 17, 20, 24] n * (2 * n + 1).log2 := by
   simp only [Lists.polyAt, perUnknown, perPlace, perRound, perCondition]; ring
 
-#eval ([7, 8, 9, 10, 11] : List Nat).map fun k =>
-  (Lists.polyMean 100 (Lists.logP [12, 125, 184, 208] [0, 17, 20, 24] 2 1 k) : Rat) / 2 ^ k
-
-theorem certificate : Certified problem program 10000000000 1 :=
+/-- The program takes at most 2,714,573,664 steps on average. -/
+theorem certificate : Certified problem program 2714573664 1 :=
   sizedBy.certify [12, 125, 184, 208] [0, 17, 20, 24] 2 1 9
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x.1 (conditions x.2) (by simp [conditions]) (allValid x.2)).mono
