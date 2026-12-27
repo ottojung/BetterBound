@@ -1,3 +1,3 @@
-import { number, few } from "../js/kinds.js";
+import { aNumber } from "../js/kinds.js";
 
-export default few([number(1, 400)], 400, (i) => [i + 1]);
+export default aNumber(2000, 1);

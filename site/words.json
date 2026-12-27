@@ -553,21 +553,21 @@
     "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
-    "plain": "Put four numbers from 0 to 3 in order, smallest first.",
+    "plain": "Put four whole numbers in order, smallest first.",
     "examples": [
       [
-        "(vector 3 2 1 0)",
-        "(vector 0 1 2 3)"
+        "(vector 9 42 3 0)",
+        "(vector 0 3 9 42)"
       ],
       [
         "(vector 2 0 3 0)",
         "(vector 0 0 2 3)"
       ]
     ],
-    "likely": "All 256 lists of four such numbers, each as likely as the next.",
+    "likely": "Four numbers of up to 10 binary digits on average, so from 0 to about 1,000, and sometimes far larger.",
     "start": "It compares neighbours six times, as bubble sort does, and swaps them where they are out of order.",
     "rules": [],
-    "hint": "Five comparisons are enough for four numbers. And there are only four different ones, so counting is another way."
+    "hint": "Five comparisons are enough for four numbers."
   },
   "sort-bits": {
     "featured": false,
@@ -787,43 +787,21 @@
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Count how many of 8 values are #t.",
+    "plain": "Count how many cells of a vector are #t.",
     "examples": [
       [
-        "(vector #t #f #t #t #f #f #f #f)",
+        "(vector #t #f #t #t #f)",
         "3"
       ],
       [
-        "(vector #t #t #t #t #t #t #t #t)",
-        "8"
+        "(vector #f #f)",
+        "0"
       ]
     ],
-    "likely": "All 256 vectors of 8 values, each as likely as the next.",
-    "start": "It goes along the row and adds 1 for every #t.",
+    "likely": "Vectors have 1,000 cells on average, and each cell is #t or #f with equal chance.",
+    "start": "It goes along the vector and adds 1 for every #t.",
     "rules": [],
-    "hint": "Most of the steps go to the loop: comparing the place with the end and moving on. Write out all 8 looks and that is gone."
-  },
-  "multiply-small": {
-    "featured": false,
-    "first": true,
-    "by": "ottojung",
-    "topic": "Arithmetic",
-    "win": "program",
-    "plain": "Multiply two numbers from 0 to 15.",
-    "examples": [
-      [
-        "10 3",
-        "30"
-      ],
-      [
-        "15 15",
-        "225"
-      ]
-    ],
-    "likely": "All 256 pairs, each as likely as the next.",
-    "start": "It adds up the first number, as many times as the second one says.",
-    "rules": [],
-    "hint": "Adding a number to itself doubles it, and two rounds of that make it four times as large. It also matters which of the two numbers does the counting."
+    "hint": "Every round pays for the loop as well: comparing the place with the end and moving on. A round could look at more than one cell."
   },
   "leap-year": {
     "featured": false,
@@ -831,23 +809,23 @@
     "by": "ottojung",
     "topic": "Arithmetic",
     "win": "program",
-    "plain": "Say whether a year from 1 to 400 is a leap year. Every fourth year is one, but of the years 100, 200, 300 and 400 only the last.",
+    "plain": "Say whether a year is a leap year. Every fourth year is one, but of the years that end in 00 only every fourth.",
     "examples": [
       [
-        "28",
+        "2028",
         "#t"
       ],
       [
-        "300",
+        "1900",
         "#f"
       ],
       [
-        "400",
+        "2000",
         "#t"
       ]
     ],
-    "likely": "Every year from 1 to 400, all equally likely. After that the calendar repeats.",
-    "start": "It takes 100 away until the year within the century is left, then does the same with 20 and with 4.",
+    "likely": "Every year from 1 on. They are 2,000 on average, and late years are rarer than early ones.",
+    "start": "It takes 400 away from the year until less than that is left, then does the same with 100 and with 4.",
     "rules": [],
     "hint": "The two lowest binary digits of the year already say whether 4 divides it."
   },
@@ -857,7 +835,7 @@
     "by": "ottojung",
     "topic": "Sorting",
     "win": "program",
-    "plain": "Take three numbers from 0 to 7 and give back the one in the middle.",
+    "plain": "Take three whole numbers and give back the one in the middle.",
     "examples": [
       [
         "6 1 4",
@@ -868,10 +846,10 @@
         "5"
       ]
     ],
-    "likely": "All 512 ways to pick three such numbers, each as likely as the next.",
+    "likely": "Three numbers of up to 10 binary digits on average, so from 0 to about 1,000, and sometimes far larger.",
     "start": "It asks four times which of two numbers is smaller or larger.",
     "rules": [],
-    "hint": "Three comparisons are always enough, and sometimes two are."
+    "hint": "Three comparisons are always enough, and sometimes two are. A comparison costs as much as the smaller number is long."
   },
   "rule-110": {
     "featured": false,

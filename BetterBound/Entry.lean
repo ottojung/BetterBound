@@ -1,4 +1,4 @@
-import BetterBound.EveryInput
+import BetterBound.Data
 import BetterBound.Problem
 
 /-!
@@ -8,9 +8,7 @@ A problem's file `BetterBound/Problems/<Name>.lean` declares, in the namespace o
 that name:
 
 * `problem`, the definition;
-* `entry`, what cannot be worked out from it;
-* `listing`, if a program can be run on every input. Then `EveryInput.lean` in the problem's
-  folder has `everyInput`, the lemma that such a proof uses.
+* `entry`, what cannot be worked out from it.
 
 It holds no program and no record: both come from submissions. `scripts/problem-facts.lean`
 reads all other facts off the definition, so none of them is written twice.

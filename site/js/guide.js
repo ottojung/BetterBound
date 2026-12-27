@@ -5,10 +5,8 @@ import { lean, scheme } from "./paint.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
-import { address, noProof } from "./catalog.js";
 import { first } from "./board.js";
 import { early, lasts } from "./rules.js";
-import { proofFile, proofFor } from "./proof.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -111,7 +109,7 @@ export function how(site, gh) {
     <p class="lede">Dave leads the board now, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
   <div class="wrap block"><div class="cols two">
     <div><h2>What the average is</h2><p>Each problem says how likely each input is. If half of all lists are empty, one step saved on the empty list lowers the average by half a step.</p></div>
-    <div><h2>What a proof has to show</h2><p>That the program is right on every input, and that its average is no higher than you say. Proofs are written in Lean, so a computer can check them. On problems with only a few hundred inputs there is <a href="${esc(address({ proof: "none" }))}">no proof to write</a>: Lean simply runs them all.</p></div></div></div>
+    <div><h2>What a proof has to show</h2><p>That the program is right on every input, and that its average is no higher than you say. Proofs are written in Lean, so a computer can check them.</p></div></div></div>
   <section class="band inset strong"><div class="wrap"><h2>Why Better Bound</h2><div class="cols two">${strong(site, gh)}</div></div></section>
   ${language(gh)}
   <div class="wrap block"><h2>It all runs on GitHub</h2>
@@ -135,40 +133,8 @@ const FILES = (p, file) => `submissions/${p.id}/your-folder-name/${file}`;
 
 const AGENT = (gh) => `If an AI agent made the program, its first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.`;
 
-// Sending a program on a problem whose every input Lean runs.
-function submitProgram(site, gh, list, { problem: p, ledger: l }) {
-  const n = p.inputsRun;
-  return { title: "Submit", html: `
-  <section class="band"><div class="wrap"><h1>Beat a record</h1>
-    <p class="intro">This problem has only ${n} possible inputs, so there is no proof to write: Lean runs your program on all ${n}. All you need is a browser and a GitHub account.</p>
-    ${picker(list, "submit", p)}
-    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p>
-    ${early(site)}</div></section>
-  <div class="wrap block guide">
-    <section><h2>Write a program</h2><div>
-      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. ${goal(l)} The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
-    <section><h2>Make your own copy</h2><div>
-      <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub, then open the <b>Actions</b> tab of your fork and press the green button that turns workflows on. The check will run there.</p></div></section>
-    <section><h2>Add two files</h2><div>
-      <p>In your fork, choose <b>Add file</b>, then <b>Create new file</b>. Type this as its name, with a folder name of your own: lowercase letters, digits and dashes.</p>
-      ${code(FILES(p, "program.scm"))}
-      <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${AGENT(gh)}</p>
-      <p>Add a second file on the same branch, in the same folder:</p>
-      ${code(FILES(p, "proof.lean"))}
-      <p>It is always the same text, apart from the average. When a run on all ${n} inputs beats the record, the problem's page shows it with your number filled in. ${l.record === null ? "NUM and DEN are the top and bottom of the average" : "For the starting program it is"}:</p>
-      ${code(proofFor(p, l.initialRecord), lean)}</div></section>
-    <section><h2>Send it</h2><div>
-      <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes two or three minutes. Your files are public now, and an open pull request keeps your place while the check runs.</p>
-      <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer says what.</p>
-      ${queueLine(site)}
-      <p>What you send is public and comes in under <a href="${gh("blob/main/CONTRIBUTING.md#license")}">the AGPL version 3</a>.</p>
-      ${lasts(site)}</div></section>
-  </div>` };
-}
-
 export function submit(site, gh, list, board) {
   const { problem: p, ledger: l } = board;
-  if (noProof(p)) return submitProgram(site, gh, list, board);
   const { n, d } = l.record === null ? {} : rat(l.record), start = first(l);
   const below = d === 1n && n > 1n ? `${n - 1n} 1` : "NUM DEN", folder = `submissions/${p.id}/your-folder-name`;
   return { title: "Submit", html: `
@@ -188,10 +154,21 @@ export function submit(site, gh, list, board) {
       <p>The second is the proof.</p>
       ${code(FILES(p, "proof.lean"))}
       <p>It ends with a theorem named <code>certificate</code>. The two numbers at the end of its first line are the average you prove, as the top and bottom of any fraction.</p>
-      ${code(proofFile(["BetterBound.Certify", p.module], `-- your lemmas
+      ${code(`import BetterBound.Certify
+import ${p.module}
+
+open BetterBound BetterBound.Problems
+
+namespace Submission
+
+def program : Program := scheme_file! "program.scm"
+
+-- your lemmas
 
 theorem certificate : Certified ${p.module.split(".").pop()}.problem program ${below} := by
-  ...`), lean)}
+  ...
+
+end Submission`, lean)}
       <p>The proof is the hard part, so start from one that is there already: <a href="${start ? gh(`blob/data/submissions/${p.id}/${start.id}/proof.lean`) : "#/problems"}">${start ? "the proof about the starting program" : "a proof on a problem like this one"}</a>. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
     <section><h2>Check it at home</h2><div><p>GitHub will check the files as well, but at home you see mistakes much sooner. Install <a href="https://lean-lang.org/install/">Lean</a>, keep about ${site.setupGB} GB of disk space free, and run:</p>
       ${code(`lake exe cache get

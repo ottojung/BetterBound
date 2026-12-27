@@ -4,13 +4,11 @@
 // scripts/ci/some_boards.py makes.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { cmp } from "../../site/js/num.js";
 import { first } from "../../site/js/board.js";
 import { esc } from "../../site/js/text.js";
 import { inputs, readInputs } from "../../site/js/inputs.js";
 import { alone, read as program } from "../../site/js/scheme.js";
 import { prepare, text } from "../../site/js/run.js";
-import { attempt } from "../../site/js/attempt.js";
 import { scheme } from "../../site/js/paint.js";
 
 const root = new URL("../../", import.meta.url), data = process.argv[2];
@@ -42,13 +40,6 @@ for (const id of readdirSync(`${data}/problems`)) {
   }
   const said = /For example, this prints (.*):\n/.exec(file)?.[1]; // not there if it takes long
   if (said) assert.equal(text(run(readInputs(entry, p.sample, p.sample)).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), said, `${id}: the answer to its sample`);
-
-  // Where the checker runs every input, the page runs the same ones, and what was proved is at least
-  // their average.
-  if (p.inputsRun) {
-    const r = attempt({ facts: p, entry, program: own, proved: own, input: null, draws: 1, patience: 1 }, () => {});
-    assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, at.bound) <= 0, `${id}: ${JSON.stringify(r)}`);
-  }
 }
 assert.ok(seen, "no boards");
 console.log(`ok   ${seen} boards`);

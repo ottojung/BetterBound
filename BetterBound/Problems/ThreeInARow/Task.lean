@@ -1,4 +1,4 @@
-import BetterBound.EveryInput
+import BetterBound.Library.EveryInput
 
 /-!
 # The task of `three-in-a-row`
@@ -32,7 +32,7 @@ def args (x : Nat) : List Data := [.bits (board x)]
 
 def Correct (x : Nat) (d : Data) : Prop := d.Says (Won (board x))
 
-/-- Every input, with its answer: a program can be run on all of them. -/
+/-- All inputs with their answers, for proofs that go through them. -/
 def listing : Listing := ⟨512, args, fun x => .bool (Won (board x))⟩
 
 example : Won [true, false, false, false, true, false, false, false, true] := by decide

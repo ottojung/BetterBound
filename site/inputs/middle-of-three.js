@@ -1,3 +1,3 @@
-import { number, times, few, digit } from "../js/kinds.js";
+import { number, alike, problem } from "../js/kinds.js";
 
-export default few([number(0, 7), number(0, 7), number(0, 7)], 512, (i) => times(3, (k) => digit(i, 8, k)));
+export default problem([number(0), number(0), number(0)], (random, share = 1) => alike(random, 3, 10 * share));

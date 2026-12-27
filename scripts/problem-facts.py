@@ -71,8 +71,7 @@ def look(chosen):
     """The facts about some problems, as text. What belongs to the problems is built on the way."""
     if not chosen:
         return {}
-    modules = [m for n in chosen for m in (f"BetterBound.Problems.{n}", f"BetterBound.Problems.{n}.EveryInput")
-               if os.path.exists(os.path.join(ROOT, m.replace(".", "/") + ".lean"))]
+    modules = [f"BetterBound.Problems.{n}" for n in chosen]
     subprocess.run(["lake", "build", "BetterBound.Certify", "Tools.Runner", *modules], cwd=ROOT, check=True, stdout=sys.stderr)
     out = subprocess.run(["lake", "env", "lean", "--run", "scripts/problem-facts.lean", *chosen], cwd=ROOT, stdout=subprocess.PIPE, text=True)
     if out.returncode:  # it says there what is wrong with itself
