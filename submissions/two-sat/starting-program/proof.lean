@@ -165,7 +165,8 @@ theorem rounds_right {E : Arrows} {v f : Nat} (hf : f < v) (hr : ∀ r ∈ E, r.
 
 /-- The two arrows of a condition. -/
 def arrows (n : Nat) (cs : List Condition) : Arrows :=
-  cs.flatMap fun c => [((n - c.1).toNat, (n + c.2).toNat), ((n - c.2).toNat, (n + c.1).toNat)]
+  cs.flatMap fun c => [(((n : Int) - c.1).toNat, ((n : Int) + c.2).toNat),
+    (((n : Int) - c.2).toNat, ((n : Int) + c.1).toNat)]
 
 /-- A statement about an unknown from 1 to n. -/
 def Valid (n : Nat) (s : Int) : Prop := 1 ≤ s.natAbs ∧ s.natAbs ≤ n
@@ -289,7 +290,9 @@ theorem settle (h : ∀ v, 1 ≤ v → v ≤ n → ¬ Stuck n cs v) (k : Nat) (h
         rcases Nat.lt_or_ge v (k + 1) with h | h
         · exact (h4 v hv (by omega)).imp .inl .inl
         · rw [show v = k + 1 by omega]
-          exact h8.imp (fun e => .inr (e ▸ .here _)) (fun e => .inr (e ▸ .here _))
+          rcases h8 with e | e
+          · left; right; rw [← e]; exact .here _
+          · right; right; rw [← e]; exact .here _
 
 /-- All conditions can hold just if no unknown is stuck. -/
 theorem satisfiable_iff : Satisfiable cs ↔ ∀ v, 1 ≤ v → v ≤ n → ¬ Stuck n cs v := by
@@ -358,7 +361,7 @@ theorem has_of_shows {H : Heap} {v : Val} {cs} (h : Shows H v (conditionsData cs
 theorem follow_spec (H : Heap) (seen : List Bool) (i j : Int) (t : Nat)
     (hi : 0 ≤ i ∧ i.toNat < seen.length) (hj : 0 ≤ j ∧ j.toNat < seen.length) :
     Calls program 0 [.vec H.length, .int i, .int j] ⟨H ++ [seen.map .bool], t⟩ fun _ u =>
-      u.heap = H ++ [(mark seen (i.toNat, j.toNat)).map .bool] ∧ u.steps ≤ t + 7 := by
+      u.heap = H ++ [(mark seen (i.toNat, j.toNat)).map .bool] ∧ u.steps ≤ t + 8 := by
   have h1 : (seen.map Val.bool)[i.toNat]? = some (.bool seen[i.toNat]) := by simp [hi.2]
   enter [h1, hi.1, hj.1, hj.2]
   split
@@ -366,10 +369,10 @@ theorem follow_spec (H : Heap) (seen : List Bool) (i j : Int) (t : Nat)
   · next h => exact ⟨by simp [mark, hi.2, h, List.map_set], by omega⟩
 
 /-- What a condition costs in a round. All numbers are at most N = 2n + 1. -/
-def perCondition (N : Nat) : Nat := 45 + 6 * N.log2
+def perCondition (N : Nat) : Nat := 52 + 6 * N.log2
 
 /-- What a round costs. -/
-def perRound (n N : Nat) : Nat := n * perCondition N + 15 + 2 * N.log2
+def perRound (n N : Nat) : Nat := n * perCondition N + 19 + 2 * N.log2
 
 section
 variable {H : Heap} {id n : Nat} {cs : List Condition} (hH : Has H id cs) (hn : cs.length = n)
@@ -403,7 +406,7 @@ theorem look_spec (m k t : Nat) (hk : k + m = n) (seen : List Bool)
     have e5 : longest n cs[k].1 (n + cs[k].1) ≤ (2 * n + 1).log2 :=
       longest_log (by omega) (by omega) (by omega)
     have hm : (m + 1) * perCondition (2 * n + 1) =
-        m * perCondition (2 * n + 1) + (45 + 6 * (2 * n + 1).log2) := Nat.succ_mul ..
+        m * perCondition (2 * n + 1) + (52 + 6 * (2 * n + 1).log2) := Nat.succ_mul ..
     enter [keep h1, h4, keep h5]
     rw [ite_eq_left (by omega)]
     refine (follow_spec H seen _ _ _ ⟨by omega, by omega⟩ ⟨by omega, by omega⟩).mono ?_
@@ -418,7 +421,7 @@ theorem look_spec (m k t : Nat) (hk : k + m = n) (seen : List Bool)
     refine (ih (k + 1) _ (by omega) _ (by omega) (shorter_log (by omega))).mono
       fun v u ⟨h6, h7⟩ => ⟨?_, by simp only at s1 s2; omega⟩
     rw [h6, List.drop_eq_getElem_cons hk']
-    simp [arrows, round]
+    simp only [arrows, round, List.flatMap_cons, List.foldl_append, List.foldl_cons, List.foldl_nil]
 
 theorem rounds_spec (m t : Nat) (hm : m ≤ 2 * n + 1) (seen : List Bool)
     (hs : seen.length = 2 * n + 1) :
@@ -431,7 +434,7 @@ theorem rounds_spec (m t : Nat) (hm : m ≤ 2 * n + 1) (seen : List Bool)
     have h2 : longest (m + 1 : Nat) 1 m ≤ (2 * n + 1).log2 :=
       longest_log (by omega) (by omega) (by omega)
     have h3 : (m + 1) * perRound n (2 * n + 1) = m * perRound n (2 * n + 1) +
-      (n * perCondition (2 * n + 1) + 15 + 2 * (2 * n + 1).log2) := Nat.succ_mul ..
+      (n * perCondition (2 * n + 1) + 19 + 2 * (2 * n + 1).log2) := Nat.succ_mul ..
     enter
     rw [ite_eq_left (by omega)]
     refine (look_spec hH hn hc n 0 _ (by omega) seen hs).mono ?_
@@ -473,7 +476,7 @@ theorem forces_spec (f g : Int) (t : Nat) (hf : 0 ≤ f ∧ f ≤ 2 * n) (hg : 0
       some (.bool (rounds (arrows n cs) (2 * n + 1)
         ((List.replicate (2 * n + 1) false).set f.toNat true))[g.toNat]) := by simp [hi]
   step [hv, hg.1]
-  exact ⟨⟨_, rfl, hr⟩, ⟨_, rfl⟩, by simp only [perPlace] at h ⊢; omega⟩
+  exact ⟨hr, ⟨_, rfl⟩, by simp only [perPlace] at h ⊢; omega⟩
 
 /-- What an unknown costs. -/
 def perUnknown (n N : Nat) : Nat := 2 * perPlace n N + 40 + 5 * N.log2

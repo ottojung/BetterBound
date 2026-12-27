@@ -48,7 +48,7 @@ theorem split (m : Nat) (row : List Bool) (h : row.length = 4 * m) :
 
 theorem halves_append {x y : List Bool} (h : x.length = y.length) : halves (x ++ y) = [x, y] := by
   have : (x ++ y).length / 2 = x.length := by simp; omega
-  simp [halves, this]
+  simp only [halves, this]; simp
 
 /-- The first player wins if both players' choices lead there. -/
 theorem wins_four {k m : Nat} {p q r s : List Bool} (h1 : p.length = m) (h2 : q.length = m)
@@ -71,8 +71,8 @@ theorem wins_fours (k : Nat) : ∀ row : List Bool, row.length = 4 ^ (k + 1) →
     rw [wins_four h1 h2 h3 h4, ih p h1, ih q h2, ih r h3, ih s h4,
       fours_append (2 * 4 ^ k) _ _ (by simp; omega), fours_append (4 ^ k) p q (by omega),
       fours_append (4 ^ k) r s (by omega),
-      wins_four (fours_length _ _ (by omega)) (fours_length _ _ (by omega))
-        (fours_length _ _ (by omega)) (fours_length _ _ (by omega))]
+      wins_four (fours_length (4 ^ k) p (by omega)) (fours_length (4 ^ k) q (by omega))
+        (fours_length (4 ^ k) r (by omega)) (fours_length (4 ^ k) s (by omega))]
 
 /-! ## The program does that -/
 
@@ -86,7 +86,7 @@ theorem four_spec (H : Heap) (a b c d : Bool) (s : Nat) :
   cases a <;> cases b <;> cases c <;> cases d <;> simp
 
 /-- What four cells cost, with numbers up to `N`. -/
-def perFour (N : Nat) : Nat := 60 + 6 * N.log2
+def perFour (N : Nat) : Nat := 47 + 6 * N.log2
 
 /-- `sweep` with `k` times four cells to go. `new` is done, `gap` holds old cells that are done
 with, and `old` is the rest of the row. -/
@@ -95,7 +95,7 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new gap old rest : List Bool) (i s
     Calls program 1 [.vec 0, .int i, .int new.length, .int (i + 4 * k : Nat)]
       ⟨cells (new ++ (gap ++ (old ++ rest))), s⟩ fun v u => v = .int (new.length + k : Nat) ∧
         (∃ rest', u.heap = cells (new ++ (fours old ++ rest'))) ∧
-          u.steps ≤ s + k * perFour N + N.log2 + 5 := by
+          u.steps ≤ s + k * perFour N + N.log2 + 6 := by
   induction k with
   | zero =>
     intro new gap old rest i s ho hi hN
@@ -115,23 +115,23 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new gap old rest : List Bool) (i s
     have h5 : longest i 4 (i + 4 : Nat) ≤ N.log2 := longest_log (by omega) (by omega) (by omega)
     have h6 : longest new.length 1 (new.length + 1 : Nat) ≤ N.log2 :=
       longest_log (by omega) (by omega) (by omega)
-    have h7 : (k + 1) * perFour N = k * perFour N + (60 + 6 * N.log2) := Nat.succ_mul ..
+    have h7 : (k + 1) * perFour N = k * perFour N + (47 + 6 * N.log2) := Nat.succ_mul ..
     -- the first cell after `new`, whichever it is, makes room
     obtain ⟨x, gap', hg, hl⟩ : ∃ x gap', gap ++ [a, b, c, d] = x :: gap' ∧
         gap'.length = gap.length + 3 := by
       cases gap with
       | nil => exact ⟨a, [b, c, d], rfl, rfl⟩
       | cons x gap => exact ⟨x, gap ++ [a, b, c, d], rfl, by simp⟩
-    have row : new ++ (gap ++ (a :: b :: c :: d :: old ++ rest)) =
+    have row : new ++ (gap ++ a :: b :: c :: d :: (old ++ rest)) =
         new ++ (x :: gap' ++ (old ++ rest)) := by rw [← hg]; simp
     have get (j : Nat) (v : Bool) (h : ([a, b, c, d] : List Bool)[j]? = some v) :
-        ((new ++ (gap ++ (a :: b :: c :: d :: old ++ rest))).map Val.bool)[i + j]? =
+        ((new ++ (gap ++ a :: b :: c :: d :: (old ++ rest))).map Val.bool)[i + j]? =
           some (.bool v) := by
       have hj : j < 4 := (List.getElem?_eq_some_iff.mp h).1
       rw [List.getElem?_map, hi, List.getElem?_append_right (by omega),
         show new.length + gap.length + j - new.length = gap.length + j by omega,
         List.getElem?_append_right (by omega), Nat.add_sub_cancel_left,
-        show a :: b :: c :: d :: old ++ rest = [a, b, c, d] ++ (old ++ rest) by simp,
+        show a :: b :: c :: d :: (old ++ rest) = [a, b, c, d] ++ (old ++ rest) by simp,
         List.getElem?_append_left (by simpa using hj), h]
       rfl
     have c0 := get 0 a rfl
@@ -146,7 +146,7 @@ theorem sweep_spec {N : Nat} (k : Nat) : ∀ (new gap old rest : List Bool) (i s
     rintro _ ⟨_, _⟩ ⟨rfl, rfl, hs⟩
     step
     refine ⟨by simp, ?_⟩
-    have e : ((new ++ (gap ++ (a :: b :: c :: d :: old ++ rest))).map Val.bool).set new.length
+    have e : ((new ++ (gap ++ a :: b :: c :: d :: (old ++ rest))).map Val.bool).set new.length
         (.bool ((a && b) || (c && d))) =
         (new ++ [(a && b) || (c && d)] ++ (gap' ++ (old ++ rest))).map .bool := by
       rw [row]; simp [List.set_append_right]
@@ -171,14 +171,14 @@ theorem all_eq (k : Nat) : 3 * all k + 1 = 4 ^ k := by
   | succ k ih => rw [all, Nat.pow_succ]; omega
 
 /-- What a pass costs beside its cells. -/
-def perPass (N : Nat) : Nat := 30 + 3 * N.log2
+def perPass (N : Nat) : Nat := 14 + N.log2
 
 /-- `play` with `k` passes to go. -/
 theorem play_spec {N : Nat} (k : Nat) : ∀ (row rest : List Bool) (s : Nat),
     row.length = 4 ^ k → 4 ^ k ≤ N →
     Calls program 2 [.vec 0, .int (4 ^ k : Nat)] ⟨cells (row ++ rest), s⟩ fun v u =>
       (∃ b, v = .bool b ∧ (b = true ↔ Wins k row)) ∧
-        u.steps ≤ s + all k * perFour N + k * perPass N + 20 := by
+        u.steps ≤ s + all k * perFour N + k * perPass N + 8 := by
   induction k with
   | zero =>
     intro row rest s hr hN
@@ -190,10 +190,10 @@ theorem play_spec {N : Nat} (k : Nat) : ∀ (row rest : List Bool) (s : Nat),
     intro row rest s hr hN
     have hp : 4 ^ (k + 1) = 4 * 4 ^ k := by ring
     have h0 : 0 < 4 ^ k := by positivity
-    have h1 : shorter (4 * 4 ^ k : Nat) 1 ≤ N.log2 := shorter_log (by omega)
+    have h1 : shorter (4 * 4 ^ k : Nat) 1 ≤ 0 := shorter_le (by omega)
     have h3 : all (k + 1) * perFour N = 4 ^ k * perFour N + all k * perFour N := by
       rw [all]; ring
-    have h4 : (k + 1) * perPass N = k * perPass N + (30 + 3 * N.log2) := Nat.succ_mul ..
+    have h4 : (k + 1) * perPass N = k * perPass N + (14 + N.log2) := Nat.succ_mul ..
     have sweep := fun s => sweep_spec (N := N) (4 ^ k) [] [] row rest 0 s (by omega) rfl (by omega)
     simp only [List.nil_append, List.length_nil, Nat.zero_add] at sweep
     rw [hp]
@@ -209,7 +209,7 @@ theorem play_spec {N : Nat} (k : Nat) : ∀ (row rest : List Bool) (s : Nat),
 /-- The program is right, and this is how many steps it takes at most. -/
 theorem spec (k N : Nat) (row : List Bool) (h : row.length = 4 ^ k) (hN : 4 ^ k ≤ N) :
     program.Answers (args row) fun d n => Correct k row d ∧
-      n ≤ all k * perFour N + k * perPass N + 23 := by
+      n ≤ all k * perFour N + k * perPass N + 12 := by
   have play := fun s => play_spec k row [] s h hN
   simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
   simp only [cells, List.append_nil] at play
@@ -230,20 +230,20 @@ theorem length_le (n : ℕ) : 4 ^ turns n ≤ n + 1 := by
     _ ≤ 2 ^ (n + 1).log2 := Nat.pow_le_pow_right (by omega) (by unfold turns; omega)
     _ ≤ n + 1 := Nat.log2_self_le (by omega)
 
-theorem bound (n : ℕ) : 6 * (all (turns n) * perFour (n + 1) + turns n * perPass (n + 1) + 23) ≤
-    Lists.logsAt [[138, 120], [90, 12], [9]] n (1 * n + 1).log2 := by
+theorem bound (n : ℕ) : 6 * (all (turns n) * perFour (n + 1) + turns n * perPass (n + 1) + 12) ≤
+    Lists.logsAt [[72, 94], [42, 12], [3]] n (1 * n + 1).log2 := by
   have h1 : 3 * all (turns n) ≤ n := by have := all_eq (turns n); have := length_le n; omega
   have h2 : 2 * turns n ≤ (n + 1).log2 := by unfold turns; omega
   calc _ = 2 * ((3 * all (turns n)) * perFour (n + 1)) +
-        3 * ((2 * turns n) * perPass (n + 1)) + 138 := by ring
-    _ ≤ 2 * (n * perFour (n + 1)) + 3 * ((n + 1).log2 * perPass (n + 1)) + 138 := by gcongr
+        3 * ((2 * turns n) * perPass (n + 1)) + 72 := by ring
+    _ ≤ 2 * (n * perFour (n + 1)) + 3 * ((n + 1).log2 * perPass (n + 1)) + 72 := by gcongr
     _ = _ := by simp only [Lists.logsAt, Lists.polyAt, perFour, perPass, one_mul]; ring
 
 #eval ([8, 9, 10, 11, 12] : List Nat).map fun k =>
-  (Lists.polyMean 1000 (Lists.logsP 1 1 k [[138, 120], [90, 12], [9]]) : Rat) / (2 ^ (k * 3) * 6)
+  (Lists.polyMean 1000 (Lists.logsP 1 1 k [[72, 94], [42, 12], [3]]) : Rat) / (2 ^ (k * 3) * 6)
 
 theorem certificate : Certified problem program 100000 1 :=
-  sizedBy.certify_logs 6 [[138, 120], [90, 12], [9]] 1 1 10
+  sizedBy.certify_logs 6 [[72, 94], [42, 12], [3]] 1 1 10
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec (turns x.1) (x.1 + 1) (HalvingGame.cells x.2) (by simp [HalvingGame.cells]) (length_le _)).mono
       fun d n ⟨h1, h2⟩ => ⟨h1, (Nat.mul_le_mul_left 6 h2).trans (bound _)⟩)
