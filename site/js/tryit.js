@@ -71,7 +71,7 @@ export function outcome(r, facts, record) {
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run${r.at ? `.</b> ${line(r, "Line")}` : "</b>"}: ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? `It stopped with an error${r.at ? ` in ${line(r)}` : ""}` : "A wrong answer"}</b> on ${on(r, facts)}. ${r.fault ? esc(r.fault) : wrong(r)}</p>
+    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? `It stopped with an error${r.at ? ` in ${line(r)},` : ""}` : "A wrong answer"}</b> on ${on(r, facts)}. ${r.fault ? esc(r.fault) : wrong(r)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : `The program stopped with an error${r.at ? ` in ${line(r)}` : ""}.`}</b> ${esc(r.fault)}</p>`;

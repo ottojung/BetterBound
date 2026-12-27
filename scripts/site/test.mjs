@@ -233,7 +233,7 @@ for (const [html, expected] of [
   [tried("contains-one", "(define (f x) #f)", "(vector #f #t)"), /<strong>0<\/strong> steps.*Wrong.*<code>#f<\/code>.*The right answer is <code>#t<\/code>/s],
   [tried("three-in-a-row", "(define (f x) 2)", null), /A wrong answer<\/b> on the input <code>\(vector [^<]*<\/code>\. The program answers.*data-use="\(vector /s],
   [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped with an error in <button type="button" data-from="14" data-to="30">line 1<\/button>\.<\/b> It looks for cell 2 of a vector with 2 cells/],
-  [tried("three-in-a-row", "(define (g x)\n  (vector-ref x 9))\n(define (f x) (+ 1 (g x)))", null), /It stopped with an error in <button type="button" data-from="16" data-to="32">line 2<\/button><\/b> on the input <code>\(vector .*cell 9/s],
+  [tried("three-in-a-row", "(define (g x)\n  (vector-ref x 9))\n(define (f x) (+ 1 (g x)))", null), /It stopped with an error in <button type="button" data-from="16" data-to="32">line 2<\/button>,<\/b> on the input <code>\(vector .*cell 9/s],
   [tried("sort-bytes", "(define (f x) (+ (vector-length x) (- 0 x)))", `(vector${" 7".repeat(150)})`), /data-from="35" data-to="42">line 1/],
   [outcome({ input: `(vector${" 7".repeat(150)})`, say: "1", should: "2" }, fact("sort-bytes"), "9"), /A wrong answer<\/b> on one of the random inputs\. The program/],
   [tried("prime", "(define (f x) (vector-ref (make-vector x 0) 1))", "99999999999"), /This is too much for this page\.<\/b> The program makes a vector that is too large for this page/],
