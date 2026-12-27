@@ -1,64 +1,8 @@
 {
   "paused": false,
-  "count": 26,
+  "count": 6,
   "held": {},
   "waiting": [
-    {
-      "pr": 119,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:16Z",
-      "problem": "count-inversions",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 121,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:20Z",
-      "problem": "divisible-by-three",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 125,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:27Z",
-      "problem": "fibonacci-last-digit",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 126,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:30Z",
-      "problem": "find-word",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 127,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:32Z",
-      "problem": "goldbach",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 131,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:18:40Z",
-      "problem": "largest-number",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 136,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:31Z",
-      "problem": "multiply",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
     {
       "pr": 137,
       "account": "ottojung",
@@ -76,42 +20,10 @@
       "waitingFor": "its turn"
     },
     {
-      "pr": 139,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:37Z",
-      "problem": "prime",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 140,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:39Z",
-      "problem": "reach",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 141,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:41Z",
-      "problem": "repair-bit",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
       "pr": 142,
       "account": "ottojung",
       "openedAt": "2026-12-27T01:19:44Z",
       "problem": "repeated-number",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 143,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:46Z",
-      "problem": "repeated-number-in-place",
       "id": "starting-program",
       "waitingFor": "its turn"
     },
@@ -124,60 +36,12 @@
       "waitingFor": "its turn"
     },
     {
-      "pr": 145,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:49Z",
-      "problem": "sort-bits",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 146,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:22Z",
-      "problem": "sort-bytes",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 147,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:24Z",
-      "problem": "sort-bytes-low-memory",
-      "id": "starting-program",
-      "waitingFor": "their check"
-    },
-    {
-      "pr": 148,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:26Z",
-      "problem": "sort-four",
-      "id": "starting-program",
-      "waitingFor": "their check"
-    },
-    {
-      "pr": 149,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:28Z",
-      "problem": "square-root",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
       "pr": 150,
       "account": "ottojung",
       "openedAt": "2026-12-27T01:20:30Z",
       "problem": "sum-of-three-squares",
       "id": "starting-program",
-      "waitingFor": "their check"
-    },
-    {
-      "pr": 151,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:32Z",
-      "problem": "take-away",
-      "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 152,
@@ -185,32 +49,8 @@
       "openedAt": "2026-12-27T01:20:33Z",
       "problem": "three-in-a-row",
       "id": "starting-program",
-      "waitingFor": "their check"
-    },
-    {
-      "pr": 153,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:36Z",
-      "problem": "three-sat",
-      "id": "starting-program",
-      "waitingFor": "their check"
-    },
-    {
-      "pr": 154,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:37Z",
-      "problem": "twin-primes-between-squares",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 155,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:40Z",
-      "problem": "three-friends",
-      "id": "starting-program",
       "waitingFor": "its turn"
     }
   ],
-  "changedAt": "2026-12-27T01:27:11Z"
+  "changedAt": "2026-12-27T01:31:31Z"
 }
