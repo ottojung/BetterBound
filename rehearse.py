@@ -21,11 +21,12 @@ def numbers():
     return out
 os.chdir(tmp)
 before = numbers()
+like = before["sort-bytes"]["submissions"][0]["verdict"]
 for n, pid in enumerate(problems):
     folder = os.path.join(root, "move", pid)
     files = {f: open(os.path.join(folder, f), "rb").read() for f in ("program.scm", "proof.lean")}
     files["r5rs.scm"] = b"x"
-    v = {"accepted": True, "problem": pid, "bound": got[pid], "reason": "accepted"}
+    v = {**like, "problem": pid, "bound": got[pid]}
     e, sha = data.commit_and_push(lambda: record.apply(pid, "starting-program", files, {"x": 1}, v, "ottojung", 121908118, str(1000 + n), "c" * 40, "2026-12-27T02:00:00Z"), lambda e: "x")
     assert e["points"] == "0", e
 after = numbers()
