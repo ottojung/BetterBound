@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "leap-year",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 3837,
+    "exportSha256": "cc7bafcf38fd52480c8188477c7f64efe5cec2d20aabc038081430fbc9d65ab0",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52172496490",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "697",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T21:17:47Z",
+   "recordBefore": "697",
+   "recordAfter": "697",
+   "pr": "171",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "36aedefffa1ce2b1707adafaba784d41940f67e1",
+   "bound": "697",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "697",
+ "problem": "leap-year",
+ "issued": "0",
+ "initialRecord": "697",
+ "balances": []
+}
