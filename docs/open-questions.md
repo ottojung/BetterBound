@@ -6,7 +6,7 @@ Claude's. What is decided moves into the [intent records](intent-records/).
 ## Questions
 
 **Who admits problems, and how tight must a starting record be?** For now @ottojung says yes or no
-to each new problem. A loose starting bound is a pool of points for whoever proves the reference
+to each new problem. A loose first bound is a pool of points for whoever proves the first
 program's real score. Suggestion: leave it that way, because a sharper proof is worth something
 too.
 

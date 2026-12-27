@@ -1,6 +1,6 @@
 # Scoring conformance cases
 
-These examples are **normative** for the rules in the [specification](specification.md). Each one assumes that the proofs it speaks of are accepted by the checker. [`BetterBoundTests/Ledger.lean`](../BetterBoundTests/Ledger.lean) checks the cases about points: 8 to 12 and 19.
+These examples are **normative** for the rules in the [specification](specification.md). Each one assumes that the proofs it speaks of are accepted by the checker. [`BetterBoundTests/Ledger.lean`](../BetterBoundTests/Ledger.lean) checks the cases about points: 8 to 12, 19 and 25.
 
 The score of a program A is its expected number of steps, score(A) = Σₓ D(x) · T_A(x), summed over **all** valid inputs. A submitted bound S is a certified **upper** bound on that score. All point calculations below are exact rational arithmetic.
 
@@ -21,7 +21,7 @@ Unless stated otherwise, examples use the distribution **D₁**: an input has si
 
 ## Ledger
 
-Start with B₀ = 10.
+The first submission to a problem proved S = 10, so B₀ = 10.
 
 8. **Ordinary record.** Alice submits a program with certified S = 8. She earns 2 points, and B becomes 8.
 9. **Proofs may be independently improved.** Carol submits Alice's *identical program* with a proof of S = 15/2. Carol earns 1/2 point, and B becomes 15/2. Alice earns nothing from this submission.
@@ -55,4 +55,8 @@ These cases show the horizon shape that the [specification](specification.md#cho
 21. **Normalization.** With H = 2, a = 0 and q = 1/2, the weights are 1, 1, 1 for sizes 0 to 2, then 1/2, 1/4, … for sizes 3, 4, …. They sum to Z = 4, so sizes 0, 1 and 2 each have probability 1/4, and size 2 + k has probability 1/2ᵏ⁺². A program taking n + 1 steps on every input of size n has score 6/4 + 5/4 = 11/4.
 22. **Earthly and galactic versions of the same task.** Sorting is posed as an earthly problem with H = 10⁶ and as a galactic problem with H = 10⁸⁰, both with a = 0 and q = 1/2. Program R takes n² + 1 steps on size n. Program G takes 10³⁰·n + 1. On the earthly problem, R scores about 3.3·10¹¹ and G about 5·10³⁵, so G earns nothing. On the galactic problem, R scores about 3.3·10¹⁵⁹ and G about 5·10¹⁰⁹, so G improves the record. The two problems have separate ledgers.
 23. **Slow beyond the horizon is cheap; wrong beyond it is rejected.** With H = 10⁶ and q = 1/2, a program that is correct everywhere but takes n³ steps above the horizon, instead of n log n, still has a finite score, and the extra cost is weighted by exponentially small probabilities. A program that aborts or returns a wrong answer above the horizon is rejected, as in case 6.
-24. **Tail ratio limits admissible growth.** With q = 1/2, a program taking 2ⁿ steps on size n has infinite score beyond the horizon, because 2ⁿ · (1/2)^(n − H) does not shrink, so it cannot be scored. With q = 1/4, the same program has a finite score. A problem whose reference takes 2ⁿ time therefore needs q < 1/2.
+24. **Tail ratio limits admissible growth.** With q = 1/2, a program taking 2ⁿ steps on size n has infinite score beyond the horizon, because 2ⁿ · (1/2)^(n − H) does not shrink, so it cannot be scored. With q = 1/4, the same program has a finite score. A problem whose simplest programs take 2ⁿ time therefore needs q < 1/2.
+
+## The first submission
+
+25. **The first one sets the start.** A new problem has no record. Erin's submission is the first that is accepted, with S = 12. B₀ and B become 12, and she earns nothing. Her second submission proves S = 10. She earns 2 points, like anybody else would.

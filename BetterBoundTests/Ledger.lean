@@ -16,7 +16,7 @@ open BetterBound Ledger
 /-- The start of the ledger cases: the first accepted submission proves 10, so B₀ = 10. -/
 def l0 : Ledger := start 10
 
-/-- Case 7: the submission that sets the starting record earns nothing, whatever it proves. -/
+/-- Case 25: the submission that sets the starting record earns nothing, whatever it proves. -/
 theorem first_earns_nothing (a : String) (S : Rat) :
     (start S).award S = 0 ∧ (start S).submit a S = start S := by
   simp [award, submit, start]

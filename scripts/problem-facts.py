@@ -3,6 +3,7 @@
 
     python3 scripts/problem-facts.py NAME ...            the problems BetterBound/Problems/NAME.lean
     python3 scripts/problem-facts.py --check COMMIT      only compare, for those that changed since then
+    python3 scripts/problem-facts.py --changed COMMIT    say which those are
 
 All of it is read off the problems' own files by scripts/problem-facts.lean, so no fact is written
 twice. A new problem goes to the end of the list, which is its place on the site.
@@ -58,10 +59,12 @@ def changed(since, entries, uses):
 
 
 def look(chosen):
-    """The facts about some problems, as text."""
+    """The facts about some problems, as text. What belongs to the problems is built on the way."""
     if not chosen:
         return {}
-    subprocess.run(["lake", "build", "Tools.Runner", *(f"BetterBound.Problems.{n}" for n in chosen)], cwd=ROOT, check=True, stdout=sys.stderr)
+    modules = [m for n in chosen for m in (f"BetterBound.Problems.{n}", f"BetterBound.Problems.{n}.EveryInput")
+               if os.path.exists(os.path.join(ROOT, m.replace(".", "/") + ".lean"))]
+    subprocess.run(["lake", "build", "Tools.Runner", *modules], cwd=ROOT, check=True, stdout=sys.stderr)
     out = subprocess.run(["lake", "env", "lean", "--run", "scripts/problem-facts.lean", *chosen], cwd=ROOT, check=True, stdout=subprocess.PIPE, text=True).stdout
     return dict(zip(chosen, out.strip("\n").split("\n\n")))
 
@@ -74,6 +77,9 @@ def main():
     args = sys.argv[1:]
     with open(FILE, encoding="utf-8") as f:
         entries, uses = read(f.read()), names()
+    if args[:1] == ["--changed"]:
+        print(" ".join(changed(args[1], entries, uses)))
+        return
     check = args[:1] == ["--check"]
     chosen = changed(args[1], entries, uses) if check else args or sorted(uses)
     if lost := entries.keys() ^ (uses.keys() if check else entries.keys() & uses.keys()):

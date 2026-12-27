@@ -37,8 +37,8 @@ body:
   - type: textarea
     id: start
     attributes:
-      label: A reference program
-      description: Every problem has one. The simplest way to get the right answer every time, in any language or in plain words. Slow is fine.
+      label: A simple way to solve it
+      description: The simplest way to get the right answer every time, in any language or in plain words. Slow is fine. It shows that the problem can be solved at all.
     validations:
       required: true
   - type: textarea

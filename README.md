@@ -60,9 +60,9 @@ never added up across problems, so there is no overall leaderboard.
 |---|---|
 | [`BetterBound/`](BetterBound/) | The Lean library: the language, its prices, scores, and the problems in [`Problems/`](BetterBound/Problems/) |
 | [`Tools/`](Tools/), [`.github/workflows/`](.github/workflows/) | The checker, the recording tool and the workflows that run them |
-| [`test-submissions/`](test-submissions/) | Complete submissions to learn from, and some that must be rejected |
+| [`test-submissions/`](test-submissions/) | Submissions that test the checker: some it must accept, most it must turn down |
 | [`site/`](site/) | The website |
-| [`data` branch](https://github.com/ottojung/BetterBound/tree/data) | Accepted submissions, verdicts and ledgers |
+| [`data` branch](https://github.com/ottojung/BetterBound/tree/data) | Every accepted program with its proof, the verdicts and the ledgers |
 
 To read about the design:
 

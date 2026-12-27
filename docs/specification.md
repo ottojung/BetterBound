@@ -177,11 +177,9 @@ A problem ([`Problem.lean`](../BetterBound/Problem.lean)) consists of:
   the program may not use. `sort-bytes-low-memory` rules out the three that make a vector, so a
   program has to sort inside its input.
 - **A proof-checking budget**: how much work the kernel may spend on one submission's proof.
-- **A reference program** with a proved bound, which is the starting record B₀.
 
-Either every input has only one right answer, which is proved (`oneAnswer`), or the problem has a
-judge: a program that is called with the inputs and an answer and gives `#t` exactly if the answer
-is right, which is proved too (`judge_right`).
+A problem comes without a program and without a record. The first accepted submission sets the
+starting record B₀, and earns nothing.
 
 A change that could make a record untrue makes a new problem with a new name. The old board closes
 and stays visible. A change that leaves every record true, such as a lower price, keeps the board.
@@ -189,7 +187,7 @@ and stays visible. A change that leaves every record true, such as a lower price
 ### Choosing a distribution
 
 Any distribution over the valid inputs that can be defined in Lean is allowed, as long as the
-reference program has a finite score. It usually has two parts: how likely each size is, and how
+programs that people would write have a finite score. It usually has two parts: how likely each size is, and how
 likely each input of one size is. Most of our problems use one shape for the size: with mean m,
 size n has the probability (1/(m + 1)) · (m/(m + 1))ⁿ, and all inputs of one size are equally
 likely.
@@ -274,7 +272,7 @@ Some smaller things follow from the prices, and a program can make use of them:
 ## Mathematics that saves steps
 
 Some problems get cheaper only when somebody proves a theorem. `goldbach` asks, for a number m,
-whether every even number from 4 to m is a sum of two primes. The reference program tries them
+whether every even number from 4 to m is a sum of two primes. The program that its board started with tries them
 all. With a proof of Goldbach's conjecture the program could just answer `#t`, and it would
 collect nearly all points that are left. Partial results that skip some of the cases earn their
 part. The same works for every conjecture that a program can check case by case.

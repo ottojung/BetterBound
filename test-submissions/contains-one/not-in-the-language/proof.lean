@@ -1,3 +1,4 @@
+import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
 /-! Does not compile: program.scm is not a program in the language. -/

@@ -9,8 +9,11 @@ cheating submitter might try, and checks that it is refused for that reason.
 """
 
 import copy
+import json
 import os
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "ci"))
 import verify  # noqa: E402
@@ -49,7 +52,7 @@ def change(path, value):
 
 
 cert, pred = ["signature", "certificate"], ["statement", "predicate"]
-same = lambda c: c == SIGNER_SHA
+same = lambda commit, problem: commit == SIGNER_SHA and problem == "sort-bytes"
 cases = [
     ("a result of another kind", change(["statement", "predicateType"], "https://slsa.dev/provenance/v1"), "not a Better Bound check result"),
     ("signed by the submitter's own workflow", change(cert + ["buildSignerURI"], "https://github.com/alice/BetterBound/.github/workflows/check.yml@refs/heads/main"), "not signed by the check workflow"),
@@ -109,4 +112,45 @@ for flag in ["--cert-identity\", SIGNER_URI", "--source-digest", "--deny-self-ho
     ok = flag in src
     print(("ok  " if ok else "FAIL") + f" gh attestation verify is called with {flag}")
     fail |= not ok
+
+# A result is out of date when what decides it changed, and only then: another problem's files, new
+# problems and what stands beside the checker change nothing.
+with tempfile.TemporaryDirectory() as repo:
+    def git(*args):
+        return subprocess.run(["git", "-C", repo, "-c", "user.name=x", "-c", "user.email=x", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(**files):
+        for path, text in files.items():
+            path = os.path.join(repo, path)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w") as f:
+                f.write(text)
+        git("add", "-A")
+        git("commit", "-q", "--allow-empty", "-m", "x")
+        return git("rev-parse", "HEAD")
+
+    def facts(**budgets):
+        return json.dumps([{"id": i, "module": f"BetterBound.Problems.{i.title()}", "budget": b} for i, b in budgets.items()])
+
+    P = "BetterBound/Problems"
+    base = {path: "1" for path in verify.CHECKER_PATHS if "." in path} | {
+        "Tools/Check.lean": "1", "BetterBound/Problem.lean": "1", "BetterBound/Library/Sorted.lean": "1", "BetterBound/Machines/Word.lean": "1",
+        "site/problems.json": facts(one=1, two=1, three=1), f"{P}/One.lean": "1", f"{P}/One/Task.lean": "import BetterBound.Problems.Two.Task\n",
+        f"{P}/Two.lean": "1", f"{P}/Two/Task.lean": "1", f"{P}/Three.lean": "1"}
+    git("init", "-q")
+    git("remote", "add", "origin", repo)
+    first = commit(**base)
+    same = verify.same_checker_as_main(repo)
+    for what, files, want in [
+            ("nothing", {}, True), ("another problem", {f"{P}/Three.lean": "2"}, True), ("a new problem", {f"{P}/Four.lean": "1", "site/problems.json": facts(one=1, two=1, three=1, four=1)}, True),
+            ("the comparison with other machines", {"BetterBound/Machines/Word.lean": "2"}, True), ("the problem", {f"{P}/One.lean": "2"}, False), ("its folder", {f"{P}/One/New.lean": "2"}, False),
+            ("a problem that it builds on", {f"{P}/Two/Task.lean": "2"}, False), ("its budget", {"site/problems.json": facts(one=2, two=1, three=1)}, False),
+            ("no problem any more", {"site/problems.json": facts(two=1, three=1)}, False),
+            ("the library", {"BetterBound/Library/Sorted.lean": "2"}, False), ("what a problem is", {"BetterBound/Problem.lean": "2"}, False), ("the checker", {"Tools/Check.lean": "2"}, False),
+            *((path, {path: "2"}, False) for path in base if path in verify.CHECKER_PATHS)]:
+        git("reset", "-q", "--hard", first)
+        commit(**files)
+        ok = same(first, "one") == want
+        print(("ok  " if ok else "FAIL") + f" changed since the check: {what}, so it {'still counts' if want else 'is out of date'}")
+        fail |= not ok
 sys.exit(fail)

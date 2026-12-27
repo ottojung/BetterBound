@@ -119,7 +119,7 @@ ci = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]
 key = next(s["with"]["key"] for s in ci["checker"]["steps"] if s.get("id") == "before")
 covered = {p for g in re.findall(r"'([^']*)'", key) for p in glob.glob(g, recursive=True)}
 reads = {"scripts/" + s for s in re.findall(r"scripts/([\w./-]+)", " ".join(s.get("run", "") for s in ci["checker"]["steps"]))}
-reads |= {"scripts/check-submission.sh", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
+reads |= {"scripts/check-submission.sh", "scripts/ci/modules.py", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
 todo = ["scripts/try-program.mjs"]
 while todo:
     at = todo.pop()
