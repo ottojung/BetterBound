@@ -29,21 +29,6 @@ def middle (a b c : Nat) : Nat := max (min a b) (min (max a b) c)
 def listing : Listing :=
   ⟨512, args, fun x => .int (middle (first x) (second x) (third x))⟩
 
-theorem middle_correct (a b c : Nat) : Middle a b c (middle a b c) := by
-  refine ⟨min (min a b) c, max (max a b) c, List.perm_iff_count.mpr fun n => ?_, ?_, ?_⟩ <;>
-    unfold middle
-  · grind
-  · omega
-  · omega
-
-/-- There is only one middle number. -/
-theorem Middle.unique {a b c m n : Nat} (hm : Middle a b c m) (hn : Middle a b c n) : m = n := by
-  obtain ⟨l, h, p, h1, h2⟩ := hm
-  obtain ⟨l', h', p', h3, h4⟩ := hn
-  have e := (p.trans p'.symm).eq_of_pairwise (le := (· ≤ ·)) (fun _ _ _ _ h h' => Nat.le_antisymm h h')
-    (by simp; omega) (by simp; omega)
-  simp_all
-
 example : middle 6 1 4 = 4 ∧ middle 1 4 6 = 4 ∧ middle 5 2 5 = 5 := by decide
 
 end BetterBound.Problems.MiddleOfThree

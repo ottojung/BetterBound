@@ -1,6 +1,6 @@
 import Lean
-import BetterBound.Registry
 import Tools.Export
+import Tools.Facts
 import Tools.Replay
 import Tools.Runner
 import Tools.Second
@@ -109,7 +109,7 @@ def check (problemId : String) (programFile exportFile : System.FilePath)
     (budgetOverride : Option Nat := none) : IO Verdict := do
   let reject (reason : String) : Verdict :=
     { accepted := false, reason, problem := problemId }
-  let some info := findProblem? problemId
+  let some info ← Facts.find? problemId
     | return reject s!"unknown problem {problemId}"
   let info := { info with budget := budgetOverride.getD info.budget }
   let source ← IO.FS.readBinFile programFile
@@ -188,11 +188,10 @@ def check (problemId : String) (programFile exportFile : System.FilePath)
   if let .error e ← Second.check kenv checkedName then
     return { verdict with reason := e, checkers := [Second.leanName] }
   let bound := ratText (mkRat stmt.num stmt.den)
-  -- The example in the program's file is what this program answers, if it does so soon. An
-  -- input can have several right answers.
+  -- The example in the program's file shows what this program answers, if it does so soon.
   let answer := match Runner.run 100000000 program info.sample with
-    | .ok (v, s) => (s.data v).getD info.sampleAnswer
-    | .error _ => info.sampleAnswer
+    | .ok (v, s) => s.data v
+    | .error _ => none
   return { verdict with
     accepted := true, reason := "accepted", bound
     checkers := [Second.leanName, Second.checkerName]

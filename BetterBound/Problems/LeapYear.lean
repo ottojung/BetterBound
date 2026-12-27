@@ -1,12 +1,10 @@
 import BetterBound.Entry
-import BetterBound.Problems.LeapYear.Reference
+import BetterBound.Problems.LeapYear.Task
 
 /-!
 # Problem `leap-year`: is it a leap year?
 
 * **Distribution:** all 400 years are equally likely.
-* **Reference program:** takes 100, then 20, then 4 away again and again
-  (`LeapYear/Reference.lean`).
 -/
 
 namespace BetterBound.Problems.LeapYear
@@ -18,18 +16,6 @@ noncomputable def problem : Problem where
   Correct x d := Correct x d
   dist := uniform (Fin 400)
 
-theorem oneAnswer : problem.OneAnswer := fun _ _ _ => Data.Says.unique
-
-/-- A program can be run on every input, so its proof is one line. -/
-theorem everyInput : listing.Covers problem where
-  inputs := ⟨Equiv.refl _, fun x => ⟨(uniform_apply (Fin 400) x).trans (by rw [Fintype.card_fin]; rfl),
-    rfl, Data.says_bool decide_eq_true_iff⟩⟩
-  behaves _ := trivial
-
-/-- The reference program's exact average. -/
-theorem reference_certified : Certified problem reference 27421 200 :=
-  everyInput.certify (by decide +kernel)
-
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "leap-year"
@@ -38,6 +24,7 @@ def entry : Entry where
     leap year, and #f otherwise. A leap year can be divided by 4. A year that can be divided \
     by 100 is one only if it can also be divided by 400. After 400 years the calendar \
     repeats, so these years stand for all. All 400 are equally likely."
+  severalAnswers := false
   budget := 2000000
   sample := [.int 300]
 

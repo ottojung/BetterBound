@@ -1,12 +1,10 @@
 import BetterBound.Entry
-import BetterBound.Problems.TakeAway.Reference
+import BetterBound.Problems.TakeAway.Task
 
 /-!
 # Problem `take-away`: can the first player win?
 
 * **Distribution:** n has probability (1/1001) · (1000/1001)^n, 1,000 on average.
-* **Reference program:** works out who wins for every smaller pile first
-  (`TakeAway/Reference.lean`).
 -/
 
 namespace BetterBound.Problems.TakeAway
@@ -18,26 +16,6 @@ noncomputable def problem : Problem where
   Correct := Correct
   dist := Nats.geom 1000
 
-theorem oneAnswer : problem.OneAnswer := fun _ _ _ => Data.Says.unique
-
-/-- The size of an input, which decides how likely it is. -/
-def size : problem.Input → ℕ := id
-
-theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
-
-/-- The program's bound, as polynomials in n and its logarithm. -/
-theorem bound (n : ℕ) : 20 * n + logs n + 6 ≤
-    Lists.polyAt [7, 19] n + Lists.polyAt [1, 1] n * (1 * n + 0).log2 := by
-  have := logs_le n
-  simp only [Lists.polyAt, one_mul, add_zero, mul_zero, mul_one]; linarith
-
-/-- The reference program takes at most 29,972 steps on average. -/
-theorem reference_certified : Certified problem reference 29972 1 :=
-  sizedBy.certify [7, 19] [1, 1] 1 0 10
-    (by decide +kernel) (by decide +kernel) trivial
-    (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound x)⟩)
-    (by decide +kernel)
-
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "take-away"
@@ -47,6 +25,7 @@ def entry : Entry where
     if the player who moves first can always win, and #f otherwise. With no stones the first \
     player has already lost. The mean of n is 1,000: n has probability \
     (1/1001) * (1000/1001)^n."
+  severalAnswers := false
   budget := 2000000
   sample := [.int 7]
 

@@ -1,8 +1,9 @@
 import BetterBound.Certify
 import BetterBound.Entry
 import BetterBound.Ledger
-import BetterBound.Machines
-import BetterBound.Prices.Digits
-import BetterBound.Prices.Free
-import BetterBound.Problems
-import BetterBound.Registry
+import BetterBound.Library.BinaryDigits
+import BetterBound.Library.Counting
+import BetterBound.Library.Divides
+import BetterBound.Library.Extend
+import BetterBound.Library.Pairs
+import BetterBound.Library.Sorted
