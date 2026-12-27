@@ -55,7 +55,7 @@ export function home(site) {
     ${rows(many ? sample(list, 6) : list)}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">See all ${n} problems</a></p>` : ""}</section>
   <section class="band inset"><div class="wrap"><h2>Let your AI agent try</h2>
-    <p class="intro">Paste this line into it. It reads the task, writes a program and checks it on your computer, and it asks you before it puts anything on GitHub.</p>
+    <p class="intro">Paste this line into it. It reads the task, writes a program, checks it on your computer and sends it in from your GitHub account.</p>
     ${handoff(site)}</div></section>
   ${latest(list)}` };
 }

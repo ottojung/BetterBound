@@ -131,10 +131,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     GOOD = "Accepted. The certified bound is **56**, so @robin earns **1** point on `count-ones`."
     code, out, d = play("count-ones", folder, answers=[GOOD])
-    check("without --yes it only says what it would do", code == 0 and "make a copy (a fork)" in out and "AGPL-3.0-only" in out
-          and all(m == "GET" for m, _ in d["calls"]), out)
-    code, out, d = play("--yes", "count-ones", folder)
     check("it goes from no fork to accepted", code == 0 and GOOD in out and "It is on the website" in out and d["on"], out)
+    check("it says whose account it uses, and that the files become public under the license",
+          "as @robin" in out and "public" in out and "AGPL-3.0-only" in out, out)
     check("with exactly its two files, at the right place, on top of our main",
           [(t["path"], t["mode"], t["sha"]) for t in d["tree"]["tree"]]
           == [("submissions/count-ones/mine/program.scm", "100644", "b10b1"), ("submissions/count-ones/mine/proof.lean", "100644", "b10b2")]
@@ -142,29 +141,29 @@ with tempfile.TemporaryDirectory() as tmp:
           and [base64.b64decode(f) for f in d["files"]] == [program, proof], str(d))
     check("the proof that it had written is not left behind", os.listdir(folder) == ["program.scm"])
     check("in one pull request to main", [(p["head"], p["base"]) for p in d["prs"]] == [(f"robin:{BRANCH}", "main")])
-    code, out, d = play("--yes", "count-ones", folder)
+    code, out, d = play("count-ones", folder)
     check("again: the same result, and nothing is done twice", code == 0 and GOOD in out and len(d["prs"]) == 1, out)
-    code, out, d = play("--yes", "count-ones", folder, "other", answers=[
+    code, out, d = play("count-ones", folder, "other", answers=[
         "This submission is accepted. It waits.", GOOD.replace("bound", "stored as `other.6`, bound")], fork=True, on=True)
     check("a word in between is not the last word", "not accepted" not in out and "It waits." in out, out)
-    code, out, d = play("--yes", "count-ones", folder, red="Turned down: a sorry", fork=True)
+    code, out, d = play("count-ones", folder, red="Turned down: a sorry", fork=True)
     check("a red check: it says why and stops", code == 1 and "a sorry" in out and "Process completed" not in out, out)
-    code, out, d = play("--yes", "count-ones", folder, red="unknown tactic", fork=True)
+    code, out, d = play("count-ones", folder, red="unknown tactic", fork=True)
     check("a check without a verdict: it says what can be done", code == 1 and "unknown tactic" in out and "gh run rerun 7" in out, out)
     old = {"number": 5, "state": "closed", "head": f"robin:{BRANCH}", "said": ["No result in 3 days.\n\nThis pull request is closed."]}
-    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True, branch=f"refs/heads/{BRANCH}", prs=[old])
+    code, out, d = play("count-ones", folder, answers=[GOOD], fork=True, on=True, branch=f"refs/heads/{BRANCH}", prs=[old])
     check("a pull request that was closed without a verdict is not used again", code == 0 and len(d["prs"]) == 2, out)
-    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True, lost=True)
+    code, out, d = play("count-ones", folder, answers=[GOOD], fork=True, on=True, lost=True)
     check("a check that does not start by itself is started", code == 0 and GOOD in out, out)
-    code, out, d = play("--yes", "count-ones", folder, stuck=True)
+    code, out, d = play("count-ones", folder, stuck=True)
     check("Actions that cannot be turned on: it says what to press, and nothing is public",
           code == 1 and "green button" in out and not d["branch"] and not d["prs"], out)
     with open(f"{folder}/proof.lean", "w") as f:
         f.write("my own proof")
-    code, out, d = play("--yes", "count-ones", folder, answers=[GOOD], fork=True, on=True)
+    code, out, d = play("count-ones", folder, answers=[GOOD], fork=True, on=True)
     check("a proof that is there is sent as it is", code == 0 and base64.b64decode(d["files"][1]) == b"my own proof", out)
     with open(f"{folder}/program.scm", "w") as f:
         f.write("(define (count-ones row) (vector-length row))")
-    code, out, d = play("--yes", "count-ones", folder, fork=True)
+    code, out, d = play("count-ones", folder, fork=True)
     check("a wrong program is not sent", code == 1 and "Nothing was sent" in out and all(m == "GET" for m, _ in d["calls"]), out)
 sys.exit(fail)

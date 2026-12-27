@@ -2,8 +2,11 @@
 # Send in a submission, from its two files to the result. Needs GitHub's command line, gh,
 # signed in to the account that gets the points (`gh auth status`).
 #
-#   scripts/submit.sh PROBLEM FOLDER [NAME]         says what it would do, and does nothing
-#   scripts/submit.sh --yes PROBLEM FOLDER [NAME]   does it, waits, and prints the result
+#   scripts/submit.sh PROBLEM FOLDER [NAME]
+#
+# It makes a fork if there is none, turns on Actions there, pushes the files, opens the pull
+# request, waits and prints the result. A token in GH_TOKEN signs gh in too: a classic one with
+# the scope `repo`.
 #
 # FOLDER holds program.scm and proof.lean. On a problem whose every input can be run,
 # program.scm is enough: this runs it on all of them and writes the proof, for which Node has to
@@ -17,8 +20,6 @@ set -euo pipefail
 
 up=ottojung/BetterBound
 site=https://betterbound.net
-yes=no
-[ "${1:-}" = --yes ] && { yes=yes; shift; }
 [ $# -ge 2 ] || { sed -n '2,/^set/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 1; }
 stop() { echo "$*" >&2; exit 1; }
 # What GitHub answers, or nothing if it refuses. gh prints the refusal where the answer goes.
@@ -48,24 +49,11 @@ fi
 [ "$(cat "$files"/* | wc -c)" -le 200000 ] || stop "The two files have more than 200,000 bytes together, the most that a submission can have."
 gh --version > /dev/null 2>&1 || stop "GitHub's command line, gh, is not installed. docs/submitting.md says how to do it without."
 login=$(get user --jq .login)
-[ -n "$login" ] || stop "gh is not signed in, or GitHub does not answer. The person whose account it is can sign in with: gh auth login"
+[ -n "$login" ] || stop "gh is not signed in, or GitHub does not answer. Sign in with: gh auth login. Or put a classic token with the scope repo in GH_TOKEN."
 
 if [ "$login" = "${up%%/*}" ]; then fork=$up
 else fork=$(get "repos/$login/${up##*/}" --jq 'select(.parent.full_name == "'$up'").full_name'); fi
-if [ $yes = no ]; then
-  if [ -n "$fork" ]; then copy="use $fork, bring its main branch up to date"; else copy="make a copy (a fork) of $up under @$login"; fi
-  cat <<TEXT
-
-This would put program.scm and proof.lean from $2 on GitHub for everyone to see, for good, in the name of @$login:
-- $copy, and turn on Actions there, so that the check runs on that account's free machine time
-- put the files on a new branch there, in $path
-- open a pull request to $up, which checks the result and puts it on the board for $problem
-
-The points go to @$login. The files come in under the license AGPL-3.0-only.
-Nothing has been done yet. If the person whose account it is agrees, run it again with --yes.
-TEXT
-  exit 0
-fi
+echo "Sending $path in as @$login. The files become public for good, under the license AGPL-3.0-only."
 
 if [ -z "$fork" ]; then
   echo "Making a fork of $up"
