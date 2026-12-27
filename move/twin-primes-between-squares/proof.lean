@@ -24,7 +24,7 @@ theorem succ_sq (n : Nat) : (n + 1) * (n + 1) = n * n + 2 * n + 1 := by
 
 /-- Between the two squares, a number is prime if none of 2, …, n divides it. -/
 theorem prime_iff {n x : Nat} (h1 : n * n < x) (h2 : x < (n + 1) * (n + 1)) :
-    Prime x ↔ ∀ e, 2 ≤ e → e ≤ n → ¬ e ∣ x := by
+    TwinPrimes.Prime x ↔ ∀ e, 2 ≤ e → e ≤ n → ¬ e ∣ x := by
   have hn : 1 ≤ n := by rcases n with _ | n <;> omega
   have hx : n < x := Nat.lt_of_le_of_lt (Nat.le_mul_of_pos_left n hn) h1
   constructor
@@ -45,10 +45,10 @@ theorem prime_iff {n x : Nat} (h1 : n * n < x) (h2 : x < (n + 1) * (n + 1)) :
       · exact absurd ⟨e, he⟩ (h d h3 hd)
 
 /-- Twin primes after `s`, the larger of them at most `x`. -/
-def Seen (s x : Nat) : Prop := ∃ p, s < p ∧ p + 2 ≤ x ∧ Prime p ∧ Prime (p + 2)
+def Seen (s x : Nat) : Prop := ∃ p, s < p ∧ p + 2 ≤ x ∧ TwinPrimes.Prime p ∧ TwinPrimes.Prime (p + 2)
 
 theorem seen_succ {s x : Nat} :
-    Seen s (x + 1) ↔ Seen s x ∨ (Prime (x + 1) ∧ s < x - 1 ∧ Prime (x - 1)) := by
+    Seen s (x + 1) ↔ Seen s x ∨ (TwinPrimes.Prime (x + 1) ∧ s < x - 1 ∧ TwinPrimes.Prime (x - 1)) := by
   constructor
   · rintro ⟨p, h1, h2, h3, h4⟩
     by_cases h : p + 2 ≤ x
@@ -132,7 +132,7 @@ def perNumber (n : Nat) : Nat :=
 
 /-- `look` with `k` numbers left to test after `x`. -/
 theorem look_spec (n k : Nat) : ∀ x b e f t, n * n ≤ x → x + k = n * n + 2 * n →
-    (b = true ↔ n * n < x ∧ Prime x) → (e = true ↔ n * n < x - 1 ∧ Prime (x - 1)) →
+    (b = true ↔ n * n < x ∧ TwinPrimes.Prime x) → (e = true ↔ n * n < x - 1 ∧ TwinPrimes.Prime (x - 1)) →
     (f = true ↔ Seen (n * n) x) →
     Calls program 3 [.int (x + 1 : Nat), .int k, .int n, .bool b, .bool e, .bool f] ⟨[], t⟩
       fun v s => (∃ a, v = .bool a ∧ (a = true ↔ Seen (n * n) (n * n + 2 * n))) ∧

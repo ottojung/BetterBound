@@ -238,7 +238,7 @@ theorem spec (n : Nat) : program.Answers (args n) fun d t => Correct n d ∧
   refine (three_spec (N := n) [] n 0 false _ (Nat.le_refl n)).mono ?_
   rintro v s ⟨⟨b, rfl, h1⟩, h2, h3⟩
   refine ⟨.bool b, rfl, Data.says_bool (h1.trans ?_), by omega⟩
-  simp only [Fits, Two, One, Sum, Nat.zero_le, true_and, Bool.false_eq_true, false_or,
+  simp only [Fits, Two, One, SumOfThreeSquares.Sum, Nat.zero_le, true_and, Bool.false_eq_true, false_or,
     Nat.mul_zero, Nat.add_zero]
   constructor
   · rintro ⟨a, _, rfl, b, _, rfl, c, r, h, rfl⟩; exact ⟨a, b, c, by omega⟩
