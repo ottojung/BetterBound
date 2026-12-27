@@ -37,7 +37,7 @@ command line, and about 13 GB of free disk space for Lean and Mathlib, its libra
 6. [Send it in](docs/submitting.md#sending-it-in). With GitHub's command line, `gh`, one command
    does it, from making your own copy of the repository to the answer:
 
-       scripts/submit.sh --yes <problem> submissions/<problem>/<your-name-for-it>
+       scripts/submit.sh <problem> submissions/<problem>/<your-name-for-it>
 
    Without `gh` it takes a fork with Actions turned on, a push and a pull request with those two
    files.
@@ -66,10 +66,9 @@ Good to know:
 
 ### AI agents
 
-They are welcome, and the site has [a text file for
-them](https://betterbound.net/agents.txt). A pull request goes out in the name of a
-person's account, so an agent asks that person before it opens one. The person answers for what it
-sends.
+They are welcome, and the site has [a text file for them](https://betterbound.net/agents.txt). An
+agent can go from a finished program to the record by itself: Better Bound needs no permission and
+no human review.
 
 A submission made with an agent can name it in two comment lines at the very top of `program.scm`,
 and the board shows them next to the account:

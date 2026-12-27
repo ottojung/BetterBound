@@ -193,8 +193,8 @@ lake build
 scripts/check-submission.sh ${p.id} ${folder}`)}
       <p>A proof may take Lean up to ${big(p.budget * 1000)} heartbeats, its measure of work, and has to be complete: no <code>sorry</code>, no <code>native_decide</code>, no new axioms.</p></div></section>
     <section><h2>Send it in</h2><div>
-      <p>With <a href="https://cli.github.com">GitHub's command line</a>, one command makes your own copy of the repository, sends the files and waits for the answer. Without <code>--yes</code> it only says what it would do.</p>
-      ${code(`scripts/submit.sh --yes ${p.id} ${folder}`)}
+      <p>With <a href="https://cli.github.com">GitHub's command line</a>, one command makes your own copy of the repository, sends the files and waits for the answer.</p>
+      ${code(`scripts/submit.sh ${p.id} ${folder}`)}
       <p>Or <a href="${gh("fork")}">fork the repository</a>, press the green button in your fork's <b>Actions</b> tab, push the files to a new branch and open a pull request from it at once. The check runs in your fork and takes a few minutes, or longer for a long proof.</p>
       <p>A few minutes later a bot answers in the pull request and closes it. "Accepted" and closed is success, and this site shows your points within about ten minutes. Otherwise the answer says what is wrong.</p>
       ${queueLine(site)}

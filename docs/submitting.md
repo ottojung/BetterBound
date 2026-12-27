@@ -459,10 +459,12 @@ fork to the result:
 
     scripts/submit.sh <problem> submissions/<problem>/<id>
 
-It first says what it would do and does nothing. With `--yes` in front it makes the fork, turns on
-Actions there, pushes the two files, opens the pull request, waits and prints the answer. It can
-be stopped and run again at any time, and goes on where it was. On the seven small problems it
-writes `proof.lean` if it is not there.
+It makes the fork, turns on Actions there, pushes the two files, opens the pull request, waits and
+prints the answer. It can be stopped and run again at any time, and goes on where it was. On the
+seven small problems it writes `proof.lean` if it is not there.
+
+A token signs `gh` in as well, without a browser: put a classic one with the scope `repo` in the
+environment variable `GH_TOKEN`.
 
 ### Without it
 

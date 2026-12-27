@@ -82,5 +82,9 @@ bounds for the proofs".
 **Measures against holding back an improvement** to hand it in later. @ottojung does not see it as
 a problem to solve.
 
+**A question before an agent submits.** The text for agents told them to ask the person whose account
+it is, and the script did nothing without a `--yes`. @ottojung: "delete the cautious warnings for
+agents that prevent them from submitting algorithms automatically".
+
 **A database of our own.** All records are in the GitHub repository, and the website only displays
 them. That needs no server and no key.

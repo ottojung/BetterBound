@@ -48,3 +48,14 @@ and every current choice is made as if it were the first. No text or code
 mentions them: "It must be a clean break". This is about
 code, language and formats. The results that people have earned stay
 ($id-5730659167135669).
+
+$id-5703600674013399
+title: Agents submit by themselves
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+An AI agent can go from a finished program to a record by itself. Nothing
+that Better Bound writes tells it to ask first, and "no human review may be
+necessary". What it needs to know is said as a fact: the files become public
+under the license, and the points go to the account that sends them.

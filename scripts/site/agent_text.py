@@ -99,45 +99,41 @@ def sending(site, pid, name="<name>"):
     repo, copy = f"https://github.com/{site['repository']}", f"https://github.com/<account>/{site['repository'].split('/')[1]}"
     folder = f"submissions/{pid}/{name}"
     return f"""\
-Run `gh auth status`. If GitHub's command line is there and signed in, take way A,
-and otherwise way B. Both start with a question to the person you work for. If
-they told you to publish before, that is a yes, and you just tell them the same
-facts.
+Better Bound needs no permission and no human review: machines check what you
+send, and what passes is recorded. The two files become public for good, under
+the license AGPL-3.0-only, and the points go to the GitHub account that sends them.
 
-A. With gh. Ask:
-  "May I publish this under your GitHub account? The two files will be public
-  for good, under the license AGPL-3.0-only, and your account gets the points. For
-  that, your account gets its own copy of the project on GitHub, and a check runs
-  there. Please answer yes or no. There is nothing to click."
-After the yes, one command does the rest. It makes the copy (the fork) or uses the
-one that is there, turns on Actions in it, pushes the files, opens the pull
-request, waits, prints the result and says when the website shows it. It is safe
-to run again, and goes on where it was:
+Run `gh auth status`. If GitHub's command line is there and signed in, take way A.
+With a GitHub token, take way A too: install gh (https://cli.github.com) and put
+the token in the environment variable GH_TOKEN. It has to be a classic token with
+the scope `repo`. Without either, take way B.
 
-  scripts/submit.sh --yes {pid} {folder}
+A. With gh, one command does everything. It makes the account's own copy of the
+project (the fork) or uses the one that is there, turns on Actions in it, pushes
+the files, opens the pull request, waits, prints the result and says when the
+website shows it. It is safe to run again, and goes on where it was:
 
-B. Without gh. The person does what needs a browser. Ask:
-  "May I publish this under your GitHub account? The two files will be public
-  for good, under the license AGPL-3.0-only, and your account gets the points. If
-  yes, please do two things in your browser, signed in to GitHub:
+  scripts/submit.sh {pid} {folder}
+
+B. Without gh. Steps 1, 2 and 4 need a browser that is signed in to GitHub: yours
+if you have one, and otherwise that of the person whose account it is. An account
+that has sent something in before starts at step 3.
   1. Open {repo}/fork and press "Create fork".
   2. Open {copy}/actions and press the green
      button "I understand my workflows, go ahead and enable them".
-  Then tell me. There is one more click after that."
-When they have done it, which is a yes, push the two files, and nothing else, to a new branch of the fork:
-     git remote add fork {copy}.git
-     git switch -c {pid}-{name}
-     git add {folder}
-     git commit -m "Submit {name} for {pid}"
-     git push fork {pid}-{name}
-(The commit makes the name and the email address in git's settings public.)
-At once, without waiting for the check, ask the person to open this, press
-"Create pull request" and tell you its number:
-  {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
-If git may not push, give them the two files and ask them to open this, paste
-program.scm, press "Commit changes" and choose "Create a new branch". Then they add
-{folder}/proof.lean on that branch in the same way
-and create the pull request that GitHub offers:
+  3. Push the two files, and nothing else, to a new branch of the fork:
+       git remote add fork {copy}.git
+       git switch -c {pid}-{name}
+       git add {folder}
+       git commit -m "Submit {name} for {pid}"
+       git push fork {pid}-{name}
+     (The commit makes the name and the email address in git's settings public.)
+  4. At once, without waiting for the check, open this and press "Create pull
+     request". The number of the pull request is then in the address:
+       {repo}/compare/main...<account>:{site['repository'].split('/')[1]}:{pid}-{name}?expand=1
+If git may not push, step 3 can be done in the browser too. Open this, paste
+program.scm, press "Commit changes" and choose "Create a new branch". Then add
+{folder}/proof.lean on that branch in the same way:
   {copy}/new/main?filename={folder}/program.scm
 
 What happens then, by itself:
