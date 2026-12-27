@@ -2,13 +2,14 @@
 // The address holds the search and the filters, so a narrowed list can be shared.
 import { ratio, num, plain } from "./num.js";
 import { esc, day, count } from "./text.js";
-import { holder } from "./board.js";
+import { long } from "./long.js";
 
 export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
 export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
 const PROOFS = { none: "Not needed", yours: "Needed" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
+const TOPICS = 15;  // topics to choose from before "More topics"
 export const FEW = 8; // up to this many problems, a plain list needs no filters
 
 // Whether a kind of progress could help: a problem marked "both" answers to either.
@@ -17,24 +18,18 @@ const helps = (e, win) => e.win === win || e.win === "both";
 // The forms in .github/ISSUE_TEMPLATE.
 export const newIssue = (site, form) => `https://github.com/${site.repository}/issues/new?template=${form}.yml`;
 
-export const words = (site, p) => site.words[p.id];
-
 // A problem with so few inputs that Lean runs a program on all of them, and nobody has to
 // write a proof.
 export const noProof = (p) => p.inputsRun > 0;
 
 // The short facts under a problem's name; the search finds them too.
 const FIRST = "Good first problem";
-const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would help"]), ...e.w.rules.map((r) => r.name), ...(noProof(e.p) ? ["No proof needed"] : []), ...(e.w.first ? [FIRST] : [])];
+const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would help"]), ...e.rules, ...(noProof(e) ? ["No proof needed"] : []), ...(e.first ? [FIRST] : [])];
 
-// What the list needs to know about each problem. The front page's examples come first.
-export function entries(site) {
-  const all = site.problems.map((p) => {
-    const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
-    return { p, l, w, king, plain: w.plain, topic: w.topic, win: w.win,
-      state: king ? "beaten" : "start", proof: noProof(p) ? "none" : "yours" };
-  });
-  return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
+// The lines of data/problems.json, with what the filters go by and the text that a search looks at.
+export function entries(lines) {
+  return lines.map((p) => ({ ...p, state: p.king ? "beaten" : "start", proof: noProof(p) ? "none" : "yours",
+    text: `${p.id} ${p.title} ${p.plain} ${kinds(p).join(" ")}`.toLowerCase() }));
 }
 
 export function parse(query) {
@@ -47,47 +42,42 @@ export function address(f) {
   return `#/problems${q.size ? `?${q}` : ""}`;
 }
 
+// What a choice asks of a problem, for each group of choices.
+const asks = { win: helps, state: (e, v) => e.state === v, proof: (e, v) => e.proof === v, topic: (e, v) => e.topic === v };
+const KEYS = Object.keys(asks);
+const terms = (f) => f.q.toLowerCase().split(/\s+/).filter(Boolean);
+
 export function select(list, f) {
-  const terms = f.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const out = list.filter((e) => {
-    const text = `${e.p.id} ${e.p.title} ${e.plain} ${kinds(e).join(" ")}`.toLowerCase();
-    return terms.every((t) => text.includes(t)) && (!f.topic || e.topic === f.topic)
-      && (!f.win || helps(e, f.win)) && (!f.state || e.state === f.state)
-      && (!f.proof || e.proof === f.proof);
-  });
+  const words = terms(f), out = list.filter((e) => words.every((t) => e.text.includes(t)) && KEYS.every((k) => !f[k] || asks[k](e, f[k])));
   const newest = (e) => (e.king ? e.king.recordedAt : "");
   if (f.sort === "newest") out.sort((a, b) => (newest(a) < newest(b) ? 1 : newest(a) > newest(b) ? -1 : 0));
-  if (f.sort === "quiet") out.sort((a, b) => a.l.submissions.length - b.l.submissions.length);
-  if (f.sort === "title") out.sort((a, b) => a.p.title.localeCompare(b.p.title));
+  if (f.sort === "quiet") out.sort((a, b) => a.submissions - b.submissions);
+  if (f.sort === "title") out.sort((a, b) => ORDER.compare(a.title, b.title));
   return out;
 }
+const ORDER = new Intl.Collator("en");
 
 // How much of the starting number is left, as a short piece of the tape.
 function gauge(e) {
-  const left = 100 * ratio(e.l.record, e.l.initialRecord);
+  const left = 100 * ratio(e.record, e.start);
   const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : STATES[e.state];
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
     <small>${note}</small></div>`;
 }
 
-function row(e, i) {
-  return `<li class="row"${i >= PAGE ? " data-extra hidden" : ""}>
-    <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
+function row(e) {
+  return `<li class="row">
+    <div class="about"><h3><a href="#/problem/${esc(e.id)}">${esc(e.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
+    <div class="now"><b>${num(e.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.start)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
 }
 
 export function rows(list) {
+  const { html, more } = long(list, row, PAGE, PAGE);
   return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>Compared with the start</span><span>Average steps</span></div>
-    <ol class="rows-list">${list.map(row).join("")}</ol>
-    ${list.length > PAGE ? `<button type="button" class="btn quiet" data-more="${PAGE}">Show ${PAGE} more</button>` : ""}</div>`;
-}
-
-// A few problems that show the range: one of each topic before a second of any.
-export function sample(list, n) {
-  const seen = new Map(), turn = list.map((e) => { seen.set(e.topic, (seen.get(e.topic) || 0) + 1); return [seen.get(e.topic), e]; });
-  return turn.sort((a, b) => a[0] - b[0]).slice(0, n).map(([, e]) => e);
+    <ol class="rows-list">${html}</ol>
+    ${more}</div>`;
 }
 
 export function topics(list) {
@@ -96,23 +86,42 @@ export function topics(list) {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
+// How many problems each choice would show, given the choices in the other groups.
+function counts(list, f) {
+  const words = terms(f), n = Object.fromEntries(KEYS.map((k) => [k, new Map([["", 0]])]));
+  const add = (k, v) => n[k].set(v, (n[k].get(v) || 0) + 1);
+  for (const e of list) {
+    if (!words.every((t) => e.text.includes(t))) continue;
+    const no = KEYS.filter((k) => f[k] && !asks[k](e, f[k]));
+    if (no.length > 1) continue;
+    for (const k of no.length ? no : KEYS) {
+      add(k, "");
+      if (k !== "win") add(k, e[k]);
+      else for (const v of ["program", "proof"]) if (helps(e, v)) add(k, v);
+    }
+  }
+  return n;
+}
+
 // One group of choices. The numbers say how many problems each choice would show.
-function group(list, f, key, legend, choices) {
-  const option = (value, label) => {
-    const n = select(list, { ...f, [key]: value }).length;
-    return `<label${n ? "" : ' class="none-left"'}><input type="radio" name="${key}" value="${esc(value)}"${value ? "" : ' class="all"'} data-filter${f[key] === value ? " checked" : ""}>
-      <span>${esc(label)}</span><small>${n.toLocaleString("en-US")}</small></label>`;
+function group(n, f, key, legend, choices) {
+  const option = ([value, label]) => {
+    const found = n[key].get(value) || 0;
+    return `<label${found ? "" : ' class="none-left"'}><input type="radio" name="${key}" value="${esc(value)}"${value ? "" : ' class="all"'} data-filter${f[key] === value ? " checked" : ""}>
+      <span>${esc(label)}</span><small>${found.toLocaleString("en-US")}</small></label>`;
   };
-  return `<fieldset><legend>${legend}</legend>${option("", "All")}${choices.map(([v, label]) => option(v, label)).join("")}</fieldset>`;
+  const first = [["", "All"], ...choices.slice(0, TOPICS)], rest = choices.slice(TOPICS), at = rest.findIndex(([v]) => v === f[key]);
+  if (at >= 0) first.push(...rest.splice(at, 1));
+  return `<fieldset><legend>${legend}</legend>${first.map(option).join("")}${rest.length ? `<details><summary>${count(rest.length, "more topic")}</summary>${rest.map(option).join("")}</details>` : ""}</fieldset>`;
 }
 
 export function filters(list, f) {
-  const used = (key, names) => Object.entries(names).filter(([k]) => list.some((e) => e[key] === k));
+  const n = counts(list, f), used = (key, names) => Object.entries(names).filter(([k]) => list.some((e) => e[key] === k));
   const wins = Object.entries(WINS).filter(([k]) => k !== "both" && list.some((e) => helps(e, k)));
-  return group(list, f, "win", "What would help", wins)
-    + group(list, f, "state", "Record", used("state", STATES))
-    + group(list, f, "proof", "Proof", used("proof", PROOFS))
-    + group(list, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
+  return group(n, f, "win", "What would help", wins)
+    + group(n, f, "state", "Record", used("state", STATES))
+    + group(n, f, "proof", "Proof", used("proof", PROOFS))
+    + group(n, f, "topic", "Topic", topics(list).map(([t]) => [t, t]));
 }
 
 export function results(list, f) {
@@ -129,11 +138,11 @@ function closedList(site) {
   return `<div class="wrap block"><h2>Closed boards</h2>
     <p class="lede">These problems had a mistake. Their records stay. <a href="#/rules">Why</a></p>
     <ol class="news">${site.closed.map((c) => `<li><time datetime="${esc(c.closedAt)}">${day(c.closedAt)}</time>
-      <p><a href="#/problem/${esc(c.id)}">${esc(c.problem.title)}</a></p><b>${num(site.ledgers[c.id].record)}<small>average steps</small></b></li>`).join("")}</ol></div>`;
+      <p><a href="#/problem/${esc(c.id)}">${esc(c.title)}</a></p><b>${num(c.record)}<small>average steps</small></b></li>`).join("")}</ol></div>`;
 }
 
-export function catalog(site, query) {
-  const list = entries(site), f = parse(query), many = list.length > FEW;
+export function catalog(site, list, query) {
+  const f = parse(query), many = list.length > FEW;
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>

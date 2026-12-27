@@ -13,8 +13,8 @@ const PATIENCE = 3000; // milliseconds for the proved program that the answers a
 const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
 
-export function tryIt(site, gh, { p, l, king }) {
-  const files = [...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(king.id)}.scm`, `${p.id}-${king.id}.scm`]] : []),
+export function tryIt(p, l, king) {
+  const files = [...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-${king.id}.scm`]] : []),
     ["The starting program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`]];
   const { runs, kind } = many(p);
   return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, judge: p.judge, sample: p.sample, module: p.module }))}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>

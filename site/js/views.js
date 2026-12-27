@@ -1,12 +1,14 @@
 // The front page, one page per problem, one per submission.
-import { cmp, num, plain, short, pointWord, percent } from "./num.js";
-import { esc, day, time, person, madeBy, withAgent } from "./text.js";
+import { num, plain, short, pointWord, percent } from "./num.js";
+import { esc, code, day, time, person, madeBy, withAgent } from "./text.js";
+import { scheme } from "./paint.js";
+import { long } from "./long.js";
 import { handoff } from "./agents.js";
-import { entries, rows, sample, topics, address, FEW, noProof } from "./catalog.js";
+import { entries, rows, address, FEW, noProof } from "./catalog.js";
 import { tape } from "./tape.js";
 import { meter } from "./meter.js";
 import { steps } from "./steps.js";
-import { board, holder, SHOWN } from "./board.js";
+import { board, holder, won, SHOWN, MORE } from "./board.js";
 import { tryIt } from "./tryit.js";
 import { early } from "./rules.js";
 
@@ -17,26 +19,24 @@ const examples = (w) => w.examples.map(([a, b]) =>
 const size = (number) => { const n = plain(number).length; return n > 9 ? ' class="longer"' : n > 5 ? ' class="long"' : ""; };
 
 // The newest records of all problems, as news. Nobody is ranked here.
-function latest(list) {
-  const cuts = list.flatMap((e) => e.l.submissions.filter((s) => cmp(s.points, "0") > 0).map((s) => ({ e, s })))
-    .sort((a, b) => (a.s.recordedAt < b.s.recordedAt ? 1 : -1)).slice(0, 5);
-  if (!cuts.length) return "";
-  return `<section class="wrap block"><h2>Newest records</h2><ol class="news">${cuts.map(({ e, s }) => `<li>
-    ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(e.p.id)}/${esc(s.id)}">${esc(e.p.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps${withAgent(s) ? `, ${withAgent(s)}` : ""}</p>
+function latest(newest) {
+  if (!newest.length) return "";
+  return `<section class="wrap block"><h2>Newest records</h2><ol class="news">${newest.map((s) => `<li>
+    ${time(s.recordedAt)}<p>${person(s.account)} took <a href="#/submission/${esc(s.problem.id)}/${esc(s.id)}">${esc(s.problem.title)}</a> from ${num(s.recordBefore)} to ${num(s.recordAfter)} steps${withAgent(s) ? `, ${withAgent(s)}` : ""}</p>
     <b>+${num(s.points)}<small>${percent(s.recordBefore, s.recordAfter)} lower</small></b></li>`).join("")}</ol></section>`;
 }
 
 // Two of the ideas on the drawing above, each on one problem.
-const KINDS = [["A cleverer algorithm", "sort-bytes"], ["A new theorem", "goldbach"]];
+export const KINDS = [["A cleverer algorithm", "sort-bytes"], ["A new theorem", "goldbach"]];
 
-export function home(site) {
-  const list = entries(site), many = list.length > FEW, open = list.filter((e) => e.state === "start").length;
-  const n = list.length.toLocaleString("en-US"), easy = list.filter((e) => noProof(e.p)).length;
-  const kinds = KINDS.map(([title, id]) => {
-    const e = list.find((x) => x.p.id === id);
-    return e ? `<article class="kind"><h3>${title}</h3>
-      <div class="case"><h4><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h4><p>${esc(e.w.hint)}</p>
-      ${tape(e.p, e.l, { size: "mini" })}</div></article>` : "";
+// `examples` are the boards of the problems in KINDS, or null for one that is not there.
+export function home(site, examples) {
+  const { problems, open, easy, topics, rows: few, newest } = site.front, many = problems > FEW, n = problems.toLocaleString("en-US");
+  const kinds = KINDS.map(([title], i) => {
+    const b = examples[i];
+    return b && !b.closed ? `<article class="kind"><h3>${title}</h3>
+      <div class="case"><h4><a href="#/problem/${esc(b.problem.id)}">${esc(b.problem.title)}</a></h4><p>${esc(b.words.hint)}</p>
+      ${tape(b.problem, b.ledger, { size: "mini" })}</div></article>` : "";
   }).join("");
   return { title: "", html: `
   <section class="band hero"><div class="wrap">
@@ -49,15 +49,15 @@ export function home(site) {
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
     <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
-    ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, k]) =>
-      `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k}</small></a>`).join("")}</nav>` : ""}
-    ${rows(many ? sample(list, 6) : list)}
+    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy.toLocaleString("en-US")} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
+    ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
+      `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
+    ${rows(entries(few))}
     ${many ? `<p class="acts"><a class="btn" href="#/problems">See all ${n} problems</a></p>` : ""}</section>
   <section class="band inset"><div class="wrap"><h2>Let your AI agent try</h2>
     <p class="intro">Paste this line into it. It reads the task, writes a program, checks it on your computer and sends it in from your GitHub account.</p>
     ${handoff(site)}</div></section>
-  ${latest(list)}` };
+  ${latest(newest)}` };
 }
 
 function missing(what) {
@@ -66,15 +66,15 @@ function missing(what) {
 }
 
 function history(p, l) {
-  const rows = [...l.submissions].reverse();
-  const body = rows.map((s, i) => `<tr${i >= SHOWN ? " data-extra hidden" : ""}>
+  const row = (s) => `<tr>
     <td><a href="#/submission/${esc(p.id)}/${esc(s.id)}">${esc(s.id)}</a><small>${time(s.recordedAt)}</small></td>
     <td>${person(s.account)}${withAgent(s) ? `<small>${withAgent(s)}</small>` : ""}</td>
     <td class="n wide">${num(s.bound)}</td>
-    <td class="n wide">${cmp(s.points, "0") > 0 ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
-    <td class="n pts">${num(s.points)}${cmp(s.points, "0") > 0 ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`).join("");
+    <td class="n wide">${won(s) ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
+    <td class="n pts">${num(s.points)}${won(s) ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`;
+  const { html, more } = long([...l.submissions].reverse(), row, SHOWN, MORE);
   return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Proved</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
-    <tbody>${body}</tbody></table>${rows.length > SHOWN ? `<button type="button" class="btn quiet" data-more>Show all ${rows.length}</button>` : ""}</div>`;
+    <tbody>${html}</tbody></table>${more}</div>`;
 }
 
 // The exact statement. A closed problem is defined in the version that was the last to have it.
@@ -90,15 +90,15 @@ const fell = (p, l, king) => (l.submissions.length
   ? `<section class="full"><h2>${king ? "How the record fell" : "Submissions"}</h2>${king ? steps(p, l) : ""}${history(p, l)}</section>` : "");
 
 // A problem that had a mistake: its board stays, and takes nothing new.
-function closed(site, gh, { problem: p, words: w, closedAt, why, next, commit }) {
-  const l = site.ledgers[p.id], king = holder(l), after = site.problems.find((x) => x.id === next) || site.closed.find((c) => c.id === next)?.problem;
+function closed(gh, { problem: p, words: w, ledger: l, closed: { closedAt, why, next, nextTitle, commit } }) {
+  const king = holder(l);
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / Closed</p>
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the last record</span>${king ? `<span class="by">Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}</span>` : ""}</div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
-    <p class="story"><b>This board closed on ${day(closedAt)}.</b> ${esc(why)} Its records and points stay.${after ? ` It goes on as <a href="#/problem/${esc(after.id)}">${esc(after.title)}</a>.` : ""} <a href="#/rules">The rules</a></p>
+    <p class="story"><b>This board closed on ${day(closedAt)}.</b> ${esc(why)} Its records and points stay.${next ? ` It goes on as <a href="#/problem/${esc(next)}">${esc(nextTitle)}</a>.` : ""} <a href="#/rules">The rules</a></p>
   </div></section>
   <div class="wrap page">
     ${king ? `<section class="full"><h2>Leaderboard</h2>${board(l)}</section>` : ""}
@@ -107,17 +107,17 @@ function closed(site, gh, { problem: p, words: w, closedAt, why, next, commit })
   </div>` };
 }
 
-export function problem(site, gh, id) {
-  const e = entries(site).find((x) => x.p.id === id), old = site.closed.find((c) => c.id === id);
-  if (old) return closed(site, gh, old);
-  if (!e) return missing("problem");
-  const { p, l, w, king } = e;
+// `b` is a board, or null if there is no such problem.
+export function problem(site, gh, b) {
+  if (!b) return missing("problem");
+  if (b.closed) return closed(gh, b);
+  const { problem: p, words: w, ledger: l } = b, king = holder(l);
   const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}`
     : "Set by the starting program";
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
-    <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
-    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
+    <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: w.topic }))}">${esc(w.topic)}</a></p>
+    <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
       <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
     <p class="story">${noProof(p) ? `<b>No proof needed.</b> You write the program, and Lean runs it on all ${p.inputsRun} possible inputs.`
@@ -129,7 +129,7 @@ export function problem(site, gh, id) {
       <section class="hint"><h2>The starting program</h2><p>${esc(w.start)}</p></section>
       <section class="hint"><h2>What the inputs look like</h2><p>${esc(w.likely)}</p></section>
       <section class="hint"><h2>Where to look for steps</h2><p>${esc(w.hint)}</p></section>
-      ${tryIt(site, gh, e)}
+      ${tryIt(p, l, king)}
     </div>
     <aside class="facts">
       ${handoff(site, p)}
@@ -139,30 +139,30 @@ export function problem(site, gh, id) {
   </div>` };
 }
 
-// A program's code: fetched and shown on request, with a link to download the file.
-function scheme(href, name) {
+// A program's code, and a link that saves it as a file.
+function source(text, name) {
   return `<section class="full scheme"><h2>The program</h2>
-    <p class="acts"><a class="btn quiet" href="${esc(href)}" download="${esc(name)}">Download ${esc(name)}</a></p>
-    <details data-src="${esc(href)}"><summary>View the code</summary><div></div></details></section>`;
+    <p class="acts"><a class="btn quiet" href="data:text/plain;charset=utf-8,${encodeURIComponent(text)}" download="${esc(name)}">Download ${esc(name)}</a></p>
+    <details><summary>View the code</summary><div>${code(text, scheme)}</div></details></section>`;
 }
 
-export function submission(site, gh, pid, sid) {
-  const p = [...site.problems, ...site.closed.map((c) => c.problem)].find((x) => x.id === pid), l = site.ledgers[pid];
-  const s = p && l.submissions.find((x) => x.id === sid);
-  if (!s) return missing("submission");
-  const v = s.verdict || {}, file = (name) => gh(`blob/data/submissions/${pid}/${sid}/${name}`), won = cmp(s.points, "0") > 0;
-  const then = { ...l, record: s.recordAfter, submissions: l.submissions.slice(0, l.submissions.indexOf(s) + 1) };
+// `b` is a board with one of its submissions, or null if there is no such submission.
+export function submission(gh, b) {
+  if (!b) return missing("submission");
+  const { problem: p, ledger: l, submission: s } = b, pid = p.id, sid = s.id;
+  const v = s.verdict || {}, file = (name) => gh(`blob/data/submissions/${pid}/${sid}/${name}`), lower = won(s);
+  const then = { ...l, record: s.recordAfter, submissions: l.submissions.slice(0, l.submissions.findIndex((x) => x.id === sid) + 1) };
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> / ${esc(sid)}</p>
-    <div class="split"><div><h1>${won ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : `Proved ${num(s.bound)}, record stays`}</h1>
-      ${won ? "" : `<p class="intro">The record was already ${num(s.recordBefore)}, so this earned no points.</p>`}
+    <div class="split"><div><h1>${lower ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : `Proved ${num(s.bound)}, record stays`}</h1>
+      ${lower ? "" : `<p class="intro">The record was already ${num(s.recordBefore)}, so this earned no points.</p>`}
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}${withAgent(s) ? ` <span>${withAgent(s)}</span>` : ""}</p></div>
-      <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span>${won ? `<span>The record got ${percent(s.recordBefore, s.recordAfter)} lower</span>` : ""}</div></div>
-    ${tape(p, then, { focus: won ? s.id : null, link: false, flag: false })}
+      <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span>${lower ? `<span>The record got ${percent(s.recordBefore, s.recordAfter)} lower</span>` : ""}</div></div>
+    ${tape(p, then, { focus: lower ? s.id : null, link: false, flag: false })}
   </div></section>
-  <div class="wrap block">${scheme(`data/programs/${encodeURIComponent(pid)}/${encodeURIComponent(sid)}.scm`, `${pid}-${sid}.scm`)}
+  <div class="wrap block">${source(s.program, `${pid}-${sid}.scm`)}
     <h2>Details</h2><dl class="rows">
       ${madeBy(s) ? row("Made with", madeBy(s)) : ""}
       ${short(s.bound).exact ? "" : row("Exact average", `${esc(s.bound)}<small>What was proved, ${plain(s.bound)} steps</small>`)}

@@ -13,6 +13,9 @@ from fractions import Fraction
 WINS = {"program": "a cleverer program", "proof": "a theorem",
         "both": "a cleverer program, a theorem, or both"}
 
+# How many problems one list has at most, and how many a large catalog suggests.
+LISTED, SUGGESTED = 100, 20
+
 # Free disk space for Lean, Mathlib and this library, measured on a fresh clone.
 # CONTRIBUTING.md and docs/submitting.md say it too.
 SETUP_GB = 13
@@ -57,7 +60,7 @@ def program_steps(site, pid, name="<name>"):
     """What to do on a problem where Lean runs every input."""
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Run `git clone {repo}`. You need no Lean: there is no
+1. Run `git clone --single-branch {repo}`. You need no Lean: there is no
    proof to write, and this page has the rest.
 2. Write submissions/{pid}/{name}/program.scm: your whole
    program and nothing else. You choose {name}: lowercase letters, digits and
@@ -76,7 +79,7 @@ def program_steps(site, pid, name="<name>"):
 def steps(site, pid, name="<name>"):
     repo = f"https://github.com/{site['repository']}"
     return f"""\
-1. Run `git clone {repo}`.
+1. Run `git clone --single-branch {repo}`.
 2. Install Lean if it is missing (https://lean-lang.org/install/), then run
    `lake exe cache get` and `lake build`. This needs about {SETUP_GB} GB of disk.
 3. Write submissions/{pid}/{name}/program.scm: your whole
@@ -191,15 +194,58 @@ def proving():
     return guide("Proving it")
 
 
-def overview(site):
-    rows = []
+def entry(site, p):
+    """One problem in a list."""
+    w, led = site["words"][p["id"]], site["ledgers"][p["id"]]
+    return (f"{p['id']}\n  {p['title']}\n  Topic: {w['topic']}. "
+            f"Get below: {shown(led['record'])} steps. "
+            f"Most likely to help: {WINS[w['win']]}.\n"
+            + (f"  No proof needed: Lean runs all {p['inputsRun']} inputs.\n" if p["inputsRun"] else "") +
+            f"  {site['url']}agents/{p['id']}.txt\n")
+
+
+def lists(site):
+    """The lists of a large catalog, as (name of the file, title, problems): one for each topic, in
+    parts where a topic has more problems than one list takes."""
+    topics, taken = {}, set()
     for p in site["problems"]:
-        w, led = site["words"][p["id"]], site["ledgers"][p["id"]]
-        rows.append(f"{p['id']}\n  {p['title']}\n  Topic: {w['topic']}. "
-                    f"Get below: {shown(led['record'])} steps. "
-                    f"Most likely to help: {WINS[w['win']]}.\n"
-                    + (f"  No proof needed: Lean runs all {p['inputsRun']} inputs.\n" if p["inputsRun"] else "") +
-                    f"  {site['url']}agents/{p['id']}.txt")
+        topics.setdefault(site["words"][p["id"]]["topic"], []).append(p)
+    out = []
+    for topic, problems in sorted(topics.items(), key=lambda t: (-len(t[1]), t[0].lower())):
+        name = re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-") or "topic"
+        parts = [problems[i:i + LISTED] for i in range(0, len(problems), LISTED)]
+        for i, part in enumerate(parts):
+            file = name if i == 0 else f"{name}-{i + 1}"
+            while file in taken:
+                file += "-x"
+            taken.add(file)
+            out.append((file, topic + (f", part {i + 1} of {len(parts)}" if len(parts) > 1 else ""), part))
+    return out
+
+
+def catalog(site):
+    """The end of agents.txt: all problems, or where to find them when they are too many to read."""
+    problems = site["problems"]
+    if len(problems) <= LISTED:
+        return "\n".join(entry(site, p) for p in problems)
+    first = [p for p in problems if site["words"][p["id"]]["first"]][:SUGGESTED]
+    files = "\n".join(f"{title}: {count(part)}\n  {site['url']}agents/topic/{file}.txt" for file, title, part in lists(site))
+    return (fill("These are good to start with. All problems are listed by topic, in the files named below them.")
+            + "\n\n" + "\n".join(entry(site, p) for p in first) + f"\nALL PROBLEMS BY TOPIC\n\n{files}\n")
+
+
+def count(problems):
+    return f"{len(problems):,} problem{'' if len(problems) == 1 else 's'}"
+
+
+def topic_list(site, title, problems):
+    return (f"BETTER BOUND: PROBLEMS ABOUT {title.upper()}\n\n"
+            + fill("Pick one and read its own text file. It has everything you need. The number after "
+                   '"Get below" is the record.') + "\n\n"
+            + "\n".join(entry(site, p) for p in problems) + f"\nAll topics: {site['url']}agents.txt\n")
+
+
+def overview(site):
     return f"""\
 BETTER BOUND: INSTRUCTIONS FOR AI AGENTS
 
@@ -234,9 +280,9 @@ HOW TO PROVE IT
 SENDING IT IN
 
 {sending(site, '<problem>')}
-PROBLEMS ({len(rows)})
+PROBLEMS ({len(site["problems"]):,})
 
-{chr(10).join(r + chr(10) for r in rows)}"""
+{catalog(site)}"""
 
 
 def fixed_proof(p):
@@ -317,6 +363,11 @@ def write(out, site):
     os.makedirs(os.path.join(out, "agents"), exist_ok=True)
     with open(os.path.join(out, "agents.txt"), "w", encoding="utf-8") as f:
         f.write(overview(site))
+    if len(site["problems"]) > LISTED:
+        os.makedirs(os.path.join(out, "agents", "topic"))
+        for name, title, problems in lists(site):
+            with open(os.path.join(out, "agents", "topic", name + ".txt"), "w", encoding="utf-8") as f:
+                f.write(topic_list(site, title, problems))
     for p in site["problems"]:
         with open(os.path.join(out, "agents", p["id"] + ".txt"), "w", encoding="utf-8") as f:
             f.write(problem(site, p))
