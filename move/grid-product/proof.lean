@@ -239,6 +239,9 @@ theorem spec (a b : Grid k) : program.Answers (args a b) fun d n =>
 
 end
 
+/-- The size of an input, which decides how likely it is. -/
+def size (x : problem.Input) : ℕ := x.1
+
 theorem sizedBy : SizedBy problem size 16 := sizedBy_sized (fun k => Grid k × Grid k) 16
 
 /-- The program's bound, as polynomials in the size and its logarithm. -/

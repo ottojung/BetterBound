@@ -265,6 +265,9 @@ theorem sum_fails (l : List Bool) : ∑ s, fails l s = 12 := by
   rw [Fintype.sum_prod_type]
   simp only [h1, Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
 
+/-- What a choice costs on average, at most. -/
+def average (d : ℕ) : ℕ := 8 * (54 + 2 * d)
+
 theorem sum_perCondition (d : ℕ) (l : List Bool) :
     ∑ c : Three, (perCondition d l (condition c) + if met l (condition c) then average d else 0) ≤
       Fintype.card Three * average d := by
