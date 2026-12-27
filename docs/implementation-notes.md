@@ -225,7 +225,8 @@ visitors on to it. It is left in one name only, that of the signed check results
   evaluator in JavaScript, and one reader for the inputs of all problems, which works them out as
   expressions of the language. CI compares the JavaScript with Lean, on a few programs from
   the boards and on many small ones: every answer, step count and error has to agree. A run has a limit on time,
-  because a program can call itself forever without a step.
+  because a program can call itself forever without a step. Until the problem's program is in the box,
+  nothing can be typed or run there. The browser keeps only what the visitor wrote.
 - **Right answers** come from a program that is proved right: the record's, or the one that the
   board started with. The page says that it can't tell if that takes too long, if there is no such
   program yet, or if the answers differ and the problem can have several right ones.

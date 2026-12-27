@@ -181,10 +181,16 @@ function checkAll(p) {
   if (!known.at(-1).value) refuse("the last procedure must always give back a value");
 }
 
+// The first character that a program may not hold, and its line, or null.
+export function odd(source) {
+  const text = source.replaceAll("\r\n", "\n"), found = /[^ -~\n\t]/u.exec(text);
+  return found && { character: found[0], line: text.slice(0, found.index).split("\n").length };
+}
+
 // Read and check a program from its text: a list of { name, params, body }.
 export const read = (source) => reading(() => {
-  const [odd] = source.replaceAll("\r\n", "\n").match(/[^ -~\n\t]/u) ?? [];
-  if (odd) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${odd.codePointAt(0)}`);
+  const bad = odd(source);
+  if (bad) refuse(`only plain letters, digits and signs (ASCII) may be used, also in comments, and this one is not: character number ${bad.character.codePointAt(0)}`);
   const p = [];
   for (const x of parse(source)) {
     const [define, head, ...body] = Array.isArray(x) ? x : [];

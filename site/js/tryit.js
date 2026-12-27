@@ -5,7 +5,7 @@ import { esc, big, code } from "./text.js";
 import { scheme, lean } from "./paint.js";
 import { proofFor } from "./proof.js";
 import { inputs, how, write } from "./inputs.js";
-import { alone } from "./scheme.js";
+import { alone, read } from "./scheme.js";
 import { noProof } from "./catalog.js";
 import { first } from "./board.js";
 
@@ -13,6 +13,7 @@ const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a 
 const PATIENCE = 3000; // milliseconds for the proved program that the answers are compared with
 const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
+const WAIT = 20000; // milliseconds for the program that is put in the box
 // What stands in the box of a problem that has no program yet.
 const empty = (p, entry) => `(define (${p.id} ${entry.takes.map((_, i) => "xyz"[i]).join(" ")})\n  0)`;
 
@@ -24,7 +25,8 @@ export function tryIt(p, l, king, entry) {
   return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
     <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.` : "There is no program here yet. Write one and run it."}${noProof(p) || !files.length ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
-    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "Loading the program…" : esc(empty(p, entry))}</textarea></div>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "" : esc(empty(p, entry))}</textarea></div>
+    <p class="unloaded" role="alert" hidden>The program did not load. <button type="button" data-load>Try again</button> If that does not help, reload the page.</p>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(how(entry))}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
@@ -97,9 +99,18 @@ export async function start(app) {
   const box = app.querySelector("[data-try]");
   if (!box) return;
   const kept = recall(box.dataset.try);
-  const offered = box.querySelector("[data-load]");
+  const offered = box.querySelector(".from [data-load]");
   if (kept === null && offered) await load(box, offered.dataset.load);
   else { if (kept !== null) box.querySelector("#try-program").value = kept; color(box); }
+}
+
+// While a program is on its way, nothing can be typed or run. The box says so in its placeholder,
+// which is never a part of the text.
+function open(box, on) {
+  const area = box.querySelector("#try-program");
+  area.readOnly = !on;
+  area.placeholder = on ? "" : "Loading the program…";
+  for (const b of box.querySelectorAll("[data-run], [data-load]")) b.disabled = !on;
 }
 
 // The box's own text is see-through. The same text lies under it in color and
@@ -113,19 +124,38 @@ function color(box) {
 }
 
 const key = (id) => `your program for ${id}`;
-function recall(id) { try { return localStorage.getItem(key(id)); } catch { return null; } }
+// What a visitor wrote, or null. This page once put messages of its own into the box, and kept them
+// when somebody typed there. They are not the visitor's, and an empty box is no program either.
+const OURS = /^Loading the[a-z ]*…?|Loading the program…|^; The program did not load[a-zR. ]*/;
+export const own = (text) => { const rest = text.replace(OURS, ""); return rest.trim() && (rest === text || rest.includes("(")) ? rest : null; };
+function recall(id) { try { return own(localStorage.getItem(key(id)) ?? ""); } catch { return null; } }
 function keep(id, text) { try { if (text === null) localStorage.removeItem(key(id)); else localStorage.setItem(key(id), text); } catch { /* the browser keeps nothing */ } }
 
 async function load(box, href) {
-  const area = box.querySelector("#try-program");
+  const area = box.querySelector("#try-program"), trouble = box.querySelector(".unloaded");
+  open(box, false);
+  trouble.hidden = true;
+  let program = null;
   try {
-    const r = await fetch(href);
+    const r = await fetch(href, { signal: AbortSignal.timeout?.(WAIT) });
     if (!r.ok) throw new Error(r.status);
-    area.value = alone(await r.text());
-    area.rows = Math.min(18, Math.max(8, area.value.split("\n").length + 1));
-    keep(box.dataset.try, null);
-  } catch { area.value = "; The program did not load. Reload the page to try again."; }
+    program = alone(await r.text());
+    read(program); // and not, say, the sign-in page of a train's network
+  } catch { program = null; }
+  if (!box.isConnected) return; // somebody went on to another page
+  if (program === null) {
+    open(box, area.value !== ""); // what was in the box before is still there
+    area.placeholder = "";
+    trouble.hidden = false;
+    trouble.querySelector("button").dataset.load = href;
+    trouble.querySelector("button").disabled = false;
+    return;
+  }
+  area.value = program;
+  area.rows = Math.min(18, Math.max(8, program.split("\n").length + 1));
+  keep(box.dataset.try, null);
   color(box);
+  open(box, true);
 }
 
 function run(box, many) {
@@ -156,7 +186,7 @@ function run(box, many) {
   worker.onerror = (e) => { e.preventDefault(); show({ problem: "This run is too much for the browser, so it was stopped." }); };
   // The first program on offer is the one that holds the record, or the starting one. Both are proved.
   // A new problem has neither.
-  const offered = box.querySelector("[data-load]"), proved = offered && new URL(offered.dataset.load, document.baseURI).href;
+  const offered = box.querySelector(".from [data-load]"), proved = offered && new URL(offered.dataset.load, document.baseURI).href;
   worker.postMessage({ facts, program: box.querySelector("#try-program").value, proved, input: many ? null : input, draws: Number(runs), patience: PATIENCE });
   clock = setTimeout(() => cut("Stopped after a minute"), LIMIT * 1000);
   box.querySelector("[data-stop]").onclick = () => cut("Stopped");
