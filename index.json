@@ -151,9 +151,9 @@
   },
   {
     "id": "sort-four",
-    "record": "185/2",
+    "record": null,
     "issued": "0",
-    "submissions": 1
+    "submissions": 0
   },
   {
     "id": "sort-bits",
@@ -217,27 +217,21 @@
   },
   {
     "id": "count-ones",
-    "record": "41009/256",
+    "record": null,
     "issued": "0",
-    "submissions": 1
-  },
-  {
-    "id": "multiply-small",
-    "record": "18089/128",
-    "issued": "0",
-    "submissions": 1
+    "submissions": 0
   },
   {
     "id": "leap-year",
-    "record": "27421/200",
+    "record": null,
     "issued": "0",
-    "submissions": 1
+    "submissions": 0
   },
   {
     "id": "middle-of-three",
-    "record": "141/4",
+    "record": null,
     "issued": "0",
-    "submissions": 1
+    "submissions": 0
   },
   {
     "id": "rule-110",
