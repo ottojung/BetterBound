@@ -7,6 +7,7 @@ Submit workflow that calls it. They guard the properties verify.py relies on.
 import glob
 import json
 import os
+import re
 import sys
 
 import yaml
@@ -93,8 +94,8 @@ for path in sorted(glob.glob(".github/workflows/*.yml")):
 
 # Bringing a fork up to date must not start our own workflows there.
 for name in ("submissions", "pages", "wake", "ci"):
-    first = next(iter(yaml.safe_load(open(f".github/workflows/{name}.yml"))["jobs"].values()))
-    want("github.repository == 'ottojung/BetterBound'" in str(first.get("if")), f"{name}.yml does not run in a fork")
+    for at, job in yaml.safe_load(open(f".github/workflows/{name}.yml"))["jobs"].items():
+        want("needs" in job or "github.repository == 'ottojung/BetterBound'" in str(job.get("if")), f"{name}.yml: {at} does not run in a fork")
 
 # The recording side runs from main, one run at a time, and never checks out a pull request.
 want(record.get("permissions") == {}, "recording has no permissions unless a job asks")
@@ -110,7 +111,22 @@ want("attestations" in job["permissions"] and "id-token" not in job["permissions
      "recording can read signatures but cannot sign")
 caches = [(os.path.basename(p), s["with"]["path"]) for p in glob.glob(".github/workflows/*.yml")
           for j in yaml.safe_load(open(p))["jobs"].values() for s in j.get("steps", []) if "cache@" in s.get("uses", "")]
-want(caches == [("submissions.yml", "main/.lake/build/bin/bb-ledger")], "the only thing kept between runs is the ledger tool")
+want(sorted(caches) == [("ci.yml", ".lake/build/bin/bb-ledger"), ("ci.yml", ".lake/build/bin/bb-steps"), ("ci.yml", "passed"),
+                        ("submissions.yml", "main/.lake/build/bin/bb-ledger")],
+     "only three tools and a mark are kept between runs, and nothing where submissions are checked")
+# The mark says that the checker's tests passed on the same files, so its name covers all they read.
+ci = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]
+key = next(s["with"]["key"] for s in ci["checker"]["steps"] if s.get("id") == "before")
+covered = {p for g in re.findall(r"'([^']*)'", key) for p in glob.glob(g, recursive=True)}
+reads = {"scripts/" + s for s in re.findall(r"scripts/([\w./-]+)", " ".join(s.get("run", "") for s in ci["checker"]["steps"]))}
+reads |= {"scripts/check-submission.sh", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
+todo = ["scripts/try-program.mjs"]
+while todo:
+    at = todo.pop()
+    new = {os.path.normpath(os.path.join(os.path.dirname(at), f)) for f in re.findall(r'(?:from|import) "(\.[^"]*)"', open(at).read())} - reads
+    reads |= new
+    todo += new
+want(len(reads) > 12 and reads <= covered, f"the checker's tests run again when a file that they read changes {sorted(reads - covered)}")
 
 # Only what a submission names is built, and only if it is a module of ours or of Mathlib.
 sys.path.insert(0, "scripts/ci")

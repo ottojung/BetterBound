@@ -3,7 +3,7 @@ against a local stand-in for the data branch and for GitHub's API.
 
     python3 scripts/test-ci.py
 
-Run from the repository root after `lake build bb-ledger`.
+Run from the repository root after `lake build bb-ledger`. LEDGER_TOOL can name its program file.
 """
 
 import datetime

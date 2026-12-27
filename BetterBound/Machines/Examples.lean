@@ -1,6 +1,8 @@
 import BetterBound.Machines
 import BetterBound.Reader
-/-! # The comparison with known machines: sample runs, and what the proofs rest on -/
+/-! # The comparison with known machines: sample runs, and what the proofs rest on
+
+Nothing imports this file. `lake build BetterBound.Machines.Examples` checks it. -/
 namespace BetterBound.Examples
 open BetterBound.Machines
 
