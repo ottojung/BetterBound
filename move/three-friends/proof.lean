@@ -290,10 +290,9 @@ end Reach
 
 open BetterBound.Problems.ThreeFriends
 
-
 section
 
-open Reach (Holds)
+open Submission.Reach (Holds)
 
 def program : Program := scheme_file! "program.scm"
 

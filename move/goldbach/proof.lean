@@ -211,10 +211,10 @@ end Prime
 
 open BetterBound.Problems.Goldbach
 
-
 section
 
-open Prime (IsPrime Says says_true says_false cost prime_spec)
+open Submission.Prime (Says says_true says_false cost prime_spec)
+open BetterBound.Problems.Prime (IsPrime)
 
 def program : Program := scheme_file! "program.scm"
 
@@ -351,7 +351,7 @@ theorem spec (m T : Nat) (hT : ∀ p q, p + q ≤ m → cost p + cost q ≤ T) :
 
 end
 
-open BetterBound.Problems.Prime (cost cost_le)
+open Submission.Prime (cost cost_le)
 
 /-- The size of an input, which decides how likely it is. -/
 def size (m : problem.Input) : ℕ := m
