@@ -34,6 +34,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.append(os.path.join(ROOT, "scripts"))
 sys.path.append(os.path.join(ROOT, "scripts", "ci"))
 import made_with  # noqa: E402
+from check_data import start  # noqa: E402
 from records import records  # noqa: E402
 
 
@@ -86,18 +87,21 @@ def main():
     found = dict(zip(there, data.many(there)))
     for name, p in known.items():
         ledgers[p["id"]] = json.loads(found[name]) if name in found else {
-            "problem": p["id"], "initialRecord": p["initialRecord"],
-            "record": p["initialRecord"], "issued": "0",
+            "problem": p["id"], "initialRecord": None, "record": None, "issued": "0",
             "balances": [], "submissions": []}
     entries = [(f"submissions/{pid}/{s['id']}/", s) for pid, led in ledgers.items() for s in led["submissions"]]
     programs = data.many([folder + name for folder, _ in entries for name in ("program.scm", "r5rs.scm")])
+    first, starts = {f"submissions/{pid}/{start(led)['id']}/": pid for pid, led in ledgers.items() if led["submissions"]}, {}
     for folder, s in entries:
-        s.update(made_with.read(next(programs))[0])
+        program, r5rs = next(programs), next(programs)
+        if folder in first:
+            starts[first[folder]] = agent_text.Start(s["id"], program.decode(), r5rs.decode())
+        s.update(made_with.read(program)[0])
         s["signed"] = folder + "signature.json" in data.names
         dst = os.path.join(out_data, "programs", *folder.split("/")[1:3]) + ".scm"
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         with open(dst, "wb") as f:
-            f.write(next(programs))
+            f.write(r5rs)
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     settings = json.load(open(os.path.join(ROOT, "config", "site.json")))
     site = {
@@ -113,7 +117,7 @@ def main():
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,
     }
-    agent_text.write(args.out, site)
+    agent_text.write(args.out, site, starts)
     with open(os.path.join(out_data, "site.json"), "w") as f:
         json.dump(site, f, indent=1)
     with open(os.path.join(args.out, ".nojekyll"), "w"):

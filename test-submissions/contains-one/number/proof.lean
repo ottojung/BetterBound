@@ -1,3 +1,4 @@
+import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
 /-! A program with a proof of its own. It takes n + 4 steps on a vector of length n. -/
@@ -24,9 +25,11 @@ theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
   enter [bools_map]
   exact ⟨.bool _, rfl, Data.says_bool (by simpa using ofBits_pos x), by omega⟩
 
+theorem sizedBy : SizedBy ContainsOne.problem (List.length (α := Bool)) 1 := sizedBy_length 1
+
 theorem certificate : Certified ContainsOne.problem program 5 1 :=
-  ContainsOne.sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by rw [h2]; simp [Lists.polyAt, ContainsOne.size]; omega⟩)
+  sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by rw [h2]; simp [Lists.polyAt]; omega⟩)
     (by decide +kernel)
 
 end Submission

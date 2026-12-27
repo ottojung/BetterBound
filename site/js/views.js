@@ -6,7 +6,7 @@ import { entries, rows, sample, topics, address, FEW, noProof } from "./catalog.
 import { tape } from "./tape.js";
 import { meter } from "./meter.js";
 import { steps } from "./steps.js";
-import { board, holder, SHOWN } from "./board.js";
+import { board, first, holder, SHOWN } from "./board.js";
 import { tryIt } from "./tryit.js";
 import { early } from "./rules.js";
 
@@ -49,7 +49,7 @@ export function home(site) {
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
     <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
+    <p class="lede">Each one has a working program to begin with. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
     ${many ? `<nav class="topics" aria-label="Topics">${topics(list).slice(0, 12).map(([t, k]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k}</small></a>`).join("")}</nav>` : ""}
     ${rows(many ? sample(list, 6) : list)}
@@ -96,7 +96,7 @@ function closed(site, gh, { problem: p, words: w, closedAt, why, next, commit })
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / Closed</p>
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(w.plain)}</p><div class="exs">${examples(w)}</div></div>
-      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the last record</span>${king ? `<span class="by">Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}</span>` : ""}</div></div>
+      <div class="record">${l.record === null ? "" : `<strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the last record</span>`}${king ? `<span class="by">Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}</span>` : ""}</div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
     <p class="story"><b>This board closed on ${day(closedAt)}.</b> ${esc(why)} Its records and points stay.${after ? ` It goes on as <a href="#/problem/${esc(after.id)}">${esc(after.title)}</a>.` : ""} <a href="#/rules">The rules</a></p>
   </div></section>
@@ -113,20 +113,20 @@ export function problem(site, gh, id) {
   if (!e) return missing("problem");
   const { p, l, w, king } = e;
   const by = king ? `Held by ${person(king.account)} since ${time(king.recordedAt)}${withAgent(king) ? ` <span>${withAgent(king)}</span>` : ""}`
-    : "Set by the starting program";
+    : l.record === null ? "The first program that is proved right sets it" : "Set by the starting program";
   return { title: p.title, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="${esc(address({ topic: e.topic }))}">${esc(e.topic)}</a></p>
     <div class="split"><div><h1>${esc(p.title)}</h1><p class="intro">${esc(e.plain)}</p><div class="exs">${examples(w)}</div></div>
-      <div class="record"><strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span><span class="by">${by}</span></div></div>
+      <div class="record">${l.record === null ? `<strong>Open</strong><span>no record yet</span>` : `<strong${size(l.record)}>${num(l.record)}</strong><span>average steps, the record to beat</span>`}<span class="by">${by}</span></div></div>
     ${tape(p, l, { flag: false, ends: Boolean(king) })}
     <p class="story">${noProof(p) ? `<b>No proof needed.</b> You write the program, and Lean runs it on all ${p.inputsRun} possible inputs.`
-      : "To beat it, send a program and a Lean proof of its average."} <a href="#/submit/${esc(p.id)}">How to send it</a></p>
+      : `To ${l.record === null ? "set" : "beat"} it, send a program and a Lean proof of its average.`} <a href="#/submit/${esc(p.id)}">How to send it</a></p>
   </div></section>
   <div class="wrap page">
     <div class="main">
       <section><h2>Leaderboard</h2>${board(l)}</section>
-      <section class="hint"><h2>The starting program</h2><p>${esc(w.start)}</p></section>
+      ${first(l) && w.start ? `<section class="hint"><h2>The starting program</h2><p>${esc(w.start)}</p></section>` : ""}
       <section class="hint"><h2>What the inputs look like</h2><p>${esc(w.likely)}</p></section>
       <section class="hint"><h2>Where to look for steps</h2><p>${esc(w.hint)}</p></section>
       ${tryIt(site, gh, e)}

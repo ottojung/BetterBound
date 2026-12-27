@@ -5,7 +5,7 @@ import { esc, day, count } from "./text.js";
 import { holder } from "./board.js";
 
 export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
-export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
+export const STATES = { open: "No record yet", start: "Not beaten yet", beaten: "Beaten" };
 const PROOFS = { none: "Not needed", yours: "Needed" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
@@ -32,7 +32,7 @@ export function entries(site) {
   const all = site.problems.map((p) => {
     const l = site.ledgers[p.id], w = words(site, p), king = holder(l);
     return { p, l, w, king, plain: w.plain, topic: w.topic, win: w.win,
-      state: king ? "beaten" : "start", proof: noProof(p) ? "none" : "yours" };
+      state: king ? "beaten" : l.record === null ? "open" : "start", proof: noProof(p) ? "none" : "yours" };
   });
   return [...all.filter((e) => e.w.featured), ...all.filter((e) => !e.w.featured)];
 }
@@ -64,6 +64,7 @@ export function select(list, f) {
 
 // How much of the starting number is left, as a short piece of the tape.
 function gauge(e) {
+  if (e.state === "open") return `<div class="gauge"><small>${STATES.open}</small></div>`;
   const left = 100 * ratio(e.l.record, e.l.initialRecord);
   const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : STATES[e.state];
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
@@ -75,7 +76,7 @@ function row(e, i) {
     <div class="about"><h3><a href="#/problem/${esc(e.p.id)}">${esc(e.p.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${num(e.l.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
+    <div class="now"><b>${e.state === "open" ? "Open" : num(e.l.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.l.initialRecord)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
 }
 
 export function rows(list) {
@@ -129,7 +130,7 @@ function closedList(site) {
   return `<div class="wrap block"><h2>Closed boards</h2>
     <p class="lede">These problems had a mistake. Their records stay. <a href="#/rules">Why</a></p>
     <ol class="news">${site.closed.map((c) => `<li><time datetime="${esc(c.closedAt)}">${day(c.closedAt)}</time>
-      <p><a href="#/problem/${esc(c.id)}">${esc(c.problem.title)}</a></p><b>${num(site.ledgers[c.id].record)}<small>average steps</small></b></li>`).join("")}</ol></div>`;
+      <p><a href="#/problem/${esc(c.id)}">${esc(c.problem.title)}</a></p>${site.ledgers[c.id].record === null ? "" : `<b>${num(site.ledgers[c.id].record)}<small>average steps</small></b>`}</li>`).join("")}</ol></div>`;
 }
 
 export function catalog(site, query) {

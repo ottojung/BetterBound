@@ -39,6 +39,7 @@ function ticks(total, end, wanted) {
 }
 
 export function tape(problem, ledger, { size = "big", focus = null, link = true, flag = true, ends = true } = {}) {
+  if (ledger.record === null) return "";
   const end = 100 * ratio(ledger.record, ledger.initialRecord);
   const cut = pieces(ledger);
   const gap = cut.length ? Math.min(7, 22 / cut.length) : 0;

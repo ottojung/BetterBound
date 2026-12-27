@@ -9,6 +9,7 @@ import os
 import re
 import textwrap
 from fractions import Fraction
+from typing import NamedTuple
 
 WINS = {"program": "a cleverer program", "proof": "a theorem",
         "both": "a cleverer program, a theorem, or both"}
@@ -18,6 +19,17 @@ WINS = {"program": "a cleverer program", "proof": "a theorem",
 SETUP_GB = 13
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+class Start(NamedTuple):
+    """The program that a board started with: the submission's id, and the text of two of its files."""
+    id: str
+    program: str
+    r5rs: str
+
+    def answer(self):
+        """What it answers to the problem's example. The checker writes that into the R5RS file."""
+        return re.search(r"For example, this prints (.*):\n;   \(write ", self.r5rs)[1]
 
 
 def text_of(*path):
@@ -38,6 +50,8 @@ def fill(text):
 
 def shown(number):
     """An exact number as the ledger has it, with a decimal when it is a fraction."""
+    if number is None:
+        return "no record yet, the first program that is right sets it"
     f = Fraction(number)
     return str(f) if f.denominator == 1 else f"{f} (about {int(f) if f > 10000 else f'{float(f):.4g}'})"
 
@@ -196,7 +210,7 @@ def overview(site):
     for p in site["problems"]:
         w, led = site["words"][p["id"]], site["ledgers"][p["id"]]
         rows.append(f"{p['id']}\n  {p['title']}\n  Topic: {w['topic']}. "
-                    f"Get below: {shown(led['record'])} steps. "
+                    f"Get below: {shown(led['record'])}{' steps' if led['record'] else ''}. "
                     f"Most likely to help: {WINS[w['win']]}.\n"
                     + (f"  No proof needed: Lean runs all {p['inputsRun']} inputs.\n" if p["inputsRun"] else "") +
                     f"  {site['url']}agents/{p['id']}.txt")
@@ -239,11 +253,12 @@ PROBLEMS ({len(rows)})
 {chr(10).join(r + chr(10) for r in rows)}"""
 
 
-def fixed_proof(p):
+def fixed_proof(p, average):
     """proof.lean on a problem where Lean runs every input."""
-    n, name = Fraction(p["initialRecord"]), p["module"].split(".")[-1]
+    name = p["module"].split(".")[-1]
+    top, bottom = Fraction(average).as_integer_ratio() if average else ("NUM", "DEN")
     return f"""\
-import {p['module']}
+import {p['module']}.EveryInput
 
 open BetterBound BetterBound.Problems
 
@@ -251,17 +266,17 @@ namespace Submission
 
 def program : Program := scheme_file! "program.scm"
 
-theorem certificate : Certified {name}.problem program {n.numerator} {n.denominator} :=
+theorem certificate : Certified {name}.problem program {top} {bottom} :=
   {name}.everyInput.certify (by decide +kernel)
 
 end Submission"""
 
 
-def problem(site, p):
+def problem(site, p, start):
     pid, repo = p["id"], f"https://github.com/{site['repository']}"
     w, led = site["words"][pid], site["ledgers"][pid]
     best, alone = holder(led), p["inputsRun"] > 0
-    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}#/problem/{pid}\nGet below: {shown(led['record'])} steps on average"]
+    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}#/problem/{pid}\nGet below: {shown(led['record'])}{' steps on average' if led['record'] else ''}"]
 
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))
@@ -269,30 +284,36 @@ def problem(site, p):
     module = p["module"].replace(".", "/")
     files = [f"{module}.lean"] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, module, "*.lean")))
     section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]),
+            f"For example, an input is\n  {p['sample']}" if not start else
             f"For example, on the input\n  {p['sample']}\n"
-            + ("a right answer is" if p["judge"] else "the answer is")
-            + f"\n  {p['sampleAnswer']}" + ("\nwhich is how Scheme prints a vector." if "#(" in p["sampleAnswer"] else ""))
+            + ("a right answer is" if p["severalAnswers"] else "the answer is")
+            + f"\n  {start.answer()}" + ("\nwhich is how Scheme prints a vector." if "#(" in start.answer() else ""))
     section("THE DEFINITION THAT COUNTS", f"{p['problemConst']}, in these files:\n" + "\n".join(f"  {f}" for f in files))
     section("LIMITS", *[fill(f"{r['name']}. {r['text']}") for r in w["rules"]],
             f"Program size: at most {p['maxSize']:,} words.\n"
             f"Checking the proof: at most {p['budget'] * 1000:,} Lean heartbeats, its measure of work.")
-    start = [fill("The starting program: " + w["start"]),
-             text_of("test-submissions", pid, "reference", "program.scm").strip(),
-             f"It is proved already. {module}.lean works out its average, and its first\nlines name the file with the rest of the proof."]
-    if best:
-        start.append(f"The record is held by submission {best['id']}.\n"
-                     f"Its two files: {repo}/tree/data/submissions/{pid}/{best['id']}\n"
-                     f"Its program: https://raw.githubusercontent.com/{site['repository']}/data/submissions/{pid}/{best['id']}/program.scm\n"
-                     f"Its proof: https://raw.githubusercontent.com/{site['repository']}/data/submissions/{pid}/{best['id']}/proof.lean")
-    section("WHERE TO START", *start)
+
+    def files_of(sid):
+        raw = f"https://raw.githubusercontent.com/{site['repository']}/data/submissions/{pid}/{sid}"
+        return f"Its two files: {repo}/tree/data/submissions/{pid}/{sid}\nIts program: {raw}/program.scm\nIts proof: {raw}/proof.lean"
+
+    if start:
+        first = [fill(f"The starting program: {w['start']}"), start.program.strip(), f"It is proved already.\n{files_of(start.id)}"]
+        if best:
+            first.append(f"The record is held by submission {best['id']}.\n{files_of(best['id'])}")
+        section("WHERE TO START", *first)
+    else:
+        section("WHERE TO START", fill("Nobody has sent a program yet. The first one that is proved right sets the record, "
+                                       "and earns no points. Every step below it does, so send a simple one first and then a better one. "
+                                       "The proofs on other problems show how it is done."))
     section("WHERE TO LOOK FOR STEPS", fill(f"Most likely {WINS[w['win']]}. {w['hint']}"))
     if alone:
         section("WHAT TO DO", fill(f"This problem has only {p['inputsRun']} possible inputs. You write the program, "
                                    "and Lean runs it on all of them."),
                 program_steps(site, pid).rstrip())
         section("THE PROOF FILE", fill("Only the two numbers after `program` change: the average, as the top and "
-                                       "bottom of a fraction. For the starting program the file is:"),
-                fixed_proof(p))
+                                       "bottom of a fraction. " + ("For the starting program the file is:" if start else "The file is:")),
+                fixed_proof(p, led["initialRecord"]))
     else:
         section("WHAT TO DO", steps(site, pid).rstrip())
     section("RULES", rules(site, proof=not alone).rstrip())
@@ -313,13 +334,13 @@ def closed(site, c):
             + f"\n{after}\nAll problems: {site['url']}agents.txt\n")
 
 
-def write(out, site):
+def write(out, site, starts):
     os.makedirs(os.path.join(out, "agents"), exist_ok=True)
     with open(os.path.join(out, "agents.txt"), "w", encoding="utf-8") as f:
         f.write(overview(site))
     for p in site["problems"]:
         with open(os.path.join(out, "agents", p["id"] + ".txt"), "w", encoding="utf-8") as f:
-            f.write(problem(site, p))
+            f.write(problem(site, p, starts.get(p["id"])))
     for c in site["closed"]:
         with open(os.path.join(out, "agents", c["id"] + ".txt"), "w", encoding="utf-8") as f:
             f.write(closed(site, c))

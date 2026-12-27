@@ -15,12 +15,16 @@ export function holder(ledger) {
   return [...ledger.submissions].reverse().find((s) => cmp(s.points, "0") > 0);
 }
 
+// The program that a board started with: the first one whose proved average is the starting record.
+// A new problem has none, and no record, until somebody sends one.
+export const first = (ledger) => ledger.submissions.find((s) => s.bound === ledger.initialRecord);
+
 export const SHOWN = 25;
 
 export function board(ledger) {
   const rows = standings(ledger);
   if (!rows.length) {
-    return `<div class="empty"><p><b>First place is open.</b> Anything below ${num(ledger.record)} steps takes it.</p></div>`;
+    return `<div class="empty"><p><b>First place is open.</b> ${ledger.record === null ? "The first program sets the record, and the next one can beat it." : `Anything below ${num(ledger.record)} steps takes it.`}</p></div>`;
   }
   const body = rows.map((r, i) => {
     const best = r.last.recordAfter;

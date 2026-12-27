@@ -6,6 +6,7 @@ import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
 import { address, entries, noProof, words } from "./catalog.js";
+import { first } from "./board.js";
 import { lasts } from "./rules.js";
 import { proofFile, proofFor } from "./proof.js";
 
@@ -126,6 +127,9 @@ export function how(site, gh) {
     <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
 }
 
+// What a program has to do for the record.
+const goal = (l) => (l.record === null ? "There is no record yet, so the first program that is right sets it." : `The number to get below is ${num(l.record)}.`);
+
 // The two files of a submission, and where they go.
 const FILES = (p, file) => `submissions/${p.id}/your-folder-name/${file}`;
 
@@ -141,7 +145,7 @@ function submitProgram(site, gh, p) {
     <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Write a program</h2><div>
-      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. The number to get below is ${num(l.record)}. The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
+      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. ${goal(l)} The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
     <section><h2>Make your own copy</h2><div>
       <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub, then open the <b>Actions</b> tab of your fork and press the green button that turns workflows on. The check will run there.</p></div></section>
     <section><h2>Add two files</h2><div>
@@ -150,8 +154,8 @@ function submitProgram(site, gh, p) {
       <p>Paste your program, choose <b>Commit changes</b>, and pick <b>Create a new branch</b>. ${AGENT(gh)}</p>
       <p>Add a second file on the same branch, in the same folder:</p>
       ${code(FILES(p, "proof.lean"))}
-      <p>It is always the same text, apart from the average. When a run on all ${n} inputs beats the record, the problem's page shows it with your number filled in. For the starting program it is:</p>
-      ${code(proofFor(p, p.initialRecord), lean)}</div></section>
+      <p>It is always the same text, apart from the average. When a run on all ${n} inputs beats the record, the problem's page shows it with your number filled in. ${l.record === null ? "NUM and DEN are the top and bottom of the average" : "For the starting program it is"}:</p>
+      ${code(proofFor(p, l.initialRecord), lean)}</div></section>
     <section><h2>Send it</h2><div>
       <p>Open a pull request from that branch at once. The check in your fork starts by itself and takes two or three minutes. Your files are public now, and an open pull request keeps your place while the check runs.</p>
       <p>A few minutes later a bot answers there and closes the pull request. "Accepted" and closed is success, and this site shows your points within about ten minutes. If something is wrong, the answer says what.</p>
@@ -164,7 +168,7 @@ function submitProgram(site, gh, p) {
 export function submit(site, gh, id) {
   const p = site.problems.find((x) => x.id === id) || entries(site)[0].p;
   if (noProof(p)) return submitProgram(site, gh, p);
-  const l = site.ledgers[p.id], { n, d } = rat(l.record);
+  const l = site.ledgers[p.id], { n, d } = l.record === null ? {} : rat(l.record), start = first(l);
   const below = d === 1n && n > 1n ? `${n - 1n} 1` : "NUM DEN", folder = `submissions/${p.id}/your-folder-name`;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
@@ -173,7 +177,7 @@ export function submit(site, gh, id) {
     <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Find the program</h2><div>
-      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which counts its steps on any input you like. The number to get below is ${num(l.record)}. A better proof about a program that is already there counts just as much.</p>
+      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which counts its steps on any input you like. ${goal(l)} A better proof about a program that is already there counts just as much.</p>
       <p>The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
     <section><h2>Write the two files</h2><div>
       <p>Clone <a href="${gh("")}">${esc(site.repository)}</a> and add two files, with a folder name of your own: lowercase letters, digits and dashes. The first is your program.</p>
@@ -182,11 +186,11 @@ export function submit(site, gh, id) {
       <p>The second is the proof.</p>
       ${code(FILES(p, "proof.lean"))}
       <p>It ends with a theorem named <code>certificate</code>. The two numbers at the end of its first line are the average you prove, as the top and bottom of any fraction.</p>
-      ${code(proofFile(p, `-- your lemmas
+      ${code(proofFile(["BetterBound.Certify", p.module], `-- your lemmas
 
 theorem certificate : Certified ${p.module.split(".").pop()}.problem program ${below} := by
   ...`), lean)}
-      <p>The proof is the hard part, so start from the starting program, which is proved already. <a href="${gh(`blob/main/${p.module.replaceAll(".", "/")}.lean`)}">The problem's file</a> works out its average, and its first lines name the file with the rest of the proof. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
+      <p>The proof is the hard part, so start from one that is there already: <a href="${start ? gh(`blob/data/submissions/${p.id}/${start.id}/proof.lean`) : "#/problems"}">${start ? "the proof about the starting program" : "a proof on a problem like this one"}</a>. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
     <section><h2>Check it at home</h2><div><p>GitHub will check the files as well, but at home you see mistakes much sooner. Install <a href="https://lean-lang.org/install/">Lean</a>, keep about ${site.setupGB} GB of disk space free, and run:</p>
       ${code(`lake exe cache get
 lake build
