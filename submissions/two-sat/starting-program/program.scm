@@ -1,4 +1,3 @@
-; agent: Claude Code
 (define (follow seen from to)
   (if (vector-ref seen from) (vector-set! seen to #t)))
 

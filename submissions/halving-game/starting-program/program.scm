@@ -1,4 +1,3 @@
-; agent: Claude Code
 (define (wins-four? a b c d) (if (if a b #f) #t (if c d #f)))
 
 (define (sweep row from to length)

@@ -1,4 +1,3 @@
-; agent: Claude Code
 (define (turns-black? left here right)
   (if here (if left (if right #f #t) #t) right))
 
