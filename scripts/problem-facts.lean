@@ -61,7 +61,8 @@ unsafe def main (names : List String) : IO UInt32 := do
   let modules := names.map (`BetterBound.Problems ++ ·.toName)
   let lemmas ← (modules.map (· ++ `EveryInput)).filterM fun m =>
     (modToFilePath "." m "lean").pathExists
-  let env ← importModules ((modules ++ lemmas).map fun module => { module }).toArray {} (loadExts := true)
+  let env ← importModules
+    ((`BetterBound.Certify :: modules ++ lemmas).map fun module => { module }).toArray {} (loadExts := true)
   for module in modules do
     let (found, _, _) ← MetaM.toIO (facts module)
       { fileName := "problem-facts", fileMap := default, maxHeartbeats := 0 } { env }

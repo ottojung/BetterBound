@@ -114,7 +114,9 @@ for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter
 
 // What takes a while is tried on the newest problems, which come last, and on some of the
 // others, so that this takes as long with thousands of them.
-const some = problems.length <= 100 ? problems : [...problems.slice(-50), ...Array.from({ length: 50 }, () => problems[Math.floor(Math.random() * (problems.length - 50))])];
+const sampled = problems.length <= 100 ? [] : Array.from({ length: 48 }, () => problems[Math.floor(Math.random() * (problems.length - 50))]);
+const some = problems.length <= 100 ? problems : [...new Set([...problems.slice(0, 2), ...sampled, ...problems.slice(-50)])];
+if (sampled.length) console.log(`tried at random: ${sampled.map((p) => p.id).join(" ")}`);
 
 // The problems that the tests below name.
 const TRIED = ["contains-one", "count-ones", "edit-distance", "erdos-straus", "goldbach", "greatest-common-divisor", "grid-product", "josephus", "look-up", "multiply", "palindrome", "prime",
