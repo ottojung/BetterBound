@@ -1,56 +1,7 @@
 {
   "paused": false,
-  "count": 6,
+  "count": 0,
   "held": {},
-  "waiting": [
-    {
-      "pr": 137,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:33Z",
-      "problem": "multiply-small",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 138,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:35Z",
-      "problem": "palindrome",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 142,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:44Z",
-      "problem": "repeated-number",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 144,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:19:48Z",
-      "problem": "rule-30",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 150,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:30Z",
-      "problem": "sum-of-three-squares",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    },
-    {
-      "pr": 152,
-      "account": "ottojung",
-      "openedAt": "2026-12-27T01:20:33Z",
-      "problem": "three-in-a-row",
-      "id": "starting-program",
-      "waitingFor": "its turn"
-    }
-  ],
-  "changedAt": "2026-12-27T01:31:31Z"
+  "waiting": [],
+  "changedAt": "2026-12-27T01:32:32Z"
 }
