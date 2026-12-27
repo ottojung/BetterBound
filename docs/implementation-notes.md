@@ -192,6 +192,11 @@ a page fetches those that it shows (`site/js/data.js`): one with a line for each
 one for each board, and one for each hundred programs. Pages that show long lists draw the first rows and
 make the others when somebody asks for them (`site/js/long.js`).
 
+`scripts/scale/test.py` sees to it that this stays quick. It records submissions and builds the website
+with 5,000 made-up problems and 50,000 made-up submissions, and fails when a step gets slow or a file
+large. `.github/workflows/scale.yml` runs it every week, and at a tenth of that size for a change to the
+scripts that it tries out.
+
 Its address is `url` in `config/site.json`, and the same in `scripts/submit.sh` and the guides. The
 domain itself is set in the repository's settings (Settings, Pages, Custom domain), because GitHub
 reads no `CNAME` file when a workflow publishes the site. The old address, on github.io, then sends
