@@ -1,0 +1,33 @@
+{
+  "verdict": {
+    "reason": "accepted",
+    "problem": "greatest-common-divisor",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 197220,
+    "exportSha256": "7dc01cea536808971d0dc8c8488331d7f74d63f8bf99a47dcb4a26650657ae91",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037019121",
+    "checkers": [
+      "Lean 4.37.0 kernel",
+      "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "3650",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "accepted": true
+  },
+  "recordedAt": "2026-12-27T01:24:40Z",
+  "recordBefore": "3650",
+  "recordAfter": "3650",
+  "pr": "128",
+  "points": "0",
+  "id": "starting-program",
+  "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+  "bound": "3650",
+  "account": "ottojung",
+  "accountId": 121908118
+}
