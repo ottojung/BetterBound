@@ -47,14 +47,8 @@ def folders(sid, pr):
 
 def stored(problem, sid, pr):
     """The entry of a submission that is on the board already, or None."""
-    for folder in folders(sid, pr):
-        path = data.path("submissions", problem, folder, "verdict.json")
-        if os.path.exists(path):
-            with open(path) as f:
-                entry = json.load(f)
-            if entry["pr"] == pr:
-                return entry
-    return None
+    led = data.ledger(problem) or {"submissions": []}
+    return next((s for s in led["submissions"] if s["id"] in folders(sid, pr) and s["pr"] == pr), None)
 
 
 def done(sub):
@@ -76,7 +70,8 @@ def apply(problem, sid, files, signature, verdict, author, author_id, pr, checke
     entry = stored(problem, sid, pr)
     if entry:
         return entry
-    sid = next(f for f in folders(sid, pr) if not os.path.exists(data.path("submissions", problem, f)))
+    files_of = data.files(problem)
+    sid = next(f for f in folders(sid, pr) if f not in files_of)
     subdir = data.path("submissions", problem, sid)
     write_files(subdir, files, signature)
     verdict_path = os.path.abspath("verdict-for-ledger.json")
@@ -85,8 +80,17 @@ def apply(problem, sid, files, signature, verdict, author, author_id, pr, checke
     ledger_path = data.path("problems", problem, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
     start = next(p["initialRecord"] for p in data.problems() if p["id"] == problem)
-    led = json.loads(data.ledger_tool(start, ledger_path, verdict_path, name_on_boards(author, author_id), sid, pr, checked_by, now))
+    # The tool gets the ledger without its history, which it only passes on.
+    before = data.ledger(problem) or {"submissions": []}
+    rest_path = os.path.abspath("ledger-without-history.json")
+    if os.path.exists(ledger_path):
+        with open(rest_path, "w") as f:
+            json.dump({**before, "submissions": []}, f)
+    elif os.path.exists(rest_path):
+        os.remove(rest_path)
+    led = json.loads(data.ledger_tool(start, rest_path, verdict_path, name_on_boards(author, author_id), sid, pr, checked_by, now))
     entry = led["submissions"][-1]
+    led["submissions"] = [*before["submissions"], entry]
     entry["accountId"] = author_id  # a login can change hands, this number cannot
     with open(ledger_path, "w") as f:
         json.dump(led, f, indent=1)
@@ -95,7 +99,8 @@ def apply(problem, sid, files, signature, verdict, author, author_id, pr, checke
         json.dump(entry, f, indent=2)
         f.write("\n")
     data.build_index()
-    bad = check_data.check(data.DATA_DIR, data.boards())
+    # The other boards did not change. The website's build goes through all of them.
+    bad = check_data.board(next(p for p in data.problems() if p["id"] == problem), data.ledger(problem), data.files(problem))
     if bad:
         raise ValueError(f"with this submission the records would not add up: {bad}")
     return entry
@@ -143,9 +148,8 @@ def record(repo, sub, files):
     before = stored(problem, sid, pr)
     if before:
         for name, content in files.items():
-            with open(data.path("submissions", problem, before["id"], name), "rb") as f:
-                if f.read() != content:
-                    return "This pull request was recorded already, with other files. Open a new one for these."
+            if data.content(f"submissions/{problem}/{before['id']}/{name}") != content:
+                return "This pull request was recorded already, with other files. Open a new one for these."
     verdict.update(lean=st["lean"], mathlib=st["mathlib"], exportSha256=st["exportSha256"], exportRun=st["run"])
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     checked_by = st["checkerCommit"]

@@ -22,7 +22,10 @@ ROOT = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 tmp = tempfile.mkdtemp()
 remote = os.path.join(tmp, "remote.git")
 subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
-os.environ.update({"REPO": "owner/repo", "GITHUB_TOKEN": "x", "DATA_REMOTE": remote,
+# Like GitHub, it can leave out the contents of files and hand them over one by one.
+for setting in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):
+    subprocess.run(["git", "-C", remote, "config", setting, "true"], check=True)
+os.environ.update({"REPO": "owner/repo", "GITHUB_TOKEN": "x", "DATA_REMOTE": "file://" + remote,
                    "MAIN_DIR": ROOT, "DATA_DIR": os.path.join(tmp, "data")})
 os.chdir(tmp)
 sys.path.insert(0, os.path.join(ROOT, "scripts", "ci"))
@@ -154,6 +157,7 @@ github.call, github.raw_file = fake_call, fake_file
 import submissions  # noqa: E402
 import verify  # noqa: E402
 import check_data  # noqa: E402
+from records import records  # noqa: E402
 
 submissions.config = lambda: settings
 submissions.STATE = os.path.join(tmp, "sweep.json")
@@ -195,8 +199,15 @@ def submit(problem, sid, author, num, program=b"(define (f x) x)\n"):
 
 def on_data(*parts):
     databranch.fetch()
-    p = databranch.path(*parts)
-    return json.load(open(p)) if os.path.exists(p) else None
+    try:
+        return json.loads(databranch.content("/".join(parts)))
+    except subprocess.CalledProcessError:
+        return None
+
+
+def mistakes(data=None):
+    """The mistakes in the records: those on the data branch, or in a folder."""
+    return check_data.check(records(data or databranch.DATA_DIR), databranch.boards())
 
 
 # An ordinary problem goes straight on the board.
@@ -252,13 +263,13 @@ check("the website gets both fields for every submission",
       [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
 
 # Both files are kept as they were sent, and the R5RS file that the checker made.
-check("the board keeps the files", {n: open(databranch.path("submissions", "contains-one", "a", n), "rb").read()
+check("the board keeps the files", {n: databranch.content(f"submissions/contains-one/a/{n}")
       for n in ("program.scm", "proof.lean", "r5rs.scm")}
       == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": b"(define (main) 0)\n"})
 check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
       and shown[0]["signed"])
 
-check("the records add up", not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("the records add up", not mistakes())
 
 # Bounds with a thousand digits, by two accounts in turn: nothing is rounded, and the answer stays short.
 for n in range(1, 7):
@@ -267,7 +278,7 @@ for n in range(1, 7):
     said = sweep()[1]
 led = on_data("problems", "reach", "ledger.json")
 check("long fractions stay exact", led["record"] == f"{10 * den + 1}/{den}" and max(len(b["points"]) for b in led["balances"]) > 4300
-      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+      and not mistakes())
 check("and are told in short", "**about 10.0000**" in said and len(said) < 1000)
 
 # What cannot be used is answered once, closed, and never recorded.
@@ -813,8 +824,12 @@ settings["paused"] = False
 check("resumed: it is recorded", "Accepted" in sweep()[1])
 
 # Damaged records are noticed, so they never replace the published site.
-check("after all that the records add up", not check_data.check(databranch.DATA_DIR, databranch.boards()))
-path = databranch.path("problems", "contains-one", "ledger.json")
+check("after all that the records add up", not mistakes())
+copy = os.path.join(tmp, "copy")
+subprocess.run(["git", "clone", "-q", "-b", "data", remote, copy], check=True)
+shutil.rmtree(os.path.join(copy, ".git"))
+path = os.path.join(copy, "problems", "contains-one", "ledger.json")
+check("so do those in a plain folder", not mistakes(copy))
 good = open(path).read()
 for what, change in [
     ("a changed balance", lambda d: d["balances"][0].update(points="999")),
@@ -827,27 +842,26 @@ for what, change in [
     change(d)
     with open(path, "w") as f:
         json.dump(d, f)
-    check(f"noticed in the records: {what}", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
+    check(f"noticed in the records: {what}", bool(mistakes(copy)))
 with open(path, "w") as f:
     f.write(good)
-os.remove(databranch.path("submissions", "contains-one", "a", "proof.lean"))
-check("noticed in the records: a missing file", bool(check_data.check(databranch.DATA_DIR, databranch.boards())))
+gone = os.path.join(copy, "submissions", "contains-one", "a", "proof.lean")
+os.rename(gone, gone + "x")
+check("noticed in the records: a missing file", bool(mistakes(copy)))
 
 # A false record is taken off, and the others are judged as if it had never been there.
-databranch.git("checkout", "-q", "--", ".")
+os.rename(gone + "x", gone)
 led = json.loads(good)
 false = next(s for s in led["submissions"] if s["points"] != "0")
-take_down = [sys.executable, os.path.join(ROOT, "scripts", "ci", "take_down.py"), databranch.DATA_DIR, "contains-one", false["id"]]
+take_down = [sys.executable, os.path.join(ROOT, "scripts", "ci", "take_down.py"), copy, "contains-one", false["id"]]
 check("a false record can be taken off", subprocess.run(take_down).returncode == 0)
 new = json.load(open(path))
 check("and the points are worked out again", len(new["submissions"]) == len(led["submissions"]) - 1
       and new["submissions"][0]["recordBefore"] == new["initialRecord"] and new["record"] == led["record"]
-      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+      and not mistakes(copy))
 check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
-databranch.git("reset", "-q", "--hard")
 
 # A closed problem keeps its records, and nothing new gets on its board.
-databranch.git("checkout", "-q", "--", ".")
 own = os.path.join(tmp, "main-with-a-closed-board")
 shutil.copytree(ROOT, own, ignore=shutil.ignore_patterns(".git", ".lake", "submissions"))
 subprocess.run(["git", "init", "-q", own], check=True)
@@ -857,7 +871,7 @@ subprocess.run(close_it, check=True)
 check("a board is closed only once", subprocess.run(close_it, capture_output=True).returncode != 0)
 databranch.MAIN_DIR = own
 kept = on_data("problems", "contains-one", "ledger.json")
-check("the records with a closed board add up", kept["submissions"] and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+check("the records with a closed board add up", kept["submissions"] and not mistakes())
 said = submit("contains-one", "late", "alice", 1)
 check("a closed board takes nothing new and says why", "is closed: It missed a case. The problem goes on as sort-bytes." in said and not pulls
       and on_data("problems", "contains-one", "ledger.json") == kept)
@@ -874,12 +888,12 @@ databranch.MAIN_DIR = ROOT
 databranch.fetch()
 before = databranch.git("rev-parse", "HEAD", capture=True).stdout.strip()
 restart = [sys.executable, os.path.join(ROOT, "scripts", "ci", "start_boards.py"), "A test."]
-subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": remote})
+subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": "file://" + remote})
 index = on_data("index.json")
 check("every board starts anew", [(e["id"], e["record"], e["issued"], e["submissions"]) for e in index]
       == [(p["id"], p["initialRecord"], "0", 0) for p in databranch.problems()]
       and sorted(os.listdir(databranch.DATA_DIR)) == [".git", "README.md", "index.json"]
-      and not check_data.check(databranch.DATA_DIR, databranch.boards()))
+      and not mistakes())
 check("on top of what was there", subprocess.run(["git", "-C", remote, "rev-parse", "data^"], capture_output=True, text=True).stdout.strip() == before)
 check("and a first record gets on a board", "Accepted" in submit("reach", "first", "alice", 5)
       and [s["id"] for s in on_data("problems", "reach", "ledger.json")["submissions"]] == ["first"])
