@@ -19,9 +19,9 @@ This is what somebody writes for it, and nothing else. `<Name>` is its name in L
 finding it, so that a reader sees at once that it is right. A yes-or-no question is
 `d.Says (...)`: the answer is `#t` or `#f`.
 
-**All inputs that make sense.** A problem takes every input that its task makes sense for, with a chance
-above 0 for each. A list can have any length, and a year has no last one. Only a task that is small by
-nature has few inputs, such as `three-in-a-row` with its board of 3 by 3 squares.
+**No inputs left out to make it small.** A list can have any length, and a year has no last one. Do not
+keep the inputs few so that a program can be tried on all of them. A task that is small by nature is
+fine, such as `three-in-a-row` with its board of 3 by 3 squares.
 
 **One right answer or several.** `severalAnswers` in `entry` is false if every input has one right
 answer. The website and

@@ -48,10 +48,10 @@ source: @ottojung
 kind: requirement
 
 "I don't like artificially restricting the domain just so that it could be checked
-by the computer." A problem takes every input that its task makes sense for: a leap
-year can be any year, and not only one of 400. A task that is small by nature, such as a
-board of 3 by 3 squares, stays as it is: "some problems might have that kind of
-shape, and that would be fine."
+by the computer." No problem leaves inputs out so that a computer can go through
+all the others: a leap year can be any year, and not only one of 400. A task that is
+small by nature, such as a board of 3 by 3 squares, is fine: "some problems might
+have that kind of shape, and that would be fine."
 
 $id-5198616055601012
 title: The starting record
