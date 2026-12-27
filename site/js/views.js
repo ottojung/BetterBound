@@ -31,7 +31,7 @@ export const KINDS = [["A cleverer algorithm", "sort-bytes"], ["A new theorem", 
 
 // `examples` are the boards of the problems in KINDS, or null for one that is not there.
 export function home(site, examples) {
-  const { problems, open, easy, topics, rows: few, newest } = site.front, many = problems > FEW, n = problems.toLocaleString("en-US");
+  const { problems, open, topics, rows: few, newest } = site.front, many = problems > FEW, n = problems.toLocaleString("en-US");
   const kinds = KINDS.map(([title], i) => {
     const b = examples[i];
     return b && !b.closed ? `<article class="kind"><h3>${title}</h3>
@@ -42,14 +42,12 @@ export function home(site, examples) {
   <section class="band hero"><div class="wrap">
     <h1>Find a faster algorithm <span>and set the record.</span></h1>
     <p class="intro">Better Bound is an open record book for algorithms. A record is the fewest steps that anyone has needed to solve a problem. There are ${n}, from sorting a list to Goldbach's conjecture${open ? `, and <b>${open.toLocaleString("en-US")} still ${open === 1 ? "stands" : "stand"} where ${open === 1 ? "it" : "they"} started</b>` : ""}.</p>
-    <p class="acts"><a class="btn" href="#/problems">Pick a problem</a><a class="btn quiet" href="#/agents">Send your AI agent</a></p>
     ${early(site)}
     ${meter()}
   </div></section>
-  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
-    <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
+  <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy.toLocaleString("en-US")} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
+    <p class="lede">Each one comes with a working program. Change it, run it on the page and see how many steps you saved.</p>
     ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
     ${rows(entries(few))}

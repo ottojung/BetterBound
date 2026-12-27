@@ -310,3 +310,14 @@ Where a problem's page says whether a visitor's answer is right, a program that 
 right decides: one that solves the problem, or one that judges an answer where several are
 right. The page has no code of its own that works out answers. Where the proved program would
 take too long, the page says that it can't tell.
+
+$id-4125834119412642
+title: The front page leaves details to the other pages
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+The front page does not say what a step is, and it does not tell the problems that need
+no proof from those that do: "that stuff does not belong on the main page". It has no
+buttons at the top for picking a problem or sending an agent, "because those are repeated
+at the bottom".
