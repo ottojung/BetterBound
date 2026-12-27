@@ -411,7 +411,7 @@ footer .wrap, #links { display: grid; gap: .6rem; }
 footer p { max-width: none; }
 footer b { color: var(--ink); font-stretch: var(--wide); margin-right: .5rem; }
 #links a { margin-right: 1.2rem; }
-footer .built, footer .built a { font-size: .9rem; margin: 0; }
+footer .built { font-size: .9rem; margin: 0; }
 
 @media (max-width: 60rem) {
   .page { grid-template-columns: minmax(0, 1fr); }
