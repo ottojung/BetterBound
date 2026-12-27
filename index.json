@@ -238,5 +238,23 @@
     "record": "141/4",
     "issued": "0",
     "submissions": 1
+  },
+  {
+    "id": "rule-110",
+    "record": "171888840",
+    "issued": "0",
+    "submissions": 1
+  },
+  {
+    "id": "halving-game",
+    "record": null,
+    "issued": "0",
+    "submissions": 0
+  },
+  {
+    "id": "two-sat",
+    "record": null,
+    "issued": "0",
+    "submissions": 0
   }
 ]
