@@ -23,10 +23,10 @@ import { inputs, Misread, how as kinds, readInputs, write } from "../../site/js/
 import { alone, read as program, expressions, size, Refused } from "../../site/js/scheme.js";
 import { prepare, text, same } from "../../site/js/run.js";
 import { attempt } from "../../site/js/attempt.js";
-import { outcome } from "../../site/js/tryit.js";
+import * as tryit from "../../site/js/tryit.js";
 import { scheme, lean } from "../../site/js/paint.js";
 
-const root = new URL("../../", import.meta.url);
+const { outcome } = tryit, root = new URL("../../", import.meta.url);
 
 // Exact comparisons, also where floating point cannot tell numbers apart.
 assert.equal(cmp("15/2", "30/4"), 0);
@@ -248,6 +248,73 @@ for (const [html, expected] of [
   [unmatched("prime", "(define (f x) #t)", null), /Can’t tell<\/b> whether it is right.*an estimate from 20 inputs\. <a/s],
   [unmatched("count-ones", file("count-ones"), null), /all 256 inputs.*Can’t tell.*it sets the record.*Certified CountOnes\.problem program/s],
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
+
+// A character that no program may hold is shown with its line.
+for (const [source, why] of [["(define (f x)\n  x) ; it’s", /^line 2 has the character ’ in it\. Use only plain English/], ["\u00a0(define (f x) x)", /^line 1 has an unusual space or an invisible character in it/],
+  ["; \u{1f600}\r\n(define (f x) x)", /^line 1 has the character \u{1f600} in it/u]]) assert.match(press("prime", source, "97").refused, why);
+
+// The box with the program, on a stand-in for the page: nothing can be typed or run before the
+// program is there, a program that does not load can be asked for again, and only what a visitor
+// wrote is kept.
+{
+  const button = (data) => ({ dataset: data, disabled: false, hidden: false, closest(what) { return what === "button" ? this : box; } });
+  const area = { id: "try-program", closest: () => box }, again = button({ load: "" }), offer = button({ load: "data/start/prime.scm" });
+  const trouble = { querySelector: () => again }, runs = [button({ run: "one" }), button({ run: "many" })];
+  const parts = { "#try-program": area, ".unloaded": trouble, ".from [data-load]": offer, ".editor code": { style: {} }, ".editor": { classList: { add() {} } }, "#try-input": {} };
+  const box = { dataset: { try: "prime" }, querySelector: (what) => parts[what], querySelectorAll: (what) => [...(what.includes("[data-run]") ? runs : []), offer, again] };
+  const kept = new Map(), key = "your program for prime", mine = "(define (f x) #t)", theirs = file("prime");
+  globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  let answer; // the server's, once the test gives it
+  globalThis.fetch = () => new Promise((yes, no) => { answer = (text) => (text === null ? no(new Error("no network")) : yes({ ok: true, text: async () => text })); });
+  const visit = () => { Object.assign(area, { value: "", readOnly: false, placeholder: "" }); trouble.hidden = box.isConnected = true; return tryit.start({ querySelector: () => box }); };
+  const now = () => ({ text: area.value, says: area.placeholder, closed: area.readOnly, still: runs.every((b) => b.disabled), trouble: !trouble.hidden });
+  const settled = () => new Promise((done) => { setTimeout(done); });
+  const WAITING = { text: "", says: "Loading the program…", closed: true, still: true, trouble: false }, READY = { text: theirs, says: "", closed: false, still: false, trouble: false };
+
+  let there = visit();
+  assert.deepEqual([now(), offer.disabled], [WAITING, true]);
+  answer(r5rs("prime"));
+  await there;
+  assert.deepEqual([now(), offer.disabled, kept.size], [READY, false, 0]);
+  // It does not load, or something else comes in its place.
+  for (const text of [null, "<!doctype html><title>Sign in…</title>"]) {
+    there = visit();
+    answer(text);
+    await there;
+    assert.deepEqual([now(), again.disabled, offer.disabled], [{ ...WAITING, says: "", trouble: true }, false, false]);
+    tryit.click(again);
+    assert.deepEqual(now(), WAITING);
+    answer(r5rs("prime"));
+    await settled();
+    assert.deepEqual(now(), READY);
+  }
+  // Somebody's own program stays, also when another one does not load in its place.
+  area.value = mine;
+  tryit.typed(area);
+  await visit();
+  assert.deepEqual([now(), kept.get(key)], [{ ...READY, text: mine }, mine]);
+  globalThis.confirm = () => true;
+  tryit.click(offer);
+  answer(null);
+  await settled();
+  assert.deepEqual([now(), kept.get(key)], [{ ...READY, text: mine, trouble: true }, mine]);
+  // A program that comes after its page was left changes nothing.
+  tryit.click(offer);
+  box.isConnected = false;
+  answer(r5rs("prime"));
+  await settled();
+  assert.deepEqual([area.value, kept.get(key)], [mine, mine]);
+  // What was kept by mistake is dropped.
+  for (const text of ["Loading the program…", "Loading the program", "Loading the program… x", "xLoading the program…", "; The program did not load. Reload the page to try again.", " "]) {
+    kept.set(key, text);
+    there = visit();
+    assert.deepEqual(now(), WAITING, text);
+    answer(r5rs("prime"));
+    await there;
+    assert.deepEqual([now(), kept.size], [READY, 0]);
+  }
+  for (const [text, rest] of [[`Loading the program…${mine}`, mine], [`; Loading the vector\n${mine}`, `; Loading the vector\n${mine}`], ["; an idea", "; an idea"]]) assert.equal(tryit.own(text), rest);
+}
 
 // "How it works" says that a whole interpreter takes less than 50 lines.
 assert.ok(read("scripts/scheme.py").split('"""')[2].split("\n").filter((l) => l.trim()).length < 50);

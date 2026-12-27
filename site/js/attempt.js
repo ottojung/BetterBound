@@ -2,7 +2,7 @@
 // limits and run, on one input or on many: all of them, where a problem has few,
 // and otherwise some drawn at random. Then its answers are held against those of a
 // program that is proved right. Used by worker.js and scripts/try-program.mjs.
-import { read, size, uses, Refused } from "./scheme.js";
+import { read, odd, size, uses, Refused } from "./scheme.js";
 import { prepare, javascript, text, same, Fault, TooLarge } from "./run.js";
 import { readInputs, write, Misread } from "./inputs.js";
 
@@ -14,6 +14,10 @@ const cells = (x) => (Array.isArray(x) ? x.reduce((sum, y) => sum + 1 + cells(y)
 const extent = (args) => (args.some(Array.isArray) ? cells(args) : args.reduce((sum, x) => sum + Number(x), 0));
 
 const list = (names) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
+
+// A character that no program may hold. Lean says the same with the character's number.
+const strange = ({ character, line }) => `line ${line} has ${/[\p{Z}\p{C}\p{M}]/u.test(character) ? "an unusual space or an invisible character" : `the character ${character}`} in it. `
+  + "Use only plain English letters, digits and the signs of an English keyboard, also in comments";
 
 // What a problem and its program have to agree on, or the reason why the program cannot run.
 function refusal(facts, takes, p, words) {
@@ -46,6 +50,8 @@ function refusal(facts, takes, p, words) {
 //                                            too much for this page
 export function attempt({ facts, entry, program, proved, input, draws, patience }, report, random = Math.random) {
   let words, run, code, given = null;
+  const bad = odd(program);
+  if (bad) return { refused: strange(bad) };
   try {
     if (/\(define \((vector->number|number->vector) /.test(program.replace(/;[^\n]*/g, ""))) {
       return { refused: "it begins with the definitions of vector->number and number->vector that other Schemes need. Leave them out: the language has both" };
