@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "two-sat",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 20299,
+    "exportSha256": "9e7f1aaabd3e3c1b471b07f813c6c579507cd7c264028f779943d61e0ae94f94",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52140933826",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "2714573664",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T16:58:57Z",
+   "recordBefore": "2714573664",
+   "recordAfter": "2714573664",
+   "pr": "167",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "b84fcf88214cabcbcd02c2dfa16147db260afab4",
+   "bound": "2714573664",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "2714573664",
+ "problem": "two-sat",
+ "issued": "0",
+ "initialRecord": "2714573664",
+ "balances": []
+}
