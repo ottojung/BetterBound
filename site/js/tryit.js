@@ -4,7 +4,7 @@ import { num, cmp } from "./num.js";
 import { esc, big, code } from "./text.js";
 import { scheme, lean } from "./paint.js";
 import { proofFor } from "./proof.js";
-import { INPUTS, how, write } from "./inputs.js";
+import { inputs, how, write } from "./inputs.js";
 import { alone } from "./scheme.js";
 import { noProof } from "./catalog.js";
 import { first } from "./board.js";
@@ -14,18 +14,19 @@ const PATIENCE = 3000; // milliseconds for the proved program that the answers a
 const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
 // What stands in the box of a problem that has no program yet.
-const empty = (p) => `(define (${p.id} ${INPUTS[p.id].takes.map((_, i) => "xyz"[i]).join(" ")})\n  0)`;
+const empty = (p, entry) => `(define (${p.id} ${entry.takes.map((_, i) => "xyz"[i]).join(" ")})\n  0)`;
 
-export function tryIt(site, gh, { p, l, king }) {
-  const files = [["The record's program", king], ["The starting program", first(l)]].filter(([, s]) => s)
-    .map(([what, s]) => [what, `data/programs/${encodeURIComponent(p.id)}/${encodeURIComponent(s.id)}.scm`, `${p.id}-${s.id}.scm`]);
+// `entry` is the problem's file in site/inputs.
+export function tryIt(p, l, king, entry) {
+  const files = [["The record's program", king, "programs"], ["The starting program", first(l), "start"]].filter(([, s]) => s)
+    .map(([what, s, folder]) => [what, `data/${folder}/${encodeURIComponent(p.id)}.scm`, `${p.id}-${s.id}.scm`]);
   const { runs, kind } = many(p);
-  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
+  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
     <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it, run it, and see how many steps it takes.` : "There is no program here yet. Write one, run it, and see how many steps it takes."}${noProof(p) || !files.length ? "" : " The record is the average that was proved, so a program may really take fewer steps. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
-    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "Loading the program…" : esc(empty(p))}</textarea></div>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "Loading the program…" : esc(empty(p, entry))}</textarea></div>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
-    <label for="try-input">Input <small>${esc(how(INPUTS[p.id]))}</small></label>
+    <label for="try-input">Input <small>${esc(how(entry))}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
@@ -60,7 +61,7 @@ function compared({ done, checked, small, other }, some) {
 
 export function outcome(r, facts, record) {
   const { id, maxSize } = facts;
-  const all = Boolean(INPUTS[id].every), more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
+  const all = facts.inputsRun > 0, more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
@@ -171,10 +172,10 @@ function busy(box, on) {
 export function click(target) {
   const box = target.closest("[data-try]"), button = target.closest("button");
   if (!box || !button) return;
-  const input = box.querySelector("#try-input"), entry = INPUTS[box.dataset.try];
+  const input = box.querySelector("#try-input");
   if (button.dataset.run) run(box, button.dataset.run === "many");
   if (button.dataset.load && (recall(box.dataset.try) === null || confirm("Replace the program in the box? Your changes will be lost."))) load(box, button.dataset.load);
-  if ("draw" in button.dataset) input.value = write(entry.draw(Math.random));
+  if ("draw" in button.dataset) inputs(box.dataset.try).then((entry) => { input.value = write(entry.draw(Math.random)); });
   if ("use" in button.dataset) { input.value = button.dataset.use; input.focus(); }
 }
 

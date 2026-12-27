@@ -1,6 +1,10 @@
-// How the record fell: one step per recorded submission, in order.
-import { cmp, rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
+// How the record fell: one step per recorded submission, in order. On a crowded board a step
+// stands for several of them, one after another.
+import { rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
 import { esc, day, withAgent } from "./text.js";
+import { won } from "./board.js";
+
+const MOST = 240; // steps in one drawing
 
 const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.text; };
 const value = (s) => { const { n, d } = rat(s); return Number((n * 1000000n) / d) / 1e6; };
@@ -24,30 +28,33 @@ export function steps(problem, ledger) {
     labels += `<span style="top:${y(v)}%">${axisLabel(v)}</span>`;
   }
 
-  const band = 100 / (subs.length + 1);
+  const each = Math.ceil(subs.length / MOST), groups = [];
+  for (let i = 0; i < subs.length; i += each) groups.push(subs.slice(i, i + each));
+  const band = 100 / (groups.length + 1);
   let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
   const few = subs.length <= 5;
   let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
   let hits = "", under = `<span>Start<small>the first program</small></span>`;
-  const latest = subs.findLastIndex((s) => cmp(s.points, "0") > 0);
-  subs.forEach((s, i) => {
-    const x0 = band * (i + 1), x1 = x0 + band;
-    const before = y(value(s.recordBefore)), after = y(value(s.recordAfter));
-    const won = cmp(s.points, "0") > 0, now = latest >= 0 && i >= latest;
-    if (won) line += `<line class="drop" x1="${x0}%" x2="${x0}%" y1="${before}%" y2="${after}%"/>`;
+  const latest = groups.findLastIndex((g) => g.some(won));
+  groups.forEach((g, i) => {
+    const s = g.findLast(won) || g.at(-1), x0 = band * (i + 1), x1 = x0 + band;
+    const from = g[0].recordBefore, to = g.at(-1).recordAfter, before = y(value(from)), after = y(value(to));
+    const fell = won(s), now = latest >= 0 && i >= latest;
+    if (fell) line += `<line class="drop" x1="${x0}%" x2="${x0}%" y1="${before}%" y2="${after}%"/>`;
     line += `<line class="run${now ? " now" : ""}" x1="${x0}%" x2="${x1}%" y1="${after}%" y2="${after}%"/>`;
-    if (few && won) runs += `<text class="lvl${now ? " now" : ""}" x="${x0 + band / 2}%" y="${after}%" dy="-9">${level(s.recordAfter)}</text>`;
-    if (!won) line += `<circle class="miss" cx="${x0 + band / 2}%" cy="${Math.max(y(value(s.bound)), 1.5)}%" r="4"/>`;
+    if (few && fell) runs += `<text class="lvl${now ? " now" : ""}" x="${x0 + band / 2}%" y="${after}%" dy="-9">${level(to)}</text>`;
+    if (!fell) line += `<circle class="miss" cx="${x0 + band / 2}%" cy="${Math.max(y(value(s.bound)), 1.5)}%" r="4"/>`;
     const agent = withAgent(s) ? `<br>${withAgent(s)}` : "";
-    const tip = won
-      ? `<b>${esc(s.account)}</b> lowered the record${agent}<br>${plain(s.recordBefore)} → ${plain(s.recordAfter)}, ${percent(s.recordBefore, s.recordAfter)} lower<br>${plain(s.points)} ${pointWord(s.points)}, ${day(s.recordedAt)}`
-      : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}${agent}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
+    const fall = `${plain(from)} → ${plain(to)}, ${percent(from, to)} lower`;
+    const tip = g.length > 1 ? `<b>${g.length} submissions</b><br>${fell ? fall : "None below the record"}<br>${day(g[0].recordedAt)} to ${day(g.at(-1).recordedAt)}`
+      : fell ? `<b>${esc(s.account)}</b> lowered the record${agent}<br>${fall}<br>${plain(s.points)} ${pointWord(s.points)}, ${day(s.recordedAt)}`
+        : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}${agent}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
     hits += `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
     under += `<span>${esc(s.account)}<small>${day(s.recordedAt)}</small></span>`;
   });
   const axis = few
     ? `<div class="under n${subs.length}">${under}</div>`
-    : `<div class="ends"><span>Start</span><span>${subs.length} submissions, oldest to newest</span></div>`;
+    : `<div class="ends"><span>Start</span><span>${subs.length.toLocaleString("en-US")} submissions, oldest to newest</span></div>`;
   return `<figure class="steps${subs.length > 24 ? " dense" : ""}">
     <figcaption>Average steps${lo > 0 ? `, on a scale that starts at ${axisLabel(lo)}` : ""}</figcaption>
     <div class="plot"><div class="ylab" aria-hidden="true">${labels}</div>

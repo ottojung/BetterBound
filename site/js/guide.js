@@ -5,7 +5,7 @@ import { lean, scheme } from "./paint.js";
 import { tape } from "./tape.js";
 import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
-import { address, entries, noProof, words } from "./catalog.js";
+import { address, noProof } from "./catalog.js";
 import { first } from "./board.js";
 import { lasts } from "./rules.js";
 import { proofFile, proofFor } from "./proof.js";
@@ -136,12 +136,12 @@ const FILES = (p, file) => `submissions/${p.id}/your-folder-name/${file}`;
 const AGENT = (gh) => `If an AI agent made the program, its first lines can <a href="${gh("blob/main/docs/submitting.md#naming-the-ai-agent")}">name it</a>, and the board will too.`;
 
 // Sending a program on a problem whose every input Lean runs.
-function submitProgram(site, gh, p) {
-  const l = site.ledgers[p.id], n = p.inputsRun;
+function submitProgram(site, gh, list, { problem: p, ledger: l }) {
+  const n = p.inputsRun;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">This problem has only ${n} possible inputs, so there is no proof to write: Lean runs your program on all ${n}. All you need is a browser and a GitHub account.</p>
-    ${picker(site, "submit", p.id)}
+    ${picker(list, "submit", p)}
     <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Write a program</h2><div>
@@ -165,15 +165,15 @@ function submitProgram(site, gh, p) {
   </div>` };
 }
 
-export function submit(site, gh, id) {
-  const p = site.problems.find((x) => x.id === id) || entries(site)[0].p;
-  if (noProof(p)) return submitProgram(site, gh, p);
-  const l = site.ledgers[p.id], { n, d } = l.record === null ? {} : rat(l.record), start = first(l);
+export function submit(site, gh, list, board) {
+  const { problem: p, ledger: l } = board;
+  if (noProof(p)) return submitProgram(site, gh, list, board);
+  const { n, d } = l.record === null ? {} : rat(l.record), start = first(l);
   const below = d === 1n && n > 1n ? `${n - 1n} 1` : "NUM DEN", folder = `submissions/${p.id}/your-folder-name`;
   return { title: "Submit", html: `
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">Send two files, your program and its proof. If the proof holds, the record and the points are yours.</p>
-    ${picker(site, "submit", p.id)}
+    ${picker(list, "submit", p)}
     <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
   <div class="wrap block guide">
     <section><h2>Find the program</h2><div>

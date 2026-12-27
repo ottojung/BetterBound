@@ -6,7 +6,7 @@ For a problem that turned out to have a mistake (docs/intent-records/records.md)
 the problem's entries from site/problems.json and site/words.json to site/closed.json, with
 the date and the commit that defines the problem for the last time, so run it before
 changing anything else. Then take the problem out of BetterBound/Problems/ and
-site/js/inputs.js, and add the repaired one under a new id. The records
+site/inputs/, and add the repaired one under a new id. The records
 on the data branch are left as they are.
 """
 

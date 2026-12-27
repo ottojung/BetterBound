@@ -44,6 +44,7 @@ broken = {}  # {"errors": …} when GitHub answers only in part
 left, rest = 1000, 0  # requests to GitHub left in this hour, and how many seconds are left of it
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
 START = 162932420  # the starting record of sort-bytes
+R5RS = "; For example, this prints 0:\n;   (write (main))\n(define (main) 0)\n"  # like the checker writes it
 
 
 def run_at(stamp):
@@ -67,7 +68,7 @@ def pull(number, who, path, program=b"(define (f x) x)\n", num=None, den=1, acce
     if num is not None:
         _, problem, sid = path.split("/")
         v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
-             "bound": str(fractions.Fraction(num, den)), "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "bound": str(fractions.Fraction(num, den)), "r5rs": R5RS, "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
         digests = verify.digests(files[f"{number:040x}"])
         results[f"{number:040x}"] = [{"attestation": {"bundle": {"signed": number}}, "verificationResult": {
@@ -206,6 +207,12 @@ def on_data(*parts):
         return None
 
 
+def record_by(problem):
+    """Whose submission was the first with the bound that is the record now."""
+    led = on_data("problems", problem, "ledger.json")
+    return next(s["account"] for s in led["submissions"] if s["bound"] == led["record"])
+
+
 def mistakes(data=None):
     """The mistakes in the records: those on the data branch, or in a folder."""
     return check_data.check(records(data or databranch.DATA_DIR), databranch.boards())
@@ -267,16 +274,20 @@ check("the ledger is the same with or without names",
 out = os.path.join(tmp, "site")
 subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR,
                 "--out", out], check=True)
-shown = json.load(open(os.path.join(out, "data", "site.json")))["ledgers"]["contains-one"]["submissions"]
+def on_site(*path):
+    return json.load(open(os.path.join(out, "data", *path)))
+
+
+shown = on_site("boards", "contains-one.json")["ledger"]["submissions"]
 check("the website gets both fields for every submission",
-      [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
+      [(s["agent"], s["model"]) for s in shown] == [(None, None), (None, None), ("Claude Code", None)])
 
 # Both files are kept as they were sent, and the R5RS file that the checker made.
 check("the board keeps the files", {n: databranch.content(f"submissions/contains-one/a/{n}")
       for n in ("program.scm", "proof.lean", "r5rs.scm")}
-      == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": b"(define (main) 0)\n"})
+      == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": R5RS.encode()})
 check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
-      and shown[0]["signed"])
+      and on_site("submissions", "contains-one", "0.json")[0]["signed"])
 
 check("the records add up", not mistakes())
 
@@ -383,7 +394,7 @@ pull(10, "copycat", "submissions/multiply/copy", num=30, signed="2026-12-25T10:2
 pull(11, "first", "submissions/multiply/first", num=30, signed="2026-12-25T10:00:00Z")
 sweep()
 led = on_data("problems", "multiply", "ledger.json")
-check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
+check("a copy sent in under an older pull request gets nothing", record_by("multiply") == "first" and not led["balances"])
 
 # A copy cannot overtake an original that waits, however many others there are and
 # whatever their numbers. The copy is signed an hour later, and sent in under an old number.
@@ -412,7 +423,7 @@ real_hold, submissions.HOLD = submissions.HOLD, datetime.timedelta(0)
 sweep()
 submissions.HOLD = real_hold
 check("an hour later the original has the record",
-      [b["account"] for b in on_data("problems", "leap-year", "ledger.json")["balances"]] == ["slow"])
+      record_by("leap-year") == "slow")
 check("and nothing is remembered about it", "300" not in on_data("queue.json")["held"])
 pulls.clear()
 settings["looksPerSweep"] = 40
@@ -421,7 +432,7 @@ pull(20, "thief", "submissions/prime/copy", num=5, signed=minutes_ago(1))
 pull(300, "slow", "submissions/prime/orig", num=5, signed=minutes_ago(20))
 sweep()
 check("when one run can see all of them, the original has the record at once",
-      [b["account"] for b in on_data("problems", "prime", "ledger.json")["balances"]] == ["slow"])
+      record_by("prime") == "slow")
 pulls.clear()
 
 # A copy whose check is faster than the original's.
@@ -435,7 +446,7 @@ check("a result waits while another one's check is running", 2 in pulls
 pull(1, "slow", P + "orig", num=5, signed=minutes_ago(0), pushed=minutes_ago(11))
 sweep()
 check("the one that was pushed first has the record",
-      [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
+      record_by("palindrome") == "slow")
 pull(1, "slow", P + "again", opened=minutes_ago(600), committed=minutes_ago(20))
 pull(2, "thief", P + "copy2", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
 del results[f"{1:040x}"]
@@ -479,7 +490,7 @@ sweep()
 check("a copy waits behind the one that waits", {2, 3} <= set(pulls))
 pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
 sweep()
-check("a commit from the future holds nobody up", [b["account"] for b in on_data("problems", "josephus", "ledger.json")["balances"]] == ["slow"])
+check("a commit from the future holds nobody up", record_by("josephus") == "slow")
 pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
 pull(2, "honest", P + "next", num=4, signed=minutes_ago(1))
 check("nor does a date that is none", "Accepted" in sweep()[2])
@@ -887,9 +898,10 @@ check("a closed board takes nothing new and says why", "is closed: It missed a c
 submit("sort-bytes", "after", "alice", 7)
 check("the other boards go on", on_data("problems", "sort-bytes", "ledger.json")["submissions"][-1]["id"] == "after")
 subprocess.run([sys.executable, os.path.join(own, "scripts", "site", "build.py"), "--data", databranch.DATA_DIR, "--out", out], check=True)
-shown = json.load(open(os.path.join(out, "data", "site.json")))
-check("the website shows the closed board with its records", shown["closed"][0]["id"] == "contains-one"
-      and len(shown["ledgers"]["contains-one"]["submissions"]) == len(kept["submissions"])
+shown = on_site("boards", "contains-one.json")
+check("the website shows the closed board with its records", on_site("site.json")["closed"][0]["id"] == "contains-one"
+      and shown["closed"]["nextTitle"] == next(p["title"] for p in databranch.problems() if p["id"] == "sort-bytes")
+      and [s["id"] for s in shown["ledger"]["submissions"]] == [s["id"] for s in kept["submissions"]]
       and "goes on as sort-bytes" in open(os.path.join(out, "agents", "contains-one.txt")).read())
 databranch.MAIN_DIR = ROOT
 

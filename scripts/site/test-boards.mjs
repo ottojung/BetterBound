@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { cmp } from "../../site/js/num.js";
 import { first } from "../../site/js/board.js";
 import { esc } from "../../site/js/text.js";
-import { INPUTS, readInputs } from "../../site/js/inputs.js";
+import { inputs, readInputs } from "../../site/js/inputs.js";
 import { alone, read as program } from "../../site/js/scheme.js";
 import { prepare, text } from "../../site/js/run.js";
 import { attempt } from "../../site/js/attempt.js";
@@ -36,17 +36,17 @@ for (const id of readdirSync(`${data}/problems`)) {
 
   // The examples on the problem's page say what the proved program answers, or, where another
   // answer can be right too, maybe one of those.
-  const run = prepare(program(own));
+  const run = prepare(program(own)), entry = await inputs(id);
   for (const [asked, told] of words[id].examples) {
-    const answer = text(run(readInputs(INPUTS[id], p.sample, asked)).answer);
+    const answer = text(run(readInputs(entry, p.sample, asked)).answer);
     assert.ok(told.replace(/, \S.*$/s, "") === answer || p.severalAnswers, `${id}: ${asked} gives ${answer}, not ${told}`);
   }
   const said = /For example, this prints (.*):\n/.exec(file)[1];
-  assert.equal(text(run(readInputs(INPUTS[id], p.sample, p.sample)).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), said, `${id}: the answer to its sample`);
+  assert.equal(text(run(readInputs(entry, p.sample, p.sample)).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), said, `${id}: the answer to its sample`);
 
   // Where the checker runs every input, the page runs the same ones, so the averages are equal.
   if (p.inputsRun) {
-    const r = attempt({ facts: p, program: own, proved: own, input: null, draws: 1, patience: 1 }, () => {});
+    const r = attempt({ facts: p, entry, program: own, proved: own, input: null, draws: 1, patience: 1 }, () => {});
     assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, at.bound) === 0, `${id}: ${JSON.stringify(r)}`);
   }
 }

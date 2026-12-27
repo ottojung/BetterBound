@@ -1,13 +1,14 @@
 // The tape: a problem's score drawn as a measuring tape. It started at the
 // problem's first record, and every accepted improvement cut a piece off
 // the end. A piece's length is the points it earned.
-import { cmp, sub, ratio, rat, num, plain, percent, pointWord, niceStep, axisLabel } from "./num.js";
+import { sub, ratio, rat, num, plain, percent, pointWord, niceStep, axisLabel } from "./num.js";
 import { esc, day, mark, withAgent } from "./text.js";
+import { won } from "./board.js";
 
 const SMALLEST = 0.7; // percent of the tape; shorter neighbours are drawn as one
 
 function pieces(ledger) {
-  const cuts = ledger.submissions.filter((s) => cmp(s.points, "0") > 0).reverse();
+  const cuts = ledger.submissions.filter(won).reverse();
   const out = [];
   for (const s of cuts) {
     const from = 100 * ratio(s.recordAfter, ledger.initialRecord);

@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { attempt } from "../site/js/attempt.js";
 import { first } from "../site/js/board.js";
+import { inputs } from "../site/js/inputs.js";
 import { proofFor } from "../site/js/proof.js";
 
 const MOST = 300000; // steps in all that Lean runs in a few minutes
@@ -52,7 +53,7 @@ function start() {
   } catch { return [null, "The records on GitHub could not be read, so the answers are not compared with anything."]; }
 }
 const [proved, why] = start();
-const r = attempt({ facts: p, program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
+const r = attempt({ facts: p, entry: await inputs(id), program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
 const wrong = () => `The program answers ${r.say}. The right answer is ${r.should}.`;
 const SEVERAL = "This problem can have more than one right answer";
 

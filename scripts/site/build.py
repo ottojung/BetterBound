@@ -5,17 +5,25 @@
 DATA is a folder with the records or a git repository where the data branch is checked out
 (scripts/ci/records.py).
 
-The site only displays the repository: it copies site/ and puts every problem's
-ledger next to it as JSON, so the browser never calls GitHub. A submission's
-program, as the file for any R5RS Scheme that the checker wrote, is copied to
-data/programs/<problem>/<id>.scm for viewing and download. The agent and the
-model that a submission names are read from its program.scm (scripts/made_with.py);
-both are null in site.json when it names none. Every problem's reference program
-is in site/programs/<problem>.scm. A problem whose board is closed is in
-site/closed.json (scripts/close-problem.py) and keeps its ledger.
+The site only displays the repository: it copies site/ and puts the records next to it as JSON,
+so the browser never calls GitHub. A page loads only what it shows, however many problems and
+submissions there are:
+
+    data/site.json                    what every page needs, and the front page's lists
+    data/problems.json                one line for each problem, for the list of problems
+    data/boards/<problem>.json        everything about one problem, with its ledger
+    data/submissions/<problem>/N.json the programs and verdicts of a hundred submissions: the first
+                                      hundred that were recorded in 0.json, and so on
+    data/programs/<problem>.scm       the program that holds the record, as the checker wrote it
+                                      for any R5RS Scheme
+
+The agent and the model that a submission names are read from its program.scm
+(scripts/made_with.py); both are null when it names none. Every problem's reference program
+is in site/programs/<problem>.scm. A problem whose board is closed is in site/closed.json
+(scripts/close-problem.py) and keeps its ledger.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
-agents/<problem>.txt for each problem.
+agents/<problem>.txt for each problem (agent_text.py).
 """
 
 import argparse
@@ -38,6 +46,11 @@ from check_data import start  # noqa: E402
 from records import records  # noqa: E402
 
 
+# How many submissions share a file of programs and verdicts, and what the boards say of each.
+TOGETHER = 100
+SAID = ("id", "account", "bound", "points", "recordBefore", "recordAfter", "recordedAt", "agent", "model")
+
+
 def stamp(out, url):
     """Give every script, style and data address in the built site the same
     ?v=<hash of the whole site>, so a browser never mixes files from two builds, and fill in the site's own address."""
@@ -48,21 +61,51 @@ def stamp(out, url):
             digest.update(os.path.relpath(path, out).encode() + b"\0" + f.read())
     version = digest.hexdigest()[:12]
     for path in paths:
-        if path.endswith((".js", ".html")):
+        if path.endswith((".js", ".html", "data/site.json")):
             with open(path, encoding="utf-8") as f:
                 text = f.read()
-            text = re.sub(r'((?:from |URL\()"\./[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css)|"data/site\.json)"',
+            text = re.sub(r'((?:from "(?:\./|\.\./js/)|URL\("\./)[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css))"',
                           rf'\1?v={version}"', text)
             with open(path, "w", encoding="utf-8") as f:
-                f.write(text.replace("{{url}}", url))
+                f.write(text.replace("{{url}}", url).replace("{{version}}", version))
 
 
-def queue(data):
+def write(value, *path):
+    os.makedirs(os.path.dirname(os.path.join(*path)), exist_ok=True)
+    with open(os.path.join(*path), "w", encoding="utf-8") as f:
+        json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def line(p, words, ledger):
+    """What the list of problems says of one."""
+    king = agent_text.holder(ledger)
+    return {**{k: p[k] for k in ("id", "title", "inputsRun")},
+            **{k: words[k] for k in ("plain", "topic", "win", "featured", "first")},
+            "rules": [r["name"] for r in words["rules"]], "start": ledger["initialRecord"], "record": ledger["record"],
+            "submissions": len(ledger["submissions"]), "king": king and {k: king[k] for k in ("account", "recordedAt")}}
+
+
+def front(lines, ledgers):
+    """What the front page shows: counts, topics, a few problems and the newest records."""
+    topics, turn = {}, []
+    for e in lines:
+        topics[e["topic"]] = topics.get(e["topic"], 0) + 1
+        turn.append(topics[e["topic"]])
+    # One problem of each topic before a second of any.
+    rows = [e for _, e in sorted(zip(turn, lines), key=lambda x: x[0])[:6]]
+    cuts = [(s["recordedAt"], e, s) for e in lines for s in ledgers[e["id"]]["submissions"] if s["points"] != "0"]
+    newest = sorted(cuts, key=lambda c: c[0], reverse=True)[:5]
+    return {"problems": len(lines), "open": sum(e["king"] is None and e["record"] is not None for e in lines), "easy": sum(e["inputsRun"] > 0 for e in lines),
+            "topics": sorted(topics.items(), key=lambda t: (-t[1], t[0].lower())), "rows": rows,
+            "newest": [{"problem": {"id": e["id"], "title": e["title"]}, **{k: s[k] for k in SAID}} for _, e, s in newest]}
+
+
+def queue(data, titles):
     """The waiting submissions, from the last sweep, with the limits as main has them now."""
     limits = json.load(open(os.path.join(ROOT, "config", "submissions.json")))
     last = json.loads(next(data.many(["queue.json"]))) if "queue.json" in data.names else {}
     return {"paused": limits["paused"], **{k: limits[k] for k in ("perAccountPerDay", "mostPerAccountPerDay", "othersPerDay")},
-            "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": last.get("waiting", []), "changedAt": last.get("changedAt")}
+            "waitDays": limits["waitDays"], "count": last.get("count", 0), "waiting": [{**w, "title": titles.get(w["problem"])} for w in last.get("waiting", [])], "changedAt": last.get("changedAt")}
 
 
 def main():
@@ -98,10 +141,7 @@ def main():
             starts[first[folder]] = agent_text.Start(s["id"], program.decode(), r5rs.decode())
         s.update(made_with.read(program)[0])
         s["signed"] = folder + "signature.json" in data.names
-        dst = os.path.join(out_data, "programs", *folder.split("/")[1:3]) + ".scm"
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        with open(dst, "wb") as f:
-            f.write(r5rs)
+        s["program"] = r5rs.decode()
     repository = os.environ.get("GITHUB_REPOSITORY", "ottojung/BetterBound")
     settings = json.load(open(os.path.join(ROOT, "config", "site.json")))
     site = {
@@ -112,14 +152,34 @@ def main():
         "closed": closed,
         "trial": settings["trial"],
         "ledgers": ledgers,
-        "queue": queue(data),
+        "queue": queue(data, {p["id"]: p["title"] for p in problems}),
         "dataCommit": args.data_commit,
         "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "repository": repository,
     }
     agent_text.write(args.out, site, starts)
-    with open(os.path.join(out_data, "site.json"), "w") as f:
-        json.dump(site, f, indent=1)
+    lines = [line(p, words[p["id"]], ledgers[p["id"]]) for p in problems]
+    lines.sort(key=lambda e: not e["featured"])  # the front page's examples come first
+    write(lines, out_data, "problems.json")
+    titles = {p["id"]: p["title"] for p in problems + [c["problem"] for c in closed]}
+    for p in problems + [c["problem"] for c in closed]:
+        pid, led = p["id"], ledgers[p["id"]]
+        shut = next((c for c in closed if c["id"] == pid), None)
+        write({"problem": p, "words": shut["words"] if shut else words[pid],
+               "closed": shut and {**{k: shut[k] for k in ("closedAt", "why", "next", "commit")}, "nextTitle": titles.get(shut["next"])},
+               "ledger": {**{k: led[k] for k in ("initialRecord", "record", "issued", "balances")},
+                          "submissions": [{k: s[k] for k in SAID} for s in led["submissions"]]}}, out_data, "boards", pid + ".json")
+        for i in range(0, len(led["submissions"]), TOGETHER):
+            write([{k: s[k] for k in ("id", "pr", "checkedBy", "signed", "verdict", "program")} for s in led["submissions"][i:i + TOGETHER]],
+                  out_data, "submissions", pid, f"{i // TOGETHER}.json")
+        for folder, s in ("programs", agent_text.holder(led)), ("start", start(led)):
+            if s:
+                os.makedirs(os.path.join(out_data, folder), exist_ok=True)
+                with open(os.path.join(out_data, folder, pid + ".scm"), "w", encoding="utf-8") as f:
+                    f.write(s["program"])
+    write({**{k: site[k] for k in ("url", "setupGB", "trial", "queue", "dataCommit", "builtAt", "repository")}, "version": "{{version}}",
+           "closed": [{"id": c["id"], "title": c["problem"]["title"], "closedAt": c["closedAt"], "record": ledgers[c["id"]]["record"]} for c in closed],
+           "front": front(lines, ledgers)}, out_data, "site.json")
     with open(os.path.join(args.out, ".nojekyll"), "w"):
         pass
     stamp(args.out, site["url"])

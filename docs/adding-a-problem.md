@@ -12,7 +12,7 @@ This is what somebody writes for it, and nothing else. `<Name>` is its name in L
 | `BetterBound/Problems/<Name>.lean` | `problem`, with how likely each input is and, if there is one, a rule for the program (`Behaves`). `entry`, with the id, title, summary, proof budget, a sample input, and whether an input can have several right answers. |
 | `BetterBound/Problems/<Name>/EveryInput.lean` | Only with a `listing`: `everyInput`, the lemma that lets Lean run a program on all inputs. |
 | `site/words.json` | The task in plain words, examples, which inputs are likely, a hint, and the topic. `start` stays empty until the board has a program. Then it says in a sentence how that one works. |
-| `site/js/inputs.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. For a problem with few inputs also all of them. Typing an input and showing an answer work the same way for every problem. |
+| `site/inputs/<id>.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. For a problem with few inputs also all of them. Typing an input and showing an answer work the same way for every problem. |
 
 `ContainsOne` is a small example of all this, and `CountOnes` is one for a problem with few
 inputs.
