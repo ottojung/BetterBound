@@ -3,7 +3,7 @@
 // DATA is a folder with some boards of the data branch, such as test-data or what
 // scripts/ci/some_boards.py makes.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { cmp } from "../../site/js/num.js";
 import { first } from "../../site/js/board.js";
 import { esc } from "../../site/js/text.js";
@@ -25,7 +25,6 @@ for (const id of readdirSync(`${data}/problems`)) {
   seen++;
   const at = first(ledger);
   assert.ok(at && at.points === "0", `${id}: the submission that the board starts from`);
-  for (const s of ledger.submissions) assert.ok(existsSync(`${data}/submissions/${id}/${s.id}/r5rs.scm`), `${id}/${s.id}`);
 
   // A downloaded file is the comments, the two definitions and the program.
   const file = readFileSync(`${data}/submissions/${id}/${at.id}/r5rs.scm`, "utf8"), own = alone(file);

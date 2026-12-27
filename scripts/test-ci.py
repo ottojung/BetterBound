@@ -879,6 +879,12 @@ new = json.load(open(path))
 check("and the points are worked out again", len(new["submissions"]) == len(led["submissions"]) - 1
       and new["submissions"][0]["recordBefore"] == new["initialRecord"] and new["record"] == led["record"]
       and not mistakes(copy))
+take_down[-1] = new["submissions"][0]["id"]
+subprocess.run(take_down, check=True)
+new = json.load(open(path))
+check("when the first one is taken off, the next one starts the board", new["initialRecord"] == new["submissions"][0]["bound"] and new["submissions"][0]["points"] == "0"
+      and not mistakes(copy))
+take_down[-1] = "nobody"
 check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
 
 # A closed problem keeps its records, and nothing new gets on its board.

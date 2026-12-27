@@ -16,10 +16,11 @@ submissions there are:
                                       hundred that were recorded in 0.json, and so on
     data/programs/<problem>.scm       the program that holds the record, as the checker wrote it
                                       for any R5RS Scheme
+    data/start/<problem>.scm          the program that the board started with, in the same way
 
 The agent and the model that a submission names are read from its program.scm
-(scripts/made_with.py); both are null when it names none. Every problem's reference program
-is in site/programs/<problem>.scm. A problem whose board is closed is in site/closed.json
+(scripts/made_with.py); both are null when it names none. A problem that
+nobody has solved yet has neither a program nor a record. A problem whose board is closed is in site/closed.json
 (scripts/close-problem.py) and keeps its ledger.
 
 For AI agents it writes the same facts as plain text: agents.txt, and
