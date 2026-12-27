@@ -5,7 +5,7 @@
 // by worker.js and scripts/try-program.mjs.
 import { read, size, uses, Refused } from "./scheme.js";
 import { prepare, javascript, text, same, Fault, TooLarge } from "./run.js";
-import { INPUTS, readInputs, write, Misread } from "./inputs.js";
+import { readInputs, write, Misread } from "./inputs.js";
 
 const QUICK = 1e7; // steps that a proved program may take on one of the smaller inputs
 class Slow extends Error {}
@@ -17,8 +17,8 @@ const extent = (args) => (args.some(Array.isArray) ? cells(args) : args.reduce((
 const list = (names) => names.join(", ").replace(/, ([^,]*)$/, " or $1");
 
 // What a problem and its program have to agree on, or the reason why the program cannot run.
-function refusal(facts, p, words) {
-  const n = INPUTS[facts.id].takes.length, main = p.at(-1), used = uses(p, facts.forbids);
+function refusal(facts, takes, p, words) {
+  const n = takes.length, main = p.at(-1), used = uses(p, facts.forbids);
   if (words > facts.maxSize) return `it has ${words.toLocaleString("en-US")} words, and this problem allows ${facts.maxSize.toLocaleString("en-US")}`;
   if (main.params.length !== n) return `its last procedure, ${main.name}, takes ${main.params.length} ${main.params.length === 1 ? "input" : "inputs"}, and this problem has ${n}`;
   if (used.length) return `this problem does not allow ${list(facts.forbids)}, and the program uses ${used.join(" and ")}`;
@@ -26,7 +26,7 @@ function refusal(facts, p, words) {
 }
 
 // `facts` is the problem's entry in site/problems.json, or what is needed of it: id, maxSize,
-// forbids, judge and sample. `proved` is the text of a program that is proved right, and
+// forbids, judge and sample, and `entry` its file in site/inputs. `proved` is the text of a program that is proved right, and
 // `patience` the milliseconds that checking may take in all. `input` is what the visitor
 // wrote, or null for every input, or `draws` random ones where there is no end to them.
 // `report` is told { steps, done } now and then, and { checking } once only checking is left. The
@@ -41,8 +41,7 @@ function refusal(facts, p, words) {
 //   { input, say, should } or { input, fault, limit }  the first of them that went wrong
 //   { fault, limit }                         why the one run did not end: an error, or, with `limit`,
 //                                            too much for this page
-export function attempt({ facts, program, proved, input, draws, patience }, report, random = Math.random) {
-  const entry = INPUTS[facts.id];
+export function attempt({ facts, entry, program, proved, input, draws, patience }, report, random = Math.random) {
   let words, run, code, given = null;
   try {
     if (/\(define \((vector->number|number->vector) /.test(program.replace(/;[^\n]*/g, ""))) {
@@ -50,7 +49,7 @@ export function attempt({ facts, program, proved, input, draws, patience }, repo
     }
     const p = read(program);
     words = size(p);
-    const refused = refusal(facts, p, words);
+    const refused = refusal(facts, entry.takes, p, words);
     if (refused) return { refused };
     run = prepare(p);
     code = javascript(p);

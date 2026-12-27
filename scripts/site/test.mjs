@@ -1,7 +1,7 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ import { queue, line } from "../../site/js/queue.js";
 import { agents as agentsPage } from "../../site/js/agents.js";
 import { catalog as list_, entries, filters, results, topics, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
-import { INPUTS, Misread, how as kinds, readInputs, write } from "../../site/js/inputs.js";
+import { inputs, Misread, how as kinds, readInputs, write } from "../../site/js/inputs.js";
 import { alone, read as program, expressions, size, Refused } from "../../site/js/scheme.js";
 import { prepare, text, same } from "../../site/js/run.js";
 import { attempt } from "../../site/js/attempt.js";
@@ -117,7 +117,8 @@ for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter
 
 // Every problem can be tried out: it has the same fields, its inputs can be
 // written and read back, and those drawn at random are inputs of the problem.
-assert.deepEqual(Object.keys(INPUTS).sort(), problems.map((p) => p.id).sort(), "site/js/inputs.js has exactly the registry's problems");
+assert.deepEqual(readdirSync(new URL("site/inputs/", root)).sort(), problems.map((p) => `${p.id}.js`).sort(), "site/inputs has exactly the registry's problems");
+const INPUTS = Object.fromEntries(await Promise.all(problems.map(async (p) => [p.id, await inputs(p.id)])));
 for (const p of problems) {
   const entry = INPUTS[p.id];
   assert.deepEqual(Object.keys(entry).sort(), ["also", "draw", "every", "takes"], `${p.id}: the fields of its inputs`);
@@ -187,7 +188,7 @@ assert.throws(() => expressions(")"), Refused);
 
 // One press of Run, with the starting program to compare with.
 const file = (id) => alone(read(`site/programs/${id}.scm`)), fact = (id) => problems.find((p) => p.id === id);
-const press = (id, source, input, extra) => attempt({ facts: { ...fact(id), ...extra }, program: source, proved: file(id), input, draws: 20, patience: 1000 }, () => {});
+const press = (id, source, input, extra) => attempt({ facts: { ...fact(id), ...extra }, entry: INPUTS[id], program: source, proved: file(id), input, draws: 20, patience: 1000 }, () => {});
 
 // A downloaded file is the comments, the two definitions and the program.
 for (const p of problems) {
@@ -317,7 +318,7 @@ const PROGRAM = "; what it is\n(define (f x) \"<img>\")\n";
   assert.equal(versions.size, 1);
 }
 const home = (st) => front(st, KINDS.map(([, id]) => st.boards[id] || null)), catalog = (st, query) => list_(st, entries(st.lines), query);
-const problem = (st, gh, id) => problemPage(st, gh, st.boards[id] || null), agents = (st, gh, id) => agentsPage(st, entries(st.lines), st.boards[id]?.problem || null);
+const problem = (st, gh, id) => problemPage(st, gh, st.boards[id] || null, INPUTS[id]), agents = (st, gh, id) => agentsPage(st, entries(st.lines), st.boards[id]?.problem || null);
 const submit = (st, gh, id) => submitPage(st, gh, entries(st.lines), st.boards[id] || st.boards[st.front.rows[0].id]);
 const submission = (st, gh, id, sid) => {
   const b = st.boards[id], s = b.ledger.submissions.find((x) => x.id === sid);
@@ -437,7 +438,7 @@ for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=pr
   }
   assert.equal(standings(crowd).length, 700);
   assert.equal(standings(crowd)[0].account, holder(crowd).account);
-  const page = problemPage(site(false), gh, { problem: bare, words: allWords.bare, closed: null, ledger: crowd }).html;
+  const page = problemPage(site(false), gh, { problem: bare, words: allWords.bare, closed: null, ledger: crowd }, INPUTS.bare).html;
   assert.ok(page.length < 400000, `the page of a crowded board has ${page.length} characters`);
   assert.ok(page.includes("Show 100 more") && page.includes("3,000 submissions, oldest to newest") && page.includes("13 submissions&lt;/b&gt;"));
 }

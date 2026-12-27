@@ -10,7 +10,7 @@ What somebody writes for a new problem, and nothing else. `<Name>` is its name i
 | `BetterBound/Problems/<Name>.lean` | `problem`, with how likely each input is and, if there is one, a rule for the program (`Behaves`). `oneAnswer`, or `judge` with `judge_right`. `reference_certified`, the proved average. `entry`, with the id, title, summary, proof budget and a sample input. With a `listing` also `everyInput`. |
 | `BetterBound/Problems.lean` | One import. Its place is the problem's place in the list. |
 | `site/words.json` | The task in plain words, examples, which inputs are likely, where the starting record comes from, a hint, and the topic. |
-| `site/js/inputs.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. For a problem with few inputs also all of them. Typing an input and showing an answer work the same way for every problem. |
+| `site/inputs/<id>.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. For a problem with few inputs also all of them. Typing an input and showing an answer work the same way for every problem. |
 
 `ContainsOne` is a small example of all this, and `CountOnes` is one for a problem with few
 inputs.
