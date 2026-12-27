@@ -72,17 +72,17 @@ kind: requirement
 "We must absolutely support arbitrary rational bounds for the proofs". A
 certified bound is any positive rational number, with any denominator.
 
-$id-3951478481921472
-title: Small problems need no proof writing
-date: 2026/12/25
+$id-4938454127233198
+title: There is one way to submit
+date: 2026/12/27
 source: @ottojung
 kind: requirement
 
-"Problems without proof writing: for small problems, the checker simply
-runs every possible input." Where a problem has few enough inputs, the
-proof is one fixed line that has Lean run the program on all of them, and
-a tool writes it. The result is held to the same rules as any other: both
-kernels, the three standard axioms and the problem's budget.
+"We should only have one way to submit ... algorithms, and they should carry
+proofs." Every problem takes a program and a proof that its contributor
+writes. No problem, tool or page offers another way, also not where a problem
+has so few inputs that a computer could try them all: a second way is "an
+unnecessary complication". A proof may still go through all cases.
 
 $id-3067763793432602
 title: The project has no proofs of its own

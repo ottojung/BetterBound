@@ -1,18 +1,17 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cmp, sub, ratio, lowest, short, percent, axisLabel } from "../../site/js/num.js";
+import { cmp, sub, ratio, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, first, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { at, meter, DONE, EVENTS, LENGTH } from "../../site/js/meter.js";
 import { steps } from "../../site/js/steps.js";
 import { home as front, problem as problemPage, submission as submissionPage, KINDS } from "../../site/js/views.js";
 import { how, submit as submitPage, EXAMPLES } from "../../site/js/guide.js";
-import { proofFor } from "../../site/js/proof.js";
 import { support } from "../../site/js/support.js";
 import { rules } from "../../site/js/rules.js";
 import { queue, line } from "../../site/js/queue.js";
@@ -33,7 +32,6 @@ assert.equal(cmp("15/2", "30/4"), 0);
 assert.equal(cmp("100000000000000000001", "100000000000000000000"), 1);
 assert.equal(cmp(sub("8", "15/2"), "1/2"), 0);
 assert.equal(ratio("1" + "0".repeat(400), "4" + "0".repeat(400)), 0.25);
-assert.deepEqual([lowest("15728/128"), lowest("7")], [{ n: 983n, d: 8n }, { n: 7n, d: 1n }]);
 
 // Short forms, and whether they are exact.
 for (const [s, text, exact] of [
@@ -91,7 +89,7 @@ assert.ok(board(named).includes("2 records, the last one 14.3% lower</small>") &
 // Only the front page's choice of examples (featured, first) singles problems out.
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
-const FIELDS = ["budget", "forbids", "id", "inputsRun", "maxSize", "module", "problemConst", "sample", "severalAnswers", "summary", "title"];
+const FIELDS = ["budget", "forbids", "id", "maxSize", "module", "problemConst", "sample", "severalAnswers", "summary", "title"];
 const WORDS = ["by", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
 for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
 assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
@@ -119,7 +117,7 @@ const some = problems.length <= 100 ? problems : [...new Set([...problems.slice(
 if (sampled.length) console.log(`tried at random: ${sampled.map((p) => p.id).join(" ")}`);
 
 // The problems that the tests below name.
-const TRIED = ["contains-one", "count-ones", "edit-distance", "erdos-straus", "goldbach", "greatest-common-divisor", "grid-product", "josephus", "look-up", "multiply", "palindrome", "prime",
+const TRIED = ["contains-one", "edit-distance", "erdos-straus", "goldbach", "greatest-common-divisor", "grid-product", "josephus", "look-up", "multiply", "palindrome", "prime",
   "reach", "repeated-number", "repeated-number-in-place", "sort-bytes", "three-friends", "three-in-a-row", "three-sat"];
 
 // Every problem can be tried out: it has the same fields, its inputs can be
@@ -128,8 +126,7 @@ assert.deepEqual(readdirSync(new URL("site/inputs/", root)).sort(), problems.map
 const INPUTS = Object.fromEntries(await Promise.all([...new Set([...some, ...problems.filter((p) => TRIED.includes(p.id))])].map(async (p) => [p.id, await inputs(p.id)])));
 for (const p of some) {
   const entry = INPUTS[p.id];
-  assert.equal(entry.every ? new Set(entry.every().map(write)).size : 0, p.inputsRun, `${p.id}: the inputs that are run`);
-  assert.deepEqual(Object.keys(entry).sort(), ["also", "draw", "every", "takes"], `${p.id}: the fields of its inputs`);
+  assert.deepEqual(Object.keys(entry).sort(), ["also", "draw", "takes"], `${p.id}: the fields of its inputs`);
   assert.ok(/^(an?|two|three) /.test(kinds(entry)), `${p.id}: ${kinds(entry)}`);
   for (const wrong of ["", "?", "(vector", "yes", "1 2 3 4", "#t #t #t #t", "(vector 1 (vector))", "(= 1)", "(vector-ref (vector) 0)"]) assert.throws(() => readInputs(entry, p.sample, wrong), Misread, `${p.id}: ${wrong}`);
   assert.equal(write(readInputs(entry, p.sample, p.sample)), p.sample, `${p.id}: its sample`);
@@ -225,11 +222,8 @@ const longer = (id) => { const p = program(file(id)).at(-1); return `${file(id)}
 // Another way to write 4/5 than the starting program's.
 const OTHER = "(define (f n) (vector 2 5 10))";
 for (const [html, expected] of [
-  [tried("sort-bytes", file("sort-bytes"), "(vector 200 3 77)"), /<strong>255<\/strong> steps on this input.*Right.*<code>\(vector 3 77 200\)<\/code>.*record, 13\.5, is an average.*How to send a proof.*Size 74 of 1,000 words/s],
+  [tried("sort-bytes", file("sort-bytes"), "(vector 200 3 77)"), /<strong>255<\/strong> steps on this input.*Right.*<code>\(vector 3 77 200\)<\/code>.*record, 13\.5, is an average.*How to send it in.*Size 74 of 1,000 words/s],
   [tried("contains-one", file("contains-one"), null), /steps on average over these 20 random inputs.*Right.*on all 20.*an estimate from 20 inputs\. The record, 13\.5, is the average that was proved\. The real one can be lower\./s],
-  [tried("count-ones", file("count-ones"), null), /160\.19.*steps on average over all 256 inputs.*on all 256.*record is 13\.5.*send a program/s],
-  [outcome({ done: 256, steps: 256 * 13, exact: true, checked: 256, small: 0, words: 9 }, fact("count-ones"), "27/2"), /<strong>13<.*beats the record.*problem<\/?[^>]*> program <[^>]*>13<\/span> <[^>]*>1<|<strong>13<.*beats the record.*Certified CountOnes\.problem program/s],
-  [tried("count-ones", file("count-ones"), "(vector #t #f #t #t #f #f #f #f)"), /is an average.*other Run button/s],
   [tried("contains-one", "(define (f x) #f)", "(vector #f #t)"), /<strong>0<\/strong> steps.*Wrong.*<code>#f<\/code>.*The right answer is <code>#t<\/code>/s],
   [tried("three-in-a-row", "(define (f x) 2)", null), /A wrong answer<\/b> on the input <code>\(vector [^<]*<\/code>\. The program answers.*data-use="\(vector /s],
   [tried("contains-one", "(define (f x) (vector-ref x 2))", "(vector #f #t)"), /The program stopped with an error in <button type="button" data-from="14" data-to="30">line 1<\/button>\.<\/b> It looks for cell 2 of a vector with 2 cells/],
@@ -248,7 +242,7 @@ for (const [html, expected] of [
   [tried("goldbach", "(define (f x) #t)", null), /Right<\/b> on [1-9]\d* smaller ones?\. These 20 are too large/],
   [tried("goldbach", "(define (f x) #f)", null), /A wrong answer.*The program answers <code>#f<\/code>\. The right answer is <code>#t/s],
   [tried("goldbach", longer("goldbach"), "20"), /Right.*#t/s],
-  [outcome({ done: 100, steps: 900, exact: false, words: 9, checked: 3, small: 100 }, fact("prime"), "9"), /Right<\/b> on 3 of them and on 100 smaller ones\. The other 97 are too large/],
+  [outcome({ done: 100, steps: 900, words: 9, checked: 3, small: 100 }, fact("prime"), "9"), /Right<\/b> on 3 of them and on 100 smaller ones\. The other 97 are too large/],
   // Where several answers can be right, one that differs is not called wrong.
   [tried("erdos-straus", OTHER, "5"), /Can’t tell.*\(vector 2 5 10\).*A right answer is <code>\(vector 2 4 20\).*more than one/s],
   [tried("erdos-straus", longer("erdos-straus"), "5"), /Right.*\(vector 2 4 20\)/s],
@@ -256,7 +250,6 @@ for (const [html, expected] of [
   // Nothing to compare with.
   [unmatched("prime", "(define (f x) #t)", "97"), /Can’t tell.*answers <code>#t<\/code>.*No program is proved right for this problem yet.*What counts is the average/s],
   [unmatched("prime", "(define (f x) #t)", null), /Can’t tell<\/b> whether it is right.*an estimate from 20 inputs\. <a/s],
-  [unmatched("count-ones", file("count-ones"), null), /all 256 inputs.*Can’t tell.*it sets the record.*Certified CountOnes\.problem program/s],
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
 
 // A character that no program may hold is shown with its line.
@@ -267,18 +260,17 @@ for (const [source, line, why] of [["(define (f x)\n  x) ; it’s", 2, /^the cha
   assert.equal(at.line, line);
 }
 
-// The same from the command line, with the average held against the record.
+// The same from the command line, with the record beside the average.
 const script = (...args) => {
   const { status, stdout, stderr } = spawnSync("node", ["scripts/try-program.mjs", ...args], { cwd: fileURLToPath(root), env: { ...process.env, BB_DATA: "test-data" }, encoding: "utf8" });
   return `${status} ${stdout}${stderr}`;
 };
-const kept = (name) => `test-submissions/count-ones/${name}/program.scm`, theFirst = (id) => `test-data/submissions/${id}/starting-program/program.scm`;
+const far = join(mkdtempSync(join(tmpdir(), "program-")), "far.scm"), theFirst = (id) => `test-data/submissions/${id}/starting-program/program.scm`;
+writeFileSync(far, "; looks past the end\n(define (contains-one bits)\n  (vector-ref bits (vector-length bits)))\n");
 for (const [args, expected] of [
-  [["count-ones", theFirst("count-ones")], /^0 .*all 256 inputs.*That equals the record, 160\.19, so it would earn nothing\./s],
-  [["count-ones", kept("without-proof")], /^0 .*That does not beat the record, 160\.19, so it would earn nothing\./s],
   [["contains-one", theFirst("contains-one")], /^0 .*an estimate.*The record, 27\.5, is the average that was proved\. The real one can be lower\./s],
-  [["count-ones", kept("error")], /^1 Wrong on the input \(vector .*cell 8 of.*That is in line 5, column 31\./s],
-  [["count-ones", "no/such.scm"], /^2 There is no file no\/such\.scm\.\n$/], [["count-ones", "scripts"], /^2 The file scripts cannot be read\.\n$/],
+  [["contains-one", far], /^1 Wrong on the input \(vector.*That is in line 3, column 3\./s],
+  [["contains-one", "no/such.scm"], /^2 There is no file no\/such\.scm\.\n$/], [["contains-one", "scripts"], /^2 The file scripts cannot be read\.\n$/],
 ]) assert.match(script(...args), expected);
 
 // The guide's example is one that the checker's tests accept, and it is the starting program, so it
@@ -383,13 +375,13 @@ const LEDGERS = [
   { initialRecord: "101/2", record: "1", issued: "99/2", balances: [{ account: "alice", points: "99/2" }],
     submissions: [s("start", "erin", "101/2", "101/2", "0"), { ...s("a", "alice", "101/2", "1", "99/2"), agent: "Claude <Code>", model: null }] }];
 // What data/problems.json says of a problem, as scripts/site/build.py writes it.
-const lineOf = (p, w, l) => { const king = holder(l) || null; return { id: p.id, title: p.title, inputsRun: p.inputsRun, plain: w.plain, topic: w.topic, win: w.win, featured: w.featured, first: w.first,
+const lineOf = (p, w, l) => { const king = holder(l) || null; return { id: p.id, title: p.title, plain: w.plain, topic: w.topic, win: w.win, featured: w.featured, first: w.first,
   rules: w.rules.map((r) => r.name), start: l.initialRecord, record: l.record, submissions: l.submissions.length, king: king && { account: king.account, recordedAt: king.recordedAt } }; };
 const site = (state) => {
   const boards = Object.fromEntries(all.map((p) => [p.id, { problem: p, words: allWords[p.id], closed: null, ledger: LEDGERS[state] }]));
   const lines = Object.values(boards).map((b) => lineOf(b.problem, b.words, b.ledger)), one = boards[problems[0].id];
   return { boards, lines, url: "https://example.org/", closed: [], trial: true,
-    front: { problems: lines.length, open: state === STARTED ? lines.length : 0, easy: 7, topics: topics(lines), rows: lines.slice(0, 6),
+    front: { problems: lines.length, open: state === STARTED ? lines.length : 0, topics: topics(lines), rows: lines.slice(0, 6),
       newest: state === BEATEN ? [{ ...one.ledger.submissions[1], problem: { id: one.problem.id, title: one.problem.title } }] : [] },
     queue: { paused: false, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: 0, waiting: [] },
     setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound" };
@@ -465,24 +457,19 @@ for (const state of [NEW, STARTED, BEATEN]) {
   }
 }
 
-// Every submission is the same two files. Where every input is run, the page writes the proof.
-const few = all.filter((p) => p.inputsRun > 0), unmarked = (html) => html.replace(/<[^>]*>/g, "");
-assert.ok(few.length && few.length < all.length);
+// Every submission is the same two files, sent in the same way.
 const started = site(STARTED), beaten = site(BEATEN);
 for (const p of some) {
-  const guide = submit(started, gh, p.id).html, page = problem(started, gh, p.id).html, one = submission(beaten, gh, p.id, "a").html;
-  const program = p.inputsRun > 0;
+  const guide = submit(started, gh, p.id).html, one = submission(beaten, gh, p.id, "a").html;
   for (const name of ["program.scm", "proof.lean"]) assert.ok(guide.includes(`submissions/${p.id}/your-folder-name/${name}`) && one.includes(`submissions/${p.id}/a/${name}`), p.id);
-  assert.equal(unmarked(guide).includes(esc(proofFor(p, "101/2"))), program, p.id);
-  assert.equal(guide.includes("lake build"), !program, p.id);
-  assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
-  assert.equal(one.includes("Lean ran the program on all"), program, p.id);
+  const own = (html) => html.replaceAll(p.id, "").replaceAll(p.title, "").match(/<h[23]>[^<]*|<pre>|<p>/g).join();
+  assert.equal(own(guide), own(submit(started, gh, some[0].id).html), `${p.id}: the steps of every other problem`);
 }
 
 // The trial is named once on each of these pages while it lasts, and nowhere after it. The front page leaves it to them.
 for (const trial of [true, false]) {
   const st = { ...site(STARTED), trial };
-  for (const page of [rules(st, gh), submit(st, gh, problems[0].id), submit(st, gh, few[0].id)]) assert.equal((page.html.match(/public launch/gi) || []).length, trial ? 1 : 0, page.title);
+  for (const page of [rules(st, gh), submit(st, gh, problems[0].id)]) assert.equal((page.html.match(/public launch/gi) || []).length, trial ? 1 : 0, page.title);
   assert.ok(!/public launch/i.test(home(st).html));
 }
 
@@ -517,7 +504,6 @@ const list = entries(Array.from({ length: 60 }, (_, i) => lineOf({ ...bare, id: 
   ...{ 7: { featured: true, topic: "Sorting" }, 8: { topic: "Text", win: "proof" },
     10: { topic: "Primes", win: "both", rules: [{ name: "Tiny programs", text: "x" }] } }[i] }, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] })));
 const found = (query) => select(list, parse(query, list)).map((e) => e.id);
-assert.deepEqual(select(entries(site(STARTED).lines), parse("proof=none", [])).map((e) => e.id).sort(), few.map((p) => p.id).sort());
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);
@@ -528,9 +514,9 @@ assert.equal(found("sort=quiet").at(-1), "p9");
 assert.equal(address(parse("topic=Two+words&q=", [{ topic: "Two words" }])), "#/problems?topic=Two+words");
 // Large and small letters are the same, and a choice that does not exist is none.
 assert.deepEqual(found("topic=text&state=Beaten&win=PROGRAM").concat(found("topic=TEXT")), ["p8"]);
-for (const wrong of ["win=bogus", "win=constructor", "win=both", "topic=Sortin", "state=x&proof=x&sort=x"]) assert.equal(address(parse(wrong, list)), "#/problems", wrong);
+for (const wrong of ["win=bogus", "win=constructor", "win=both", "topic=Sortin", "state=x&sort=x"]) assert.equal(address(parse(wrong, list)), "#/problems", wrong);
 // The number beside each choice is how many problems it would show. "All" has none.
-for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=program", "topic=Other&proof=none&state=beaten"]) {
+for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=program", "topic=Other&state=beaten"]) {
   const f = parse(query, list);
   for (const [, key, value, n] of filters(list, f).matchAll(/name="(\w+)" value="([^"]+)"[^]*?<small>([\d,]+)</g)) assert.equal(Number(n), select(list, { ...f, [key]: value }).length, `${query}: ${key}=${value}`);
 }

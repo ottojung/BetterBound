@@ -3,14 +3,12 @@
 #
 #   scripts/test-checker.sh [FOLDER ...]       (without one, all of them)
 #
-# Each test-submissions/<problem>/<case>/ is a submission, program.scm and proof.lean, or
-# program.scm alone, for which try-program.mjs writes the proof and compares the answers with the
-# records in test-data/. With it comes expected.txt: "accepted BOUND", "rejected" by the checker,
-# "does-not-compile", or "no-proof" if try-program.mjs turns it away. reason.txt is a piece of text that the reason has to contain.
+# Each test-submissions/<problem>/<case>/ is a submission. With it comes expected.txt: "accepted
+# BOUND", "rejected" by the checker, or "does-not-compile". reason.txt is a piece of text that the
+# reason has to contain.
 # budget.txt replaces the problem's proof-checking budget, to test that it is enforced.
 # With PROGRAMS_OUT set, the R5RS files of the accepted programs are saved there.
 set -uo pipefail
-export BB_DATA=test-data
 fail=0
 err="$(mktemp)"
 trap 'rm -f -- "$err"' EXIT
@@ -36,7 +34,7 @@ if said:
         with open(os.path.join(os.environ["PROGRAMS_OUT"], name), "w") as f:
             f.write(v["r5rs"])
 else:
-    got, why = "does-not-compile" if "proof.lean:" in log else "no-proof", log
+    got, why = "does-not-compile" if "proof.lean:" in log else "no verdict", log
 reason = os.path.join(folder, "reason.txt")
 if got == expected and os.path.exists(reason) and open(reason).read().strip() not in why:
     got += ", but the reason does not mention " + open(reason).read()

@@ -1,7 +1,6 @@
 // One press of a Run button: the program is read, checked against the problem's
-// limits and run, on one input or on many: all of them, where a problem has few,
-// and otherwise some drawn at random. Then its answers are held against those of a
-// program that is proved right. Used by worker.js and scripts/try-program.mjs.
+// limits and run, on one input or on some drawn at random. Then its answers are held
+// against those of a program that is proved right. Used by worker.js and scripts/try-program.mjs.
 import { read, odd, place, size, uses, Refused } from "./scheme.js";
 import { prepare, culprit, javascript, text, same, Fault, TooLarge } from "./run.js";
 import { readInputs, write, Misread } from "./inputs.js";
@@ -32,7 +31,7 @@ function refusal(facts, takes, p, words) {
 // forbids, severalAnswers and sample, and `entry` its file in site/inputs. `proved` is the text of a
 // program that is proved right, or null if nobody has sent one yet, and `patience` the milliseconds
 // that checking may take in all. `input` is what the visitor
-// wrote, or null for every input, or `draws` random ones where there is no end to them.
+// wrote, or null for `draws` random ones.
 // `report` is told { steps, done } now and then, and { checking } once only checking is left. The
 // result is one of
 //   { problem }                              the input is not one of this problem
@@ -40,9 +39,9 @@ function refusal(facts, takes, p, words) {
 //   { words, say, right, should, steps }     the run on one input. `should` is a right answer, or
 //                                            null if there is none to compare with or it takes too
 //                                            long. `right` is null if that leaves it open
-//   { words, done, steps, exact, checked, small, other }  the runs on all those inputs, steps added up;
-//                                            exact if they are all there are. `checked` of the
-//                                            answers are right, and those on `small` more, smaller inputs.
+//   { words, done, steps, checked, small, other }  the runs on all those inputs, steps added up.
+//                                            `checked` of the answers are right, and those on
+//                                            `small` more, smaller inputs.
 //                                            `other` are not the ones of the proved program, on a
 //                                            problem where another answer can be right too
 //   { input, say, should } or { input, fault, limit, at }  the first of them that went wrong
@@ -114,10 +113,10 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
     return { words, ...r, should: null, ...(isModel ? { right: true } : compare(given, answer, until(patience))) };
   }
 
-  const every = entry.every?.(), result = { exact: Boolean(every), checked: 0, small: 0, other: 0 };
+  const result = { checked: 0, small: 0, other: 0 };
   // From the smallest up: a wrong answer shows soon, and the comparing ends at the first input
   // that is too much for the proved program.
-  const inputs = (every ?? Array.from({ length: draws }, () => entry.draw(random)))
+  const inputs = Array.from({ length: draws }, () => entry.draw(random))
     .map((args) => ({ args, size: extent(args) })).sort((a, b) => a.size - b.size);
   let left = isModel || !model ? 0 : patience;
   for (const { args } of inputs) {

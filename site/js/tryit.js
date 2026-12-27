@@ -1,17 +1,14 @@
 // The part of a problem's page where a visitor changes a program and runs it.
 // The running happens in worker.js.
-import { num, cmp } from "./num.js";
-import { esc, big, code } from "./text.js";
-import { scheme, lean } from "./paint.js";
-import { proofFor } from "./proof.js";
+import { num } from "./num.js";
+import { esc, big } from "./text.js";
+import { scheme } from "./paint.js";
 import { inputs, how, write } from "./inputs.js";
 import { alone, read } from "./scheme.js";
-import { noProof } from "./catalog.js";
 import { first } from "./board.js";
 
 const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a run is stopped
 const PATIENCE = 3000; // milliseconds for the proved program that the answers are compared with
-const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
 const WAIT = 20000; // milliseconds for the program that is put in the box
 // What stands in the box of a problem that has no program yet.
@@ -21,26 +18,21 @@ const empty = (p, entry) => `(define (${p.id} ${entry.takes.map((_, i) => "xyz"[
 export function tryIt(p, l, king, entry) {
   const files = [["The record's program", king, "programs"], ["The starting program", first(l), "start"]].filter(([, s]) => s)
     .map(([what, s, folder]) => [what, `data/${folder}/${encodeURIComponent(p.id)}.scm`, `${p.id}-${s.id}.scm`]);
-  const { runs, kind } = many(p);
-  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
-    <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.` : "There is no program here yet. Write one and run it."}${noProof(p) || !files.length ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
+  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample }))}" data-record="${esc(l.record ?? "")}" data-runs="${DRAWS}"><h2>Try your idea</h2>
+    <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it. It may really take fewer steps than was proved. Proving that beats the record too.` : "There is no program here yet. Write one and run it."}</p>
     <label for="try-program">Program</label>
     <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "" : esc(empty(p, entry))}</textarea></div>
     <p class="unloaded" role="alert" hidden>The program did not load. <button type="button" data-load>Try again</button> If that does not help, reload the page.</p>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(how(entry))}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
-    <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
+    <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${DRAWS} random inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
     <p class="aside"><a href="#/how/language">The language</a> is a small part of R5RS Scheme. An input can also be a calculation, such as <span class="whole">(+ 1 5)</span>.</p></section>`;
 }
 
 /* What a run shows */
 
-// The average over all the inputs is what the checker will find, so it can be held against the record.
-const beats = (r, record) => r.exact && (!record || cmp(`${r.steps}/${r.done}`, record) < 0);
-const against = (r, record) => (beats(r, record) ? `${record ? `That <b class="good">beats the record</b>, ${num(record)}.` : "If it is right on all of them, it sets the record."} Send this program with the file below.`
-  : `The record is ${num(record)}.`);
 // A long answer is cut short.
 const LONG = 1500;
 const value = (text) => `<code>${esc(text.length > LONG ? `${text.slice(0, LONG)} …` : text)}</code>`;
@@ -55,7 +47,7 @@ const answered = (r, some) => (r.right ? `<p><b class="good">Right.</b> The answ
 // The line with the mistake. A press on it selects the mistake in the program.
 const line = ({ at }, word = "line") => `<button type="button" data-from="${at.from}" data-to="${at.to}">${word} ${count(at.line)}</button>`;
 // An input that is short enough to read, in the middle of a sentence.
-const on = (r, facts) => (r.input.length > 200 ? `one of the ${facts.inputsRun > 0 ? "" : "random "}inputs` : `the input ${value(r.input)}`);
+const on = (r) => (r.input.length > 200 ? "one of the random inputs" : `the input ${value(r.input)}`);
 // The same for a run on random inputs, some of which can be too large to check.
 function compared({ done, checked, small, other }, some) {
   if (!some) return `<b>Can’t tell</b> whether it is right. ${NOTHING}`;
@@ -67,23 +59,23 @@ function compared({ done, checked, small, other }, some) {
 
 export function outcome(r, facts, record) {
   const { id, maxSize } = facts;
-  const all = facts.inputsRun > 0, more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
+  const more = `<a href="#/submit/${esc(id)}">How to send it in</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run${r.at ? `.</b> ${line(r, "Line")}` : "</b>"}: ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? `It stopped with an error${r.at ? ` in ${line(r)},` : ""}` : "A wrong answer"}</b> on ${on(r, facts)}. ${r.fault ? esc(r.fault) : wrong(r)}</p>
+    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? `It stopped with an error${r.at ? ` in ${line(r)},` : ""}` : "A wrong answer"}</b> on ${on(r)}. ${r.fault ? esc(r.fault) : wrong(r)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : `The program stopped with an error${r.at ? ` in ${line(r)}` : ""}.`}</b> ${esc(r.fault)}</p>`;
   const size = `<p class="aside">Size ${count(r.words)} of ${count(maxSize)} words</p>`;
   if (r.done) {
     const average = r.steps / r.done;
-    return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
+    return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over these ${r.done} random inputs</p>
       <p>${compared(r, record)}</p>
-      <p>${r.exact ? against(r, record) : `This is an estimate from ${r.done} inputs.${record ? ` The record, ${num(record)}, is the average that was proved. The real one can be lower.` : ""}`} ${more}</p>${beats(r, record) ? `<p>This is its proof.lean:</p>${code(proofFor(facts, `${r.steps}/${r.done}`), lean)}` : ""}${size}`;
+      <p>This is an estimate from ${r.done} inputs.${record ? ` The record, ${num(record)}, is the average that was proved. The real one can be lower.` : ""} ${more}</p>${size}`;
   }
   return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r, record)}
-    ${r.right === false ? "" : `<p>${record ? `The record, ${num(record)}, is an average over all inputs.` : "What counts is the average over all inputs."} ${all ? "The other Run button works out yours." : more}</p>`}${size}`;
+    ${r.right === false ? "" : `<p>${record ? `The record, ${num(record)}, is an average over all inputs.` : "What counts is the average over all inputs."} ${more}</p>`}${size}`;
 }
 
 /* The buttons */

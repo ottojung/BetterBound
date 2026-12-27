@@ -147,7 +147,7 @@ jobs:
       # The tests read two entries of site/problems.json, and one number of the guides.
       - name: What the tests know about problems
         id: facts
-        run: echo "hash=$(jq -c '.[] | select(.id == "contains-one" or .id == "count-ones")' site/problems.json | cat - <(grep '^SETUP_GB' scripts/site/agent_text.py) | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
+        run: echo "hash=$(jq -c '.[] | select(.id == "contains-one" or .id == "three-in-a-row")' site/problems.json | cat - <(grep '^SETUP_GB' scripts/site/agent_text.py) | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
       # `passed` is kept only by a run in which this whole job passed. While everything that the
       # job reads is the same, there is nothing new to find out.
       - name: Has exactly this passed already?
@@ -155,7 +155,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: passed
-          key: ci-checker-${{ steps.facts.outputs.hash }}-${{ hashFiles('BetterBound/*.lean', 'BetterBound/Library/**', 'BetterBound/Problems/ContainsOne.lean', 'BetterBound/Problems/ContainsOne/**', 'BetterBound/Problems/CountOnes.lean', 'BetterBound/Problems/CountOnes/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'test-data/**', 'site/js/attempt.js', 'site/js/board.js', 'site/js/inputs.js', 'site/js/kinds.js', 'site/js/long.js', 'site/inputs/count-ones.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'site/js/text.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', 'scripts/ci/modules.py', '.github/workflows/ci.yml') }}
+          key: ci-checker-${{ steps.facts.outputs.hash }}-${{ hashFiles('BetterBound/*.lean', 'BetterBound/Library/**', 'BetterBound/Problems/ContainsOne.lean', 'BetterBound/Problems/ContainsOne/**', 'BetterBound/Problems/ThreeInARow.lean', 'BetterBound/Problems/ThreeInARow/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/ci/annotate.py', 'scripts/ci/modules.py', '.github/workflows/ci.yml') }}
       - name: Install elan
         if: steps.before.outputs.cache-hit != 'true'
         run: |
