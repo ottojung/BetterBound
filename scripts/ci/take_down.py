@@ -7,6 +7,9 @@ in the order in which they came: its points, the record before and after it, and
 balances. Then commit with the reason in the message, which makes it public, and push. If
 the checker let the record through, repair the checker first: its pull request can be
 opened again, and is then checked by the new one.
+
+If it is the submission that the board starts from, the oldest one that is left takes its place. A
+board on which none is left has no record until the next one comes.
 """
 
 import fractions
@@ -29,10 +32,14 @@ def write(path, value, indent):
 
 
 def replay(led, sid):
-    """The ledger without that submission."""
+    """The ledger without that submission, or None if it was the only one."""
     left = [s for s in led["submissions"] if s["id"] != sid]
     if len(left) == len(led["submissions"]):
         raise SystemExit(f"no submission on this board is called {sid}")
+    if not left:
+        return None
+    if not check_data.start({**led, "submissions": left}):
+        led["initialRecord"] = left[0]["bound"]
     record, balances = F(led["initialRecord"]), {}
     for s in left:
         points, after = max(record - F(s["bound"]), F(0)), min(record, F(s["bound"]))
@@ -48,10 +55,14 @@ def main():
     root, problem, sid = sys.argv[1:]
     path, folder = os.path.join(root, "problems", problem, "ledger.json"), os.path.join(root, "submissions", problem)
     led = replay(json.load(open(path)), sid)
-    write(path, led, 1)
-    shutil.rmtree(os.path.join(folder, sid))
-    for s in led["submissions"]:
-        write(os.path.join(folder, s["id"], "verdict.json"), s, 2)
+    shutil.rmtree(os.path.join(folder, sid) if led else folder)
+    if led:
+        write(path, led, 1)
+        for s in led["submissions"]:
+            write(os.path.join(folder, s["id"], "verdict.json"), s, 2)
+    else:
+        shutil.rmtree(os.path.dirname(path))
+        led = {"record": None, "issued": "0", "submissions": []}
     index = os.path.join(root, "index.json")
     entries = json.load(open(index))
     for e in entries:

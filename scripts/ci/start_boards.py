@@ -1,5 +1,5 @@
-"""Start every board anew: no submissions, no points, and the starting records of
-site/problems.json.
+"""Start every board anew: no submissions, no points and no records. The first submission that
+is accepted on a problem sets its starting record.
 
     python3 scripts/ci/start_boards.py "Why, in one sentence."
 

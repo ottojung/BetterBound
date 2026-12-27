@@ -140,7 +140,7 @@ def build_index():
             entry = {"id": p["id"], "record": led["record"],
                      "issued": led["issued"], "submissions": len(led["submissions"])}
         else:
-            entry = {"id": p["id"], "record": p["initialRecord"],
+            entry = {"id": p["id"], "record": None,
                      "issued": "0", "submissions": 0}
         index.append(entry)
     with open(path("index.json"), "w") as f:

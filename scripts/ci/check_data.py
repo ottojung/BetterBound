@@ -26,6 +26,12 @@ sys.set_int_max_str_digits(0)  # sums of points can have any number of digits
 FILES = {"program.scm", "proof.lean", "r5rs.scm", "verdict.json"}
 
 
+def start(led):
+    """The submission that a board starts from: the first one whose bound is the starting record. It earned
+    nothing. None if there is no such submission, which is a mistake."""
+    return next((s for s in led["submissions"] if s["bound"] == led["initialRecord"]), None)
+
+
 def board(problem, led, files):
     """The mistakes in one problem's ledger. `files` has the names of each submission's files, by its id."""
     pid, bad = problem["id"], []
@@ -35,8 +41,7 @@ def board(problem, led, files):
             bad.append(f"{pid}: {what}")
 
     want(led["problem"] == pid, "the ledger names another problem")
-    # A better proof can lower the starting bound later. The board keeps its own start.
-    want(F(led["initialRecord"]) >= F(problem["initialRecord"]), "the ledger starts below the starting program")
+    want(start(led), "no submission proves the starting record")
     record, balances, ids = F(led["initialRecord"]), {}, []
     for s in led["submissions"]:
         sid, bound = s["id"], F(s["bound"])

@@ -43,6 +43,7 @@ site_builds = []  # the builds of the website
 broken = {}  # {"errors": …} when GitHub answers only in part
 left, rest = 1000, 0  # requests to GitHub left in this hour, and how many seconds are left of it
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
+START = 162932420  # the starting record of sort-bytes
 
 
 def run_at(stamp):
@@ -171,7 +172,7 @@ def fake_attestations(file, repo, sha):
 
 
 verify.attestations = fake_attestations
-verify.same_checker_as_main = lambda main: lambda commit: commit == "1" * 40
+verify.same_checker_as_main = lambda main: lambda commit, problem: commit == "1" * 40
 
 fail = 0
 
@@ -192,8 +193,8 @@ def sweep():
     return {int(p.split("/")[-2]): b["body"] for m, p, b in calls if m == "POST" and p.endswith("/comments")}
 
 
-def submit(problem, sid, author, num, program=b"(define (f x) x)\n"):
-    pull(1, author, f"submissions/{problem}/{sid}", program, num)
+def submit(problem, sid, author, num, program=b"(define (f x) x)\n", den=1):
+    pull(1, author, f"submissions/{problem}/{sid}", program, num, den)
     return sweep().get(1, "")
 
 
@@ -210,7 +211,15 @@ def mistakes(data=None):
     return check_data.check(records(data or databranch.DATA_DIR), databranch.boards())
 
 
-# An ordinary problem goes straight on the board.
+# The first submission to a problem starts its board, and earns nothing.
+said = submit("contains-one", "start", "erin", 55, den=2)
+led = on_data("problems", "contains-one", "ledger.json")
+check("the first submission sets the starting record", led["initialRecord"] == led["record"] == "55/2" and not led["balances"]
+      and said.startswith("Accepted. This is the first program on `contains-one`") and not mistakes())
+check("a problem without one has no record", {e["id"]: e["record"] for e in on_data("index.json")}["sort-bytes"] is None)
+submit("sort-bytes", "start", "erin", START)
+
+# After that a better one goes straight on the board.
 submit("contains-one", "a", "alice", 10)
 led = on_data("problems", "contains-one", "ledger.json")
 check("a result on contains-one is recorded", led and led["record"] == "10")
@@ -219,7 +228,7 @@ check("a result on contains-one is recorded", led and led["record"] == "10")
 submit("sort-bytes", "b", "bob", 50)
 led = on_data("problems", "sort-bytes", "ledger.json")
 check("a result on sort-bytes is recorded at once", led and led["record"] == "50"
-      and led["balances"] == [{"account": "bob", "points": str(int(next(p["initialRecord"] for p in databranch.problems() if p["id"] == "sort-bytes")) - 50)}])
+      and led["balances"] == [{"account": "bob", "points": str(START - 50)}])
 check("the submitter heard about it, and the pull request is closed",
       any(m == "POST" and p.endswith("/issues/1/comments") and "Accepted" in b["body"] for m, p, b in calls if b) and not pulls)
 check("the website is rebuilt", any(p.endswith("/pages.yml/dispatches") for _, p, _ in calls))
@@ -891,7 +900,7 @@ restart = [sys.executable, os.path.join(ROOT, "scripts", "ci", "start_boards.py"
 subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": "file://" + remote})
 index = on_data("index.json")
 check("every board starts anew", [(e["id"], e["record"], e["issued"], e["submissions"]) for e in index]
-      == [(p["id"], p["initialRecord"], "0", 0) for p in databranch.problems()]
+      == [(p["id"], None, "0", 0) for p in databranch.problems()]
       and sorted(os.listdir(databranch.DATA_DIR)) == [".git", "README.md", "index.json"]
       and not mistakes())
 check("on top of what was there", subprocess.run(["git", "-C", remote, "rev-parse", "data^"], capture_output=True, text=True).stdout.strip() == before)

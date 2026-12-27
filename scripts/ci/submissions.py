@@ -42,6 +42,7 @@ submissions/ is none of this script's business.
 import datetime
 import fractions
 import json
+import math
 import os
 import random
 import re
@@ -290,13 +291,13 @@ def lowers(record, bound):
 
 def recorded_today():
     """How many submissions each account had recorded in the last day, first without those that
-    `lowers` a record and then in all, and how many of all accounts did not beat a record."""
+    `lowers` a record or starts a board and then in all, and how many of all accounts did neither."""
     accounts, others = {}, 0
     yesterday = (now() - datetime.timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for led in data.ledgers():
-        for s in led["submissions"]:
+        for i, s in enumerate(led["submissions"]):
             if s["recordedAt"] > yesterday:
-                before, bound = fractions.Fraction(s["recordBefore"]), fractions.Fraction(s["bound"])
+                before, bound = fractions.Fraction(s["recordBefore"]) if i else math.inf, fractions.Fraction(s["bound"])
                 small, total = accounts.get(s["accountId"], (0, 0))
                 accounts[s["accountId"]] = small + (not lowers(before, bound)), total + 1
                 others += bound >= before
@@ -304,11 +305,9 @@ def recorded_today():
 
 
 def record_of(problem):
-    """A problem's record as it is now."""
+    """A problem's record as it is now. Every bound is below that of a problem without one."""
     led = data.ledger(problem)
-    if led:
-        return fractions.Fraction(led["record"])
-    return fractions.Fraction(next(p["initialRecord"] for p in data.problems() if p["id"] == problem))
+    return fractions.Fraction(led["record"]) if led else math.inf
 
 
 def bound(sub):
