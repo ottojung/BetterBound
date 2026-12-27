@@ -321,3 +321,13 @@ The front page does not say what a step is, and it does not tell the problems th
 no proof from those that do: "that stuff does not belong on the main page". It has no
 buttons at the top for picking a problem or sending an agent, "because those are repeated
 at the bottom".
+
+$id-3448539259388666
+title: Simplifying the website keeps what is useful or pretty
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+Making a page simpler takes away only what repeats something the page already shows. A plain
+white version with a third of the words was "way too simplistic" and "threw away useful and/or
+pretty parts".

@@ -68,8 +68,7 @@ assert.equal(holder(ledger).id, "e");
 const anna = { initialRecord: "1000", record: "4", submissions: [s("a", "zed", "1000", "5", "995"), s("b", "anna", "5", "4", "1")],
   balances: [{ account: "zed", points: "995" }, { account: "anna", points: "1" }] };
 assert.deepEqual(standings(anna).map((r) => r.account), ["anna", "zed"]);
-assert.match(board(anna), /class="first"[^]*anna[^]*Holds the record[^]*>1 point<[^]*zed[^]*995 points/);
-assert.equal(board(anna).match(/Holds the record/g).length, 1);
+assert.match(board(anna), /class="first"[^]*anna[^]*>1 point<[^]*zed[^]*995 points/);
 
 // Names are data, never markup. A tooltip's text is escaped once more as an
 // attribute, and the page puts the decoded text into the tooltip as HTML.
@@ -85,7 +84,7 @@ assert.ok(!drawn(evilAgent).includes("<img>"));
 // The board shows the agent, the model and the percent of an account's last cut.
 const named = { ...ledger, submissions: ledger.submissions.map((x) => (x.id === "e" ? { ...x, agent: "Claude Code", model: "Claude Opus 5" } : { ...x, agent: null, model: null })) };
 assert.equal(board(named).match(/with Claude Code, Claude Opus 5</g).length, 1);
-assert.ok(board(named).includes("2 records, the last one 14.3% lower, <time") && !board(ledger).includes("with "));
+assert.ok(board(named).includes("2 records, the last one 14.3% lower</small>") && !board(ledger).includes("with "));
 
 // Every problem is represented the same way: the registry gives each the same
 // fields, and the hand-written words give each the same fields, every one filled.
@@ -416,10 +415,10 @@ assert.deepEqual([found("state=start").length, found("state=beaten")], [59, ["p9
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");
 assert.equal(address(parse("topic=Two+words&q=")), "#/problems?topic=Two+words");
-// The number beside each choice is how many problems it would show.
+// The number beside each choice is how many problems it would show. "All" has none.
 for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=program", "topic=Other&proof=none&state=beaten"]) {
   const f = parse(query);
-  for (const [, key, value, n] of filters(list, f).matchAll(/name="(\w+)" value="([^"]*)"[^]*?<small>([\d,]+)</g)) assert.equal(Number(n), select(list, { ...f, [key]: value }).length, `${query}: ${key}=${value}`);
+  for (const [, key, value, n] of filters(list, f).matchAll(/name="(\w+)" value="([^"]+)"[^]*?<small>([\d,]+)</g)) assert.equal(Number(n), select(list, { ...f, [key]: value }).length, `${query}: ${key}=${value}`);
 }
 // A long list shows its first rows, and many topics are folded away, but never the chosen one.
 {

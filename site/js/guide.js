@@ -11,8 +11,8 @@ import { proofFile, proofFor } from "./proof.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
-  ["Alice", "10", "8", "2", "Alice finds a faster program and proves that it takes at most 8 steps on average. That is 2 steps off the record, and 2 points."],
-  ["Carol", "8", "15/2", "1/2", "Carol takes a closer look at Alice's program and proves that 7.5 is enough. The program is the same, but the record is lower."],
+  ["Alice", "10", "8", "2", "Alice finds a faster program and proves that it takes at most 8 steps on average."],
+  ["Carol", "8", "15/2", "1/2", "Carol proves that Alice's program really needs only 7.5."],
   ["Bob", "15/2", "15/2", "0", "Bob gets to 7.5 too, with a different program. A tie earns nothing."],
   ["Dave", "15/2", "6", "3/2", "Dave improves Alice's program and proves 6."],
 ];
@@ -107,12 +107,12 @@ export function how(site, gh) {
     <p class="intro">Every problem has a <b>record</b>: the fewest steps, on average, that a program is proved to take. Get below it, and each step you take off is a <b>point</b>.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
-    <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
-  <section class="band inset strong"><div class="wrap"><h2>Why Better Bound</h2><div class="cols two">${strong(site, gh)}</div></div></section>
-  ${language(gh)}
+    <p class="lede">Dave leads the board now, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
   <div class="wrap block"><div class="cols two">
     <div><h2>What the average is</h2><p>Each problem says how likely each input is. If half of all lists are empty, one step saved on the empty list lowers the average by half a step.</p></div>
     <div><h2>What a proof has to show</h2><p>That the program is right on every input, and that its average is no higher than you say. Proofs are written in Lean, so a computer can check them. On problems with only a few hundred inputs there is <a href="${esc(address({ proof: "none" }))}">no proof to write</a>: Lean simply runs them all.</p></div></div></div>
+  <section class="band inset strong"><div class="wrap"><h2>Why Better Bound</h2><div class="cols two">${strong(site, gh)}</div></div></section>
+  ${language(gh)}
   <div class="wrap block"><h2>It all runs on GitHub</h2>
     <p class="lede">Better Bound is one GitHub repository, from the problems and the checker to the records and this site.</p>
     <ol class="route">
