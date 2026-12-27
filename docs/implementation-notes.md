@@ -187,7 +187,10 @@ whole numbers of any size. The Schemes that people use have them.
 ## The website
 
 The site is a set of static files that GitHub Pages serves. `scripts/site/build.py` puts all
-records into it, so a visitor's browser asks GitHub for nothing.
+records into it, so a visitor's browser asks GitHub for nothing. The records are in many files, and
+a page fetches those that it shows (`site/js/data.js`): one with a line for each problem for the list,
+one for each board, and one for each hundred programs. Pages that show long lists draw the first rows and
+make the others when somebody asks for them (`site/js/long.js`).
 
 Its address is `url` in `config/site.json`, and the same in `scripts/submit.sh` and the guides. The
 domain itself is set in the repository's settings (Settings, Pages, Custom domain), because GitHub
@@ -210,7 +213,8 @@ visitors on to it. It is left in one name only, that of the signed check results
   alone. They are untrusted text: 40 characters at most, from a set without markup, never made a
   link, and not repeated in the files for agents.
 - **For agents** there are `agents.txt` and `agents/<id>.txt`, written from the same data by
-  `scripts/site/agent_text.py`.
+  `scripts/site/agent_text.py`. With more than a hundred problems, `agents.txt` names a few to
+  start with and a list for each topic, `agents/topic/<topic>.txt`.
 
 ## Known limits
 
