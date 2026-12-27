@@ -317,9 +317,8 @@ date: 2026/12/27
 source: @ottojung
 kind: requirement
 
-The front page does not say what a step is, and it does not tell the problems that need
-no proof from those that do: "that stuff does not belong on the main page". It has no
-buttons at the top for picking a problem or sending an agent, "because those are repeated
+The front page does not say what a step is: "that stuff does not belong on the main
+page". It has no buttons at the top for picking a problem or sending an agent, "because those are repeated
 at the bottom". That boards can still start over "belongs in the submit page, not on the
 home page".
 

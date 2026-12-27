@@ -226,8 +226,7 @@ way is to bound the steps on every input of size n and to average that over the 
 that uses how the inputs of one size differ gives a lower number. Measurements count for nothing.
 
 Lean's kernel and a second, separately written kernel both check the proof, with only Lean's three
-standard axioms and within the budget. On problems with a few hundred inputs the proof is one
-fixed line, which has the kernel run the program on every input.
+standard axioms and within the budget.
 
 **A better proof of an unchanged program lowers the record.** The submission then holds the same
 program and a proof of a smaller bound, and it earns what a new program with that bound would. It

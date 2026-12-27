@@ -4,6 +4,7 @@ import BetterBound.Ledger
 import BetterBound.Library.BinaryDigits
 import BetterBound.Library.Counting
 import BetterBound.Library.Divides
+import BetterBound.Library.EveryInput
 import BetterBound.Library.Extend
 import BetterBound.Library.Pairs
 import BetterBound.Library.Sorted

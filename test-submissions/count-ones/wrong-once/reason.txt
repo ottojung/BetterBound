@@ -1,2 +1,0 @@
-Wrong on the input (vector #t #t #t #t #t #t #t #t)
-The program answers 7. The right answer is 8.
