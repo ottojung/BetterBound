@@ -59,7 +59,7 @@ theorem round_follows {roads : Roads} {s : List Bool} {a b : Nat} (h : (a, b) �
     · exact ih h ((grows_look s r).2 a ha) (by rw [← (grows_look s r).1]; exact hb)
 
 /-- A drive and one more road. -/
-theorem Drive.snoc {roads a b c} (h : Drive roads a b) (hr : (b, c) ∈ roads) : Drive roads a c := by
+theorem drive_snoc {roads a b c} (h : Drive roads a b) (hr : (b, c) ∈ roads) : Drive roads a c := by
   induction h with
   | here => exact .road hr (.here _)
   | road h₁ _ ih => exact .road h₁ (ih hr)
@@ -80,7 +80,7 @@ theorem sound_round {roads all : Roads} (hsub : ∀ r ∈ roads, r ∈ all) {s :
     unfold look at hj; split at hj
     · next hr =>
       rw [List.getElem?_set] at hj; split at hj
-      · next e => subst e; exact (h _ hr).snoc (hsub r (by simp))
+      · next e => subst e; exact drive_snoc (h _ hr) (hsub r (by simp))
       · exact h j hj
     · exact h j hj
 

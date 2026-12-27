@@ -44,7 +44,7 @@ theorem distance_le_max (s t : List Nat) : distance s t ≤ max s.length t.lengt
       simp only [distance, List.length_cons]
       split <;> omega
 
-theorem Changes.cons {n s t} (c : Nat) (h : Changes n s t) : Changes n (c :: s) (c :: t) := by
+theorem changes_cons {n s t} (c : Nat) (h : Changes n s t) : Changes n (c :: s) (c :: t) := by
   induction h with
   | none => exact .none _
   | one h _ ih =>
@@ -61,7 +61,7 @@ theorem changes_distance (s t : List Nat) : Changes (distance s t) s t := by
     rw [distance]
     induction t with
     | nil => exact .none _
-    | cons b t ih => exact .one (.putIn [] [] b) (ih.cons b)
+    | cons b t ih => exact .one (.putIn [] [] b) (changes_cons b ih)
   | case2 a s =>
     rw [distance]
     generalize a :: s = s
@@ -74,10 +74,10 @@ theorem changes_distance (s t : List Nat) : Changes (distance s t) s t := by
     rcases (by omega : n = distance s t + (if a = b then 0 else 1) ∨
       n = distance s (b :: t) + 1 ∨ n = distance (a :: s) t + 1) with rfl | rfl | rfl
     · split
-      · next h => subst h; exact ih1.cons a
-      · exact .one (.replace [] s a b) (ih1.cons b)
+      · next h => subst h; exact changes_cons a ih1
+      · exact .one (.replace [] s a b) (changes_cons b ih1)
     · exact .one (.takeOut [] s a) ih2
-    · exact .one (.putIn [] (a :: s) b) (ih3.cons b)
+    · exact .one (.putIn [] (a :: s) b) (changes_cons b ih3)
 
 theorem distance_cons_right (s : List Nat) (b : Nat) (t : List Nat) :
     distance s (b :: t) ≤ distance s t + 1 := by
