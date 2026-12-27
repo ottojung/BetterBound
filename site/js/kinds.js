@@ -5,8 +5,6 @@
 //   takes  what each input is; see "Kinds of input"
 //   draw   draws the inputs as the problem's distribution does; `random` gives numbers from 0
 //          up to 1, and `share` makes sizes that much smaller
-//   every  lists all the inputs, where the checker runs a program on every one of them (a
-//          problem's `inputsRun`); null for the other problems
 //   also   says what is wrong with inputs that are each of the right kind but do not go
 //          together, or nothing
 //
@@ -39,20 +37,22 @@ export const flips = (random, n) => times(n, () => random() < 0.5);
 export const geometric = (random, mean) => Math.floor(-Math.log1p(-random()) / Math.log1p(1 / mean));
 // A number of n binary digits, any of them 0 or 1.
 export const binary = (random, n) => whole(BigInt(`0b0${flips(random, n).map(Number).join("")}`));
+// `count` numbers of the same number of binary digits, which is `mean` on average.
+export const alike = (random, count, mean) => { const width = geometric(random, mean); return times(count, () => binary(random, width)); };
 // Those pairs of a list that a chance of 1 in 8 picks.
 export const eighth = (random, pairs) => pairs.filter(() => random() < 1 / 8);
 
 /* What several problems share */
 
-export const problem = (takes, draw, also = () => "") => ({ takes, draw, every: null, also });
+export const problem = (takes, draw, also = () => "") => ({ takes, draw, also });
 // One whole number, `mean` on average.
 export const aNumber = (mean, least = 0) => problem([number(least)], (random, share = 1) => [least + geometric(random, (mean - least) * share)]);
 // One vector, `mean` cells on average.
 export const aVector = (of, mean, cell) => problem([vector(of)], (random, share = 1) => [times(geometric(random, mean * share), () => cell(random))]);
 export const upTo = (most, mean) => aVector(number(0, most), mean, (random) => below(random, most + 1));
 export const flags = (mean) => aVector(flag, mean, (random) => random() < 0.5);
-// Few inputs, number 0 to count - 1, each as likely as the others.
-export const few = (takes, count, input) => ({ ...problem(takes, (random) => input(below(random, count))), every: () => times(count, input) });
+// A task with `count` inputs, numbered from 0, each as likely as the others.
+export const few = (takes, count, input) => problem(takes, (random) => input(below(random, count)));
 // The k-th of the digits of i in a base.
 export const digit = (i, base, k) => Math.floor(i / base ** k) % base;
 export const switches = (i, n) => times(n, (k) => digit(i, 2, k) === 1);

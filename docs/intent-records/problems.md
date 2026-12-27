@@ -41,6 +41,18 @@ be defined in Lean is allowed. Shapes such as a horizon, or "earthly"
 and "galactic" choices, are suggestions for problem designers and never
 rules.
 
+$id-3836528428444117
+title: No range of inputs is small only so that all can be tried
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+"I don't like artificially restricting the domain just so that it could be checked
+by the computer." A problem takes every input that its task makes sense for: a leap
+year can be any year, and not only one of 400. A task that is small by nature, such as a
+board of 3 by 3 squares, stays as it is: "some problems might have that kind of
+shape, and that would be fine."
+
 $id-5198616055601012
 title: The starting record
 date: 2026/12/24
@@ -63,9 +75,7 @@ kind: decision
 
 Proposed by Claude with $id-3067763793432602. The submission that sets a
 problem's starting record earns nothing, because points are what is taken off
-a record. A new problem has no record until then. The simple programs that the
-first forty boards started with are submissions too. Their boards kept every
-record and every point.
+a record. A new problem has no record until then.
 
 $id-2581742747057230
 title: Requirements on how a program runs

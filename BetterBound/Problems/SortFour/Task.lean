@@ -1,28 +1,16 @@
-import BetterBound.EveryInput
 import BetterBound.Library.Sorted
 
 /-!
 # The task of `sort-four`
 
-The program takes a vector of four numbers from 0 to 3, and returns a vector of the same
+The program takes a vector of four whole numbers, 0 or more, and returns a vector of the same
 numbers from the smallest to the largest. This file uses only Lean's core library.
 -/
 
 namespace BetterBound.Problems.SortFour
 
-/-- The four numbers of input `x`, from 0 to 255. -/
-def nums (x : Nat) : List Nat := [x % 4, x / 4 % 4, x / 16 % 4, x / 64]
+def args (a b c d : Nat) : List Data := [.nums [a, b, c, d]]
 
-def args (x : Nat) : List Data := [.nums (nums x)]
-
-def Correct (x : Nat) (d : Data) : Prop := d.Sorts (nums x)
-
-/-- The numbers 0 to 3, each as often as it is in `l`. -/
-def inOrder (l : List Nat) : List Nat := (List.range 4).flatMap fun n => List.replicate (l.count n) n
-
-/-- Every input, with its answer: a program can be run on all of them. -/
-def listing : Listing := ⟨256, args, fun x => .nums (inOrder (nums x))⟩
-
-example : nums 99 = [3, 0, 2, 1] ∧ inOrder [3, 0, 2, 1] = [0, 1, 2, 3] := by decide
+def Correct (a b c d : Nat) (e : Data) : Prop := e.Sorts [a, b, c, d]
 
 end BetterBound.Problems.SortFour

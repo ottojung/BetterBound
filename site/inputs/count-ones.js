@@ -1,3 +1,3 @@
-import { few, switches, values } from "../js/kinds.js";
+import { flags } from "../js/kinds.js";
 
-export default few([values(8)], 256, (i) => [switches(i, 8)]);
+export default flags(1000);

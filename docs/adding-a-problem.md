@@ -8,18 +8,20 @@ This is what somebody writes for it, and nothing else. `<Name>` is its name in L
 
 | File | What to write |
 |---|---|
-| `BetterBound/Problems/<Name>/Task.lean` | `args`: the values the program is called with, one for each parameter. `Correct`: which answers are right. For a problem with few inputs also `listing`: all of them with their answers. |
+| `BetterBound/Problems/<Name>/Task.lean` | `args`: the values the program is called with, one for each parameter. `Correct`: which answers are right. |
 | `BetterBound/Problems/<Name>.lean` | `problem`, with how likely each input is and, if there is one, a rule for the program (`Behaves`). `entry`, with the id, title, summary, proof budget, a sample input, and whether an input can have several right answers. |
-| `BetterBound/Problems/<Name>/EveryInput.lean` | Only with a `listing`: `everyInput`, the lemma that lets Lean run a program on all inputs. |
 | `site/words.json` | The task in plain words, examples, which inputs are likely, a hint, and the topic. `start` stays empty until the board has a program. Then it says in a sentence how that one works. |
-| `site/inputs/<id>.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. For a problem with few inputs also all of them. Typing an input and showing an answer work the same way for every problem. |
+| `site/inputs/<id>.js` | What each input is, such as a vector of numbers from 0 to 255, and how a random one is drawn. Typing an input and showing an answer work the same way for every problem. |
 
-`ContainsOne` is a small example of all this, and `CountOnes` is one for a problem with few
-inputs.
+`ContainsOne` is a small example of all this.
 
 **The definition.** `Correct` says what a right answer is by its meaning, not by a method for
 finding it, so that a reader sees at once that it is right. A yes-or-no question is
 `d.Says (...)`: the answer is `#t` or `#f`.
+
+**All inputs that make sense.** A problem takes every input that its task makes sense for, with a chance
+above 0 for each. A list can have any length, and a year has no last one. Only a task that is small by
+nature has few inputs, such as `three-in-a-row` with its board of 3 by 3 squares.
 
 **One right answer or several.** `severalAnswers` in `entry` is false if every input has one right
 answer. The website and
@@ -55,8 +57,6 @@ input.
   two have a mean of 10¹² and 10⁹ for this reason.
 - **Too easy to tell.** In a random row of bits the first few nearly always show that it is no
   palindrome. So `palindrome` makes half of its rows palindromes on purpose.
-- **Few inputs.** Problems with a few hundred inputs are welcome. There a program can be run on
-  all of them, and what is left is how few steps are enough.
 
 It also has to be possible. Write a simple program and run it on the problem's page or with
 `scripts/try-program.mjs`. When the problem is live, send that program in with a proof, like anybody
