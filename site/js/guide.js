@@ -9,6 +9,7 @@ import { address, noProof } from "./catalog.js";
 import { first } from "./board.js";
 import { early, lasts } from "./rules.js";
 import { proofFile, proofFor } from "./proof.js";
+import { to, toProblem } from "./address.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
 const STORY = [
@@ -38,7 +39,7 @@ function strong(site, gh) {
       <p>It is a real language: download any program here and run it on your own computer, in any standard Scheme. A Turing machine or a RAM machine would need a simulator first. The language is so small that programs also run right on this site, and <a href="${gh("blob/main/scripts/scheme.py")}">a whole interpreter</a> takes less than 50 lines of Python.</p>`],
     ["Fast at ordinary sizes", `<p>Make the best program twice as fast, and you halve the record. In big-O terms nothing would have changed.</p>
       <p>Big-O looks at endlessly large inputs. The best method for multiplying by that measure, <a href="https://annals.math.princeton.edu/2021/193-2/p04">found in 2019</a>, is only proved to win when the numbers have more digits than the observable universe has particles. Such algorithms are called galactic.</p>
-      <p>Here every problem says how often each input comes up, and the average decides. In <a href="#/problem/multiply">Multiply two numbers</a>, being fast at a few hundred binary digits is what counts.</p>`],
+      <p>Here every problem says how often each input comes up, and the average decides. In <a href="${toProblem("multiply")}">Multiply two numbers</a>, being fast at a few hundred binary digits is what counts.</p>`],
     ["A proof does not age", `<p>A benchmark changes with the computer, the compiler and the day. What you prove here will still be true in fifty years. Two separate checkers go through every proof, and you can <a href="${gh("blob/main/scripts/reproduce.sh")}">run them yourself</a>.</p>`],
     ["Nobody can lock it up", `<p>You can copy all of Better Bound, with every program, proof and record, and run your own. <a href="https://github.com/${owner}">@${owner}</a>, who started it, cannot take that back and has no say in what you do with the code. And no company can turn it into a closed product.</p>`],
   ].map(([title, text]) => `<div><h3>${title}</h3>${text}</div>`).join("");
@@ -108,7 +109,7 @@ export function how(site, gh) {
     <p class="intro">Every problem has a <b>record</b>: the fewest steps, on average, that a program is proved to take. Get below it, and each step you take off is a <b>point</b>.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
     <ol class="scenes"><li><div><h3>Start</h3><p>Somebody proves that a simple program takes 10 steps on average. That is the first record, and it earns no points.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
-    <p class="lede">Dave leads the board now, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
+    <p class="lede">Dave leads the board now, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="${to("rules")}">How long a record lasts</a></p></div>
   <div class="wrap block"><div class="cols two">
     <div><h2>What the average is</h2><p>Each problem says how likely each input is. If half of all lists are empty, one step saved on the empty list lowers the average by half a step.</p></div>
     <div><h2>What a proof has to show</h2><p>That the program is right on every input, and that its average is no higher than you say. Proofs are written in Lean, so a computer can check them. On problems with only a few hundred inputs there is <a href="${esc(address({ proof: "none" }))}">no proof to write</a>: Lean simply runs them all.</p></div></div></div>
@@ -124,7 +125,7 @@ export function how(site, gh) {
       <li><small>Pages</small><h3>The site is redrawn</h3><p>All of this usually takes about ten minutes.</p></li>
     </ol>
     <p>You can look at all of it: <a href="${gh("tree/main/.github/workflows")}">what each machine does</a>, <a href="${gh("actions")}">every run</a>, <a href="${gh("tree/data")}">the records</a> and <a href="${gh("blob/main/docs/specification.md")}">the design</a>.</p>
-    <p class="acts"><a class="btn" href="#/problems">Pick a problem</a></p></div>` };
+    <p class="acts"><a class="btn" href="${to("problems")}">Pick a problem</a></p></div>` };
 }
 
 // What a program has to do for the record.
@@ -142,11 +143,11 @@ function submitProgram(site, gh, list, { problem: p, ledger: l }) {
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">This problem has only ${n} possible inputs, so there is no proof to write: Lean runs your program on all ${n}. All you need is a browser and a GitHub account.</p>
     ${picker(list, "submit", p)}
-    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p>
+    <p class="story">Or <a href="${to("agents", { problem: p.id })}">let your AI agent do it</a>.</p>
     ${early(site)}</div></section>
   <div class="wrap block guide">
     <section><h2>Write a program</h2><div>
-      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. ${goal(l)} The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
+      <p>Work on it on <a href="${toProblem(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. ${goal(l)} The language is <a href="${to("how")}#language">a small part of Scheme</a>.</p></div></section>
     <section><h2>Make your own copy</h2><div>
       <p><a href="${gh("fork")}">Fork ${esc(site.repository)}</a> on GitHub, then open the <b>Actions</b> tab of your fork and press the green button that turns workflows on. The check will run there.</p></div></section>
     <section><h2>Add two files</h2><div>
@@ -175,12 +176,12 @@ export function submit(site, gh, list, board) {
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">Send two files, your program and its proof. If the proof holds, the record and the points are yours.</p>
     ${picker(list, "submit", p)}
-    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p>
+    <p class="story">Or <a href="${to("agents", { problem: p.id })}">let your AI agent do it</a>.</p>
     ${early(site)}</div></section>
   <div class="wrap block guide">
     <section><h2>Find the program</h2><div>
-      <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which counts its steps on any input you like. ${goal(l)} A better proof about a program that is already there counts just as much.</p>
-      <p>The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
+      <p>Work on it on <a href="${toProblem(p.id)}">the problem's page</a>, which counts its steps on any input you like. ${goal(l)} A better proof about a program that is already there counts just as much.</p>
+      <p>The language is <a href="${to("how")}#language">a small part of Scheme</a>.</p></div></section>
     <section><h2>Write the two files</h2><div>
       <p>Clone <a href="${gh("")}">${esc(site.repository)}</a> and add two files, with a folder name of your own: lowercase letters, digits and dashes. The first is your program.</p>
       ${code(FILES(p, "program.scm"))}
@@ -192,7 +193,7 @@ export function submit(site, gh, list, board) {
 
 theorem certificate : Certified ${p.module.split(".").pop()}.problem program ${below} := by
   ...`), lean)}
-      <p>The proof is the hard part, so start from one that is there already: <a href="${start ? gh(`blob/data/submissions/${p.id}/${start.id}/proof.lean`) : "#/problems"}">${start ? "the proof about the starting program" : "a proof on a problem like this one"}</a>. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
+      <p>The proof is the hard part, so start from one that is there already: <a href="${start ? gh(`blob/data/submissions/${p.id}/${start.id}/proof.lean`) : to("problems")}">${start ? "the proof about the starting program" : "a proof on a problem like this one"}</a>. The <a href="${gh("blob/main/docs/submitting.md")}">full guide</a> goes through a whole proof and has the tactics that help.</p></div></section>
     <section><h2>Check it at home</h2><div><p>GitHub will check the files as well, but at home you see mistakes much sooner. Install <a href="https://lean-lang.org/install/">Lean</a>, keep about ${site.setupGB} GB of disk space free, and run:</p>
       ${code(`lake exe cache get
 lake build

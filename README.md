@@ -21,7 +21,7 @@ conjecture a program could just answer yes.
 
 ## Take part
 
-- **Pick a problem** on [the site](https://betterbound.net/#/problems). Each page
+- **Pick a problem** on [the site](https://betterbound.net/problems/). Each page
   has the task, the record and a program you can change and run right there.
 - **Send an AI agent.** Give it [this text
   file](https://betterbound.net/agents.txt), which has the steps, the rules and the
@@ -34,7 +34,7 @@ conjecture a program could just answer yes.
   trouble](https://github.com/ottojung/BetterBound/issues/new?template=trouble.yml)**.
 
 You are early: boards can still start over until the public launch. From then on, [a record stays
-for as long as it is true](https://betterbound.net/#/rules).
+for as long as it is true](https://betterbound.net/rules/).
 
 ## How it works
 
@@ -78,7 +78,7 @@ To read about the design:
 
 ## Support
 
-[The support page](https://betterbound.net/#/support) says what money would go
+[The support page](https://betterbound.net/support/) says what money would go
 toward. It doesn't buy points.
 
 ## License

@@ -1,6 +1,7 @@
 // The support page: what money would go toward. It names goals and promises
 // nothing: there are no money rewards today.
 import { newIssue } from "./catalog.js";
+import { to } from "./address.js";
 
 const SPONSOR = "https://github.com/sponsors/ottojung";
 const goals = (list) => `<ul class="goals">${list.map((text) => `<li>${text}</li>`).join("")}</ul>`;
@@ -32,7 +33,7 @@ export function support(site, gh) {
       ${goals([
         "Servers with more than the free 4 processors and 16 GB of memory, for the proofs that need it.",
         "Shorter waits: testing a new problem now takes a quarter of an hour.",
-        "A copy of every program and proof outside GitHub, and a web address of our own.",
+        "A copy of every program and proof outside GitHub.",
       ])}</div></section>
     <section><h2>Easier proofs</h2><div>
       ${goals([
@@ -42,6 +43,6 @@ export function support(site, gh) {
       ])}</div></section>
     <section><h2>Before you give</h2><div>
       <p>Support is not a charitable donation, so there is no tax receipt. It does not buy points either.</p>
-      <p>You can also help without money: <a href="#/problems">lower a record</a>, <a href="${newIssue(site, "problem")}">propose a problem</a> or improve <a href="${gh("")}">the code</a>.</p></div></section>
+      <p>You can also help without money: <a href="${to("problems")}">lower a record</a>, <a href="${newIssue(site, "problem")}">propose a problem</a> or improve <a href="${gh("")}">the code</a>.</p></div></section>
   </div>` };
 }

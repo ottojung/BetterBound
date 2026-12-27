@@ -1,12 +1,13 @@
 // What happens to a record when Better Bound changes, and the trial before the launch.
 // config/site.json says whether the trial is still on.
 import { esc } from "./text.js";
+import { to } from "./address.js";
 
 // Two lines for the pages about submitting: one at the top while the trial is on, one at the end after it.
 export const early = (site) => (site.trial
-  ? `<p class="story">You are early: boards can still start over until the public launch. <a href="#/rules">The rules</a></p>` : "");
+  ? `<p class="story">You are early: boards can still start over until the public launch. <a href="${to("rules")}">The rules</a></p>` : "");
 export const lasts = (site) => (site.trial ? ""
-  : `<p><a href="#/rules">A record stays</a> for as long as it is true.</p>`);
+  : `<p><a href="${to("rules")}">A record stays</a> for as long as it is true.</p>`);
 
 export function rules(site, gh) {
   const owner = site.repository.split("/")[0], section = (title, text) => `<section><h2>${title}</h2><div><p>${text}</p></div></section>`;

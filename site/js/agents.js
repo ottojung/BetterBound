@@ -2,6 +2,7 @@
 // the build writes from the repository, so an agent needs no browser.
 import { esc, code } from "./text.js";
 import { noProof } from "./catalog.js";
+import { file, to } from "./address.js";
 
 export const textFile = (site, p) => `${site.url}${p ? `agents/${encodeURIComponent(p.id)}.txt` : "agents.txt"}`;
 
@@ -10,7 +11,7 @@ export const line = (site, p) => (p
   : `Lower a record on Better Bound. Instructions: ${textFile(site)}`);
 
 export function handoff(site, p = null) {
-  return `<div class="handoff"><p>${p ? "<b>Put your AI agent on it</b> " : ""}<a href="#/agents${p ? `/${esc(p.id)}` : ""}">What it will do</a></p>
+  return `<div class="handoff"><p>${p ? "<b>Put your AI agent on it</b> " : ""}<a href="${to("agents", { problem: p?.id })}">What it will do</a></p>
     ${code(line(site, p))}</div>`;
 }
 
@@ -19,7 +20,7 @@ export function handoff(site, p = null) {
 export const CHOICE = 200;
 export function picker(list, target, p, any = "") {
   const id = p && p.id;
-  if (!list) return `<p class="pick">${p ? `<b>${esc(p.title)}</b> <a href="#/problems">Another problem</a>` : `<a href="#/problems">Choose a problem</a>`}</p>`;
+  if (!list) return `<p class="pick">${p ? `<b>${esc(p.title)}</b> <a href="${to("problems")}">Another problem</a>` : `<a href="${to("problems")}">Choose a problem</a>`}</p>`;
   const byTopic = new Map();
   for (const e of list) byTopic.set(e.topic, [...(byTopic.get(e.topic) || []), e]);
   const groups = [...byTopic].map(([t, ps]) => `<optgroup label="${esc(t)}">${ps.map((p) =>
@@ -42,6 +43,6 @@ export function agents(site, list, p) {
       <li>${alone ? `It runs the program on all ${p.inputsRun} possible inputs. There is no proof to write.` : "It runs the same check as the site, on your computer, until the proof passes."}</li>
       <li>It sends the files in from your GitHub account, where they are public. Machines check them there, and a record it sets is in your name.</li></ol></div></section>
     <section><h2>What you need</h2><div><p>An agent with a command line${alone ? " and a GitHub account" : `, a GitHub account, and about ${site.setupGB} GB of free disk space for Lean`}. The final check runs in your own copy of the repository on GitHub, which the agent can make for you.</p>
-      <p>To build something of your own, take <a href="data/problems.json">all problems as data</a>. Each board is in a file like <a href="data/boards/${esc(encodeURIComponent((p || site.front.rows[0]).id))}.json">this one</a>.</p></div></section>
+      <p>To build something of your own, take <a href="${file("data/problems.json")}">all problems as data</a>. Each board is in a file like <a href="${file(`data/boards/${esc(encodeURIComponent((p || site.front.rows[0]).id))}.json`)}">this one</a>.</p></div></section>
   </div>` };
 }

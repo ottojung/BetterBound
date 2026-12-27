@@ -4,6 +4,7 @@
 import { sub, ratio, rat, num, plain, percent, pointWord, niceStep, axisLabel } from "./num.js";
 import { esc, day, mark, withAgent } from "./text.js";
 import { won } from "./board.js";
+import { toSubmission } from "./address.js";
 
 const SMALLEST = 0.7; // percent of the tape; shorter neighbours are drawn as one
 
@@ -53,7 +54,7 @@ export function tape(problem, ledger, { size = "big", focus = null, link = true,
     const cls = `piece${focus && p.list.some((x) => x.id === focus) ? " focus" : focus ? " dim" : ""}`;
     const body = `<rect class="${cls}" style="--gap:${(gap * (i + 1)).toFixed(2)}px" x="${p.from}%" width="${Math.max(p.to - p.from, 0.15)}%" y="0" height="100%" data-tip="${esc(tip)}"/>`;
     return link && !many
-      ? `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.account)} cut ${plain(s.points)} ${pointWord(s.points)}: ${esc(s.id)}">${body}</a>`
+      ? `<a href="${toSubmission(problem.id, s.id)}" aria-label="${esc(s.account)} cut ${plain(s.points)} ${pointWord(s.points)}: ${esc(s.id)}">${body}</a>`
       : body;
   }).join("");
   // Above the longer pieces: whose cut it was, and how much.

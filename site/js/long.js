@@ -18,9 +18,10 @@ export function long(items, row, first, step, name = null) {
 
 const label = (all, left, step) => (left <= step && step >= 100 ? `Show all ${all.toLocaleString("en-US")}` : `Show ${Math.min(left, step)} more`);
 
-// Drop the lists of pages that are gone.
-export function forget(page) {
-  for (const id of lists.keys()) if (!page.querySelector(`[data-more="${id}"], [data-find="${id}"]`)) lists.delete(id);
+// Start with a new page. Its lists get the same numbers each time that it is made.
+export function fresh() {
+  lists.clear();
+  last = 0;
 }
 
 const body = (el) => el.closest(".listing").querySelector("tbody, ol");

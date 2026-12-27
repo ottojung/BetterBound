@@ -6,8 +6,8 @@ DATA is a folder with the records or a git repository where the data branch is c
 (scripts/ci/records.py).
 
 The site only displays the repository: it copies site/ and puts the records next to it as JSON,
-so the browser never calls GitHub. A page loads only what it shows, however many problems and
-submissions there are:
+so the browser never calls GitHub. pages.mjs then writes each page. A page loads only what it shows,
+however many problems and submissions there are:
 
     data/site.json                    what every page needs, and the front page's lists
     data/problems.json                one line for each problem, for the list of problems
@@ -35,7 +35,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
+import urllib.parse
 
 import agent_text
 
@@ -52,9 +54,9 @@ TOGETHER = 100
 SAID = ("id", "account", "bound", "points", "recordBefore", "recordAfter", "recordedAt", "agent", "model")
 
 
-def stamp(out, url):
-    """Give every script, style and data address in the built site the same
-    ?v=<hash of the whole site>, so a browser never mixes files from two builds, and fill in the site's own address."""
+def stamp(out, root):
+    """Give every script and data address in the built site the same
+    ?v=<hash of the whole site>, so a browser never mixes files from two builds, and fill in the folder that the site is in."""
     digest = hashlib.sha256()
     paths = sorted(os.path.join(d, f) for d, _, fs in os.walk(out) for f in fs)
     for path in paths:
@@ -62,13 +64,13 @@ def stamp(out, url):
             digest.update(os.path.relpath(path, out).encode() + b"\0" + f.read())
     version = digest.hexdigest()[:12]
     for path in paths:
-        if path.endswith((".js", ".html", "data/site.json")):
+        if path.endswith((".js", "data/site.json")):
             with open(path, encoding="utf-8") as f:
                 text = f.read()
-            text = re.sub(r'((?:from "(?:\./|\.\./js/)|URL\("\./)[\w-]+\.js|(?:src|href)="(?:js/[\w-]+\.js|style\.css))"',
+            text = re.sub(r'((?:from "(?:\./|\.\./js/)|URL\("\./)[\w-]+\.js)"',
                           rf'\1?v={version}"', text)
             with open(path, "w", encoding="utf-8") as f:
-                f.write(text.replace("{{url}}", url).replace("{{version}}", version))
+                f.write(text.replace("{{root}}", root).replace("{{version}}", version))
 
 
 def write(value, *path):
@@ -188,7 +190,8 @@ def main():
            "front": front(lines, ledgers)}, out_data, "site.json")
     with open(os.path.join(args.out, ".nojekyll"), "w"):
         pass
-    stamp(args.out, site["url"])
+    stamp(args.out, urllib.parse.urlsplit(site["url"]).path)
+    subprocess.run(["node", os.path.join(ROOT, "scripts", "site", "pages.mjs"), args.out], check=True)
     print(f"built {args.out} with {len(problems)} problems, "
           f"{sum(len(l['submissions']) for l in ledgers.values())} submissions")
 

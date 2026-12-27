@@ -3,6 +3,7 @@
 import { rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
 import { esc, day, withAgent } from "./text.js";
 import { first, won } from "./board.js";
+import { toSubmission } from "./address.js";
 
 const MOST = 240; // steps in one drawing
 
@@ -49,7 +50,7 @@ export function steps(problem, ledger) {
     const tip = g.length > 1 ? `<b>${g.length} submissions</b><br>${fell ? fall : "None below the record"}<br>${day(g[0].recordedAt)} to ${day(g.at(-1).recordedAt)}`
       : fell ? `<b>${esc(s.account)}</b> lowered the record${agent}<br>${fall}<br>${plain(s.points)} ${pointWord(s.points)}, ${day(s.recordedAt)}`
         : `<b>${esc(s.account)}</b> proved ${plain(s.bound)}${agent}<br>Not below the record, so no points<br>${day(s.recordedAt)}`;
-    hits += `<a href="#/submission/${esc(problem.id)}/${esc(s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
+    hits += `<a href="${toSubmission(problem.id, s.id)}" aria-label="${esc(s.id)} by ${esc(s.account)}"><rect class="hit" x="${x0}%" width="${band}%" y="0" height="100%" data-tip="${esc(tip)}"/></a>`;
     under += `<span>${esc(s.account)}<small>${day(s.recordedAt)}</small></span>`;
   });
   const axis = few

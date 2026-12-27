@@ -8,6 +8,7 @@ import { inputs, how, write } from "./inputs.js";
 import { alone, read } from "./scheme.js";
 import { noProof } from "./catalog.js";
 import { first } from "./board.js";
+import { file, to } from "./address.js";
 
 const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a run is stopped
 const PATIENCE = 3000; // milliseconds for the proved program that the answers are compared with
@@ -20,19 +21,19 @@ const empty = (p, entry) => `(define (${p.id} ${entry.takes.map((_, i) => "xyz"[
 // `entry` is the problem's file in site/inputs.
 export function tryIt(p, l, king, entry) {
   const files = [["The record's program", king, "programs"], ["The starting program", first(l), "start"]].filter(([, s]) => s)
-    .map(([what, s, folder]) => [what, `data/${folder}/${encodeURIComponent(p.id)}.scm`, `${p.id}-${s.id}.scm`]);
+    .map(([what, s, folder]) => [what, file(`data/${folder}/${encodeURIComponent(p.id)}.scm`), `${p.id}-${s.id}.scm`]);
   const { runs, kind } = many(p);
   return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
     <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.` : "There is no program here yet. Write one and run it."}${noProof(p) || !files.length ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
-    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "" : esc(empty(p, entry))}</textarea></div>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"${files.length ? " readonly" : ""}>${files.length ? "" : esc(empty(p, entry))}</textarea></div>
     <p class="unloaded" role="alert" hidden>The program did not load. <button type="button" data-load>Try again</button> If that does not help, reload the page.</p>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(how(entry))}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
     <p class="acts"><button type="button" class="btn" data-run="one">Run</button><button type="button" class="btn quiet" data-draw>Draw a random input</button><button type="button" class="btn quiet" data-run="many">Run on ${noProof(p) ? "all " : ""}${runs} ${kind} inputs</button><button type="button" class="btn quiet" data-stop hidden>Stop</button></p>
     <div class="outcome" aria-live="polite"></div>
-    <p class="aside"><a href="#/how/language">The language</a> is a small part of R5RS Scheme. An input can also be a calculation, such as <span class="whole">(+ 1 5)</span>.</p></section>`;
+    <p class="aside"><a href="${to("how")}#language">The language</a> is a small part of R5RS Scheme. An input can also be a calculation, such as <span class="whole">(+ 1 5)</span>.</p></section>`;
 }
 
 /* What a run shows */
@@ -67,7 +68,7 @@ function compared({ done, checked, small, other }, some) {
 
 export function outcome(r, facts, record) {
   const { id, maxSize } = facts;
-  const all = facts.inputsRun > 0, more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
+  const all = facts.inputsRun > 0, more = `<a href="${to("submit", { problem: id })}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run${r.at ? `.</b> ${line(r, "Line")}` : "</b>"}: ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
@@ -105,7 +106,7 @@ export async function start(app) {
   const kept = recall(box.dataset.try);
   const offered = box.querySelector(".from [data-load]");
   if (kept === null && offered) await load(box, offered.dataset.load);
-  else { if (kept !== null) box.querySelector("#try-program").value = kept; color(box); }
+  else { if (kept !== null) box.querySelector("#try-program").value = kept; color(box); open(box, true); }
 }
 
 // While a program is on its way, nothing can be typed or run. The box says so in its placeholder,
@@ -146,7 +147,7 @@ async function load(box, href) {
     program = alone(await r.text());
     read(program); // and not, say, the sign-in page of a train's network
   } catch { program = null; }
-  if (!box.isConnected) return; // somebody went on to another page
+  if (!box.isConnected) return; // the page was drawn again
   if (program === null) {
     open(box, area.value !== ""); // what was in the box before is still there
     area.placeholder = "";

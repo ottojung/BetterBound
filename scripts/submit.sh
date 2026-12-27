@@ -128,12 +128,12 @@ on_the_site() {
   while [ $((SECONDS - started)) -lt 1500 ]; do
     text=$(curl -sSfL "$page" 2> /dev/null || true)
     if [[ $text == *"held by submission $id."* ]]; then
-      echo "It is on the website: $site/#/problem/$problem"
+      echo "It is on the website: $site/problem/$problem/"
       return
     fi
     sleep 20
   done
-  echo "The website does not show it yet, but nothing is left to do. It will be here: $site/#/problem/$problem"
+  echo "The website does not show it yet, but nothing is left to do. It will be here: $site/problem/$problem/"
 }
 
 started=$SECONDS said='' told='' quiet=0
