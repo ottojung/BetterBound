@@ -93,7 +93,7 @@ for path in sorted(glob.glob(".github/workflows/*.yml")):
     want(all("timeout-minutes" in j or "uses" in j for j in w["jobs"].values()), f"{name}: every job has a time limit")
 
 # Bringing a fork up to date must not start our own workflows there.
-for name in ("submissions", "pages", "wake", "ci"):
+for name in ("submissions", "pages", "wake", "ci", "scale"):
     for at, job in yaml.safe_load(open(f".github/workflows/{name}.yml"))["jobs"].items():
         want("needs" in job or "github.repository == 'ottojung/BetterBound'" in str(job.get("if")), f"{name}.yml: {at} does not run in a fork")
 

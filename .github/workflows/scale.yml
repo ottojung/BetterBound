@@ -2,13 +2,14 @@ name: Scale
 
 # Records submissions and builds the website with thousands of made-up problems and tens of
 # thousands of made-up submissions, and fails when something got slow (scripts/scale/test.py).
-# Once a week at full size, and at a tenth of it for a change to what it tries out.
+# Once a week, and after a change to what it tries out.
 
 on:
   schedule:
     - cron: "23 9 * * 1"
   workflow_dispatch:
-  pull_request:
+  push:
+    branches: [main]
     paths:
       - 'scripts/ci/**'
       - 'scripts/site/**'
@@ -28,12 +29,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Find the ledger tool
-        uses: actions/cache@v4
-        with:
-          path: .lake/build/bin/bb-ledger
-          key: ci-bb-ledger-${{ hashFiles('BetterBound/Ledger.lean', 'Tools/Verdict.lean', 'Tools/LedgerMain.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain') }}
-      - name: Build the ledger tool, unless there is one
+      - name: Build the ledger tool
         run: scripts/ci/tool.sh bb-ledger
       - name: Record, check and build
-        run: python3 scripts/scale/test.py ${{ github.event_name == 'pull_request' && '500 5000' || '5000 50000' }}
+        run: python3 scripts/scale/test.py
