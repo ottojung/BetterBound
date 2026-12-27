@@ -148,7 +148,7 @@ async function load(box, href) {
     area.placeholder = "";
     trouble.hidden = false;
     trouble.querySelector("button").dataset.load = href;
-    trouble.querySelector("button").disabled = false;
+    for (const b of box.querySelectorAll("[data-load]")) b.disabled = false;
     return;
   }
   area.value = program;

@@ -261,27 +261,27 @@ for (const [source, why] of [["(define (f x)\n  x) ; it’s", /^line 2 has the c
   const area = { id: "try-program", closest: () => box }, again = button({ load: "" }), offer = button({ load: "data/start/prime.scm" });
   const trouble = { querySelector: () => again }, runs = [button({ run: "one" }), button({ run: "many" })];
   const parts = { "#try-program": area, ".unloaded": trouble, ".from [data-load]": offer, ".editor code": { style: {} }, ".editor": { classList: { add() {} } }, "#try-input": {} };
-  const box = { dataset: { try: "prime" }, querySelector: (what) => parts[what], querySelectorAll: () => [...runs, offer, again] };
+  const box = { dataset: { try: "prime" }, querySelector: (what) => parts[what], querySelectorAll: (what) => [...(what.includes("[data-run]") ? runs : []), offer, again] };
   const kept = new Map(), key = "your program for prime", mine = "(define (f x) #t)", theirs = file("prime");
   globalThis.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
   let answer; // the server's, once the test gives it
   globalThis.fetch = () => new Promise((yes, no) => { answer = (text) => (text === null ? no(new Error("no network")) : yes({ ok: true, text: async () => text })); });
   const visit = () => { Object.assign(area, { value: "", readOnly: false, placeholder: "" }); trouble.hidden = box.isConnected = true; return tryit.start({ querySelector: () => box }); };
-  const now = () => ({ text: area.value, says: area.placeholder, closed: area.readOnly, still: runs.every((b) => b.disabled) && offer.disabled, trouble: !trouble.hidden });
+  const now = () => ({ text: area.value, says: area.placeholder, closed: area.readOnly, still: runs.every((b) => b.disabled), trouble: !trouble.hidden });
   const settled = () => new Promise((done) => { setTimeout(done); });
   const WAITING = { text: "", says: "Loading the program…", closed: true, still: true, trouble: false }, READY = { text: theirs, says: "", closed: false, still: false, trouble: false };
 
   let there = visit();
-  assert.deepEqual(now(), WAITING);
+  assert.deepEqual([now(), offer.disabled], [WAITING, true]);
   answer(r5rs("prime"));
   await there;
-  assert.deepEqual([now(), kept.size], [READY, 0]);
+  assert.deepEqual([now(), offer.disabled, kept.size], [READY, false, 0]);
   // It does not load, or something else comes in its place.
   for (const text of [null, "<!doctype html><title>Sign in…</title>"]) {
     there = visit();
     answer(text);
     await there;
-    assert.deepEqual([now(), again.disabled], [{ ...WAITING, says: "", trouble: true }, false]);
+    assert.deepEqual([now(), again.disabled, offer.disabled], [{ ...WAITING, says: "", trouble: true }, false, false]);
     tryit.click(again);
     assert.deepEqual(now(), WAITING);
     answer(r5rs("prime"));
