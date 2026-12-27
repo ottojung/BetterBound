@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the checker on every test submission and compare with the expected result.
 #
-#   scripts/test-checker.sh [FOLDER ...]       (all of test-submissions/ without one)
+#   scripts/test-checker.sh [FOLDER ...]       (without one, those that test the checker)
 #
 # Each test-submissions/<problem>/<case>/ is a submission, program.scm and proof.lean, or
 # program.scm alone, for which try-program.mjs writes the proof. With it comes expected.txt:
@@ -13,7 +13,12 @@ set -uo pipefail
 fail=0
 err="$(mktemp)"
 trap 'rm -f -- "$err"' EXIT
-[ $# -gt 0 ] || set -- test-submissions/*/*/
+# The starting programs are left out: what they prove tells nothing about the checker.
+if [ $# = 0 ]; then
+  for dir in test-submissions/{contains-one,count-ones}/*/; do
+    [ "$(basename "$dir")" = reference ] || set -- "$@" "$dir"
+  done
+fi
 for dir in "$@"; do
   dir="${dir%/}"
   problem="$(basename "$(dirname "$dir")")"

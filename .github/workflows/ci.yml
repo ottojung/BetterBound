@@ -1,8 +1,11 @@
 name: CI
 
-# Builds the library, checks the conformance examples, and runs the checker and
-# the ledger tool on the test submissions. Submissions themselves are handled by
-# check.yml and submissions.yml, never here.
+# Tests the tools and the website. It checks no proof: every proof on a board was checked in
+# its contributor's fork, by check.yml. Submissions are recorded by submissions.yml.
+#
+# Each job keeps something between runs, under a name that is a hash of everything it is made
+# from, so another run takes it only if all of that is the same. GitHub keeps what a pull request
+# leaves apart from what main and other pull requests read. If it is gone, it is made again.
 
 on:
   push:
@@ -21,39 +24,24 @@ permissions:
   attestations: read
 
 jobs:
-  build:
+  submissions:
+    name: Taking in submissions
     # not in a fork whose main is brought up to date
     if: github.event_name != 'push' || github.repository == 'ottojung/BetterBound'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install elan
-        run: |
-          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Fetch Mathlib's prebuilt files
-        run: lake exe cache get
-      - name: Build the library, tests and tools
-        run: |
-          set -o pipefail
-          lake build 2>&1 | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
-      - name: The guides name the setup's real size
-        run: scripts/setup-size.sh
-      - name: What is read off the problems' definitions is current
-        run: |
-          lake env lean --run scripts/problem-facts.lean
-          git add --intent-to-add BetterBound site test-submissions
-          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.ProblemInfo BetterBound.Problems Tools, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
-      - name: Checker on the test submissions
-        run: PROGRAMS_OUT=r5rs-cases/files scripts/test-checker.sh
-      - name: Checker on broken and hostile submissions
-        run: python3 scripts/test-hostile.py
-      - name: The second checker rejects a false theorem
-        run: lake env lean --run scripts/test-second-checker.lean
+      - name: Find the ledger tool
+        uses: actions/cache@v4
+        with:
+          path: .lake/build/bin/bb-ledger
+          key: ci-bb-ledger-${{ hashFiles('BetterBound/Ledger.lean', 'Tools/Verdict.lean', 'Tools/LedgerMain.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain') }}
+      - name: Build the ledger tool, unless there is one
+        run: scripts/ci/tool.sh bb-ledger
       - name: Ledger tool
         run: scripts/test-ledger.sh
       - name: Taking in submissions, with the limits, a crowd and failures
@@ -80,39 +68,93 @@ jobs:
           gh release download -R cli/cli --pattern '*_linux_amd64.tar.gz' --dir "$d"
           gh attestation verify "$d"/*_linux_amd64.tar.gz --repo cli/cli > /dev/null
           echo "ok   read cli/cli's attestation"
+
+  website:
+    name: Website and language
+    if: github.event_name != 'push' || github.repository == 'ottojung/BetterBound'
+    runs-on: ubuntu-24.04 # 26.04 has no chibi-scheme package
+    timeout-minutes: 30
+    steps:
+      - *checkout
       - name: Website arithmetic and ranking
         run: node scripts/site/test.mjs
+      - name: Website builds
+        run: python3 scripts/site/build.py --data test-data --out /tmp/site
+      - name: Find the tool that runs programs
+        uses: actions/cache@v4
+        with:
+          path: .lake/build/bin/bb-steps
+          key: ci-bb-steps-${{ hashFiles('BetterBound/*.lean', 'Tools/Runner.lean', 'Tools/StepsMain.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain') }}
+      - name: Build the tool that runs programs, unless there is one
+        run: scripts/ci/tool.sh bb-steps
       - name: The website runs programs and counts steps exactly as Lean does
         run: |
           set -o pipefail
-          python3 scripts/cases.py | .lake/build/bin/bb-steps > r5rs-cases/results.jsonl
-          .lake/build/bin/bb-steps prelude > r5rs-cases/prelude.scm
-          node scripts/site/steps.mjs r5rs-cases/results.jsonl
-      - uses: actions/upload-artifact@v4
-        with:
-          name: r5rs-cases
-          path: r5rs-cases
-          retention-days: 7
-      - name: Website builds
-        run: python3 scripts/site/build.py --data test-data --out /tmp/site
-
-  # Runs the same programs in chibi-scheme's R5RS mode and in Guile. Ubuntu 26.04 has no
-  # chibi-scheme package, so this job runs on 24.04.
-  r5rs:
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: r5rs-cases
-          path: r5rs-cases
+          python3 scripts/cases.py | .lake/build/bin/bb-steps > /tmp/results.jsonl
+          .lake/build/bin/bb-steps prelude > /tmp/prelude.scm
+          node scripts/site/steps.mjs /tmp/results.jsonl
       - name: Install chibi-scheme and Guile
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q chibi-scheme guile-3.0
       - name: Ordinary R5RS Schemes give the same answers
-        run: python3 scripts/test-r5rs.py r5rs-cases/results.jsonl r5rs-cases/prelude.scm site/programs/*.scm r5rs-cases/files/*.scm
+        run: python3 scripts/test-r5rs.py /tmp/results.jsonl /tmp/prelude.scm site/programs/*.scm
+
+  checker:
+    name: Checker
+    if: github.event_name != 'push' || github.repository == 'ottojung/BetterBound'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - *checkout
+      # `passed` is kept only by a run in which this whole job passed. While everything that the
+      # job reads is the same, there is nothing new to find out.
+      - name: Has exactly this passed already?
+        id: before
+        uses: actions/cache@v4
+        with:
+          path: passed
+          key: ci-checker-${{ hashFiles('BetterBound/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'site/problems.json', 'site/programs/**', 'site/js/attempt.js', 'site/js/inputs.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/problem-facts.lean', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', '.github/workflows/ci.yml') }}
+      - name: Install elan
+        if: steps.before.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib's prebuilt files
+        if: steps.before.outputs.cache-hit != 'true'
+        run: lake exe cache get
+      - name: Build the tools and what the problems say
+        if: steps.before.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          lake build BetterBoundTests Tools bb-check bb-export BetterBound.ProblemInfo BetterBound.Problems 2>&1 \
+            | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
+      - name: The guides name the setup's real size
+        if: steps.before.outputs.cache-hit != 'true'
+        run: scripts/setup-size.sh
+      - name: What is read off the problems' definitions is current
+        if: steps.before.outputs.cache-hit != 'true'
+        run: |
+          lake env lean --run scripts/problem-facts.lean
+          git add --intent-to-add BetterBound site test-submissions
+          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.ProblemInfo BetterBound.Problems Tools, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
+      - name: Checker on the test submissions
+        if: steps.before.outputs.cache-hit != 'true'
+        run: PROGRAMS_OUT=/tmp/files scripts/test-checker.sh
+      - name: Checker on broken and hostile submissions
+        if: steps.before.outputs.cache-hit != 'true'
+        run: python3 scripts/test-hostile.py
+      - name: The second checker rejects a false theorem
+        if: steps.before.outputs.cache-hit != 'true'
+        run: lake env lean --run scripts/test-second-checker.lean
+      - name: Install chibi-scheme and Guile
+        if: steps.before.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q chibi-scheme guile-3.0
+      - name: Ordinary R5RS Schemes run the files that the checker makes
+        if: steps.before.outputs.cache-hit != 'true'
+        run: python3 scripts/test-r5rs.py /tmp/files/*.scm
+      - name: Remember it
+        run: touch passed

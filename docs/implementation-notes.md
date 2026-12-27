@@ -22,7 +22,7 @@ building, and can be changed.
 | `BetterBound/Library/` | Lemmas that several proofs share. |
 | `BetterBound/Ledger.lean` | The rule for records and points. |
 | `BetterBound/Problems/` | The problems; see [adding a problem](adding-a-problem.md). |
-| `BetterBoundTests/` | What single expressions cost, the conformance cases about points, the facts about every problem, and what the reader says about broken programs. `lake build` checks them. |
+| `BetterBoundTests/` | What single expressions cost, the conformance cases about points, and what the reader says about broken programs. `lake build` checks them. |
 | `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-ledger`, which records; `bb-steps`, which runs programs for the comparison with other interpreters. |
 | `test-submissions/` | Submissions that the checker must accept or turn down. |
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`), `submissions.yml` (records results), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
@@ -35,13 +35,27 @@ averages.
 
 ## Changing something
 
-Run these before a pull request. CI runs them all, and more:
+Run these before a pull request:
 
     lake build                                   the library, its tests and the tools
     lake env lean --run scripts/problem-facts.lean     rewrite the generated files
     scripts/test-checker.sh                      the checker, on test-submissions/
     scripts/test-ledger.sh                       the recording tool
     node scripts/site/test.mjs                   the website
+
+CI (`ci.yml`) tests the tools and the website, in three jobs that run side by side. It checks no
+proof on a board: that is done in the contributor's fork. What a job builds is kept under a name
+that is a hash of its sources, and used again until one of them changes:
+
+- **Taking in submissions** needs only `bb-ledger`.
+- **Website and language** compares the website's interpreter, ordinary R5RS Schemes and Lean, and
+  needs only `bb-steps`.
+- **Checker** runs `bb-check` on submissions made to test it. The whole job is skipped while
+  everything that it reads is as it was when it last passed. `scripts/test-check-workflow.py`
+  makes sure that its list of files is complete.
+
+GitHub keeps what a pull request leaves behind apart from what `main` and other pull requests
+read, so nobody can put a changed tool there for others. `check.yml` keeps nothing.
 
 A change to the design changes the intent record, the specification, the conformance case that
 shows it and the page that explains it, all together. [AGENTS.md](../AGENTS.md) has the rules.

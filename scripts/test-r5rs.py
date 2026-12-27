@@ -3,7 +3,8 @@
 
     python3 scripts/cases.py | .lake/build/bin/bb-steps > RESULTS
     .lake/build/bin/bb-steps prelude > PRELUDE
-    python3 scripts/test-r5rs.py RESULTS PRELUDE [FILE.scm ...]
+    python3 scripts/test-r5rs.py RESULTS.jsonl PRELUDE.scm [FILE.scm ...]
+    python3 scripts/test-r5rs.py FILE.scm ...
 
 Each program of RESULTS runs on its inputs in chibi-scheme's R5RS mode and in Guile, after the
 two definitions of PRELUDE. It has to give the same answers, and stop with an error where Lean
@@ -75,11 +76,14 @@ def check_file(path):
     return None
 
 
-def main(results, prelude, *files):
-    with open(results, encoding="utf-8") as f:
-        runs = [r for r in map(json.loads, f) if "refused" not in r]
-    with open(prelude, encoding="utf-8") as f:
-        prelude = f.read()
+def main(*files):
+    runs, prelude = [], ""
+    if files[0].endswith(".jsonl"):
+        results, prelude, *files = files
+        with open(results, encoding="utf-8") as f:
+            runs = [r for r in map(json.loads, f) if "refused" not in r]
+        with open(prelude, encoding="utf-8") as f:
+            prelude = f.read()
     answers = [r for r in runs if r["answer"] != "error"]
     errors = [r for r in runs if r["answer"] == "error"]
     with concurrent.futures.ThreadPoolExecutor() as pool:
@@ -90,7 +94,7 @@ def main(results, prelude, *files):
     for why in bad[:20]:
         print(f"FAIL {why}")
     print(f"{len(answers)} answers, {len(errors)} errors and {len(files)} files compared, {len(bad)} differ")
-    return bool(bad or not answers)
+    return bool(bad or not (answers or files))
 
 
 if __name__ == "__main__":

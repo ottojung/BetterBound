@@ -19,9 +19,8 @@ off their definitions and theorems, and writes, under DIR or here:
 * `test-submissions/<id>/reference/`, the submission that only repeats the starting
   record, which people can start from and CI checks.
 
-Run it after a change to a problem, then `lake build`. CI runs it again and fails if
-anything comes out differently, and `BetterBoundTests.Registry` has the kernel confirm the
-facts that decide about records.
+Run it after a change to a problem, then `lake build`. CI runs it again after such a change and
+fails if anything comes out differently.
 -/
 
 open Lean Meta
