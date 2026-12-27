@@ -1,0 +1,33 @@
+{
+  "verdict": {
+    "reason": "accepted",
+    "problem": "grid-product",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 7728,
+    "exportSha256": "097b7147def0a24ad37ce232b5abc28b3adcaa7f08bbc6e1374826d08d713bb0",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037019280",
+    "checkers": [
+      "Lean 4.37.0 kernel",
+      "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "1385148",
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "accepted": true
+  },
+  "recordedAt": "2026-12-27T01:24:32Z",
+  "recordBefore": "1385148",
+  "recordAfter": "1385148",
+  "pr": "129",
+  "points": "0",
+  "id": "starting-program",
+  "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+  "bound": "1385148",
+  "account": "ottojung",
+  "accountId": 121908118
+}
