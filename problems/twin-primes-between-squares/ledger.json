@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "twin-primes-between-squares",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 11211,
+    "exportSha256": "0cccd4b49ae03f76f4177d60a897eb91c8849fc8eac96148b3689eedec85f649",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037251734",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "26576884887180322482023131034105",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T01:31:07Z",
+   "recordBefore": "26576884887180322482023131034105",
+   "recordAfter": "26576884887180322482023131034105",
+   "pr": "154",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+   "bound": "26576884887180322482023131034105",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "26576884887180322482023131034105",
+ "problem": "twin-primes-between-squares",
+ "issued": "0",
+ "initialRecord": "26576884887180322482023131034105",
+ "balances": []
+}
