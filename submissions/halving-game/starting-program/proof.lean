@@ -239,10 +239,8 @@ theorem bound (n : ℕ) : 6 * (all (turns n) * perFour (n + 1) + turns n * perPa
     _ ≤ 2 * (n * perFour (n + 1)) + 3 * ((n + 1).log2 * perPass (n + 1)) + 72 := by gcongr
     _ = _ := by simp only [Lists.logsAt, Lists.polyAt, perFour, perPass, one_mul]; ring
 
-#eval ([8, 9, 10, 11, 12] : List Nat).map fun k =>
-  (Lists.polyMean 1000 (Lists.logsP 1 1 k [[72, 94], [42, 12], [3]]) : Rat) / (2 ^ (k * 3) * 6)
-
-theorem certificate : Certified problem program 100000 1 :=
+/-- The program takes at most 37,709 steps on average. -/
+theorem certificate : Certified problem program 37709 1 :=
   sizedBy.certify_logs 6 [[72, 94], [42, 12], [3]] 1 1 10
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec (turns x.1) (x.1 + 1) (HalvingGame.cells x.2) (by simp [HalvingGame.cells]) (length_le _)).mono

@@ -445,7 +445,7 @@ theorem rounds_spec (m t : Nat) (hm : m ≤ 2 * n + 1) (seen : List Bool)
     simp only at h; omega
 
 /-- What following the arrows from one place costs. -/
-def perPlace (n N : Nat) : Nat := N * perRound n N + 2 * n + 4 * N.log2 + 25
+def perPlace (n N : Nat) : Nat := N * perRound n N + 2 * n + 4 * N.log2 + 27
 
 theorem forces_spec (f g : Int) (t : Nat) (hf : 0 ≤ f ∧ f ≤ 2 * n) (hg : 0 ≤ g ∧ g ≤ 2 * n) :
     Calls program 3 [.vec id, .int n, .int f, .int g] ⟨H, t⟩ fun v u =>
@@ -479,7 +479,7 @@ theorem forces_spec (f g : Int) (t : Nat) (hf : 0 ≤ f ∧ f ≤ 2 * n) (hg : 0
   exact ⟨hr, ⟨_, rfl⟩, by simp only [perPlace] at h ⊢; omega⟩
 
 /-- What an unknown costs. -/
-def perUnknown (n N : Nat) : Nat := 2 * perPlace n N + 40 + 5 * N.log2
+def perUnknown (n N : Nat) : Nat := 2 * perPlace n N + 33 + 5 * N.log2
 
 omit hH in
 theorem try_spec (v : Nat) : ∀ (H : Heap) (t : Nat), Has H id cs → v ≤ n →
@@ -490,7 +490,7 @@ theorem try_spec (v : Nat) : ∀ (H : Heap) (t : Nat), Has H id cs → v ≤ n �
   | zero =>
     intro H t hH hv
     enter
-    exact ⟨⟨true, rfl, by simp; omega⟩, by omega⟩
+    exact ⟨⟨fun _ w h1 h2 => absurd h1 (by omega), fun _ => trivial⟩, by omega⟩
   | succ v ih =>
     intro H t hH hv
     have e1 : longest n (v + 1 : Nat) (n - (v + 1 : Nat)) ≤ (2 * n + 1).log2 :=
@@ -500,7 +500,7 @@ theorem try_spec (v : Nat) : ∀ (H : Heap) (t : Nat), Has H id cs → v ≤ n �
     have e3 : longest (v + 1 : Nat) 1 v ≤ (2 * n + 1).log2 :=
       longest_log (by omega) (by omega) (by omega)
     have h3 : (v + 1) * perUnknown n (2 * n + 1) = v * perUnknown n (2 * n + 1) +
-      (2 * perPlace n (2 * n + 1) + 40 + 5 * (2 * n + 1).log2) := Nat.succ_mul ..
+      (2 * perPlace n (2 * n + 1) + 33 + 5 * (2 * n + 1).log2) := Nat.succ_mul ..
     have p1 : ((n : Int) - (v + 1 : Nat)).toNat = n - (v + 1) := by omega
     have all (h : ¬ Stuck n cs (v + 1)) : (∀ w, 1 ≤ w → w ≤ v + 1 → ¬ Stuck n cs w) ↔
         ∀ w, 1 ≤ w → w ≤ v → ¬ Stuck n cs w :=
@@ -509,7 +509,6 @@ theorem try_spec (v : Nat) : ∀ (H : Heap) (t : Nat), Has H id cs → v ≤ n �
         · exact h' w hw (by omega)
         · rwa [show w = v + 1 by omega]⟩
     enter
-    rw [ite_eq_right (by omega)]
     refine (forces_spec hH hn hc _ _ _ ⟨by omega, by omega⟩ ⟨by omega, by omega⟩).mono ?_
     rintro _ ⟨_, _⟩ ⟨⟨b, rfl, h4⟩, ⟨x, rfl⟩, h5⟩
     rw [p1, Int.toNat_natCast] at h4
@@ -534,9 +533,8 @@ theorem try_spec (v : Nat) : ∀ (H : Heap) (t : Nat), Has H id cs → v ≤ n �
           ⟨⟨b, h8, h9.trans (all fun h => by simpa using h6.mpr h.2).symm⟩, by omega⟩
       · next hc' =>
         have hc' : c = true := by simpa using hc'
-        exact ⟨⟨false, rfl, by
-          simp only [Bool.false_eq_true, false_iff]
-          exact fun h => h (v + 1) (by omega) (Nat.le_refl _) ⟨h4.mp hb, h6.mp hc'⟩⟩, by omega⟩
+        exact ⟨⟨False.elim, fun h => h (v + 1) (by omega) (Nat.le_refl _) ⟨h4.mp hb, h6.mp hc'⟩⟩,
+          by omega⟩
 
 end
 
@@ -572,14 +570,14 @@ theorem allValid {m : ℕ} (x : Conditions m) : AllValid m (conditions x) := by
   exact ⟨valid_number _, valid_number _⟩
 
 theorem bound (n : ℕ) : n * perUnknown n (2 * n + 1) + 12 =
-    Lists.polyAt [12, 120, 154, 180] n + Lists.polyAt [0, 17, 20, 24] n * (2 * n + 1).log2 := by
+    Lists.polyAt [12, 125, 184, 208] n + Lists.polyAt [0, 17, 20, 24] n * (2 * n + 1).log2 := by
   simp only [Lists.polyAt, perUnknown, perPlace, perRound, perCondition]; ring
 
 #eval ([7, 8, 9, 10, 11] : List Nat).map fun k =>
-  (Lists.polyMean 100 (Lists.logP [12, 120, 154, 180] [0, 17, 20, 24] 2 1 k) : Rat) / 2 ^ k
+  (Lists.polyMean 100 (Lists.logP [12, 125, 184, 208] [0, 17, 20, 24] 2 1 k) : Rat) / 2 ^ k
 
 theorem certificate : Certified problem program 10000000000 1 :=
-  sizedBy.certify [12, 120, 154, 180] [0, 17, 20, 24] 2 1 9
+  sizedBy.certify [12, 125, 184, 208] [0, 17, 20, 24] 2 1 9
     (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x.1 (conditions x.2) (by simp [conditions]) (allValid x.2)).mono
       fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound _).le⟩)
