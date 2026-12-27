@@ -320,7 +320,8 @@ kind: requirement
 The front page does not say what a step is, and it does not tell the problems that need
 no proof from those that do: "that stuff does not belong on the main page". It has no
 buttons at the top for picking a problem or sending an agent, "because those are repeated
-at the bottom".
+at the bottom". That boards can still start over "belongs in the submit page, not on the
+home page".
 
 $id-3448539259388666
 title: Simplifying the website keeps what is useful or pretty

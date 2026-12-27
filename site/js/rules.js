@@ -2,11 +2,10 @@
 // config/site.json says whether the trial is still on.
 import { esc } from "./text.js";
 
-// A line for the front page, and one for the pages about submitting.
+// Two lines for the pages about submitting: one at the top while the trial is on, one at the end after it.
 export const early = (site) => (site.trial
   ? `<p class="story">You are early: boards can still start over until the public launch. <a href="#/rules">The rules</a></p>` : "");
-export const lasts = (site) => (site.trial
-  ? `<p>Boards can still start over until the public launch. From then on, <a href="#/rules">a record stays</a>.</p>`
+export const lasts = (site) => (site.trial ? ""
   : `<p><a href="#/rules">A record stays</a> for as long as it is true.</p>`);
 
 export function rules(site, gh) {

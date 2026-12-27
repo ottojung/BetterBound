@@ -441,10 +441,11 @@ for (const p of some) {
   assert.equal(one.includes("Lean ran the program on all"), program, p.id);
 }
 
-// The trial is named while it lasts, and nowhere after it.
+// The trial is named once on each of these pages while it lasts, and nowhere after it. The front page leaves it to them.
 for (const trial of [true, false]) {
   const st = { ...site(STARTED), trial };
-  for (const page of [home(st), rules(st, gh), submit(st, gh, problems[0].id), submit(st, gh, few[0].id)]) assert.equal(/until the public launch|public launch\./i.test(page.html), trial, page.title);
+  for (const page of [rules(st, gh), submit(st, gh, problems[0].id), submit(st, gh, few[0].id)]) assert.equal((page.html.match(/public launch/gi) || []).length, trial ? 1 : 0, page.title);
+  assert.ok(!/public launch/i.test(home(st).html));
 }
 
 // A closed board: its page has the records and says why it closed, and nothing invites

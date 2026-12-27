@@ -10,7 +10,6 @@ import { meter } from "./meter.js";
 import { steps } from "./steps.js";
 import { board, first, holder, won, SHOWN, MORE } from "./board.js";
 import { tryIt } from "./tryit.js";
-import { early } from "./rules.js";
 
 const examples = (w) => w.examples.map(([a, b]) =>
   `<span class="ex"><code>${esc(a)}</code><i aria-label="becomes">→</i><code>${esc(b)}</code></span>`).join("");
@@ -42,7 +41,6 @@ export function home(site, examples) {
   <section class="band hero"><div class="wrap">
     <h1>Find a faster algorithm <span>and set the record.</span></h1>
     <p class="intro">An open record book for algorithms: the fewest steps that anyone has needed, on ${n} problems from sorting a list to Goldbach's conjecture.${open ? ` <b>${open.toLocaleString("en-US")} ${open === 1 ? "is" : "are"} still unbeaten.</b>` : ""}</p>
-    ${early(site)}
     ${meter()}
   </div></section>
   <section class="wrap block"><div class="lead"><h2>${many ? `${n} problems` : "The problems"}</h2>

@@ -7,7 +7,7 @@ import { picker } from "./agents.js";
 import { line as queueLine } from "./queue.js";
 import { address, noProof } from "./catalog.js";
 import { first } from "./board.js";
-import { lasts } from "./rules.js";
+import { early, lasts } from "./rules.js";
 import { proofFile, proofFor } from "./proof.js";
 
 // The story of docs/overview.md, as a ledger the tape can draw.
@@ -142,7 +142,8 @@ function submitProgram(site, gh, list, { problem: p, ledger: l }) {
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">This problem has only ${n} possible inputs, so there is no proof to write: Lean runs your program on all ${n}. All you need is a browser and a GitHub account.</p>
     ${picker(list, "submit", p)}
-    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
+    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p>
+    ${early(site)}</div></section>
   <div class="wrap block guide">
     <section><h2>Write a program</h2><div>
       <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which runs it on all ${n} inputs and shows the exact average. ${goal(l)} The language is <a href="#/how/language">a small part of Scheme</a>.</p></div></section>
@@ -174,7 +175,8 @@ export function submit(site, gh, list, board) {
   <section class="band"><div class="wrap"><h1>Beat a record</h1>
     <p class="intro">Send two files, your program and its proof. If the proof holds, the record and the points are yours.</p>
     ${picker(list, "submit", p)}
-    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p></div></section>
+    <p class="story">Or <a href="#/agents/${esc(p.id)}">let your AI agent do it</a>.</p>
+    ${early(site)}</div></section>
   <div class="wrap block guide">
     <section><h2>Find the program</h2><div>
       <p>Work on it on <a href="#/problem/${esc(p.id)}">the problem's page</a>, which counts its steps on any input you like. ${goal(l)} A better proof about a program that is already there counts just as much.</p>
