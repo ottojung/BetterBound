@@ -57,7 +57,7 @@
       "openedAt": "2026-12-27T01:19:31Z",
       "problem": "multiply",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 137,
@@ -73,7 +73,7 @@
       "openedAt": "2026-12-27T01:19:35Z",
       "problem": "palindrome",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 139,
@@ -89,7 +89,7 @@
       "openedAt": "2026-12-27T01:19:39Z",
       "problem": "reach",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 141,
@@ -97,7 +97,7 @@
       "openedAt": "2026-12-27T01:19:41Z",
       "problem": "repair-bit",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 142,
@@ -105,7 +105,7 @@
       "openedAt": "2026-12-27T01:19:44Z",
       "problem": "repeated-number",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 143,
@@ -113,7 +113,7 @@
       "openedAt": "2026-12-27T01:19:46Z",
       "problem": "repeated-number-in-place",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 144,
@@ -121,7 +121,7 @@
       "openedAt": "2026-12-27T01:19:48Z",
       "problem": "rule-30",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 145,
@@ -129,7 +129,7 @@
       "openedAt": "2026-12-27T01:19:49Z",
       "problem": "sort-bits",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 146,
@@ -153,7 +153,7 @@
       "openedAt": "2026-12-27T01:20:26Z",
       "problem": "sort-four",
       "id": "starting-program",
-      "waitingFor": "its turn"
+      "waitingFor": "their check"
     },
     {
       "pr": 149,
@@ -177,7 +177,7 @@
       "openedAt": "2026-12-27T01:20:32Z",
       "problem": "take-away",
       "id": "starting-program",
-      "waitingFor": "its turn"
+      "waitingFor": "their check"
     },
     {
       "pr": 152,
@@ -185,7 +185,7 @@
       "openedAt": "2026-12-27T01:20:33Z",
       "problem": "three-in-a-row",
       "id": "starting-program",
-      "waitingFor": "its turn"
+      "waitingFor": "their check"
     },
     {
       "pr": 153,
@@ -201,7 +201,7 @@
       "openedAt": "2026-12-27T01:20:37Z",
       "problem": "twin-primes-between-squares",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     },
     {
       "pr": 155,
@@ -209,8 +209,8 @@
       "openedAt": "2026-12-27T01:20:40Z",
       "problem": "three-friends",
       "id": "starting-program",
-      "waitingFor": "their check"
+      "waitingFor": "its turn"
     }
   ],
-  "changedAt": "2026-12-27T01:25:00Z"
+  "changedAt": "2026-12-27T01:27:11Z"
 }
