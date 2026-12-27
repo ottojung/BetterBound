@@ -132,6 +132,10 @@ Then `bb-ledger` works out the points, and the files, the verdict, GitHub's sign
 ledger go to the `data` branch in one commit. The website is built again from there. Nobody writes
 a record by hand.
 
+A run fetches every ledger, but only the names of the submissions' files, and after a record it
+checks the one board that changed. The website's build goes through all boards
+(`scripts/ci/databranch.py`, `scripts/ci/records.py`).
+
 One run does a fixed amount of work, however many pull requests there are: `looksPerSweep` looks,
 for ten minutes at most. Every account's first pull request comes before anybody's second, and
 otherwise the order is random. Every pull request ends with a comment, recorded or turned down,
