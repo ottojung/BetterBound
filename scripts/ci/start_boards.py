@@ -6,7 +6,8 @@ is accepted on a problem sets its starting record.
 It makes one more commit on the data branch, like any other. What was there before is no longer
 in the branch's files, and stays in its history. Run it from a checkout of main, by hand. It needs
 GITHUB_TOKEN and REPO, such as ottojung/BetterBound, or DATA_REMOTE, the address of the
-repository for git. Then start the Website workflow.
+repository for git. Then start the Website workflow. `start` in site/words.json
+says how the program works that a board started with: empty it for each board.
 """
 
 import os

@@ -49,7 +49,7 @@ export function home(site, examples) {
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div>
     <p>A step is one small operation, such as reading a value or adding two numbers. Every step you take off is a point, and the record carries your name until somebody beats it. <a href="#/how">How it works</a></p></section>
   <section class="wrap block"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p class="lede">Each one has a working program to begin with. Change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy.toLocaleString("en-US")} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
+    <p class="lede">Take the program that is there, change it, run it on the page and see how many steps you saved.${easy ? ` For <a href="${esc(address({ proof: "none" }))}">${easy.toLocaleString("en-US")} small ones</a> that is all you need. The others also need a proof in Lean.` : ""}</p>
     ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
       `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
     ${rows(entries(few))}
@@ -70,7 +70,7 @@ function history(p, l) {
     <td><a href="#/submission/${esc(p.id)}/${esc(s.id)}">${esc(s.id)}</a><small>${time(s.recordedAt)}</small></td>
     <td>${person(s.account)}${withAgent(s) ? `<small>${withAgent(s)}</small>` : ""}</td>
     <td class="n wide">${num(s.bound)}</td>
-    <td class="n wide">${won(s) ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : `stays ${num(s.recordAfter)}`}</td>
+    <td class="n wide">${won(s) ? `${num(s.recordBefore)} → ${num(s.recordAfter)}` : s === first(l) ? `starts at ${num(s.bound)}` : `stays ${num(s.recordAfter)}`}</td>
     <td class="n pts">${num(s.points)}${won(s) ? `<small>${percent(s.recordBefore, s.recordAfter)} lower</small>` : ""}</td></tr>`;
   const { html, more } = long([...l.submissions].reverse(), row, SHOWN, MORE);
   return `<div class="listing"><table class="log"><thead><tr><th>Submission</th><th>Account</th><th class="n wide">Proved</th><th class="n wide">Record</th><th class="n">Points</th></tr></thead>
@@ -151,13 +151,14 @@ export function submission(gh, b) {
   if (!b) return missing("submission");
   const { problem: p, ledger: l, submission: s } = b, pid = p.id, sid = s.id;
   const v = s.verdict || {}, file = (name) => gh(`blob/data/submissions/${pid}/${sid}/${name}`), lower = won(s);
+  const starts = first(l)?.id === sid;
   const then = { ...l, record: s.recordAfter, submissions: l.submissions.slice(0, l.submissions.findIndex((x) => x.id === sid) + 1) };
   const row = (k, val) => `<div><dt>${k}</dt><dd>${val}</dd></div>`;
   return { title: `${sid}, ${p.title}`, html: `
   <section class="band"><div class="wrap">
     <p class="crumb"><a href="#/problems">Problems</a> / <a href="#/problem/${esc(pid)}">${esc(p.title)}</a> / ${esc(sid)}</p>
-    <div class="split"><div><h1>${lower ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : `Proved ${num(s.bound)}, record stays`}</h1>
-      ${lower ? "" : `<p class="intro">The record was already ${num(s.recordBefore)}, so this earned no points.</p>`}
+    <div class="split"><div><h1>${lower ? `${num(s.recordBefore)} down to ${num(s.recordAfter)}` : starts ? `The board started at ${num(s.bound)}` : `Proved ${num(s.bound)}, record stays`}</h1>
+      ${lower ? "" : starts ? `<p class="intro">The first program that is proved right sets the record, and earns no points.</p>` : `<p class="intro">The record was already ${num(s.recordBefore)}, so this earned no points.</p>`}
       <p class="by">${person(s.account)} on ${time(s.recordedAt)}${withAgent(s) ? ` <span>${withAgent(s)}</span>` : ""}</p></div>
       <div class="record"><strong${size(s.points)}>${num(s.points)}</strong><span>${pointWord(s.points)} earned</span>${lower ? `<span>The record got ${percent(s.recordBefore, s.recordAfter)} lower</span>` : ""}</div></div>
     ${tape(p, then, { focus: lower ? s.id : null, link: false, flag: false })}

@@ -8,6 +8,7 @@ Run from the repository root after `lake build bb-ledger`. LEDGER_TOOL can name 
 
 import datetime
 import fractions
+import importlib.util
 import json
 import os
 import shutil
@@ -884,6 +885,12 @@ subprocess.run(take_down, check=True)
 new = json.load(open(path))
 check("when the first one is taken off, the next one starts the board", new["initialRecord"] == new["submissions"][0]["bound"] and new["submissions"][0]["points"] == "0"
       and not mistakes(copy))
+spec = importlib.util.spec_from_file_location("take_down", take_down[1])
+replay = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(replay)
+again = replay.replay({"initialRecord": "100", "record": "90", "submissions": [
+    {"id": i, "account": i, "bound": b} for i, b in (("false", "100"), ("next", "90"), ("same", "100"))]}, "false")
+check("and no points are left that were measured from it", again["issued"] == "0" and again["initialRecord"] == again["record"] == "90")
 take_down[-1] = "nobody"
 check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
 

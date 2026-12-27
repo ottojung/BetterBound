@@ -22,7 +22,8 @@ finding it, so that a reader sees at once that it is right. A yes-or-no question
 `d.Says (...)`: the answer is `#t` or `#f`.
 
 **One right answer or several.** `severalAnswers` in `entry` is false if every input has one right
-answer. The website then calls every other answer wrong. In `erdos-straus` there can be several, so
+answer. The website and
+`scripts/submit.sh` then call every other answer wrong, so when in doubt it is true. In `erdos-straus` there can be several, so
 it is true there, and the website says that it can't tell when a program answers something else than
 the proved one. What counts as right for a record is `Correct` alone.
 

@@ -40,13 +40,14 @@ for (const id of readdirSync(`${data}/problems`)) {
     const answer = text(run(readInputs(entry, p.sample, asked)).answer);
     assert.ok(told.replace(/, \S.*$/s, "") === answer || p.severalAnswers, `${id}: ${asked} gives ${answer}, not ${told}`);
   }
-  const said = /For example, this prints (.*):\n/.exec(file)[1];
-  assert.equal(text(run(readInputs(entry, p.sample, p.sample)).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), said, `${id}: the answer to its sample`);
+  const said = /For example, this prints (.*):\n/.exec(file)?.[1]; // not there if it takes long
+  if (said) assert.equal(text(run(readInputs(entry, p.sample, p.sample)).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), said, `${id}: the answer to its sample`);
 
-  // Where the checker runs every input, the page runs the same ones, so the averages are equal.
+  // Where the checker runs every input, the page runs the same ones, and what was proved is at least
+  // their average.
   if (p.inputsRun) {
     const r = attempt({ facts: p, entry, program: own, proved: own, input: null, draws: 1, patience: 1 }, () => {});
-    assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, at.bound) === 0, `${id}: ${JSON.stringify(r)}`);
+    assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, at.bound) <= 0, `${id}: ${JSON.stringify(r)}`);
   }
 }
 assert.ok(seen, "no boards");

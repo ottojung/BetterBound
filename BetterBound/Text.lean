@@ -123,8 +123,10 @@ def Program.file (p : Program) (title : List String) (sample : List Data) (answe
   String.join (title.map ("; " ++ · ++ "\n")) ++
   ";\n" ++
   "; This file runs in any R5RS Scheme. vector->number and number->vector are not part of\n" ++
-  "; R5RS, so they are defined first. For example, this " ++
-  (match answer with | some d => s!"prints {d.written}" | none => "prints the answer to one input") ++ ":\n" ++
+  "; R5RS, so they are defined first. " ++
+  (match answer with
+    | some d => s!"For example, this prints {d.written}"
+    | none => "This prints the answer to one input") ++ ":\n" ++
   ";   (write (" ++ " ".intercalate (name :: sample.map Data.text) ++ "))\n\n" ++
   prelude ++ "\n" ++ text
 

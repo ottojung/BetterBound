@@ -147,7 +147,7 @@ export function catalog(site, list, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
-    <p class="intro">Each one starts from a simple program that leaves plenty of room. New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
+    <p class="intro">The first programs are simple ones and leave plenty of room. New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>

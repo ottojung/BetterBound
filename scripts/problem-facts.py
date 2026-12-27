@@ -9,8 +9,8 @@ All of it is read off the problems' own files by scripts/problem-facts.lean, so 
 twice. A new problem goes to the end of the list, which is its place on the site.
 
 CI runs the second form. It looks at the problems whose files or entries changed, and at those
-that build on them. When a file changed that all problems share, it also takes ten others, and not
-all: there can be thousands.
+that build on them. Of the problems that build on another file that changed, such as a shared lemma,
+it takes ten, and not all: there can be thousands.
 """
 
 import json
@@ -23,6 +23,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = os.path.join(ROOT, "site", "problems.json")
 FOLDER = "BetterBound/Problems/"
+# What else decides whether a problem compiles and what is written about it.
+TOOLS = ["lean-toolchain", "lake-manifest.json", "lakefile.toml", "Tools/Runner.lean", "scripts/problem-facts.lean", "scripts/problem-facts.py"]
 SOME = 10
 
 
@@ -35,27 +37,34 @@ def git(*args):
 
 
 def names():
-    """Every problem's name, and the problems whose files it imports."""
-    out = {}
-    for path in git("ls-files", "--cached", "--others", "--exclude-standard", FOLDER).split():
+    """Every problem's name, and the files in BetterBound/ that it is made of or builds on."""
+    imports, out = {}, {}
+    for path in git("ls-files", "--cached", "--others", "--exclude-standard", "BetterBound").split():
         if os.path.exists(os.path.join(ROOT, path)):
-            name = path[len(FOLDER):].removesuffix(".lean").split("/")[0]
             with open(os.path.join(ROOT, path), encoding="utf-8") as f:
-                out.setdefault(name, set()).update(re.findall(r"^import BetterBound\.Problems\.(\w+)", f.read(), re.M))
+                imports[path] = [m.replace(".", "/") + ".lean" for m in re.findall(r"^import (BetterBound\.[\w.]+)", f.read(), re.M)]
+            if path.startswith(FOLDER):
+                out.setdefault(problem_of(path), set()).add(path)
+    for files in out.values():
+        new = list(files)
+        while new:
+            new = [p for p in {q for path in new for q in imports.get(path, [])} if p not in files]
+            files.update(new)
     return out
+
+
+def problem_of(path):
+    return path[len(FOLDER):].removesuffix(".lean").split("/")[0]
 
 
 def changed(since, entries, uses):
     """The problems to look at after the changes since a commit."""
-    paths = git("diff", "--name-only", since, "--", "BetterBound", "lean-toolchain", "lake-manifest.json", "scripts/problem-facts.lean").split()
-    before = read(git("show", f"{since}:site/problems.json"))
-    found = {p[len(FOLDER):].removesuffix(".lean").split("/")[0] for p in paths if p.startswith(FOLDER)}
-    found |= {n for n in entries.keys() | before.keys() if entries.get(n) != before.get(n)}
-    while more := {n for n, used in uses.items() if used & found} - found:
-        found |= more
-    if any(not p.startswith((FOLDER, "BetterBound/Machines", "BetterBound/Prices")) for p in paths):
-        found |= set(random.Random(since).sample(sorted(uses), min(SOME, len(uses))))
-    return sorted(found & uses.keys())
+    # A file that moved counts at both places.
+    paths = set(git("diff", "--name-only", "--no-renames", since, "--", "BetterBound", *TOOLS).split())
+    before, own = read(git("show", f"{since}:site/problems.json")), {p for p in paths if p.startswith(FOLDER)}
+    found = {n for n in uses if uses[n] & own or entries.get(n) != before.get(n)}
+    others = sorted(n for n in uses.keys() - found if uses[n] & paths or not paths.isdisjoint(TOOLS))
+    return sorted(found | set(random.Random(since).sample(others, min(SOME, len(others)))))
 
 
 def look(chosen):

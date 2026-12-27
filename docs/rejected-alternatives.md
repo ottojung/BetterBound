@@ -82,6 +82,14 @@ bounds for the proofs".
 **Measures against holding back an improvement** to hand it in later. @ottojung does not see it as
 a problem to solve.
 
+**A starting program for each problem that belongs to the project.** Each came with a proof, which the
+project's tests checked. @ottojung: "there should be no such thing as our proofs. all proofs come from
+contributors". So the first submission sets the record.
+
+**A proved judge of right answers for the website.** Where several answers can be right, a second
+program told whether a new one is. It needed a proof of our own. Now the website says that it can't
+tell, and the checker decides.
+
 **A question before an agent submits.** The text for agents told them to ask the person whose account
 it is, and the script did nothing without a `--yes`. @ottojung: "delete the cautious warnings for
 agents that prevent them from submitting algorithms automatically".

@@ -144,10 +144,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - *checkout
-      # The tests read two entries of site/problems.json.
+      # The tests read two entries of site/problems.json, and one number of the guides.
       - name: What the tests know about problems
         id: facts
-        run: echo "hash=$(jq -c '.[] | select(.id == "contains-one" or .id == "count-ones")' site/problems.json | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
+        run: echo "hash=$(jq -c '.[] | select(.id == "contains-one" or .id == "count-ones")' site/problems.json | cat - <(grep '^SETUP_GB' scripts/site/agent_text.py) | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
       # `passed` is kept only by a run in which this whole job passed. While everything that the
       # job reads is the same, there is nothing new to find out.
       - name: Has exactly this passed already?

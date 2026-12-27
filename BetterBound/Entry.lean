@@ -26,8 +26,9 @@ structure Entry where
   title : String
   /-- What the program takes and returns, and how likely each input is. -/
   summary : String
-  /-- Whether an input can have more than one right answer. Only the website asks for this: it
-  calls an answer wrong if it is not the record's and there can be no other. -/
+  /-- Whether an input can have more than one right answer. The website and
+  `scripts/try-program.mjs` call an answer wrong if it is not the starting program's and there can
+  be no other. The checker does not read this: `Correct` alone decides. -/
   severalAnswers : Bool
   /-- The proof-checking budget, in thousands of kernel heartbeats. -/
   budget : Nat

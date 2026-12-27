@@ -62,7 +62,7 @@ that is a hash of its sources, and used again until one of them changes:
   needs only `bb-steps`. It also looks at fifty boards as they are on the `data` branch, the newest
   among them: whether each starting program does what the problem's page says.
 - **Changed problems** compiles the problems whose files changed, and compares their entries in
-  `site/problems.json`. If a file changed that all problems share, it takes ten others too.
+  `site/problems.json`. Of the problems that build on a shared file that changed it takes ten.
 - **Checker** runs `bb-check` on submissions made to test it. The whole job is skipped while
   everything that it reads is as it was when it last passed. `scripts/test-check-workflow.py`
   makes sure that its list of files is complete.

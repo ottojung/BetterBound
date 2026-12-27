@@ -107,7 +107,7 @@ export function how(site, gh) {
   <section class="band"><div class="wrap"><h1>How it works</h1>
     <p class="intro">Every problem has a <b>record</b>: the fewest steps, on average, that a program is proved to take. Get below it, and each step you take off is a <b>point</b>.</p></div></section>
   <div class="wrap block"><h2>Four people, one problem</h2>
-    <ol class="scenes"><li><div><h3>Start</h3><p>The problem opens with a simple program that takes 10 steps on average.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
+    <ol class="scenes"><li><div><h3>Start</h3><p>Somebody proves that a simple program takes 10 steps on average. That is the first record, and it earns no points.</p></div>${tape(p, at(0), { size: "mini", link: false, ends: false })}</li>${scenes}</ol>
     <p class="lede">Dave holds the record now, so he leads the board, and the others keep the points they earned. Every problem has its own board, and there is no overall ranking. <a href="#/rules">How long a record lasts</a></p></div>
   <section class="band inset strong"><div class="wrap"><h2>Why Better Bound</h2><div class="cols two">${strong(site, gh)}</div></div></section>
   ${language(gh)}

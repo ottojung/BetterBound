@@ -9,7 +9,8 @@ the checker let the record through, repair the checker first: its pull request c
 opened again, and is then checked by the new one.
 
 If it is the submission that the board starts from, the oldest one that is left takes its place. A
-board on which none is left has no record until the next one comes.
+board on which none is left has no record until the next one comes. `start` in site/words.json says how
+the program works that the board started with, so change it or empty it then.
 """
 
 import fractions
@@ -38,7 +39,7 @@ def replay(led, sid):
         raise SystemExit(f"no submission on this board is called {sid}")
     if not left:
         return None
-    if not check_data.start({**led, "submissions": left}):
+    if check_data.start(led)["id"] == sid:
         led["initialRecord"] = left[0]["bound"]
     record, balances = F(led["initialRecord"]), {}
     for s in left:

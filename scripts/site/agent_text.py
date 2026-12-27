@@ -31,8 +31,10 @@ class Start(NamedTuple):
     r5rs: str
 
     def answer(self):
-        """What it answers to the problem's example. The checker writes that into the R5RS file."""
-        return re.search(r"For example, this prints (.*):\n;   \(write ", self.r5rs)[1]
+        """What it answers to the problem's example. The checker writes that into the R5RS file, unless
+        it takes long."""
+        found = re.search(r"For example, this prints (.*):\n;   \(write ", self.r5rs)
+        return found and found[1]
 
 
 def text_of(*path):
@@ -330,7 +332,7 @@ def problem(site, p, start):
     module = p["module"].replace(".", "/")
     files = [f"{module}.lean"] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, module, "*.lean")))
     section("TASK", fill(w["plain"]), fill(p["summary"]), fill(w["likely"]),
-            f"For example, an input is\n  {p['sample']}" if not start else
+            f"For example, an input is\n  {p['sample']}" if not (start and start.answer()) else
             f"For example, on the input\n  {p['sample']}\n"
             + ("a right answer is" if p["severalAnswers"] else "the answer is")
             + f"\n  {start.answer()}" + ("\nwhich is how Scheme prints a vector." if "#(" in start.answer() else ""))

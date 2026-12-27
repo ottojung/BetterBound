@@ -97,14 +97,3 @@ one. Every proof on a board came in as a submission. It was checked once, in
 its contributor's fork: "that's the contributor's cis job". Better Bound's own
 CI "must not check every proof"; it tests the tools and the website. Lemmas
 that the library offers are checked with every submission that uses them.
-
-$id-3733134277764070
-title: The tests stay quick with thousands of problems
-date: 2026/12/27
-source: @ottojung
-kind: requirement
-
-CI is efficient: it "can handle the website when it hosts thousands of
-problems and tens of thousands of submissions in less than 20 minutes". What
-runs on a change looks at what the change touches and at a few samples, and
-never goes through all problems or all submissions.
