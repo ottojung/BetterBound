@@ -18,6 +18,7 @@
 import { readFileSync } from "node:fs";
 import { attempt } from "../site/js/attempt.js";
 import { alone } from "../site/js/scheme.js";
+import { inputs } from "../site/js/inputs.js";
 import { proofFor } from "../site/js/proof.js";
 
 const MOST = 300000; // steps in all that Lean runs in a few minutes
@@ -32,7 +33,7 @@ if (!p || !file) {
 const say = proof ? console.error : console.log;
 const count = (n) => n.toLocaleString("en-US");
 const proved = alone(readFileSync(new URL(`../site/programs/${id}.scm`, import.meta.url), "utf8"));
-const r = attempt({ facts: p, program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
+const r = attempt({ facts: p, entry: await inputs(id), program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
 const wrong = () => `The program answers ${r.say}.${r.should ? ` ${p.judge ? "A" : "The"} right answer is ${r.should}.` : ""}`;
 
 if (r.problem) say(r.problem);

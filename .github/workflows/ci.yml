@@ -116,7 +116,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: passed
-          key: ci-checker-${{ hashFiles('BetterBound/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'site/problems.json', 'site/programs/**', 'site/js/attempt.js', 'site/js/inputs.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/problem-facts.lean', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', '.github/workflows/ci.yml') }}
+          key: ci-checker-${{ hashFiles('BetterBound/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'site/problems.json', 'site/programs/**', 'site/js/attempt.js', 'site/inputs/**', 'site/js/inputs.js', 'site/js/kinds.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/problem-facts.lean', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', '.github/workflows/ci.yml') }}
       - name: Install elan
         if: steps.before.outputs.cache-hit != 'true'
         run: |

@@ -8,6 +8,7 @@ import { queue } from "./queue.js";
 import { support } from "./support.js";
 import { rules } from "./rules.js";
 import * as meter from "./meter.js";
+import { inputs } from "./inputs.js";
 import * as tryit from "./tryit.js";
 import * as data from "./data.js";
 import * as long from "./long.js";
@@ -31,7 +32,11 @@ async function page([a, b, c], query) {
     const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);
     return ["agents", agents(site, all, one && !one.closed ? one.problem : null)];
   }
-  if (a === "problem" && b) return ["problems", problem(site, gh, await data.board(b))];
+  if (a === "problem" && b) {
+    const [one, entry] = await Promise.all([data.board(b), inputs(b).catch(() => null)]);
+    if (one && !one.closed && !entry) throw new Error("a part of the page is missing");
+    return ["problems", problem(site, gh, one, entry)];
+  }
   if (a === "submission" && c) return ["problems", submission(gh, await data.submission(b, c))];
   if (a === "submit") {
     const [one, all] = await Promise.all([b ? data.board(b) : null, choice()]);

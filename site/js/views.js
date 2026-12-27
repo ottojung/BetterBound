@@ -107,8 +107,8 @@ function closed(gh, { problem: p, words: w, ledger: l, closed: { closedAt, why, 
   </div>` };
 }
 
-// `b` is a board, or null if there is no such problem.
-export function problem(site, gh, b) {
+// `b` is a board, or null if there is no such problem, and `entry` its file in site/inputs.
+export function problem(site, gh, b, entry) {
   if (!b) return missing("problem");
   if (b.closed) return closed(gh, b);
   const { problem: p, words: w, ledger: l } = b, king = holder(l);
@@ -129,7 +129,7 @@ export function problem(site, gh, b) {
       <section class="hint"><h2>The starting program</h2><p>${esc(w.start)}</p></section>
       <section class="hint"><h2>What the inputs look like</h2><p>${esc(w.likely)}</p></section>
       <section class="hint"><h2>Where to look for steps</h2><p>${esc(w.hint)}</p></section>
-      ${tryIt(p, l, king)}
+      ${tryIt(p, l, king, entry)}
     </div>
     <aside class="facts">
       ${handoff(site, p)}
