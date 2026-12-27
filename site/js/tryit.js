@@ -19,7 +19,7 @@ export function tryIt(p, l, king, entry) {
   const files = [["The record's program", king, "programs"], ["The starting program", first(l), "start"]].filter(([, s]) => s)
     .map(([what, s, folder]) => [what, `data/${folder}/${encodeURIComponent(p.id)}.scm`, `${p.id}-${s.id}.scm`]);
   return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample }))}" data-record="${esc(l.record ?? "")}" data-runs="${DRAWS}"><h2>Try your idea</h2>
-    <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.` : "There is no program here yet. Write one and run it."}${files.length ? " It may really take fewer steps than was proved. Proving that beats the record too." : ""}</p>
+    <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it. It may really take fewer steps than was proved. Proving that beats the record too.` : "There is no program here yet. Write one and run it."}</p>
     <label for="try-program">Program</label>
     <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "" : esc(empty(p, entry))}</textarea></div>
     <p class="unloaded" role="alert" hidden>The program did not load. <button type="button" data-load>Try again</button> If that does not help, reload the page.</p>

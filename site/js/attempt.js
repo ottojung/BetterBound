@@ -40,8 +40,8 @@ function refusal(facts, takes, p, words) {
 //                                            null if there is none to compare with or it takes too
 //                                            long. `right` is null if that leaves it open
 //   { words, done, steps, checked, small, other }  the runs on all those inputs, steps added up.
-//                                            `checked` of the
-//                                            answers are right, and those on `small` more, smaller inputs.
+//                                            `checked` of the answers are right, and those on
+//                                            `small` more, smaller inputs.
 //                                            `other` are not the ones of the proved program, on a
 //                                            problem where another answer can be right too
 //   { input, say, should } or { input, fault, limit, at }  the first of them that went wrong
