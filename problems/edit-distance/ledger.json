@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "edit-distance",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 20492,
+    "exportSha256": "1c225d750623d7fc6b55ced3669bb807bda0b49899f3b354e4717095a3cee6ab",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037020155",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "3071761",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T01:22:51Z",
+   "recordBefore": "3071761",
+   "recordAfter": "3071761",
+   "pr": "122",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+   "bound": "3071761",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "3071761",
+ "problem": "edit-distance",
+ "issued": "0",
+ "initialRecord": "3071761",
+ "balances": []
+}
