@@ -895,7 +895,7 @@
       ]
     ],
     "likely": "Random rows of 2,001 cells on average, which is 1,000 rounds. Played out cell by cell, that is about two million cells.",
-    "start": "",
+    "start": "It plays all the rounds in the row itself, cell by cell. Each new colour goes one place to the left, so the row always starts at the first cell.",
     "rules": [],
     "hint": "Rule 110 can carry out any computation, and working out where it leads is P-complete: most experts think that no number of computers side by side could do it much sooner. But one program can still save steps, for example by playing several rounds at once with a small table."
   },
@@ -917,7 +917,7 @@
       ]
     ],
     "likely": "Mostly rows of 64, 256 or 1,024 cells. Each cell is #t with a chance of 5 in 8, and then the first player wins about two rows in three, short or long.",
-    "start": "",
+    "start": "It plays the game backwards: it works out who wins each four cells in a row, then each four of those, until one answer is left. It looks at every cell.",
     "rules": [],
     "hint": "Once one half is known to win, the other half does not matter, so many cells never have to be looked at. This problem is NC¹-complete: many computers side by side can solve it very quickly."
   },
@@ -939,8 +939,8 @@
       ]
     ],
     "likely": "100 conditions on average, with two unknowns for every three. About half of the lists can be met.",
-    "start": "",
+    "start": "For each unknown it supposes one value, goes over all the conditions again and again to see what has to follow, and checks whether that is the opposite value. Then it does the same the other way round. If both happen, the conditions cannot all hold.",
     "rules": [],
-    "hint": "If one statement of a condition is false, the other has to be true, and that settles more conditions in turn. 3-SAT has no such chain, and no quick method is known for it. 2-SAT is NL-complete: it can be solved with very little memory by a machine that guesses right."
+    "hint": "If one statement of a condition is false, the other has to be true, and that settles more conditions in turn. 3-SAT has no such chain, and no quick method is known for it. 2-SAT is NL-complete: it can be solved with very little memory by a machine that guesses right. The starting program goes over the conditions far more often than it has to: most of its rounds change nothing."
   }
 }
