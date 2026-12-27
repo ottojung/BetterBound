@@ -42,9 +42,9 @@ unsafe def facts (module : Name) : MetaM (List (String × Json)) := do
   let listing := module ++ `listing
   let inputs ← if (← getEnv).contains listing then do
       let covers := module ++ `everyInput
-      let says ← mkAppM ``Listing.Covers #[mkConst listing, problem]
-      unless (← getEnv).contains covers && (← isDefEq (← inferType (mkConst covers)) says) do
-        throwError "{module} has a listing, so its EveryInput.lean has to prove {covers} : {says}"
+      let claim ← mkAppM ``Listing.Covers #[mkConst listing, problem]
+      unless (← getEnv).contains covers && (← isDefEq (← inferType (mkConst covers)) claim) do
+        throwError "{module} has a listing, so its EveryInput.lean has to prove {covers} : {claim}"
       natOf listing (mkApp (mkConst ``Listing.count) (mkConst listing))
     else pure 0
   return [

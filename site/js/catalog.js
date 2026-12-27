@@ -61,9 +61,9 @@ const ORDER = new Intl.Collator("en");
 function gauge(e) {
   if (e.state === "open") return `<div class="gauge"><small>${STATES.open}</small></div>`;
   const left = 100 * ratio(e.record, e.start);
-  const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : STATES[e.state];
+  const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : "";
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
-    <small>${note}</small></div>`;
+    <small>${note || `<span class="sr">${STATES[e.state]}</span>`}</small></div>`;
 }
 
 function row(e) {
@@ -71,7 +71,7 @@ function row(e) {
     <div class="about"><h3><a href="#/problem/${esc(e.id)}">${esc(e.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${e.state === "open" ? "Open" : num(e.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.start)}` : `<span class="unit">average steps</span>`}</small></div></li>`;
+    <div class="now"><b>${e.state === "open" ? "Open" : num(e.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.start)}` : ""}</small></div></li>`;
 }
 
 export function rows(list) {
@@ -109,7 +109,7 @@ function group(n, f, key, legend, choices) {
   const option = ([value, label]) => {
     const found = n[key].get(value) || 0;
     return `<label${found ? "" : ' class="none-left"'}><input type="radio" name="${key}" value="${esc(value)}"${value ? "" : ' class="all"'} data-filter${f[key] === value ? " checked" : ""}>
-      <span>${esc(label)}</span><small>${found.toLocaleString("en-US")}</small></label>`;
+      <span>${esc(label)}</span>${value ? `<small>${found.toLocaleString("en-US")}</small>` : ""}</label>`;
   };
   const first = [["", "All"], ...choices.slice(0, TOPICS)], rest = choices.slice(TOPICS), at = rest.findIndex(([v]) => v === f[key]);
   if (at >= 0) first.push(...rest.splice(at, 1));
@@ -147,7 +147,7 @@ export function catalog(site, list, query) {
   const sorts = Object.entries(SORTS).map(([v, t]) => `<option value="${v}"${v === f.sort ? " selected" : ""}>${t}</option>`).join("");
   return { title: "Problems", html: `
   <section class="band slim"><div class="wrap"><h1>Problems</h1>
-    <p class="intro">The first programs are simple ones and leave plenty of room. New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
+    <p class="intro">New here? Take <a href="${esc(address({ q: "good first" }))}">a good first problem</a>, or <a href="${esc(address({ proof: "none" }))}">one that needs no proof</a>.</p>
     ${many ? `<div class="seek"><label class="sr" for="seek">Search the problems</label>
       <input id="seek" type="search" name="q" data-filter value="${esc(f.q)}" placeholder="Search by name, topic or task" autocomplete="off">
       <label class="sr" for="sort">Order</label><select id="sort" name="sort" data-filter>${sorts}</select></div>` : ""}</div></section>
@@ -158,5 +158,5 @@ export function catalog(site, list, query) {
   </div>
   ${closedList(site)}
   <div class="wrap block"><h2>Know a good problem?</h2>
-    <p class="lede"><a href="${esc(newIssue(site, "problem"))}">Propose it</a>. Describe the task and the inputs that come up most, in plain words. If it goes up, its page names you.</p></div>` };
+    <p class="lede"><a href="${esc(newIssue(site, "problem"))}">Propose it</a>. Plain words are enough, and its page will name you.</p></div>` };
 }

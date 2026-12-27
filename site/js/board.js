@@ -26,13 +26,13 @@ export const SHOWN = 25, MORE = 100;
 export function board(ledger) {
   const rows = standings(ledger);
   if (!rows.length) {
-    return `<div class="empty"><p><b>First place is open.</b> ${ledger.record === null ? "The first program sets the record, and the next one can beat it." : `Anything below ${num(ledger.record)} steps takes it.`}</p></div>`;
+    return `<div class="empty"><p><b>First place is open.</b></p></div>`;
   }
   const row = (r) => {
     const best = r.last.recordAfter;
     return `<tr class="${r.rank === 1 ? "first" : ""}">
       <td class="rank">${r.rank}</td>
-      <td class="who"><div>${person(r.account)}${r.rank === 1 ? `<span class="tag">Holds the record</span>` : ""}</div><small>${count(r.cuts, "record")}, ${r.cuts > 1 ? "the last one " : ""}${percent(r.last.recordBefore, r.last.recordAfter)} lower, ${time(r.last.recordedAt)}</small>${withAgent(r.last) ? `<small>${withAgent(r.last)}</small>` : ""}</td>
+      <td class="who"><div>${person(r.account)}</div><small>${count(r.cuts, "record")}, ${r.cuts > 1 ? "the last one " : ""}${percent(r.last.recordBefore, r.last.recordAfter)} lower${r.rank === 1 ? "" : `, ${time(r.last.recordedAt)}`}</small>${withAgent(r.last) ? `<small>${withAgent(r.last)}</small>` : ""}</td>
       <td class="n pts${plain(best).length > 7 ? " long" : ""}">${num(best)}<small>${num(r.points)} ${pointWord(r.points)}</small></td></tr>`;
   };
   const { html, more, find } = long(rows, row, SHOWN, MORE, (r) => r.account.toLowerCase());
