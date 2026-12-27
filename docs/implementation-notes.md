@@ -54,6 +54,9 @@ that is a hash of its sources, and used again until one of them changes:
   everything that it reads is as it was when it last passed. `scripts/test-check-workflow.py`
   makes sure that its list of files is complete.
 
+So a change to a text is through in about a minute, and a change to the language in about six. If
+nothing is kept, everything is built again, and only the time differs.
+
 GitHub keeps what a pull request leaves behind apart from what `main` and other pull requests
 read, so nobody can put a changed tool there for others. `check.yml` keeps nothing.
 
