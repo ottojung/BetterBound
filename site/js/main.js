@@ -63,6 +63,10 @@ async function narrow(el) {
 document.addEventListener("change", (e) => {
   if (e.target.matches("[data-go]")) location.href = to(e.target.dataset.go, { problem: e.target.value });
 });
+// After a step back, the box shows the problem that the page is about, and not the one chosen last.
+addEventListener("pageshow", () => {
+  for (const pick of document.querySelectorAll("[data-go]")) pick.value = pick.querySelector("[selected]")?.value ?? "";
+});
 document.addEventListener("submit", (e) => e.preventDefault());
 
 document.addEventListener("input", (e) => {

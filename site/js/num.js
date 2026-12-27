@@ -25,6 +25,10 @@ export function sub(a, b) {
 }
 
 // a / b as a floating-point number, for drawing.
+// A place in a drawing, in percent. Browsers differ in the last digits of a number, which are far
+// below what can be seen, so these are left out and a page is the same wherever it is drawn.
+export const spot = (x) => Number(x.toFixed(3));
+
 export function ratio(a, b) {
   const x = rat(a), y = rat(b), den = x.d * y.n;
   return den === 0n ? 0 : Number((x.n * y.d * 10n ** 12n) / den) / 1e12;

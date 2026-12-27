@@ -1,6 +1,6 @@
 // The catalog: every problem as one line, and the ways to narrow the list down.
 // The address holds the search and the filters, so a narrowed list can be shared.
-import { ratio, num, plain } from "./num.js";
+import { ratio, spot, num, plain } from "./num.js";
 import { esc, day, count } from "./text.js";
 import { long } from "./long.js";
 import { to, toProblem } from "./address.js";
@@ -62,7 +62,7 @@ const ORDER = new Intl.Collator("en");
 // How much of the starting number is left, as a short piece of the tape.
 function gauge(e) {
   if (e.state === "open") return `<div class="gauge"><small>${STATES.open}</small></div>`;
-  const left = 100 * ratio(e.record, e.start);
+  const left = spot(100 * ratio(e.record, e.start));
   const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : "";
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
     <small>${note || `<span class="sr">${STATES[e.state]}</span>`}</small></div>`;

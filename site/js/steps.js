@@ -1,6 +1,6 @@
 // How the record fell: one step per submission after the first, in order. On a crowded board a step
 // stands for several of them, one after another.
-import { rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
+import { rat, spot, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
 import { esc, day, withAgent } from "./text.js";
 import { first, won } from "./board.js";
 import { toSubmission } from "./address.js";
@@ -20,7 +20,7 @@ export function steps(problem, ledger) {
   const step = niceStep(hi - lo, 4);
   lo = Math.floor(lo / step + 1e-9) * step;
   if (!isFinite(hi) || hi <= lo) return "";
-  const y = (v) => 100 * (1 - (Math.min(v, hi) - lo) / (hi - lo));
+  const y = (v) => spot(100 * (1 - (Math.min(v, hi) - lo) / (hi - lo)));
 
   let grid = "", labels = "";
   for (let i = 0; lo + i * step <= hi + 1e-9; i++) {
@@ -31,14 +31,14 @@ export function steps(problem, ledger) {
 
   const each = Math.ceil(subs.length / MOST), groups = [];
   for (let i = 0; i < subs.length; i += each) groups.push(subs.slice(i, i + each));
-  const band = 100 / (groups.length + 1);
+  const wide = 100 / (groups.length + 1), band = spot(wide);
   let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
   const few = subs.length <= 5;
   let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
   let hits = "", under = `<span>Start<small>the first program</small></span>`;
   const latest = groups.findLastIndex((g) => g.some(won));
   groups.forEach((g, i) => {
-    const s = g.findLast(won) || g.at(-1), x0 = band * (i + 1), x1 = x0 + band;
+    const s = g.findLast(won) || g.at(-1), x0 = spot(wide * (i + 1)), x1 = spot(wide * (i + 2));
     const from = g[0].recordBefore, to = g.at(-1).recordAfter, before = y(value(from)), after = y(value(to));
     const fell = won(s), now = latest >= 0 && i >= latest;
     if (fell) line += `<line class="drop" x1="${x0}%" x2="${x0}%" y1="${before}%" y2="${after}%"/>`;
