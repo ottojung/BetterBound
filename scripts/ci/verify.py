@@ -14,8 +14,8 @@ ottojung/BetterBound, accepts a result only if all of these hold:
 - the signed files are byte for byte the program and the proof in the pull request, for
   the same problem and id;
 - the signing workflow's commit is the one the statement names, and at that
-  commit the checker, the problems and the Lean and Mathlib versions are exactly
-  as they are on main now.
+  commit the checker, the problem and the Lean and Mathlib versions are exactly
+  as they are on main now. A new or changed problem voids no result on another one.
 
 Only the certificate's fields come from GitHub; the statement was written by the
 check workflow, which is trusted because the certificate names it as the signer.
@@ -34,9 +34,12 @@ SIGNER = "ottojung/BetterBound/.github/workflows/check.yml"
 # file name at any other branch, tag, pull request or commit is not the check.
 SIGNER_URI = f"https://github.com/{SIGNER}@refs/heads/main"
 TYPE = "https://ottojung.github.io/BetterBound/attestations/check/v1"
-# What decides a verdict. A result signed by a commit where any of these differs
-# from main is out of date.
-CHECKER_PATHS = ["BetterBound", "BetterBound.lean", "Tools", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
+PROBLEMS = "BetterBound/Problems"
+# In BetterBound/, but no part of what a problem or the checker is made of.
+NOT_SHARED = {PROBLEMS, "BetterBound/Machines", "BetterBound/Machines.lean", "BetterBound/Prices"}
+# What decides a verdict, next to the rest of BetterBound/, the problem's own files and its entry in
+# site/problems.json. A result signed by a commit where any of it differs from main is out of date.
+CHECKER_PATHS = ["BetterBound.lean", "Tools", "lakefile.toml", "lake-manifest.json", "lean-toolchain",
                  ".github/workflows/check.yml", "scripts/ci/predicate.py"]
 
 
@@ -45,7 +48,7 @@ class Bad(Exception):
 
 
 class Old(Bad):
-    """A good result from before the checker or the problems changed."""
+    """A good result from before the checker or the problem changed."""
 
 
 def digests(files):
@@ -83,8 +86,8 @@ def judge(result, pr, files, same_checker):
     signer = cert.get("buildSignerDigest")
     if p.get("checkerCommit") != signer:
         raise Bad("its statement names another checker than the one that signed it")
-    if not same_checker(signer):
-        raise Old("it was checked by an older version of the checker or the problems")
+    if not same_checker(signer, pr["problem"]):
+        raise Old("it was checked by an older version of the checker or the problem")
     v = p.get("verdict") or {}
     if v.get("problem") != pr["problem"] or not isinstance(v.get("accepted"), bool):
         raise Bad("its verdict is malformed")
@@ -92,19 +95,34 @@ def judge(result, pr, files, same_checker):
 
 
 def same_checker_as_main(main_dir):
-    def same(commit):
+    def git(*args):
+        return subprocess.run(["git", "-C", main_dir, *args], check=True, capture_output=True, text=True).stdout
+
+    def tree(commit, *paths):
+        return git("ls-tree", commit, *paths).splitlines()
+
+    def deciding(commit, problem):
+        """What decides a verdict on a problem, as that commit has it."""
+        entry = next((p for p in json.loads(git("show", f"{commit}:site/problems.json")) if p["id"] == problem), None)
+        shared = [line for line in tree(commit, "BetterBound/") if line.split("\t")[1] not in NOT_SHARED]
+        own, names = [], [entry["module"].split(".")[-1]] if entry else []
+        for name in names:  # the problem's files, and those of the problems that it builds on
+            files = [f"{PROBLEMS}/{name}.lean", f"{PROBLEMS}/{name}"]
+            own += tree(commit, *files)
+            found = subprocess.run(["git", "-C", main_dir, "grep", "-hoE", r"^import BetterBound\.Problems\.[A-Za-z0-9]+", commit, "--", *files],
+                                   capture_output=True, text=True).stdout
+            names += sorted({line.split(".")[-1] for line in found.splitlines()} - set(names))
+        return entry, tree(commit, *CHECKER_PATHS), shared, own
+
+    def same(commit, problem):
         # The commit is one of main's, since check.yml there signed it, so this only fails
         # when GitHub does.
         subprocess.run(["git", "-C", main_dir, "fetch", "-q", "--depth=1", "origin", commit],
                        capture_output=True, timeout=60, check=True)
-        for path in CHECKER_PATHS:
-            a = subprocess.run(["git", "-C", main_dir, "rev-parse", f"{commit}:{path}"],
-                               capture_output=True, text=True)
-            b = subprocess.run(["git", "-C", main_dir, "rev-parse", f"HEAD:{path}"],
-                               capture_output=True, text=True)
-            if a.returncode != 0 or b.returncode != 0 or a.stdout != b.stdout:
-                return False
-        return True
+        try:
+            return deciding(commit, problem) == deciding("HEAD", problem)
+        except subprocess.CalledProcessError:
+            return False
     return same
 
 

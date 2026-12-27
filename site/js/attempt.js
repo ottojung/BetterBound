@@ -1,8 +1,7 @@
 // One press of a Run button: the program is read, checked against the problem's
 // limits and run, on one input or on many: all of them, where a problem has few,
 // and otherwise some drawn at random. Then its answers are held against those of a
-// program that is proved right, or given to one that says whether an answer is right. Used
-// by worker.js and scripts/try-program.mjs.
+// program that is proved right. Used by worker.js and scripts/try-program.mjs.
 import { read, size, uses, Refused } from "./scheme.js";
 import { prepare, javascript, text, same, Fault, TooLarge } from "./run.js";
 import { readInputs, write, Misread } from "./inputs.js";
@@ -26,18 +25,22 @@ function refusal(facts, takes, p, words) {
 }
 
 // `facts` is the problem's entry in site/problems.json, or what is needed of it: id, maxSize,
-// forbids, judge and sample, and `entry` its file in site/inputs. `proved` is the text of a program that is proved right, and
-// `patience` the milliseconds that checking may take in all. `input` is what the visitor
+// forbids, severalAnswers and sample, and `entry` its file in site/inputs. `proved` is the text of a
+// program that is proved right, or null if nobody has sent one yet, and `patience` the milliseconds
+// that checking may take in all. `input` is what the visitor
 // wrote, or null for every input, or `draws` random ones where there is no end to them.
 // `report` is told { steps, done } now and then, and { checking } once only checking is left. The
 // result is one of
 //   { problem }                              the input is not one of this problem
 //   { refused }                              why the program cannot run
-//   { words, say, right, should, steps }     the run on one input. `right` is null if checking takes
-//                                            too long. `should` is a right answer, or null
-//   { words, done, steps, exact, checked, small }  the runs on all those inputs, steps added up;
+//   { words, say, right, should, steps }     the run on one input. `should` is a right answer, or
+//                                            null if there is none to compare with or it takes too
+//                                            long. `right` is null if that leaves it open
+//   { words, done, steps, exact, checked, small, other }  the runs on all those inputs, steps added up;
 //                                            exact if they are all there are. `checked` of the
-//                                            answers are right, and those on `small` more, smaller inputs
+//                                            answers are right, and those on `small` more, smaller inputs.
+//                                            `other` are not the ones of the proved program, on a
+//                                            problem where another answer can be right too
 //   { input, say, should } or { input, fault, limit }  the first of them that went wrong
 //   { fault, limit }                         why the one run did not end: an error, or, with `limit`,
 //                                            too much for this page
@@ -60,8 +63,8 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
     if (e instanceof TooLarge) return { fault: e.message, limit: true };
     throw e;
   }
-  const model = read(proved), modelRun = prepare(model), judge = facts.judge && prepare(read(facts.judge));
-  const isModel = code === javascript(model); // what is proved holds for this very program
+  const model = proved === null ? null : read(proved), modelRun = model && prepare(model);
+  const isModel = model !== null && code === javascript(model); // what is proved holds for this very program
 
   let done = 0, total = 0, told = performance.now();
   const tick = (steps) => {
@@ -77,22 +80,21 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
       throw e;
     }
   };
-  // What a proved program says, or null if `enough` says so of its steps first.
-  const known = (ask, args, enough) => {
+  // What the proved program says, or null if `enough` says so of its steps first.
+  const known = (args, enough) => {
+    if (!modelRun) return null;
     try {
-      return ask(args, (steps) => { if (enough(steps)) throw new Slow(); }).answer;
+      return modelRun(args, (steps) => { if (enough(steps)) throw new Slow(); }).answer;
     } catch (e) {
       if (e instanceof Slow || e instanceof TooLarge) return null;
-      if (e instanceof Fault) return false; // a judge that stops does not say #t
       throw e;
     }
   };
-  // Whether an answer is right, and a right one if it is not. `right` is null if that takes too long.
+  // Whether an answer is right, as far as the proved program tells, and what that one says.
   const compare = (args, answer, enough) => {
-    const verdict = judge && known(judge, [...args, answer], enough);
-    if (judge && (verdict === null || verdict === true)) return { right: verdict };
-    const model = known(modelRun, args, enough), should = model === null ? null : text(model);
-    return { right: judge ? false : model === null ? null : same(answer, model), should };
+    const model = known(args, enough);
+    if (model === null) return { right: null, should: null };
+    return { right: same(answer, model) || (facts.severalAnswers ? null : false), should: text(model) };
   };
   const until = (ms) => { const end = performance.now() + ms; return () => performance.now() > end; };
 
@@ -103,12 +105,12 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
     return { words, ...r, should: null, ...(isModel ? { right: true } : compare(given, answer, until(patience))) };
   }
 
-  const every = entry.every?.(), result = { exact: Boolean(every), checked: 0, small: 0 };
+  const every = entry.every?.(), result = { exact: Boolean(every), checked: 0, small: 0, other: 0 };
   // From the smallest up: a wrong answer shows soon, and the comparing ends at the first input
   // that is too much for the proved program.
   const inputs = (every ?? Array.from({ length: draws }, () => entry.draw(random)))
     .map((args) => ({ args, size: extent(args) })).sort((a, b) => a.size - b.size);
-  let left = isModel ? 0 : patience;
+  let left = isModel || !model ? 0 : patience;
   for (const { args } of inputs) {
     const { answer, steps, say, fault, limit } = once(args);
     if (fault) return { input: write(args), fault, limit };
@@ -116,24 +118,26 @@ export function attempt({ facts, entry, program, proved, input, draws, patience 
     done++;
     if (left <= 0) continue;
     const start = performance.now(), { right, should } = compare(args, answer, until(left));
-    left = right === null ? 0 : left - (performance.now() - start);
+    left = should === null ? 0 : left - (performance.now() - start);
     if (right === false) return { input: write(args), say, should };
     if (right) result.checked++;
+    else if (should !== null) result.other++;
   }
   Object.assign(result, { words, done, steps: total });
-  if (isModel) return { ...result, checked: done };
+  if (isModel || !model) return { ...result, checked: isModel ? done : 0 };
   report({ checking: true });
   // Then as many smaller inputs instead, drawn in the same way.
   const enough = until(patience);
-  for (let share = 1 / 4; result.checked < done && result.small < draws && share > 1e-15 && !enough();) {
+  for (let share = 1 / 4; result.checked + result.other < done && result.small < draws && share > 1e-15 && !enough();) {
     const args = entry.draw(random, share), slow = (steps) => steps > QUICK;
-    if (known(modelRun, args, slow) === null) { share /= 4; continue; }
+    if (known(args, slow) === null) { share /= 4; continue; }
     const { answer, say, fault, limit } = once(args);
     if (fault) return { input: write(args), fault, limit };
     const { right, should } = compare(args, answer, slow);
-    if (right === null) { share /= 4; continue; }
-    if (!right) return { input: write(args), say, should };
-    result.small++;
+    if (should === null) { share /= 4; continue; }
+    if (right === false) return { input: write(args), say, should };
+    if (right) result.small++;
+    else share /= 4;
   }
   return result;
 }

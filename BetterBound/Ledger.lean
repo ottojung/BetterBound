@@ -2,7 +2,7 @@
 # The ledger
 
 Each problem keeps one number, the record `B`, the best accepted
-certified bound. A submission with certified bound `S < B` lowers the record to
+certified bound. The first accepted submission sets it and earns nothing. After that, a submission with certified bound `S < B` lowers the record to
 `S` and earns `B - S` points; any other submission earns nothing and changes
 nothing. Points are kept per problem and are never combined across
 problems. This file uses only Lean's core library, so the recording tool needs no
@@ -19,7 +19,8 @@ structure Ledger where
 
 namespace Ledger
 
-/-- A fresh ledger whose record is the problem's starting record `B₀`. -/
+/-- The ledger that a problem's first accepted submission opens: its bound is the starting
+record `B₀`. -/
 def start (b0 : Rat) : Ledger := { record := b0, balances := [] }
 
 /-- Add points to an account, keeping the order in which accounts first earned. -/

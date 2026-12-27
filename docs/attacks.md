@@ -12,7 +12,7 @@ machines, and GitHub's signature that says so.
 | Attack | What happens | Test |
 |---|---|---|
 | A proof with a hole in it: `sorry`, a new axiom, `native_decide`, an unsafe or partial definition | Turned down. Only Lean's three standard axioms are allowed. | `test-submissions`, `test-hostile.py` |
-| Prove something about another program than the one in `program.scm`, such as our starting program | Turned down. The checker reads `program.scm` and writes the statement about it itself. | `test-submissions` |
+| Prove something about another program than the one in `program.scm`, such as one that is on the board | Turned down. The checker reads `program.scm` and writes the statement about it itself. | `test-submissions` |
 | Give the number in the bound another meaning, so that a certificate reads `1` and proves `13` | Turned down, for the same reason. | `test-submissions` |
 | Redefine what a certificate or a problem is, or import a library of one's own | Turned down. The statement comes from our modules. | `test-hostile.py` |
 | Change the compiled text after Lean made it | Turned down by the kernels. The text is all they read. | `test-hostile.py` |
@@ -21,6 +21,7 @@ machines, and GitHub's signature that says so.
 | Use a signed result again, for another file, problem, account or commit, or from another version of the checker | Turned down. | `test-verify.py` |
 | Rename an account and take over somebody's old name, with the points under it | The new owner of a name gets a line of its own. | `test-ci.py` |
 | Take somebody's program as soon as it is pushed, and hand it in as one's own | Whoever pushed first goes first, by the time at which GitHub created the run. A result that takes a record waits while an earlier check for the problem is still running. This needs the author's pull request to be open, so the guides say to open it at once. | `test-ci.py` |
+| Be the first on a new problem, with a needlessly high bound, and then collect the points below it | Allowed, and worth little: anybody can lower a high bound at once, and points belong to one problem only. The first submission itself earns nothing. | `test-ledger.sh` |
 | Win a yes-or-no problem by trying the likely inputs in the proof, or any problem with a table of answers | The likely inputs are chosen too many or too large for that; see [adding a problem](adding-a-problem.md#before-it-goes-live). | |
 
 ## Getting around the prices

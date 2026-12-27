@@ -3,6 +3,8 @@
 Running times of algorithms are usually counted on a machine from a textbook. This page says how the
 steps of our language compare to three of them. Everything in the tables is proved in Lean, in
 [`BetterBound/Machines/`](../BetterBound/Machines/), except for the one line that says otherwise.
+`lake build BetterBound.Machines.Examples` checks it all again. No score depends on these proofs, so the
+tests that run on each change leave them out.
 
 **In short:** our steps lie between the two usual kinds of RAM. We are never faster than a word RAM by
 more than a constant factor, as long as the numbers fit in its words, and never slower than a RAM that

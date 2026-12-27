@@ -4,13 +4,14 @@
 
 It writes OUT/main, a copy of this checkout with that many problems, and OUT/remote.git, a
 repository whose data branch holds that many submissions. The first problems are the real ones.
-The others have made-up names and texts, the inputs, program and Lean file of a real one, and
-sizes like the real ones'. A few boards are crowded and many are empty: the most crowded
+The others have made-up names and texts, and the inputs of a real one. The programs are those of
+test-data/, and all sizes are like the real ones'. A few boards are crowded and many are empty: the most crowded
 one has a twentieth of all submissions. Nothing here ever reaches the real records.
 """
 
 import base64
 import datetime
+import glob
 import json
 import os
 import random
@@ -62,11 +63,7 @@ def make_main(out, made, texts, base):
         old = base[p["id"]]
         if old == p["id"]:
             continue
-        for copied in ("site/inputs/{}.js", "site/programs/{}.scm", "test-submissions/{}/reference/program.scm"):
-            source, target = os.path.join(ROOT, copied.format(old)), os.path.join(out, copied.format(p["id"]))
-            if os.path.exists(source):
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                shutil.copyfile(source, target)
+        shutil.copyfile(os.path.join(ROOT, "site", "inputs", f"{old}.js"), os.path.join(out, "site", "inputs", f"{p['id']}.js"))
 
 
 def crowds(rng, made, count):
@@ -82,16 +79,19 @@ def crowds(rng, made, count):
 
 
 def board(rng, p, n, accounts):
-    """A ledger with n submissions, two thirds of which lower the record."""
+    """A ledger with n submissions. The first sets the record, and two thirds of the others lower it."""
     from fractions import Fraction as F
-    record, start, balances, entries = F(p["initialRecord"]), F(p["initialRecord"]), {}, []
+    start = F(rng.randint(100, 10 ** rng.randint(3, 16)))
+    record, balances, entries = start, {}, []
+    if not n:
+        return {"record": None, "issued": "0"}
     at = START - datetime.timedelta(minutes=rng.randint(10 * n + 1, 10 * n + 400000))
     for k in range(n):
         account = accounts[min(int(rng.paretovariate(0.6)) - 1, len(accounts) - 1)]
         lower = rng.random() < 0.67
         # However many there are, they take it down to a thousandth of the start in all.
         bound = record * F(round(1e9 * rng.uniform(1, 2) ** (-10 / n)), 10 ** 9) if lower else record + rng.randint(0, 50)
-        bound = F(max(1, int(bound * 10 ** 6)), 10 ** 6)
+        bound = F(max(1, int(bound * 10 ** 6)), 10 ** 6) if k else start
         points = max(record - bound, F(0))
         after = min(record, bound)
         at += datetime.timedelta(minutes=rng.randint(1, 10))
@@ -113,7 +113,7 @@ def board(rng, p, n, accounts):
             "initialRecord": str(start), "balances": [{"account": a, "points": str(b)} for a, b in balances.items()]}
 
 
-def make_data(remote, made, base, count, rng):
+def make_data(remote, made, count, rng):
     """The data branch, as one commit."""
     subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
     for setting in ("uploadpack.allowFilter", "uploadpack.allowAnySHA1InWant"):  # as GitHub has them
@@ -122,6 +122,7 @@ def make_data(remote, made, base, count, rng):
                      for f in sorted(fs) if f.endswith(".lean"))
     accounts = [f"{rng.choice(['ada', 'bo', 'cy', 'dee', 'eli', 'fay'])}{i}" for i in range(max(3, count // 10))]
     sizes, index = crowds(rng, made, count), []
+    programs = sorted(glob.glob(os.path.join(ROOT, "test-data", "submissions", "*", "*", "r5rs.scm")))
     git = subprocess.Popen(["git", "-C", remote, "fast-import", "--quiet"], stdin=subprocess.PIPE)
     put = git.stdin.write
 
@@ -138,7 +139,7 @@ def make_data(remote, made, base, count, rng):
         if not n:
             continue
         file(f"problems/{p['id']}/ledger.json", json.dumps(led, indent=1) + "\n")
-        r5rs = read("site", "programs", base[p["id"]] + ".scm")
+        r5rs = read(rng.choice(programs))
         for s in led["submissions"]:
             at, folder = rng.randrange(len(proofs) - 20000), f"submissions/{p['id']}/{s['id']}/"
             note = f"; agent: Claude Code\n; model: Claude Opus {rng.randint(4, 6)}\n; {s['id']} {rng.getrandbits(200):x}\n"
@@ -161,7 +162,7 @@ def make(out, count, submissions):
     rng = random.Random(1)
     made, texts, base = problems(rng, count)
     make_main(os.path.join(out, "main"), made, texts, base)
-    make_data(os.path.join(out, "remote.git"), made, base, submissions, rng)
+    make_data(os.path.join(out, "remote.git"), made, submissions, rng)
     return made, base
 
 

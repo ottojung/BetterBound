@@ -52,7 +52,7 @@ fail = 0
 for what, want, args in [("a real result", "accepted", (pr, files)),
                          ("in someone else's pull request", "invalid", ({**pr, "author_id": "1"}, files)),
                          ("beside another program", "invalid", (pr, {**files, "program.scm": b"(define (f x) x)"}))]:
-    state, _, _, why = verify.decide(results, args[0], verify.digests(args[1]), lambda commit: True)
+    state, _, _, why = verify.decide(results, args[0], verify.digests(args[1]), lambda commit, problem: True)
     print(f"{'ok  ' if state == want else 'FAIL'} {source}, {what}: {state} {why}")
     fail |= state != want
 sys.exit(fail)

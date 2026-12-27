@@ -5,11 +5,11 @@ import Tools.Verdict
 /-!
 # `bb-ledger`: the trusted recording tool
 
-    bb-ledger START LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME
+    bb-ledger LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME
 
-Reads a problem's ledger, or starts one at the bound START if the file does not exist, and the
-checker's verdict, applies the record rule from `BetterBound.Ledger`, and prints the new
-ledger as JSON. All numbers in it are exact fractions, written as text. It never reads the
+Reads a problem's ledger and the checker's verdict, applies the record rule from
+`BetterBound.Ledger`, and prints the new ledger as JSON. If there is no ledger yet, this is the
+problem's first accepted submission, and its bound becomes the starting record. All numbers in it are exact fractions, written as text. It never reads the
 submission itself. Without arguments it only prints how it is used, which shows that it works.
 -/
 
@@ -63,16 +63,15 @@ def ofE {α : Type} : Except String α → IO α
   | .ok a => pure a
   | .error e => throw (IO.userError e)
 
-def apply (start ledgerPath verdictPath account id pr commit time : String) : IO Json := do
+def apply (ledgerPath verdictPath account id pr commit time : String) : IO Json := do
   let verdict ← ofE <| Json.parse (← IO.FS.readFile verdictPath)
   let accepted ← ofE <| verdict.getObjValAs? Bool "accepted"
   unless accepted do throw (IO.userError "the verdict does not accept the submission")
   let problem ← ofE <| getStr verdict "problem"
   let bound ← ofE <| getRat verdict "bound"
-  let some b0 := ratOfString? start | throw (IO.userError s!"bad starting record {start}")
   let file : File ← if ← System.FilePath.pathExists ledgerPath then
       ofE <| (Json.parse (← IO.FS.readFile ledgerPath)).bind File.ofJson
-    else pure { problem, initialRecord := b0, ledger := Ledger.start b0, submissions := #[] }
+    else pure { problem, initialRecord := bound, ledger := Ledger.start bound, submissions := #[] }
   if file.problem != problem then throw (IO.userError "the ledger belongs to another problem")
   let before := file.ledger.record
   let points := file.ledger.award bound
@@ -88,12 +87,12 @@ def apply (start ledgerPath verdictPath account id pr commit time : String) : IO
 end BetterBound.LedgerTool
 
 def main (args : List String) : IO UInt32 := do
-  let usage := "usage: bb-ledger START LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
+  let usage := "usage: bb-ledger LEDGER.json VERDICT.json ACCOUNT ID PR COMMIT TIME"
   match args with
   | [] => IO.println usage; return 0
-  | [start, ledger, verdict, account, id, pr, commit, time] =>
+  | [ledger, verdict, account, id, pr, commit, time] =>
     try
-      let j ← BetterBound.LedgerTool.apply start ledger verdict account id pr commit time
+      let j ← BetterBound.LedgerTool.apply ledger verdict account id pr commit time
       IO.println j.pretty
       return 0
     catch e =>

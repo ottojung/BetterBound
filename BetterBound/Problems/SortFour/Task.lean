@@ -23,11 +23,6 @@ def inOrder (l : List Nat) : List Nat := (List.range 4).flatMap fun n => List.re
 /-- Every input, with its answer: a program can be run on all of them. -/
 def listing : Listing := ⟨256, args, fun x => .nums (inOrder (nums x))⟩
 
-theorem inOrder_correct (x : Nat) (hx : x < 256) : Correct x (.nums (inOrder (nums x))) := by
-  have h : ∀ x < 256, (inOrder (nums x)).Perm (nums x) ∧ (inOrder (nums x)).Pairwise (· ≤ ·) := by
-    decide +kernel
-  exact ⟨_, rfl, h x hx⟩
-
 example : nums 99 = [3, 0, 2, 1] ∧ inOrder [3, 0, 2, 1] = [0, 1, 2, 3] := by decide
 
 end BetterBound.Problems.SortFour

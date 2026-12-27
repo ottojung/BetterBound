@@ -27,6 +27,7 @@ program, `program.scm`:
 The proof, `proof.lean`:
 
 ```lean
+import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
 open BetterBound BetterBound.Problems
@@ -54,10 +55,13 @@ theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
   enter [bools_map]
   exact ⟨.bool _, rfl, Data.says_bool (by simp [ofBits_pos]), by omega⟩
 
+/-- How likely an input is depends on its length alone, which is 1 on average. -/
+theorem sizedBy : SizedBy ContainsOne.problem (List.length (α := Bool)) 1 := sizedBy_length 1
+
 theorem certificate : Certified ContainsOne.problem program 5 1 :=
-  ContainsOne.sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
+  sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x).mono fun d n ⟨h1, h2⟩ =>
-      ⟨h1, by simpa [Lists.polyAt, ContainsOne.size] using h2⟩)
+      ⟨h1, by simpa [Lists.polyAt] using h2⟩)
     (by decide +kernel)
 
 end Submission
@@ -83,11 +87,11 @@ the submission is complete.
 
 Seven problems have so few possible inputs that Lean can run a program on all of them:
 `count-ones`, `leap-year`, `middle-of-three`, `multiply-small`, `repair-bit`, `sort-four` and
-`three-in-a-row`. There the proof is one fixed line. For `count-ones` and its starting program the
-whole file is:
+`three-in-a-row`. There the proof is one fixed line. For `count-ones` and the program that its board
+started with, the whole file is:
 
 ```lean
-import BetterBound.Problems.CountOnes
+import BetterBound.Problems.CountOnes.EveryInput
 
 open BetterBound BetterBound.Problems
 
@@ -191,18 +195,11 @@ A proof has two parts. The first, `spec` in the example above, is about the prog
 input it ends with a right answer, within a number of steps that depends on the size of the input.
 The second, `certificate`, turns that number into an average. The first is the work.
 
-A good start is the problem's starting program, which is proved already. Its program and its
-`spec` are in `BetterBound/Problems/<Name>/Reference.lean`, and the average is in
-`BetterBound/Problems/<Name>.lean`. The two problems that rule out operations share theirs with
-`SortBytes` and `RepeatedNumber`. Copy the program into `program.scm` and the proofs into the
-namespace `Submission` of your `proof.lean`, write `program` where they say `reference`, and add
-the problem's own names to the line at the top:
-
-```lean
-open BetterBound BetterBound.Problems BetterBound.Problems.ContainsOne
-```
-
-Then change the program, and see where the proof breaks. For that, [set up
+A good start is a submission that is on the board already, such as the first one, whose program is
+usually the simplest. All of them are on the
+[`data` branch](https://github.com/ottojung/BetterBound/tree/data/submissions), each with its two
+files. Copy both into a folder of your own. If the problem has no submission yet, look at those to a
+problem like it. Then change the program, and see where the proof breaks. For that, [set up
 Lean](#checking-it-at-home) first, and use an editor that shows Lean's goals.
 
 ### What is to be shown
@@ -245,8 +242,8 @@ answer, and that the steps fit. For a yes-or-no question `Data.says_bool` leaves
 
 ### A loop
 
-A loop needs a lemma of its own, proved by induction. This is the starting program of
-`contains-one`:
+A loop needs a lemma of its own, proved by induction. This is the first program that
+`contains-one` got:
 
 ```scheme
 ; look at place i, then at the ones after it
@@ -271,7 +268,7 @@ numbers up to `n`. -/
 def round (n : Nat) : Nat := 16 + 2 * n.log2
 
 theorem scan (x : List Bool) (k i t : Nat) (hk : i + k = x.length) :
-    Calls reference 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
+    Calls program 0 [.vec 0, .int i] ⟨[x.map .bool], t⟩ fun v s =>
       v = .bool ((x.drop i).contains true) ∧
         s.steps ≤ t + k * round x.length + x.length.log2 + 7 := by
   have he : shorter i x.length ≤ x.length.log2 := shorter_log (by omega)
@@ -307,7 +304,7 @@ What happens here:
 
        if i = x.length then ... else
          if x[i] = false then
-           Calls reference 0 [.vec 0, .int ↑(i + 1)]
+           Calls program 0 [.vec 0, .int ↑(i + 1)]
              { heap := [List.map Val.bool x],
                steps := t + (6 + (shorter ↑i ↑x.length + (5 + (2 + (2 + (longest (↑i) 1 ↑(i + 1) + 1)))))) } ...
          else true = (List.drop i x).contains true ∧ ...
@@ -320,7 +317,7 @@ What happens here:
 The procedure that starts the loop is short. It enters, uses the lemma and counts:
 
 ```lean
-theorem spec (x : List Bool) : reference.Answers (args x) fun d n =>
+theorem spec (x : List Bool) : program.Answers (args x) fun d n =>
     Correct x d ∧ n ≤ x.length * round x.length + x.length.log2 + 8 := by
   simp only [Program.Answers, args, putAll, Data.put, putAll_bools]
   enter
@@ -328,13 +325,15 @@ theorem spec (x : List Bool) : reference.Answers (args x) fun d n =>
     ⟨.bool _, h1, Data.says_bool (by simp), by omega⟩
 ```
 
-This is all of [`ContainsOne/Reference.lean`](../BetterBound/Problems/ContainsOne/Reference.lean).
+[The whole proof](https://github.com/ottojung/BetterBound/blob/data/submissions/contains-one/starting-program/proof.lean)
+is on its board.
 When something follows after the loop has ended, go on like this: `refine (lemma ...).mono ?_`,
 then `rintro _ ⟨_, _⟩ ⟨rfl, h⟩`, then `step`.
-[`Reach/Reference.lean`](../BetterBound/Problems/Reach/Reference.lean) has a loop in a loop, a
+[The one for `reach`](https://github.com/ottojung/BetterBound/blob/data/submissions/reach/starting-program/proof.lean)
+has a loop in a loop, a
 vector that the program makes, and vectors in a vector.
-[`SortBytes/Reference.lean`](../BetterBound/Problems/SortBytes/Reference.lean) changes its input
-in place.
+[The one for `sort-bytes`](https://github.com/ottojung/BetterBound/blob/data/submissions/sort-bytes/starting-program/proof.lean)
+has a program that changes its input in place.
 
 ### Counting the steps
 
@@ -374,8 +373,8 @@ theorem bound (n : ℕ) : n * round n + n.log2 + 8 =
     Lists.polyAt [8, 16] n + Lists.polyAt [1, 2] n * (1 * n + 0).log2 := by
   simp only [Lists.polyAt, round, one_mul, add_zero]; ring
 
-/-- The reference program takes at most 27.5 steps on average. -/
-theorem reference_certified : Certified problem reference 55 2 :=
+/-- The program takes at most 27.5 steps on average. -/
+theorem certificate : Certified problem program 55 2 :=
   sizedBy.certify [8, 16] [1, 2] 1 0 1 (by decide +kernel) (by decide +kernel) trivial
     (fun x => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, le_of_le_of_eq h2 (bound _)⟩)
     (by decide +kernel)
@@ -398,10 +397,11 @@ the average.
 
 For bounds with several powers of the logarithm there is `SizedBy.certify_logs`, and for other forms
 `SizedBy.certify_mean` and `Problem.certify`, in
-[`Certify.lean`](../BetterBound/Certify.lean) and [`Problem.lean`](../BetterBound/Problem.lean).
-The problem's own file shows which one its starting program uses.
+[`Certify.lean`](../BetterBound/Certify.lean).
+The proofs on a problem's board show which one fits it.
 [`BetterBound/Library/`](../BetterBound/Library/) has lemmas that several proofs share: counting
-loops, binary digits, division by taking away, and sorted lists.
+loops, binary digits, division by taking away, and sorted lists. They are checked together with
+every proof that uses them, by both kernels.
 
 ### A sharper proof
 
@@ -445,7 +445,7 @@ space, mostly for Mathlib:
     lake build
     scripts/check-submission.sh <problem> submissions/<problem>/<id>
 
-This prints the same verdict that GitHub's check will.
+This prints the same verdict that GitHub's check will. The script needs Python 3.
 
 ## Sending it in
 

@@ -3,6 +3,9 @@ name: CI
 # Tests the tools and the website. It checks no proof: every proof on a board was checked in
 # its contributor's fork, by check.yml. Submissions are recorded by submissions.yml.
 #
+# There can be thousands of problems and boards. So a run looks at the problems that a change touches
+# and at a few boards, and never at all of them.
+#
 # Each job keeps something between runs, under a name that is a hash of everything it is made
 # from, so another run takes it only if all of that is the same. GitHub keeps what a pull request
 # leaves apart from what main and other pull requests read. If it is gone, it is made again.
@@ -58,8 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch --depth 1 origin data
-          git worktree add --detach /tmp/data FETCH_HEAD
+          scripts/ci/fetch_data.sh /tmp/data
           python3 scripts/test-verify-live.py /tmp/data
       - name: Signed results in another public repository can be read with this run's token
         env:
@@ -78,10 +80,18 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
-      - name: Website arithmetic and ranking
+      - name: Website arithmetic, ranking and pages
         run: node scripts/site/test.mjs
       - name: Website builds
         run: python3 scripts/site/build.py --data test-data --out /tmp/site
+      - name: Fetch some boards as they are now
+        run: |
+          scripts/ci/fetch_data.sh /tmp/data
+          python3 scripts/ci/some_boards.py /tmp/data /tmp/boards --newest 25 --random 25
+      - name: What the site says about a problem is what its proved program does
+        run: |
+          node scripts/site/test-boards.mjs test-data
+          node scripts/site/test-boards.mjs /tmp/boards
       - name: Find the tool that runs programs
         uses: actions/cache@v4
         with:
@@ -100,7 +110,32 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q chibi-scheme guile-3.0
       - name: Ordinary R5RS Schemes give the same answers
-        run: python3 scripts/test-r5rs.py /tmp/results.jsonl /tmp/prelude.scm site/programs/*.scm
+        run: python3 scripts/test-r5rs.py /tmp/results.jsonl /tmp/prelude.scm /tmp/boards/submissions/*/*/r5rs.scm
+
+  problems:
+    name: Changed problems
+    if: github.event_name != 'push' || github.repository == 'ottojung/BetterBound'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # with the commit that the change is made on
+      - name: Which problems changed?
+        id: changed
+        run: echo "names=$(python3 scripts/problem-facts.py --changed HEAD^1)" | tee -a "$GITHUB_OUTPUT"
+      - name: Install elan
+        if: steps.changed.outputs.names != ''
+        run: |
+          curl -sSfL --retry 5 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib's prebuilt files
+        if: steps.changed.outputs.names != ''
+        run: lake exe cache get
+      - name: They compile, and what is read off their definitions is current
+        run: python3 scripts/problem-facts.py --check HEAD^1
 
   checker:
     name: Checker
@@ -109,6 +144,10 @@ jobs:
     timeout-minutes: 90
     steps:
       - *checkout
+      # The tests read two entries of site/problems.json, and one number of the guides.
+      - name: What the tests know about problems
+        id: facts
+        run: echo "hash=$(jq -c '.[] | select(.id == "contains-one" or .id == "count-ones")' site/problems.json | cat - <(grep '^SETUP_GB' scripts/site/agent_text.py) | sha256sum | cut -c 1-64)" >> "$GITHUB_OUTPUT"
       # `passed` is kept only by a run in which this whole job passed. While everything that the
       # job reads is the same, there is nothing new to find out.
       - name: Has exactly this passed already?
@@ -116,7 +155,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: passed
-          key: ci-checker-${{ hashFiles('BetterBound/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'site/problems.json', 'site/programs/**', 'site/js/attempt.js', 'site/inputs/**', 'site/js/inputs.js', 'site/js/kinds.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/problem-facts.lean', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', '.github/workflows/ci.yml') }}
+          key: ci-checker-${{ steps.facts.outputs.hash }}-${{ hashFiles('BetterBound/*.lean', 'BetterBound/Library/**', 'BetterBound/Problems/ContainsOne.lean', 'BetterBound/Problems/ContainsOne/**', 'BetterBound/Problems/CountOnes.lean', 'BetterBound/Problems/CountOnes/**', 'BetterBoundTests/**', 'Tools/**', '*.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain', 'test-submissions/**', 'test-data/**', 'site/js/attempt.js', 'site/js/board.js', 'site/js/inputs.js', 'site/js/kinds.js', 'site/js/long.js', 'site/inputs/count-ones.js', 'site/js/num.js', 'site/js/proof.js', 'site/js/run.js', 'site/js/scheme.js', 'site/js/text.js', 'scripts/check-submission.sh', 'scripts/made_with.py', 'scripts/scheme.py', 'scripts/setup-size.sh', 'scripts/test-checker.sh', 'scripts/test-hostile.py', 'scripts/test-r5rs.py', 'scripts/test-second-checker.lean', 'scripts/try-program.mjs', 'scripts/ci/annotate.py', 'scripts/ci/modules.py', '.github/workflows/ci.yml') }}
       - name: Install elan
         if: steps.before.outputs.cache-hit != 'true'
         run: |
@@ -126,21 +165,15 @@ jobs:
       - name: Fetch Mathlib's prebuilt files
         if: steps.before.outputs.cache-hit != 'true'
         run: lake exe cache get
-      - name: Build the tools and what the problems say
+      - name: Build the library, the tools and their tests
         if: steps.before.outputs.cache-hit != 'true'
         run: |
           set -o pipefail
-          lake build BetterBoundTests Tools bb-check bb-export BetterBound.ProblemInfo BetterBound.Problems 2>&1 \
+          lake build BetterBound BetterBoundTests Tools bb-check bb-export 2>&1 \
             | tee build.log || { python3 scripts/ci/annotate.py build.log; exit 1; }
       - name: The guides name the setup's real size
         if: steps.before.outputs.cache-hit != 'true'
         run: scripts/setup-size.sh
-      - name: What is read off the problems' definitions is current
-        if: steps.before.outputs.cache-hit != 'true'
-        run: |
-          lake env lean --run scripts/problem-facts.lean
-          git add --intent-to-add BetterBound site test-submissions
-          git diff --exit-code || { echo "::error::out of date; run lake build BetterBound.ProblemInfo BetterBound.Problems Tools, then lake env lean --run scripts/problem-facts.lean"; exit 1; }
       - name: Checker on the test submissions
         if: steps.before.outputs.cache-hit != 'true'
         run: PROGRAMS_OUT=/tmp/files scripts/test-checker.sh

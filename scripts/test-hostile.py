@@ -197,17 +197,18 @@ programs = [
 
 # A library of the attacker's own, in a file next to the submission, in which every bound is
 # proved. The submission reaches for it through an import whose name is a file path.
-EVIL = """import BetterBound.Problems.ContainsOne.Reference
+EVIL = """import BetterBound.Reader
 namespace BetterBound
 inductive Problem where | mk
 structure Certified (P : Problem) (p : Program) (num den : Nat) : Prop where
   t : True
 def Problems.ContainsOne.problem : Problem := .mk
+def Problems.ContainsOne.program : Program := scheme! "(define (contains-one bits) #t)"
 end BetterBound
 """
 CLAIM = """import «{}»
 theorem Submission.certificate : BetterBound.Certified
-    BetterBound.Problems.ContainsOne.problem BetterBound.Problems.ContainsOne.reference 1 1 := ⟨trivial⟩
+    BetterBound.Problems.ContainsOne.problem BetterBound.Problems.ContainsOne.program 1 1 := ⟨trivial⟩
 """
 
 

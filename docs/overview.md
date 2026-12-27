@@ -27,8 +27,8 @@ operation, or one `if`. Work on long numbers and on whole vectors takes more ste
 A program's **score** is the number of steps it takes on average. If it always takes 7 steps, its
 score is 7. Lower is better.
 
-The **record** is the lowest score that anybody has proved. It starts with the score of a simple
-reference program. To lower it, you hand in a program, a proof that it is right on every possible
+The **record** is the lowest score that anybody has proved. The first program that is handed
+in sets it, and earns nothing yet. To lower it, you hand in a program, a proof that it is right on every possible
 input, and a proof that its score is at most some number. If that number is below the record, it
 becomes the record, and you earn the difference in points.
 

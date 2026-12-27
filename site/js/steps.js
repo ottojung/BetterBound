@@ -1,8 +1,8 @@
-// How the record fell: one step per recorded submission, in order. On a crowded board a step
+// How the record fell: one step per submission after the first, in order. On a crowded board a step
 // stands for several of them, one after another.
 import { rat, plain, percent, pointWord, short, niceStep, axisLabel } from "./num.js";
 import { esc, day, withAgent } from "./text.js";
-import { won } from "./board.js";
+import { first, won } from "./board.js";
 
 const MOST = 240; // steps in one drawing
 
@@ -10,7 +10,7 @@ const level = (s) => { const r = short(s); return (r.exact ? "" : "≈ ") + r.te
 const value = (s) => { const { n, d } = rat(s); return Number((n * 1000000n) / d) / 1e6; };
 
 export function steps(problem, ledger) {
-  const subs = ledger.submissions;
+  const start = first(ledger), subs = ledger.submissions.filter((s) => s !== start);
   if (!subs.length) return "";
   const top = value(ledger.initialRecord), low = value(ledger.record);
   const spread = top - low || top || 1;
@@ -34,7 +34,7 @@ export function steps(problem, ledger) {
   let line = `<line class="run" x1="0" x2="${band}%" y1="${y(top)}%" y2="${y(top)}%"/>`;
   const few = subs.length <= 5;
   let runs = few ? `<text class="lvl" x="${band / 2}%" y="${y(top)}%" dy="-9">${level(ledger.initialRecord)}</text>` : "";
-  let hits = "", under = `<span>Start<small>set by the problem</small></span>`;
+  let hits = "", under = `<span>Start<small>the first program</small></span>`;
   const latest = groups.findLastIndex((g) => g.some(won));
   groups.forEach((g, i) => {
     const s = g.findLast(won) || g.at(-1), x0 = band * (i + 1), x1 = x0 + band;

@@ -115,11 +115,12 @@ want(sorted(caches) == [("ci.yml", ".lake/build/bin/bb-ledger"), ("ci.yml", ".la
                         ("submissions.yml", "main/.lake/build/bin/bb-ledger")],
      "only three tools and a mark are kept between runs, and nothing where submissions are checked")
 # The mark says that the checker's tests passed on the same files, so its name covers all they read.
+# Of two long files they read only a few lines, and the step "facts" puts those into the name.
 ci = yaml.safe_load(open(".github/workflows/ci.yml"))["jobs"]
 key = next(s["with"]["key"] for s in ci["checker"]["steps"] if s.get("id") == "before")
 covered = {p for g in re.findall(r"'([^']*)'", key) for p in glob.glob(g, recursive=True)}
-reads = {"scripts/" + s for s in re.findall(r"scripts/([\w./-]+)", " ".join(s.get("run", "") for s in ci["checker"]["steps"]))}
-reads |= {"scripts/check-submission.sh", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
+reads = {"scripts/" + s for s in re.findall(r"scripts/([\w./-]+)", " ".join(s.get("run", "") for s in ci["checker"]["steps"] if s.get("id") != "facts"))}
+reads |= {"scripts/check-submission.sh", "scripts/ci/modules.py", "scripts/try-program.mjs", "scripts/made_with.py", "scripts/scheme.py"}
 todo = ["scripts/try-program.mjs"]
 while todo:
     at = todo.pop()

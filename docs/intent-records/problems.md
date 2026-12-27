@@ -47,12 +47,25 @@ date: 2026/12/24
 source: @ottojung
 kind: requirement
 
-Every problem has a reference program whose score is proved, and its
-starting record B₀ is that proved score: "the reference program must
-automatically define the steps". A problem whose reference program cannot
-be proved correct is not a problem here: "collatz is actually a bad example
-since it cannot be proved." Correctness on every valid
-input stays required of every submission.
+A problem's starting record B₀ is never a number that somebody writes down. It
+is the proved score of a program: "the reference program must automatically
+define the steps". That program comes in as a submission, like every other
+($id-3067763793432602), so the first accepted one sets B₀. A problem that no program can be
+proved to solve is not a problem here: "collatz is actually a bad example since
+it cannot be proved." Correctness on every valid input stays required of every
+submission.
+
+$id-4363487998501232
+title: The first submission earns no points
+date: 2026/12/27
+source: @ottojung
+kind: decision
+
+Proposed by Claude with $id-3067763793432602. The submission that sets a
+problem's starting record earns nothing, because points are what is taken off
+a record. A new problem has no record until then. The simple programs that the
+first forty boards started with are submissions too. Their boards kept every
+record and every point.
 
 $id-2581742747057230
 title: Requirements on how a program runs
@@ -132,7 +145,6 @@ or page asks which kind of problem it is. Every accepted result is recorded
 the same way and at once; no problem holds results back ("remove the
 hold"). A problem's own rules, such as making no vector, are part of its
 definition and are written in the same fields as every other problem's.
-Every problem has a reference program: "each with a reference program."
 
 $id-2650667414654940
 title: Every fact about a problem is written once
@@ -140,7 +152,7 @@ date: 2026/12/26
 source: @ottojung
 kind: requirement
 
-Problem definitions are not "very customizable". What a problem's definition or its
-reference program already says, such as a limit or the starting record, is read from there
+Problem definitions are not "very customizable". What a problem's definition or a
+submission already says, such as a limit or the starting record, is read from there
 and never written again. Text that is the same for every problem, such as the instructions
 for agents, comes from one place, so that a change to it reaches every problem at once.

@@ -1,24 +1,20 @@
 #!/usr/bin/env bash
 # Run the checker on every test submission and compare with the expected result.
 #
-#   scripts/test-checker.sh [FOLDER ...]       (without one, those that test the checker)
+#   scripts/test-checker.sh [FOLDER ...]       (without one, all of them)
 #
 # Each test-submissions/<problem>/<case>/ is a submission, program.scm and proof.lean, or
-# program.scm alone, for which try-program.mjs writes the proof. With it comes expected.txt:
-# "accepted BOUND", "rejected" by the checker, "does-not-compile", or "no-proof" if
-# try-program.mjs turns it away. reason.txt is a piece of text that the reason has to contain.
+# program.scm alone, for which try-program.mjs writes the proof and compares the answers with the
+# records in test-data/. With it comes expected.txt: "accepted BOUND", "rejected" by the checker,
+# "does-not-compile", or "no-proof" if try-program.mjs turns it away. reason.txt is a piece of text that the reason has to contain.
 # budget.txt replaces the problem's proof-checking budget, to test that it is enforced.
 # With PROGRAMS_OUT set, the R5RS files of the accepted programs are saved there.
 set -uo pipefail
+export BB_DATA=test-data
 fail=0
 err="$(mktemp)"
 trap 'rm -f -- "$err"' EXIT
-# The starting programs are left out: what they prove tells nothing about the checker.
-if [ $# = 0 ]; then
-  for dir in test-submissions/{contains-one,count-ones}/*/; do
-    [ "$(basename "$dir")" = reference ] || set -- "$@" "$dir"
-  done
-fi
+[ $# != 0 ] || set -- test-submissions/*/*/
 for dir in "$@"; do
   dir="${dir%/}"
   problem="$(basename "$(dirname "$dir")")"

@@ -1,4 +1,4 @@
-import BetterBound.Problems.CountOnes
+import BetterBound.Problems.CountOnes.EveryInput
 
 /-! Does not compile: the program takes 41,009 steps on all 256 inputs together, one more
 than this claims. -/

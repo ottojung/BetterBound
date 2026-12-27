@@ -79,7 +79,6 @@ def apply(problem, sid, files, signature, verdict, author, author_id, pr, checke
         json.dump(verdict, f)
     ledger_path = data.path("problems", problem, "ledger.json")
     os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
-    start = next(p["initialRecord"] for p in data.problems() if p["id"] == problem)
     # The tool gets the ledger without its history, which it only passes on.
     before = data.ledger(problem) or {"submissions": []}
     rest_path = os.path.abspath("ledger-without-history.json")
@@ -88,7 +87,7 @@ def apply(problem, sid, files, signature, verdict, author, author_id, pr, checke
             json.dump({**before, "submissions": []}, f)
     elif os.path.exists(rest_path):
         os.remove(rest_path)
-    led = json.loads(data.ledger_tool(start, rest_path, verdict_path, name_on_boards(author, author_id), sid, pr, checked_by, now))
+    led = json.loads(data.ledger_tool(rest_path, verdict_path, name_on_boards(author, author_id), sid, pr, checked_by, now))
     entry = led["submissions"][-1]
     led["submissions"] = [*before["submissions"], entry]
     entry["accountId"] = author_id  # a login can change hands, this number cannot
@@ -114,8 +113,11 @@ def short(bound):
     return f"about {decimal.Decimal(num) / decimal.Decimal(den or 1):.6g}"
 
 
-def announce(problem, author, entry, link):
-    if entry["points"] != "0":
+def announce(problem, author, entry, first, link):
+    if first:
+        body = (f"Accepted. This is the first program on `{problem}`, so its certified bound, **{short(entry['bound'])}**, "
+                "is now the record to beat. The first one brings no points. Every step below it does.")
+    elif entry["points"] != "0":
         body = (f"Accepted. The certified bound is **{short(entry['bound'])}**. The record was "
                 f"{short(entry['recordBefore'])} and is now {short(entry['recordAfter'])}, so @{author} earns "
                 f"**{short(entry['points'])}** {'point' if entry['points'] == '1' else 'points'} on `{problem}`.")
@@ -159,6 +161,7 @@ def record(repo, sub, files):
         lambda e: f"Record {problem}/{e['id']} by {author}, bound {short(e['bound'])}",
         f"Pull request #{pr}, checked by main at {checked_by}.")
     link = f"{SERVER}/{repo}/commit/{sha}" if sha else f"{SERVER}/{repo}/tree/data/submissions/{problem}/{entry['id']}"
+    first = data.ledger(problem)["submissions"][0]["id"] == entry["id"]
     renamed = "" if entry["id"] == sid else f" The name `{sid}` was taken, so it is stored as `{entry['id']}`."
-    return (announce(problem, author, entry, link) + renamed
+    return (announce(problem, author, entry, first, link) + renamed
             + " This pull request is closed because the files now live on the `data` branch." + credit(files["program.scm"]))

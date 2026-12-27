@@ -70,6 +70,8 @@ def check_file(path):
     with open(path, encoding="utf-8") as f:
         text = f.read()
     example = re.search(r"this prints (.*):\n;   (\(write .*\))\n", text)
+    if not example:  # it takes long, so the checker did not write an answer down
+        return None
     for name, command in SCHEMES.items():
         if (got := run(command, f"{text}\n{example.group(2)}\n")) != ([example.group(1)], True):
             return f"{path}: {name} prints {got} for the example"

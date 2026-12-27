@@ -7,21 +7,24 @@ import { proofFor } from "./proof.js";
 import { inputs, how, write } from "./inputs.js";
 import { alone } from "./scheme.js";
 import { noProof } from "./catalog.js";
+import { first } from "./board.js";
 
 const DRAWS = 100, LIMIT = 60; // random inputs in one go, and seconds before a run is stopped
 const PATIENCE = 3000; // milliseconds for the proved program that the answers are compared with
 const many = (p) => (noProof(p) ? { runs: p.inputsRun, kind: "possible" } : { runs: DRAWS, kind: "random" }); // what the second Run button does
 const count = (n) => n.toLocaleString("en-US");
+// What stands in the box of a problem that has no program yet.
+const empty = (p, entry) => `(define (${p.id} ${entry.takes.map((_, i) => "xyz"[i]).join(" ")})\n  0)`;
 
 // `entry` is the problem's file in site/inputs.
 export function tryIt(p, l, king, entry) {
-  const files = [...(king ? [["The record's program", `data/programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-${king.id}.scm`]] : []),
-    ["The starting program", `programs/${encodeURIComponent(p.id)}.scm`, `${p.id}-reference.scm`]];
+  const files = [["The record's program", king, "programs"], ["The starting program", first(l), "start"]].filter(([, s]) => s)
+    .map(([what, s, folder]) => [what, `data/${folder}/${encodeURIComponent(p.id)}.scm`, `${p.id}-${s.id}.scm`]);
   const { runs, kind } = many(p);
-  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, judge: p.judge, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record)}" data-runs="${runs}"><h2>Try your idea</h2>
-    <p>This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.${noProof(p) ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
+  return `<section class="try" data-try="${esc(p.id)}" data-facts="${esc(JSON.stringify({ id: p.id, maxSize: p.maxSize, forbids: p.forbids, severalAnswers: p.severalAnswers, sample: p.sample, module: p.module, inputsRun: p.inputsRun }))}" data-record="${esc(l.record ?? "")}" data-runs="${runs}"><h2>Try your idea</h2>
+    <p>${files.length ? `This is ${king ? "the program that holds the record" : "the starting program"}. Change it and run it.` : "There is no program here yet. Write one and run it."}${noProof(p) || !files.length ? "" : " It may really take fewer steps than was proved. Proving that beats the record too."}</p>
     <label for="try-program">Program</label>
-    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">Loading the program…</textarea></div>
+    <div class="editor"><pre aria-hidden="true"><code></code></pre><textarea id="try-program" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">${files.length ? "Loading the program…" : esc(empty(p, entry))}</textarea></div>
     <ul class="from">${files.map(([what, href, name]) => `<li>${what}: <button type="button" data-load="${esc(href)}">Load it</button> <a href="${esc(href)}" download="${esc(name)}">Download</a></li>`).join("")}</ul>
     <label for="try-input">Input <small>${esc(how(entry))}</small></label>
     <textarea id="try-input" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(p.sample)}</textarea>
@@ -33,30 +36,36 @@ export function tryIt(p, l, king, entry) {
 /* What a run shows */
 
 // The average over all the inputs is what the checker will find, so it can be held against the record.
-const beats = (r, record) => r.exact && cmp(`${r.steps}/${r.done}`, record) < 0;
-const against = (r, record) => (beats(r, record) ? `That <b class="good">beats the record</b>, ${num(record)}. Send this program with the file below.`
+const beats = (r, record) => r.exact && (!record || cmp(`${r.steps}/${r.done}`, record) < 0);
+const against = (r, record) => (beats(r, record) ? `${record ? `That <b class="good">beats the record</b>, ${num(record)}.` : "If it is right on all of them, it sets the record."} Send this program with the file below.`
   : `The record is ${num(record)}.`);
 // A long answer is cut short.
 const LONG = 1500;
 const value = (text) => `<code>${esc(text.length > LONG ? `${text.slice(0, LONG)} …` : text)}</code>`;
-const wrong = (r, judged) => `The program answers ${value(r.say)}.${r.should ? ` ${judged ? "A" : "The"} right answer is ${value(r.should)}.` : ""}`;
-const answered = (r, judged) => (r.right ? `<p><b class="good">Right.</b> The answer is ${value(r.say)}.</p>`
-  : r.right === false ? `<p><b class="bad">Wrong.</b> ${wrong(r, judged)}</p>`
+const wrong = (r) => `The program answers ${value(r.say)}. The right answer is ${value(r.should)}.`;
+const NOTHING = "No program is proved right for this problem yet, so there is nothing to compare it with.";
+// `some` is false where no program is proved yet.
+const answered = (r, some) => (r.right ? `<p><b class="good">Right.</b> The answer is ${value(r.say)}.</p>`
+  : r.right === false ? `<p><b class="bad">Wrong.</b> ${wrong(r)}</p>`
+  : r.should ? `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. A right answer is ${value(r.should)}, and this problem can have more than one.</p>`
+  : !some ? `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. ${NOTHING}</p>`
     : `<p><b>Can’t tell.</b> The program answers ${value(r.say)}. Checking that takes too long for an input this large. Try a smaller one.</p>`);
 // The same for a run on random inputs, some of which can be too large to check.
-function compared({ done, checked, small }) {
+function compared({ done, checked, small, other }, some) {
+  if (!some) return `<b>Can’t tell</b> whether it is right. ${NOTHING}`;
+  if (other) return `<b>Can’t tell</b> for ${other} of them: the proved program answers something else, and this problem can have more than one right answer.${checked ? ` Right on ${checked}.` : ""}`;
   if (checked === done) return `<b class="good">Right</b> on all ${done}.`;
   if (!checked && !small) return "<b>Can’t tell</b> whether it is right. Checking takes too long for inputs this large. Try a small one of your own.";
   return `<b class="good">Right</b> on ${[checked ? `${checked} of them` : "", small ? `${small} smaller ones` : ""].filter(Boolean).join(" and on ")}. ${checked ? `The other ${done - checked}` : `These ${done}`} are too large to check here.`;
 }
 
 export function outcome(r, facts, record) {
-  const { id, maxSize, judge } = facts;
+  const { id, maxSize } = facts;
   const all = facts.inputsRun > 0, more = `<a href="#/submit/${esc(id)}">How to send a ${all ? "program" : "proof"}</a>`;
   if (r.problem) return `<p>${esc(r.problem)}</p>`;
   if (r.refused) return `<p><b class="bad">This program cannot run:</b> ${esc(r.refused)}.</p>`;
   if (r.input !== undefined) {
-    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${r.fault ? esc(r.fault) : wrong(r, judge)}</p>
+    return `<p><b class="bad">${r.limit ? "Too much for this page" : r.fault ? "It stopped with an error" : "A wrong answer"}</b> on one of the ${all ? "" : "random "}inputs. ${r.fault ? esc(r.fault) : wrong(r)}</p>
       <p><button type="button" class="btn quiet" data-use="${esc(r.input)}">Put that input in the box</button></p>`;
   }
   if (r.fault) return `<p><b class="bad">${r.limit ? "This is too much for this page." : "The program stopped with an error."}</b> ${esc(r.fault)}</p>`;
@@ -64,11 +73,11 @@ export function outcome(r, facts, record) {
   if (r.done) {
     const average = r.steps / r.done;
     return `<p class="steps-taken"><strong>${average < 1000 ? num(`${r.steps}/${r.done}`) : count(Math.round(average))}</strong> steps on average over ${r.exact ? `all ${r.done} inputs` : `these ${r.done} random inputs`}</p>
-      <p>${compared(r)}</p>
-      <p>${r.exact ? against(r, record) : `This is an estimate from ${r.done} inputs. The record is ${num(record)}, over all of them.`} ${more}</p>${beats(r, record) ? `<p>This is its proof.lean:</p>${code(proofFor(facts, `${r.steps}/${r.done}`), lean)}` : ""}${size}`;
+      <p>${compared(r, record)}</p>
+      <p>${r.exact ? against(r, record) : `This is an estimate from ${r.done} inputs.${record ? ` The record is ${num(record)}, over all of them.` : ""}`} ${more}</p>${beats(r, record) ? `<p>This is its proof.lean:</p>${code(proofFor(facts, `${r.steps}/${r.done}`), lean)}` : ""}${size}`;
   }
-  return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r, judge)}
-    ${r.right === false ? "" : `<p>The record, ${num(record)}, is an average over all inputs. ${all ? "The other Run button works out yours." : more}</p>`}${size}`;
+  return `<p class="steps-taken"><strong>${count(r.steps)}</strong> ${r.steps === 1 ? "step" : "steps"} on this input</p>${answered(r, record)}
+    ${r.right === false ? "" : `<p>${record ? `The record, ${num(record)}, is an average over all inputs.` : "What counts is the average over all inputs."} ${all ? "The other Run button works out yours." : more}</p>`}${size}`;
 }
 
 /* The buttons */
@@ -88,8 +97,9 @@ export async function start(app) {
   const box = app.querySelector("[data-try]");
   if (!box) return;
   const kept = recall(box.dataset.try);
-  if (kept === null) await load(box, box.querySelector("[data-load]").dataset.load);
-  else { box.querySelector("#try-program").value = kept; color(box); }
+  const offered = box.querySelector("[data-load]");
+  if (kept === null && offered) await load(box, offered.dataset.load);
+  else { if (kept !== null) box.querySelector("#try-program").value = kept; color(box); }
 }
 
 // The box's own text is see-through. The same text lies under it in color and
@@ -145,7 +155,8 @@ function run(box, many) {
   };
   worker.onerror = (e) => { e.preventDefault(); show({ problem: "This run is too much for the browser, so it was stopped." }); };
   // The first program on offer is the one that holds the record, or the starting one. Both are proved.
-  const proved = new URL(box.querySelector("[data-load]").dataset.load, document.baseURI).href;
+  // A new problem has neither.
+  const offered = box.querySelector("[data-load]"), proved = offered && new URL(offered.dataset.load, document.baseURI).href;
   worker.postMessage({ facts, program: box.querySelector("#try-program").value, proved, input: many ? null : input, draws: Number(runs), patience: PATIENCE });
   clock = setTimeout(() => cut("Stopped after a minute"), LIMIT * 1000);
   box.querySelector("[data-stop]").onclick = () => cut("Stopped");

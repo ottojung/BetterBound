@@ -116,14 +116,17 @@ def prelude : String := "(define (vector->number v)
 "
 
 /-- The program as a file that an ordinary R5RS Scheme runs: `title` as comments, a call on an
-example with its answer, the prelude, and the program, in the words of `text` if there is one. -/
-def Program.file (p : Program) (title : List String) (sample : List Data) (answer : Data)
-    (text : String := p.text) : String :=
+example with its answer if that is known, the prelude, and the program in the words of `text`. -/
+def Program.file (p : Program) (title : List String) (sample : List Data) (answer : Option Data)
+    (text : String) : String :=
   let name := (p.getLast?.map (·.name)).getD "?"
   String.join (title.map ("; " ++ · ++ "\n")) ++
   ";\n" ++
   "; This file runs in any R5RS Scheme. vector->number and number->vector are not part of\n" ++
-  "; R5RS, so they are defined first. For example, this prints " ++ answer.written ++ ":\n" ++
+  "; R5RS, so they are defined first. " ++
+  (match answer with
+    | some d => s!"For example, this prints {d.written}"
+    | none => "This prints the answer to one input") ++ ":\n" ++
   ";   (write (" ++ " ".intercalate (name :: sample.map Data.text) ++ "))\n\n" ++
   prelude ++ "\n" ++ text
 

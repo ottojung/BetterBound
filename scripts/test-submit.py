@@ -107,9 +107,9 @@ with tempfile.TemporaryDirectory() as tmp:
         with open(f"{tmp}/bin/{name}", "w") as f:
             f.write(text)
         os.chmod(f"{tmp}/bin/{name}", 0o755)
-    env = {**os.environ, "PATH": f"{tmp}/bin:{os.environ['PATH']}", "PLAY": f"{tmp}/play.json"}
+    env = {**os.environ, "BB_DATA": f"{ROOT}/test-data", "PATH": f"{tmp}/bin:{os.environ['PATH']}", "PLAY": f"{tmp}/play.json"}
     folder = f"{tmp}/mine"
-    with open(f"{ROOT}/test-submissions/count-ones/reference/program.scm", "rb") as f:
+    with open(f"{ROOT}/test-data/submissions/count-ones/starting-program/program.scm", "rb") as f:
         program = f.read()
     with open(f"{folder}/program.scm", "wb") as f:
         f.write(program)
@@ -118,8 +118,10 @@ with tempfile.TemporaryDirectory() as tmp:
         out = subprocess.run(["git", "hash-object", "--stdin"], input=program + proof, capture_output=True)
         return "count-ones-mine-" + out.stdout.decode()[:8]
 
-    with open(f"{ROOT}/test-submissions/count-ones/reference/proof.lean", "rb") as f:
-        proof = f.read()  # what is written for a folder without one
+    # What is written for a folder without a proof.
+    proof = subprocess.run(["node", f"{ROOT}/scripts/try-program.mjs", "--proof", "count-ones", f"{folder}/program.scm"],
+                           env=env, check=True, capture_output=True).stdout
+    check("the written proof has the average", b"CountOnes.problem program 41009 256" in proof, proof.decode())
     BRANCH = branch(proof)
 
     def play(*args, **start):

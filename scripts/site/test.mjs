@@ -1,12 +1,12 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cmp, sub, ratio, lowest, short, percent, axisLabel } from "../../site/js/num.js";
-import { standings, holder, board } from "../../site/js/board.js";
+import { standings, holder, first, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
 import { at, meter, DONE, EVENTS, LENGTH } from "../../site/js/meter.js";
 import { steps } from "../../site/js/steps.js";
@@ -91,16 +91,14 @@ assert.ok(board(named).includes("2 records, the last one 14.3% lower</small>") &
 // Only the front page's choice of examples (featured, first) singles problems out.
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const problems = JSON.parse(read("site/problems.json")), words = JSON.parse(read("site/words.json"));
-const FIELDS = ["budget", "forbids", "id", "initialRecord", "inputsRun", "judge", "maxSize", "module", "problemConst", "sample", "sampleAnswer", "summary", "title"];
+const FIELDS = ["budget", "forbids", "id", "inputsRun", "maxSize", "module", "problemConst", "sample", "severalAnswers", "summary", "title"];
 const WORDS = ["by", "examples", "featured", "first", "hint", "likely", "plain", "rules", "start", "topic", "win"];
 for (const p of problems) assert.deepEqual(Object.keys(p).sort(), FIELDS, `${p.id}: the registry's fields`);
 assert.deepEqual(Object.keys(words).sort(), problems.map((p) => p.id).sort(), "words for exactly the registry's problems");
-for (const p of problems) {
-  for (const file of [`site/programs/${p.id}.scm`, `test-submissions/${p.id}/reference/program.scm`, `test-submissions/${p.id}/reference/proof.lean`]) assert.ok(existsSync(new URL(file, root)), file);
-}
 for (const [id, w] of Object.entries(words)) {
   assert.deepEqual(Object.keys(w).sort(), WORDS, `${id}: the words' fields`);
-  for (const k of ["by", "topic", "plain", "likely", "start", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
+  for (const k of ["by", "topic", "plain", "likely", "hint"]) assert.ok(typeof w[k] === "string" && w[k], `${id}: ${k}`);
+  assert.equal(typeof w.start, "string", id); // empty until the board has a program to describe
   assert.ok(w.win in WINS && typeof w.featured === "boolean" && typeof w.first === "boolean", id);
   assert.ok(w.examples.length && w.rules.every((r) => r.name && r.text), id);
 }
@@ -114,12 +112,23 @@ for (const c of shut) {
 }
 for (const win of ["program", "proof"]) assert.equal(Object.values(words).filter((w) => w.featured && w.win === win).length, 1, `one front page example of ${win}`);
 
+// What takes a while is tried on the newest problems, which come last, and on some of the
+// others, so that this takes as long with thousands of them.
+const sampled = problems.length <= 100 ? [] : Array.from({ length: 48 }, () => problems[Math.floor(Math.random() * (problems.length - 50))]);
+const some = problems.length <= 100 ? problems : [...new Set([...problems.slice(0, 2), ...sampled, ...problems.slice(-50)])];
+if (sampled.length) console.log(`tried at random: ${sampled.map((p) => p.id).join(" ")}`);
+
+// The problems that the tests below name.
+const TRIED = ["contains-one", "count-ones", "edit-distance", "erdos-straus", "goldbach", "greatest-common-divisor", "grid-product", "josephus", "look-up", "multiply", "palindrome", "prime",
+  "reach", "repeated-number", "repeated-number-in-place", "sort-bytes", "three-friends", "three-in-a-row", "three-sat"];
+
 // Every problem can be tried out: it has the same fields, its inputs can be
 // written and read back, and those drawn at random are inputs of the problem.
 assert.deepEqual(readdirSync(new URL("site/inputs/", root)).sort(), problems.map((p) => `${p.id}.js`).sort(), "site/inputs has exactly the registry's problems");
-const INPUTS = Object.fromEntries(await Promise.all(problems.map(async (p) => [p.id, await inputs(p.id)])));
-for (const p of problems) {
+const INPUTS = Object.fromEntries(await Promise.all([...new Set([...some, ...problems.filter((p) => TRIED.includes(p.id))])].map(async (p) => [p.id, await inputs(p.id)])));
+for (const p of some) {
   const entry = INPUTS[p.id];
+  assert.equal(entry.every ? new Set(entry.every().map(write)).size : 0, p.inputsRun, `${p.id}: the inputs that are run`);
   assert.deepEqual(Object.keys(entry).sort(), ["also", "draw", "every", "takes"], `${p.id}: the fields of its inputs`);
   assert.ok(/^(an?|two|three) /.test(kinds(entry)), `${p.id}: ${kinds(entry)}`);
   for (const wrong of ["", "?", "(vector", "yes", "1 2 3 4", "#t #t #t #t", "(vector 1 (vector))", "(= 1)", "(vector-ref (vector) 0)"]) assert.throws(() => readInputs(entry, p.sample, wrong), Misread, `${p.id}: ${wrong}`);
@@ -185,36 +194,12 @@ assert.throws(() => expressions(")"), Refused);
     ["(define (f n) (let* ((v (vector n))) (vector-set! v 0 v) v))", /in one another/]]) assert.match(said(source, 5), why, source);
 }
 
-// One press of Run, with the starting program to compare with.
-const file = (id) => alone(read(`site/programs/${id}.scm`)), fact = (id) => problems.find((p) => p.id === id);
-const press = (id, source, input, extra) => attempt({ facts: { ...fact(id), ...extra }, entry: INPUTS[id], program: source, proved: file(id), input, draws: 20, patience: 1000 }, () => {});
-
-// A downloaded file is the comments, the two definitions and the program.
-for (const p of problems) {
-  assert.ok(!file(p.id).includes("number->vector n)\n  (if (< n 0)") && read(`site/programs/${p.id}.scm`).endsWith(file(p.id)), p.id);
-  assert.equal(alone(file(p.id)), file(p.id));
-}
-
-// Where the checker runs every input, the page runs the same ones: the average of the
-// proved reference program is the starting record.
-for (const p of problems) {
-  const { every } = INPUTS[p.id];
-  assert.equal(every ? new Set(every().map(write)).size : 0, p.inputsRun, `${p.id}: the inputs that are run`);
-  if (!every) continue;
-  const r = press(p.id, file(p.id), null);
-  assert.ok(r.exact && r.done === p.inputsRun && cmp(`${r.steps}/${r.done}`, p.initialRecord) === 0, `${p.id}: ${JSON.stringify(r)}`);
-}
-
-// The examples on the problems' pages say what the proved programs answer, or another right
-// answer.
-for (const p of problems) {
-  const answered = ["sample", "sampleAnswer"].map((k) => p[k]), run = prepare(program(file(p.id)));
-  for (const [asked, told] of words[p.id].examples) {
-    const args = readInputs(INPUTS[p.id], p.sample, asked), answer = text(run(args).answer), told2 = told.replace(/, \S.*$/s, "");
-    if (told2 !== answer) assert.ok(p.judge && prepare(program(p.judge))([...args, ...readInputs({ takes: [{ one: "x", fits: () => true }], also: () => "" }, "", told2)]).answer === true, `${p.id}: ${asked} gives ${answer}, not ${told}`);
-  }
-  assert.equal(text(run(readInputs(INPUTS[p.id], p.sample, answered[0])).answer).replaceAll("(vector", "#(").replaceAll("#( ", "#("), answered[1], `${p.id}: the answer to its sample`);
-}
+// One press of Run, with the program that a board started with to compare with. These boards are
+// copies of real ones; test-boards.mjs looks at them, and at others as they are now.
+const ledgerOf = (id) => JSON.parse(read(`test-data/problems/${id}/ledger.json`));
+const r5rs = (id) => read(`test-data/submissions/${id}/${first(ledgerOf(id)).id}/r5rs.scm`);
+const file = (id) => alone(r5rs(id)), fact = (id) => problems.find((p) => p.id === id);
+const press = (id, source, input, extra, proved = file(id)) => attempt({ facts: { ...fact(id), ...extra }, entry: INPUTS[id], program: source, proved, input, draws: 20, patience: 1000 }, () => {});
 const mean = (id, measure) => { let sum = 0; for (let i = 0; i < 20000; i++) sum += measure(INPUTS[id].draw(Math.random)); return sum / 20000; };
 const cells = ([v]) => v.length, itself = ([n]) => n;
 for (const [id, measure, expected] of [["contains-one", cells, 1], ["repeated-number", cells, 100], ["palindrome", cells, 1000],
@@ -226,10 +211,11 @@ for (const [id, measure, expected] of [["contains-one", cells, 1], ["repeated-nu
 
 // What a visitor sees after a run, in every case.
 const tried = (id, source, input, extra) => outcome(press(id, source, input, extra), { ...fact(id), ...extra }, "27/2");
+// On a problem that has no program yet.
+const unmatched = (id, source, input) => outcome(press(id, source, input, {}, null), fact(id), "");
 // It takes one step more than the starting program, so its answers have to be compared.
 const longer = (id) => { const p = program(file(id)).at(-1); return `${file(id)}\n(define (longer ${p.params.join(" ")}) (let* ((answer (${p.name} ${p.params.join(" ")}))) answer))`; };
-// Whether 1/a + 1/b + 1/c is 1/2 + 1/5 + 1/10, which is one of the ways to write 4/5.
-const JUDGE = "(define (judge n answer) (if (= (vector-length answer) 3) (if (= (vector-ref answer 0) 2) (if (= (vector-ref answer 1) 5) (= (vector-ref answer 2) 10) #f) #f) #f))";
+// Another way to write 4/5 than the starting program's.
 const OTHER = "(define (f n) (vector 2 5 10))";
 for (const [html, expected] of [
   [tried("sort-bytes", file("sort-bytes"), "(vector 200 3 77)"), /<strong>255<\/strong> steps on this input.*Right.*<code>\(vector 3 77 200\)<\/code>.*record, 13\.5, is an average.*How to send a proof.*Size 74 of 1,000 words/s],
@@ -245,19 +231,22 @@ for (const [html, expected] of [
   [tried("contains-one", file("contains-one"), "(vector <img>)"), /cannot be read: &#39;&lt;img&gt;&#39; is not a value/],
   [tried("prime", file("prime"), "97", { maxSize: 30 }), /it has \d+ words, and this problem allows 30/],
   [tried("prime", "(define (f x y) #t)", "97"), /its last procedure, f, takes 2 inputs, and this problem has 1/],
-  [tried("prime", read("site/programs/prime.scm"), "97"), /it begins with the definitions of vector-&gt;number/],
-  [tried("repeated-number-in-place", "(define (f x) (= 0 (vector-length (vector x))))", "(vector 1)"), /does not allow make-vector, .* or .*, and the program uses vector\./],
+  [tried("prime", r5rs("prime"), "97"), /it begins with the definitions of vector-&gt;number/],
+  [unmatched("repeated-number-in-place", "(define (f x) (= 0 (vector-length (vector x))))", "(vector 1)"), /does not allow make-vector, .* or .*, and the program uses vector\./],
   // The proved program is too slow for this.
   [tried("goldbach", "(define (f x) #t)", "9000000000000000000"), /Can’t tell.*answers <code>#t<\/code>.*Try a smaller one/s],
   [tried("goldbach", "(define (f x) #t)", null), /Right<\/b> on [1-9]\d* smaller ones?\. These 20 are too large/],
   [tried("goldbach", "(define (f x) #f)", null), /A wrong answer.*The program answers <code>#f<\/code>\. The right answer is <code>#t/s],
   [tried("goldbach", longer("goldbach"), "20"), /Right.*#t/s],
   [outcome({ done: 100, steps: 900, exact: false, words: 9, checked: 3, small: 100 }, fact("prime"), "9"), /Right<\/b> on 3 of them and on 100 smaller ones\. The other 97 are too large/],
-  // Where several answers can be right, a proved program judges them.
-  [tried("erdos-straus", OTHER, "5", { judge: JUDGE }), /Right.*\(vector 2 5 10\)/s],
-  [tried("erdos-straus", "(define (f n) (vector 2 5 11))", "5", { judge: JUDGE }), /Wrong.*\(vector 2 5 11\).*A right answer is <code>\(vector/s],
-  [tried("erdos-straus", "(define (f n) 7)", "5", { judge: JUDGE }), /Wrong.*answers <code>7</s],
-  [tried("erdos-straus", OTHER, null, { judge: "(define (judge n answer) #t)" }), /Right/],
+  // Where several answers can be right, one that differs is not called wrong.
+  [tried("erdos-straus", OTHER, "5"), /Can’t tell.*\(vector 2 5 10\).*A right answer is <code>\(vector 2 4 20\).*more than one/s],
+  [tried("erdos-straus", longer("erdos-straus"), "5"), /Right.*\(vector 2 4 20\)/s],
+  [tried("erdos-straus", OTHER, null), /Can’t tell<\/b> for [1-9]\d* of them: the proved program answers something else/],
+  // Nothing to compare with.
+  [unmatched("prime", "(define (f x) #t)", "97"), /Can’t tell.*answers <code>#t<\/code>.*No program is proved right for this problem yet.*What counts is the average/s],
+  [unmatched("prime", "(define (f x) #t)", null), /Can’t tell<\/b> whether it is right.*an estimate from 20 inputs\. <a/s],
+  [unmatched("count-ones", file("count-ones"), null), /all 256 inputs.*Can’t tell.*it sets the record.*Certified CountOnes\.problem program/s],
 ]) { assert.match(html, expected); assert.ok(!/<img>|undefined|NaN|\[object/.test(html), html); }
 
 // "How it works" says that a whole interpreter takes less than 50 lines.
@@ -265,7 +254,6 @@ assert.ok(read("scripts/scheme.py").split('"""')[2].split("\n").filter((l) => l.
 
 // Colors never change a program: without its tags, the painted text is the text.
 const unpainted = (html) => html.replace(/<\/?span[^>]*>/g, "");
-for (const p of problems) assert.equal(unpainted(scheme(read(`site/programs/${p.id}.scm`))), esc(read(`site/programs/${p.id}.scm`)), p.id);
 for (const text of ["", "(define (f x) \"<img>", "; <b>&\n)(\t12a -3 \"", "-- a\ndef x := scheme! \"(define (f x) 1)\" <-\n--"]) {
   assert.equal(unpainted(scheme(text)), esc(text));
   assert.equal(unpainted(lean(text)), esc(text));
@@ -279,24 +267,26 @@ assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
 for (const doc of ["CONTRIBUTING.md", "docs/submitting.md"]) assert.ok(read(doc).includes(`about ${gigabytes} GB`), doc);
 
-// Every page renders: with empty boards, and with a submission on each problem.
-const bare = { ...problems[0], id: "bare", title: "Another problem", initialRecord: "50" };
-const all = [...problems, bare];
+// Every page renders: on new boards, on those that only have the program they started with, and
+// on those where somebody lowered the record.
+const bare = { ...problems[0], id: "bare", title: "Another problem" };
+const all = [...some, bare], NEW = 0, STARTED = 1, BEATEN = 2;
 INPUTS.bare = INPUTS[problems[0].id];
 const allWords = { ...words, bare: { ...words[problems[0].id], featured: false } };
-const empty = (p) => ({ initialRecord: p.initialRecord, record: p.initialRecord, issued: "0", balances: [], submissions: [] });
-const beaten = (p) => ({ initialRecord: p.initialRecord, record: "1", issued: sub(p.initialRecord, "1"),
-  balances: [{ account: "alice", points: sub(p.initialRecord, "1") }],
-  submissions: [{ ...s("a", "alice", p.initialRecord, "1", sub(p.initialRecord, "1")), agent: "Claude <Code>", model: null }] });
+const LEDGERS = [
+  { initialRecord: null, record: null, issued: "0", balances: [], submissions: [] },
+  { initialRecord: "101/2", record: "101/2", issued: "0", balances: [], submissions: [{ ...s("start", "erin", "101/2", "101/2", "0"), agent: null, model: null }] },
+  { initialRecord: "101/2", record: "1", issued: "99/2", balances: [{ account: "alice", points: "99/2" }],
+    submissions: [s("start", "erin", "101/2", "101/2", "0"), { ...s("a", "alice", "101/2", "1", "99/2"), agent: "Claude <Code>", model: null }] }];
 // What data/problems.json says of a problem, as scripts/site/build.py writes it.
 const lineOf = (p, w, l) => { const king = holder(l) || null; return { id: p.id, title: p.title, inputsRun: p.inputsRun, plain: w.plain, topic: w.topic, win: w.win, featured: w.featured, first: w.first,
   rules: w.rules.map((r) => r.name), start: l.initialRecord, record: l.record, submissions: l.submissions.length, king: king && { account: king.account, recordedAt: king.recordedAt } }; };
-const site = (withSubmission) => {
-  const boards = Object.fromEntries(all.map((p) => [p.id, { problem: p, words: allWords[p.id], closed: null, ledger: withSubmission ? beaten(p) : empty(p) }]));
+const site = (state) => {
+  const boards = Object.fromEntries(all.map((p) => [p.id, { problem: p, words: allWords[p.id], closed: null, ledger: LEDGERS[state] }]));
   const lines = Object.values(boards).map((b) => lineOf(b.problem, b.words, b.ledger)), one = boards[problems[0].id];
   return { boards, lines, url: "https://example.org/", closed: [], trial: true,
-    front: { problems: lines.length, open: withSubmission ? 0 : lines.length, easy: 7, topics: topics(lines), rows: lines.slice(0, 6),
-      newest: withSubmission ? [{ ...one.ledger.submissions[0], problem: { id: one.problem.id, title: one.problem.title } }] : [] },
+    front: { problems: lines.length, open: state === STARTED ? lines.length : 0, easy: 7, topics: topics(lines), rows: lines.slice(0, 6),
+      newest: state === BEATEN ? [{ ...one.ledger.submissions[1], problem: { id: one.problem.id, title: one.problem.title } }] : [] },
     queue: { paused: false, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: 0, waiting: [] },
     setupGB: Number(gigabytes), dataCommit: "abc", repository: "ottojung/BetterBound" };
 };
@@ -305,11 +295,20 @@ const PROGRAM = "; what it is\n(define (f x) \"<img>\")\n";
 {
   const out = mkdtempSync(join(tmpdir(), "site-"));
   execFileSync("python3", ["scripts/site/build.py", "--data", "test-data", "--out", out], { cwd: fileURLToPath(root), stdio: "ignore" });
-  const built = (path) => JSON.parse(readFileSync(join(out, "data", path), "utf8")), { boards, ...st } = site(false), theirs = built("site.json");
-  assert.deepEqual(built("problems.json"), [...st.lines.filter((e) => e.featured), ...st.lines.filter((e) => !e.featured)].filter((e) => e.id !== "bare"));
-  for (const p of problems) assert.deepEqual(built(`boards/${p.id}.json`), boards[p.id], p.id);
+  const built = (path) => JSON.parse(readFileSync(join(out, "data", path), "utf8")), { boards, ...st } = site(NEW), theirs = built("site.json");
+  // test-data has a few boards, and all other problems are new.
+  const real = readdirSync(new URL("test-data/problems/", root)), other = (id) => id !== "bare" && !real.includes(id);
+  const mine = [...st.lines.filter((e) => e.featured), ...st.lines.filter((e) => !e.featured)].filter((e) => other(e.id));
+  if (some === problems) assert.deepEqual(built("problems.json").filter((e) => other(e.id)), mine);
+  for (const p of some.filter((x) => other(x.id))) assert.deepEqual(built(`boards/${p.id}.json`), boards[p.id], p.id);
+  for (const id of real) {
+    const b = built(`boards/${id}.json`), l = ledgerOf(id), { program } = built(`submissions/${id}/0.json`)[l.submissions.findIndex((x) => x.id === first(l).id)];
+    assert.deepEqual([b.ledger.record, b.ledger.submissions.map((x) => [x.id, x.points])], [l.record, l.submissions.map((x) => [x.id, x.points])], id);
+    assert.ok(readFileSync(join(out, "data", "start", `${id}.scm`), "utf8") === r5rs(id) && program === r5rs(id), id);
+    assert.ok(readFileSync(join(out, "agents", `${id}.txt`), "utf8").includes(`${id}/${first(l).id}/proof.lean`), id);
+  }
   delete st.lines;
-  for (const [mine, other] of [[st, theirs], [st.front, theirs.front]]) assert.deepEqual(Object.keys(mine).filter((k) => !(k in other)), []);
+  for (const [here, there] of [[st, theirs], [st.front, theirs.front]]) assert.deepEqual(Object.keys(here).filter((k) => !(k in there)), []);
   assert.deepEqual(theirs.front.topics, topics(built("problems.json")));
   // The front page shows no problem twice, and its examples are the ones that the list puts first.
   const shown = [...theirs.front.rows.map((e) => e.id), ...KINDS.map(([, id]) => id)];
@@ -331,8 +330,8 @@ const submission = (st, gh, id, sid) => {
 };
 const gh = (path) => `https://github.com/ottojung/BetterBound/${path}`;
 const clean = (page, what) => { const bad = /.{0,80}(undefined|NaN|\[object).{0,40}/.exec(page.html); assert.ok(page.html.length > 0 && !bad, `${what}: ${bad?.[0]}`); };
-for (const full of [false, true]) {
-  const st = site(full);
+for (const state of [NEW, STARTED, BEATEN]) {
+  const st = site(state), full = state === BEATEN;
   for (const [what, page] of Object.entries({ home: home(st), how: how(st, gh), catalog: catalog(st, ""), agents: agents(st, gh), support: support(st, gh), rules: rules(st, gh) })) clean(page, what);
   for (const p of all) {
     const page = problem(st, gh, p.id);
@@ -350,24 +349,26 @@ for (const full of [false, true]) {
       const download = /href="data:text\/plain;charset=utf-8,([^"]*)" download="([^"]*)"/.exec(submission(st, gh, p.id, "a").html);
       assert.deepEqual([decodeURIComponent(download[1]), download[2]], [PROGRAM, `${p.id}-a.scm`], "the program can be saved as it is");
       for (const html of [page.html, submission(st, gh, p.id, "a").html]) {
-        assert.ok(html.includes("with Claude &lt;Code&gt;") && html.includes(`${percent(p.initialRecord, "1")} lower`), p.id);
+        assert.ok(html.includes("with Claude &lt;Code&gt;") && html.includes(`${percent("101/2", "1")} lower`), p.id);
       }
     }
   }
   for (const p of all) {
     const html = problem(st, gh, p.id).html;
-    assert.ok(html.includes(esc(allWords[p.id].start)) && html.includes(`programs/${p.id}.scm`), p.id);
+    for (const part of [esc(allWords[p.id].start), `data/start/${p.id}.scm`]) assert.equal(html.includes(part), state !== NEW, p.id);
+    assert.equal(/There is no program here yet/.test(html) && /no record yet/.test(html), state === NEW, p.id);
   }
 }
 
 // Every submission is the same two files. Where every input is run, the page writes the proof.
-const few = problems.filter((p) => p.inputsRun > 0), unmarked = (html) => html.replace(/<[^>]*>/g, "");
-assert.ok(few.length && few.length < problems.length);
-for (const p of problems) {
-  const guide = submit(site(false), gh, p.id).html, page = problem(site(false), gh, p.id).html, one = submission(site(true), gh, p.id, "a").html;
+const few = all.filter((p) => p.inputsRun > 0), unmarked = (html) => html.replace(/<[^>]*>/g, "");
+assert.ok(few.length && few.length < all.length);
+const started = site(STARTED), beaten = site(BEATEN);
+for (const p of some) {
+  const guide = submit(started, gh, p.id).html, page = problem(started, gh, p.id).html, one = submission(beaten, gh, p.id, "a").html;
   const program = p.inputsRun > 0;
   for (const name of ["program.scm", "proof.lean"]) assert.ok(guide.includes(`submissions/${p.id}/your-folder-name/${name}`) && one.includes(`submissions/${p.id}/a/${name}`), p.id);
-  assert.equal(unmarked(guide).includes(esc(proofFor(p, p.initialRecord))), program, p.id);
+  assert.equal(unmarked(guide).includes(esc(proofFor(p, "101/2"))), program, p.id);
   assert.equal(guide.includes("lake build"), !program, p.id);
   assert.equal(page.includes(`all ${p.inputsRun} possible inputs`), program, p.id);
   assert.equal(one.includes("Lean ran the program on all"), program, p.id);
@@ -375,14 +376,14 @@ for (const p of problems) {
 
 // The trial is named while it lasts, and nowhere after it.
 for (const trial of [true, false]) {
-  const st = { ...site(false), trial };
+  const st = { ...site(STARTED), trial };
   for (const page of [home(st), rules(st, gh), submit(st, gh, problems[0].id), submit(st, gh, few[0].id)]) assert.equal(/until the public launch|public launch\./i.test(page.html), trial, page.title);
 }
 
 // A closed board: its page has the records and says why it closed, and nothing invites
 // anybody to beat it. No list, choice or count of the open problems has it.
 {
-  const st = site(true), p = problems[0], shut = { closedAt: "2027-01-02", why: "It <b>missed</b> a case.", next: problems[1].id, nextTitle: problems[1].title, commit: "0".repeat(40) };
+  const st = site(BEATEN), p = problems[0], shut = { closedAt: "2027-01-02", why: "It <b>missed</b> a case.", next: problems[1].id, nextTitle: problems[1].title, commit: "0".repeat(40) };
   const left = st.lines.filter((e) => e.id !== p.id), one = { ...st, lines: left, front: { ...st.front, rows: left.slice(0, 6), newest: [] },
     boards: { ...st.boards, [p.id]: { ...st.boards[p.id], closed: shut } }, closed: [{ id: p.id, title: p.title, closedAt: shut.closedAt, record: "1" }] };
   const page = problem(one, gh, p.id), text = page.html;
@@ -399,7 +400,7 @@ for (const trial of [true, false]) {
 const openedAt = "2026-12-24T17:00:00Z", waiting = ["its turn", "daily limit", "their check", "pause", "<img>"].map((waitingFor, i) =>
   ({ pr: 40 + i, account: "<img>", problem: [problems[0].id, "<img>", null][i % 3], title: [problems[0].title, null, null][i % 3], id: "x", openedAt, waitingFor }));
 for (const [paused, open] of [[false, []], [true, []], [false, waiting], [true, waiting]]) {
-  const st = { ...site(false), queue: { paused, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: open.length * 300, waiting: open } };
+  const st = { ...site(STARTED), queue: { paused, perAccountPerDay: 10, mostPerAccountPerDay: 50, othersPerDay: 50, waitDays: 3, count: open.length * 300, waiting: open } };
   clean(queue(st, gh), "queue");
   assert.ok(!(queue(st, gh).html + line(st)).includes("<img>"));
 }
@@ -410,7 +411,7 @@ const list = entries(Array.from({ length: 60 }, (_, i) => lineOf({ ...bare, id: 
   ...{ 7: { featured: true, topic: "Sorting" }, 8: { topic: "Text", win: "proof" },
     10: { topic: "Primes", win: "both", rules: [{ name: "Tiny programs", text: "x" }] } }[i] }, i === 9 ? ledger : { ...ledger, submissions: [], balances: [] })));
 const found = (query) => select(list, parse(query)).map((e) => e.id);
-assert.deepEqual(select(entries(site(false).lines), parse("proof=none")).map((e) => e.id).sort(), few.map((p) => p.id).sort());
+assert.deepEqual(select(entries(site(STARTED).lines), parse("proof=none")).map((e) => e.id).sort(), few.map((p) => p.id).sort());
 assert.deepEqual(found("q=task+8"), ["p8"].concat(found("q=task+8").slice(1)));
 assert.deepEqual(found("topic=Text"), ["p8"]);
 assert.deepEqual(found("win=proof&q=nothing"), []);
@@ -441,7 +442,7 @@ for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=pr
   }
   assert.equal(standings(crowd).length, 700);
   assert.equal(standings(crowd)[0].account, holder(crowd).account);
-  const page = problemPage(site(false), gh, { problem: bare, words: allWords.bare, closed: null, ledger: crowd }, INPUTS.bare).html;
+  const page = problemPage(site(STARTED), gh, { problem: bare, words: allWords.bare, closed: null, ledger: crowd }, INPUTS.bare).html;
   assert.ok(page.length < 400000, `the page of a crowded board has ${page.length} characters`);
   assert.ok(page.includes("Show 100 more") && page.includes("3,000 submissions, oldest to newest") && page.includes("13 submissions&lt;/b&gt;"));
 }

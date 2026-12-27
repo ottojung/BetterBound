@@ -26,7 +26,7 @@ source: @ottojung
 kind: accepted-trade-off
 
 Points are absolute reductions, so the first, easiest improvements over
-the reference usually earn most of a problem's supply, and late, hard
+the first program usually earn most of a problem's supply, and late, hard
 improvements earn comparatively little.
 
 $id-1424730053106433

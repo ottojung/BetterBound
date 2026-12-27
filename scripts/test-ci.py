@@ -8,6 +8,7 @@ Run from the repository root after `lake build bb-ledger`. LEDGER_TOOL can name 
 
 import datetime
 import fractions
+import importlib.util
 import json
 import os
 import shutil
@@ -43,6 +44,8 @@ site_builds = []  # the builds of the website
 broken = {}  # {"errors": …} when GitHub answers only in part
 left, rest = 1000, 0  # requests to GitHub left in this hour, and how many seconds are left of it
 ACCOUNTS = {"alice": 1, "bob": 2, "carol": 3, "dave": 4, "owner": 5}
+START = 162932420  # the starting record of sort-bytes
+R5RS = "; For example, this prints 0:\n;   (write (main))\n(define (main) 0)\n"  # like the checker writes it
 
 
 def run_at(stamp):
@@ -66,7 +69,7 @@ def pull(number, who, path, program=b"(define (f x) x)\n", num=None, den=1, acce
     if num is not None:
         _, problem, sid = path.split("/")
         v = {"accepted": accepted, "reason": "accepted" if accepted else "a sorry ~~~ @everyone", "problem": problem,
-             "bound": str(fractions.Fraction(num, den)), "r5rs": "(define (main) 0)\n", "checkers": ["Lean", "con-ron"],
+             "bound": str(fractions.Fraction(num, den)), "r5rs": R5RS, "checkers": ["Lean", "con-ron"],
              "budget": 9, "heartbeats": 5, "axioms": [] if accepted else ["sorryAx"]}
         digests = verify.digests(files[f"{number:040x}"])
         results[f"{number:040x}"] = [{"attestation": {"bundle": {"signed": number}}, "verificationResult": {
@@ -171,7 +174,7 @@ def fake_attestations(file, repo, sha):
 
 
 verify.attestations = fake_attestations
-verify.same_checker_as_main = lambda main: lambda commit: commit == "1" * 40
+verify.same_checker_as_main = lambda main: lambda commit, problem: commit == "1" * 40
 
 fail = 0
 
@@ -192,8 +195,8 @@ def sweep():
     return {int(p.split("/")[-2]): b["body"] for m, p, b in calls if m == "POST" and p.endswith("/comments")}
 
 
-def submit(problem, sid, author, num, program=b"(define (f x) x)\n"):
-    pull(1, author, f"submissions/{problem}/{sid}", program, num)
+def submit(problem, sid, author, num, program=b"(define (f x) x)\n", den=1):
+    pull(1, author, f"submissions/{problem}/{sid}", program, num, den)
     return sweep().get(1, "")
 
 
@@ -205,12 +208,26 @@ def on_data(*parts):
         return None
 
 
+def record_by(problem):
+    """Whose submission was the first with the bound that is the record now."""
+    led = on_data("problems", problem, "ledger.json")
+    return next(s["account"] for s in led["submissions"] if s["bound"] == led["record"])
+
+
 def mistakes(data=None):
     """The mistakes in the records: those on the data branch, or in a folder."""
     return check_data.check(records(data or databranch.DATA_DIR), databranch.boards())
 
 
-# An ordinary problem goes straight on the board.
+# The first submission to a problem starts its board, and earns nothing.
+said = submit("contains-one", "start", "erin", 55, den=2)
+led = on_data("problems", "contains-one", "ledger.json")
+check("the first submission sets the starting record", led["initialRecord"] == led["record"] == "55/2" and not led["balances"]
+      and said.startswith("Accepted. This is the first program on `contains-one`") and not mistakes())
+check("a problem without one has no record", {e["id"]: e["record"] for e in on_data("index.json")}["sort-bytes"] is None)
+submit("sort-bytes", "start", "erin", START)
+
+# After that a better one goes straight on the board.
 submit("contains-one", "a", "alice", 10)
 led = on_data("problems", "contains-one", "ledger.json")
 check("a result on contains-one is recorded", led and led["record"] == "10")
@@ -219,7 +236,7 @@ check("a result on contains-one is recorded", led and led["record"] == "10")
 submit("sort-bytes", "b", "bob", 50)
 led = on_data("problems", "sort-bytes", "ledger.json")
 check("a result on sort-bytes is recorded at once", led and led["record"] == "50"
-      and led["balances"] == [{"account": "bob", "points": str(int(next(p["initialRecord"] for p in databranch.problems() if p["id"] == "sort-bytes")) - 50)}])
+      and led["balances"] == [{"account": "bob", "points": str(START - 50)}])
 check("the submitter heard about it, and the pull request is closed",
       any(m == "POST" and p.endswith("/issues/1/comments") and "Accepted" in b["body"] for m, p, b in calls if b) and not pulls)
 check("the website is rebuilt", any(p.endswith("/pages.yml/dispatches") for _, p, _ in calls))
@@ -264,12 +281,12 @@ def on_site(*path):
 
 shown = on_site("boards", "contains-one.json")["ledger"]["submissions"]
 check("the website gets both fields for every submission",
-      [(s["agent"], s["model"]) for s in shown] == [(None, None), ("Claude Code", None)])
+      [(s["agent"], s["model"]) for s in shown] == [(None, None), (None, None), ("Claude Code", None)])
 
 # Both files are kept as they were sent, and the R5RS file that the checker made.
 check("the board keeps the files", {n: databranch.content(f"submissions/contains-one/a/{n}")
       for n in ("program.scm", "proof.lean", "r5rs.scm")}
-      == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": b"(define (main) 0)\n"})
+      == {"program.scm": b"(define (f x) x)\n", "proof.lean": b"import X\n", "r5rs.scm": R5RS.encode()})
 check("GitHub's signature is kept with the record", on_data("submissions", "contains-one", "a", "signature.json") == {"signed": 1}
       and on_site("submissions", "contains-one", "0.json")[0]["signed"])
 
@@ -378,7 +395,7 @@ pull(10, "copycat", "submissions/multiply/copy", num=30, signed="2026-12-25T10:2
 pull(11, "first", "submissions/multiply/first", num=30, signed="2026-12-25T10:00:00Z")
 sweep()
 led = on_data("problems", "multiply", "ledger.json")
-check("a copy sent in under an older pull request gets nothing", [b["account"] for b in led["balances"]] == ["first"])
+check("a copy sent in under an older pull request gets nothing", record_by("multiply") == "first" and not led["balances"])
 
 # A copy cannot overtake an original that waits, however many others there are and
 # whatever their numbers. The copy is signed an hour later, and sent in under an old number.
@@ -407,7 +424,7 @@ real_hold, submissions.HOLD = submissions.HOLD, datetime.timedelta(0)
 sweep()
 submissions.HOLD = real_hold
 check("an hour later the original has the record",
-      [b["account"] for b in on_data("problems", "leap-year", "ledger.json")["balances"]] == ["slow"])
+      record_by("leap-year") == "slow")
 check("and nothing is remembered about it", "300" not in on_data("queue.json")["held"])
 pulls.clear()
 settings["looksPerSweep"] = 40
@@ -416,7 +433,7 @@ pull(20, "thief", "submissions/prime/copy", num=5, signed=minutes_ago(1))
 pull(300, "slow", "submissions/prime/orig", num=5, signed=minutes_ago(20))
 sweep()
 check("when one run can see all of them, the original has the record at once",
-      [b["account"] for b in on_data("problems", "prime", "ledger.json")["balances"]] == ["slow"])
+      record_by("prime") == "slow")
 pulls.clear()
 
 # A copy whose check is faster than the original's.
@@ -430,7 +447,7 @@ check("a result waits while another one's check is running", 2 in pulls
 pull(1, "slow", P + "orig", num=5, signed=minutes_ago(0), pushed=minutes_ago(11))
 sweep()
 check("the one that was pushed first has the record",
-      [b["account"] for b in on_data("problems", "palindrome", "ledger.json")["balances"]] == ["slow"])
+      record_by("palindrome") == "slow")
 pull(1, "slow", P + "again", opened=minutes_ago(600), committed=minutes_ago(20))
 pull(2, "thief", P + "copy2", num=4, signed=minutes_ago(1), pushed=minutes_ago(10))
 del results[f"{1:040x}"]
@@ -474,7 +491,7 @@ sweep()
 check("a copy waits behind the one that waits", {2, 3} <= set(pulls))
 pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="2099-01-01T00:00:00Z")
 sweep()
-check("a commit from the future holds nobody up", [b["account"] for b in on_data("problems", "josephus", "ledger.json")["balances"]] == ["slow"])
+check("a commit from the future holds nobody up", record_by("josephus") == "slow")
 pull(1, "thief", P + "idle", opened=minutes_ago(300), committed="30000-01-01T00:00:00Z")
 pull(2, "honest", P + "next", num=4, signed=minutes_ago(1))
 check("nor does a date that is none", "Accepted" in sweep()[2])
@@ -863,6 +880,18 @@ new = json.load(open(path))
 check("and the points are worked out again", len(new["submissions"]) == len(led["submissions"]) - 1
       and new["submissions"][0]["recordBefore"] == new["initialRecord"] and new["record"] == led["record"]
       and not mistakes(copy))
+take_down[-1] = new["submissions"][0]["id"]
+subprocess.run(take_down, check=True)
+new = json.load(open(path))
+check("when the first one is taken off, the next one starts the board", new["initialRecord"] == new["submissions"][0]["bound"] and new["submissions"][0]["points"] == "0"
+      and not mistakes(copy))
+spec = importlib.util.spec_from_file_location("take_down", take_down[1])
+replay = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(replay)
+again = replay.replay({"initialRecord": "100", "record": "90", "submissions": [
+    {"id": i, "account": i, "bound": b} for i, b in (("false", "100"), ("next", "90"), ("same", "100"))]}, "false")
+check("and no points are left that were measured from it", again["issued"] == "0" and again["initialRecord"] == again["record"] == "90")
+take_down[-1] = "nobody"
 check("one that is not there cannot", subprocess.run(take_down, capture_output=True).returncode != 0)
 
 # A closed problem keeps its records, and nothing new gets on its board.
@@ -896,7 +925,7 @@ restart = [sys.executable, os.path.join(ROOT, "scripts", "ci", "start_boards.py"
 subprocess.run(restart, check=True, env={**os.environ, "DATA_REMOTE": "file://" + remote})
 index = on_data("index.json")
 check("every board starts anew", [(e["id"], e["record"], e["issued"], e["submissions"]) for e in index]
-      == [(p["id"], p["initialRecord"], "0", 0) for p in databranch.problems()]
+      == [(p["id"], None, "0", 0) for p in databranch.problems()]
       and sorted(os.listdir(databranch.DATA_DIR)) == [".git", "README.md", "index.json"]
       and not mistakes())
 check("on top of what was there", subprocess.run(["git", "-C", remote, "rev-parse", "data^"], capture_output=True, text=True).stdout.strip() == before)

@@ -1,4 +1,4 @@
-import BetterBound.Problems.CountOnes
+import BetterBound.Problems.CountOnes.EveryInput
 
 open BetterBound BetterBound.Problems
 

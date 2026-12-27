@@ -307,9 +307,9 @@ source: @ottojung
 kind: requirement
 
 Where a problem's page says whether a visitor's answer is right, a program that is proved
-right decides: one that solves the problem, or one that judges an answer where several are
-right. The page has no code of its own that works out answers. Where the proved program would
-take too long, the page says that it can't tell.
+right decides. It comes from a submission. The page has no code of its own that works out answers.
+Where the proved program would take too long, where there is none yet, or where it gives another
+answer and several can be right, the page says that it can't tell.
 
 $id-4125834119412642
 title: The front page leaves details to the other pages

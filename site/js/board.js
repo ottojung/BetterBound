@@ -17,6 +17,10 @@ export function standings(ledger) {
 
 export const holder = (ledger) => ledger.submissions.findLast(won);
 
+// The program that a board started with: the first one whose proved average is the starting record.
+// A new problem has none, and no record, until somebody sends one.
+export const first = (ledger) => ledger.submissions.find((s) => s.bound === ledger.initialRecord);
+
 export const SHOWN = 25, MORE = 100;
 
 export function board(ledger) {

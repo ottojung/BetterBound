@@ -12,12 +12,14 @@
 // on the error output. Lean runs the program on all inputs again when it checks that proof.
 //
 // Where every input is run, the average is the one that the checker will find. The answers
-// are compared with those of the starting program, which is proved right, or given to a
-// program that is proved to tell right answers from wrong ones. Where that is too slow for the
-// usual inputs, smaller ones are compared. It ends with 0 if nothing went wrong.
+// are compared with those of the program that the board started with, which is proved right.
+// Where that is too slow for the usual inputs, smaller ones are compared. That program comes from
+// the records on GitHub, with curl; BB_DATA can name a folder with a copy of them. It ends with 0
+// if nothing went wrong.
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { attempt } from "../site/js/attempt.js";
-import { alone } from "../site/js/scheme.js";
+import { first } from "../site/js/board.js";
 import { inputs } from "../site/js/inputs.js";
 import { proofFor } from "../site/js/proof.js";
 
@@ -32,9 +34,28 @@ if (!p || !file) {
 }
 const say = proof ? console.error : console.log;
 const count = (n) => n.toLocaleString("en-US");
-const proved = alone(readFileSync(new URL(`../site/programs/${id}.scm`, import.meta.url), "utf8"));
+const RECORDS = "https://raw.githubusercontent.com/ottojung/BetterBound/data";
+// A file of the records, or null if there is none.
+function recorded(path) {
+  try {
+    return process.env.BB_DATA ? readFileSync(`${process.env.BB_DATA}/${path}`, "utf8")
+      : execFileSync("curl", ["-sSfL", "--max-time", "30", `${RECORDS}/${path}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch (e) {
+    if (e.code === "ENOENT" && process.env.BB_DATA || e.status === 22) return null; // 22 is what curl says of a 404
+    throw e;
+  }
+}
+// The program to compare with, or null and the reason why there is none.
+function start() {
+  try {
+    const ledger = recorded(`problems/${id}/ledger.json`), at = ledger && first(JSON.parse(ledger));
+    return at ? [recorded(`submissions/${id}/${at.id}/program.scm`)] : [null, "Nobody has sent a program for this problem yet, so there is nothing to compare the answers with."];
+  } catch { return [null, "The records on GitHub could not be read, so the answers are not compared with anything."]; }
+}
+const [proved, why] = start();
 const r = attempt({ facts: p, entry: await inputs(id), program: readFileSync(file, "utf8"), proved, input, draws: 100, patience: 20000 }, () => {});
-const wrong = () => `The program answers ${r.say}.${r.should ? ` ${p.judge ? "A" : "The"} right answer is ${r.should}.` : ""}`;
+const wrong = () => `The program answers ${r.say}. The right answer is ${r.should}.`;
+const SEVERAL = "This problem can have more than one right answer";
 
 if (r.problem) say(r.problem);
 else if (r.refused) say(`This program cannot run: ${r.refused}.`);
@@ -42,13 +63,15 @@ else if (r.input !== undefined) say(`${r.limit ? "Stopped" : "Wrong"} on the inp
 else if (r.fault) say(r.limit ? r.fault : `The program stopped with an error. ${r.fault}`);
 else if (input !== null) {
   say(`${count(r.steps)} ${r.steps === 1 ? "step" : "steps"} on this input.`);
-  say(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong. ${wrong()}` : `The answer is ${r.say}. Checking that takes too long for an input this large.`);
+  say(r.right ? `Right: ${r.say}` : r.right === false ? `Wrong. ${wrong()}` : `The answer is ${r.say}. ${why
+    ?? (r.should ? `${SEVERAL}. The proved program says ${r.should}.` : "Checking that takes too long for an input this large.")}`);
 } else {
   say(`Steps on average over ${r.exact ? `all ${r.done} inputs` : `${r.done} random inputs`}: ${r.steps / r.done}${r.exact ? `, exactly ${r.steps}/${r.done}` : ", an estimate"}.`);
   const smaller = r.small ? `${r.small} smaller ones` : "";
-  say(r.checked === r.done ? "Right on all of them."
+  say(why ?? (r.other ? `${SEVERAL}. On ${r.other} of these inputs the program says something else than the proved one, and this cannot tell whether that is right.`
+    : r.checked === r.done ? "Right on all of them."
     : r.checked + r.small ? `Right on ${[r.checked ? `${r.checked} of them` : "", smaller].filter(Boolean).join(" and on ")}. The rest are too large to check here.`
-    : "Whether it is right cannot be told: checking takes too long for inputs this large.");
+    : "Whether it is right cannot be told: checking takes too long for inputs this large."));
 }
 if (r.words) say(`The program has ${count(r.words)} words, of ${count(p.maxSize)} at most.`);
 let failed = r.problem || r.refused || r.fault || r.input !== undefined || r.right === false;

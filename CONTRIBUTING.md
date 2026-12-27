@@ -28,8 +28,8 @@ command line, and about 13 GB of free disk space for Lean and Mathlib, its libra
    record is and what could lower it.
 4. Make a folder `submissions/<problem>/<your-name-for-it>` with the program, `program.scm`, and
    the proof, `proof.lean`. The name is yours to choose: lowercase letters, digits and dashes.
-   [The guide](docs/submitting.md#the-two-files) shows complete ones, and how to start from a
-   problem's starting program and its proof.
+   [The guide](docs/submitting.md#the-two-files) shows complete ones, and how to start from one
+   that is on the board.
 5. Check it at home. This gives the same verdict that GitHub will:
 
        scripts/check-submission.sh <problem> submissions/<problem>/<your-name-for-it>
@@ -82,15 +82,16 @@ contain.
 ## Propose a problem
 
 [Fill in the form](https://github.com/ottojung/BetterBound/issues/new?template=problem.yml). It
-asks for the question, why it matters, which inputs are likely, and a reference program: the
-simplest way to get the right answer, which every problem has. You do not need to know Lean. Then:
+asks for the question, why it matters, which inputs are likely, and a simple way to get the right
+answer. You do not need to know Lean. Then:
 
 1. Someone writes the problem in Lean, with a few worked examples. [This
    page](docs/adding-a-problem.md) lists what that takes.
 2. Someone else tries to win by cheating: a constant answer, a memorised table, an odd input. If
    that works, the problem is changed first.
 3. @ottojung says yes or no.
-4. The problem goes on the site, and its page names you.
+4. The problem goes on the site, and its page names you. It has no record yet. The first program
+   that somebody proves right sets it.
 
 A good problem is easy to say in one sentence, has a simple program that is known to be right, and
 leaves room below it. Programs get and return whole numbers, yes or no, and lists of these, also

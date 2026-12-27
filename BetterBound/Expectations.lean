@@ -3,19 +3,12 @@ import BetterBound.Polynomials
 import BetterBound.Rules
 
 /-!
-# More distributions, and means
+# Means
 
-* `Nats.geom m` is a distribution on whole numbers with mean `m`: n has the
-  probability `Lists.lengthMass m n`, so each number is `m/(m+1)` times as
-  likely as the one before it.
-* `Sized.geomUniform T m` is a distribution on inputs of every size: the size n
-  has the probability `Lists.lengthMass m n`, and all inputs `T n` of that size
-  are equally likely. Grids and maps are of this kind.
-* `uniform α` makes all inputs of a finite type equally likely.
-* `Lists.expect_polyAt_le` bounds the mean of a polynomial in the size. The mean of
-  n^d is at most d! (m + 1)^d, because n^d ≤ d! C(n + d, d)
-  (`pow_le_factorial_mul_choose`) and C(n + d, d) has mean exactly (m + 1)^d
-  (`Lists.expect_choose`). `Lists.le_logP` turns a logarithm in a bound into a line.
+`Lists.expect_polyAt_le` bounds the mean of a polynomial in the size. The mean of
+n^d is at most d! (m + 1)^d, because n^d ≤ d! C(n + d, d)
+(`pow_le_factorial_mul_choose`) and C(n + d, d) has mean exactly (m + 1)^d
+(`Lists.expect_choose`). `Lists.le_logP` turns a logarithm in a bound into a line.
 -/
 
 open scoped ENNReal
@@ -274,66 +267,5 @@ theorem expect_le_of_sum_le [Nonempty α] (m : ℕ) (f : List α → ℕ) (b : �
 end
 
 end Lists
-
-/-! ## Whole numbers -/
-
-namespace Nats
-
-/-- Whole numbers with mean `m`: n has probability `(1/(m+1)) · (m/(m+1))^n`. -/
-noncomputable def geom (m : ℕ) : PMF ℕ :=
-  ⟨fun n => Lists.lengthMass m n, by
-    have := ENNReal.summable.hasSum (f := fun n => Lists.lengthMass m n)
-    rwa [Lists.tsum_lengthMass] at this⟩
-
-@[simp] theorem geom_apply (m n : ℕ) : geom m n = Lists.lengthMass m n := rfl
-
-end Nats
-
-/-! ## Finitely many inputs -/
-
-/-- Every element of a finite type is equally likely. -/
-noncomputable def uniform (α : Type) [Fintype α] [Nonempty α] : PMF α :=
-  PMF.ofFintype (fun _ => (Fintype.card α : ℝ≥0∞)⁻¹) (by
-    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    exact ENNReal.mul_inv_cancel (by simp [Fintype.card_ne_zero]) (ENNReal.natCast_ne_top _))
-
-theorem uniform_apply (α : Type) [Fintype α] [Nonempty α] (x : α) :
-    uniform α x = (Fintype.card α : ℝ≥0∞)⁻¹ := rfl
-
-/-! ## Inputs of every size -/
-
-namespace Sized
-
-variable (T : ℕ → Type) [∀ n, Fintype (T n)] [∀ n, Nonempty (T n)]
-
-/-- The probability of one input of size n. -/
-noncomputable def mass (m n : ℕ) : ℝ≥0∞ := Lists.lengthMass m n * (Fintype.card (T n) : ℝ≥0∞)⁻¹
-
-theorem card_mul_mass (m n : ℕ) : (Fintype.card (T n) : ℝ≥0∞) * mass T m n = Lists.lengthMass m n := by
-  have hk0 : (Fintype.card (T n) : ℝ≥0∞) ≠ 0 := by simp [Fintype.card_ne_zero]
-  have hkt : (Fintype.card (T n) : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
-  rw [mass, mul_comm (Lists.lengthMass m n), ← mul_assoc, ENNReal.mul_inv_cancel hk0 hkt, one_mul]
-
-theorem tsum_size (m : ℕ) (f : ℕ → ℝ≥0∞) :
-    ∑' x : (Σ n, T n), mass T m x.1 * f x.1 = ∑' n, Lists.lengthMass m n * f n := by
-  rw [ENNReal.tsum_sigma']
-  congr 1
-  funext n
-  rw [tsum_fintype]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-  rw [← mul_assoc, card_mul_mass]
-
-/-- Inputs of every size: the size n has probability `Lists.lengthMass m n`,
-and all inputs of that size are equally likely. -/
-noncomputable def geomUniform (m : ℕ) : PMF (Σ n, T n) :=
-  ⟨fun x => mass T m x.1, by
-    have := ENNReal.summable.hasSum (f := fun x : (Σ n, T n) => mass T m x.1)
-    have h := tsum_size T m (fun _ => 1)
-    simp only [mul_one] at h
-    rwa [h, Lists.tsum_lengthMass] at this⟩
-
-@[simp] theorem geomUniform_apply (m : ℕ) (x : Σ n, T n) : geomUniform T m x = mass T m x.1 := rfl
-
-end Sized
 
 end BetterBound

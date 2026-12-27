@@ -1,5 +1,5 @@
 import BetterBound.Entry
-import BetterBound.Problems.EditDistance.Reference
+import BetterBound.Problems.EditDistance.Task
 
 /-!
 # Problem `edit-distance`: the edit distance between two strands of DNA
@@ -10,11 +10,7 @@ import BetterBound.Problems.EditDistance.Reference
   otherwise, with probability 1/16 each, replaced by a random letter, taken out, or followed by
   a random letter put in. An input gives each letter of the first strand a roll from 0 to 15 and
   a spare letter, which say what happens there (`second`).
-* **Reference program:** works out the table of distances between the strands' first letters,
-  one row at a time (`EditDistance/Reference.lean`).
 -/
-
-open scoped ENNReal
 
 namespace BetterBound.Problems.EditDistance
 
@@ -40,93 +36,6 @@ noncomputable def problem : Problem where
   Correct x := Correct (first x) (second x)
   dist := Lists.geomUniform Site 100
 
-theorem oneAnswer : problem.OneAnswer := by
-  rintro x _ _ ⟨m, rfl, hm, hm'⟩ ⟨n, rfl, hn, hn'⟩
-  rw [Nat.le_antisymm (hm' n hn) (hn' m hm)]
-
-/-- The size of an input, which decides how likely it is. -/
-def size : problem.Input → ℕ := List.length (α := Site)
-
-theorem sizedBy : SizedBy problem size 100 := sizedBy_length 100
-
-theorem small (x : List Site) : ∀ a ∈ first x, a < 4 := by
-  intro a h; obtain ⟨e, -, rfl⟩ := List.mem_map.mp h; exact e.1.isLt
-
-theorem length_second (x : List Site) :
-    (second x).length = (x.map fun e => (piece e).length).sum := List.length_flatMap
-
-theorem length_second_le (x : List Site) : (second x).length ≤ 2 * x.length := by
-  induction x with
-  | nil => simp [second]
-  | cons e x ih =>
-    have : (piece e).length ≤ 2 := by unfold piece; split_ifs <;> simp
-    simp only [second, List.flatMap_cons, List.length_append, List.length_cons] at ih ⊢
-    omega
-
-/-! The bound on the steps has a part that is the same for every second strand, and a part for
-each letter of it. On average the second strand is as long as the first. -/
-
-/-- The part that is the same for every second strand, if the first has `n` letters. -/
-def fixed (n : ℕ) : ℕ :=
-  Lists.polyAt [45, 37] n + Lists.polyAt [5, 5] n * (3 * n + 1).log2
-
-/-- The part for each letter of the second strand. -/
-def perLetter (n : ℕ) : ℕ :=
-  Lists.polyAt [16, 64] n + Lists.polyAt [2, 9] n * (3 * n + 1).log2
-
-theorem bound (x : List Site) :
-    (first x).length * perRow (first x) (second x) +
-      (second x).length * (16 + 2 * digits (first x) (second x)) + 45 +
-      5 * digits (first x) (second x) ≤ fixed x.length + (second x).length * perLetter x.length := by
-  have hd : digits (first x) (second x) ≤ (3 * x.length + 1).log2 :=
-    log2_mono (by have := length_second_le x; simp only [first, List.length_map]; omega)
-  have hl : (first x).length = x.length := List.length_map _
-  simp only [perRow, perPlace, hl, fixed, perLetter, Lists.polyAt]
-  generalize digits (first x) (second x) = d at hd
-  calc _ ≤ x.length * ((second x).length * (63 + 9 * (3 * x.length + 1).log2) +
-        (second x).length + 37 + 5 * (3 * x.length + 1).log2) +
-        (second x).length * (16 + 2 * (3 * x.length + 1).log2) + 45 +
-        5 * (3 * x.length + 1).log2 := by gcongr
-    _ = _ := by ring
-
-/-- With the second strand as long as the first, the bound in one letter count. -/
-theorem fixed_add (n : ℕ) : fixed n + n * perLetter n =
-    Lists.polyAt [45, 53, 64] n + Lists.polyAt [5, 7, 9] n * (3 * n + 1).log2 := by
-  simp only [fixed, perLetter, Lists.polyAt]; ring
-
-theorem average : ∑' x, problem.dist x *
-    ((fixed (size x) + (second x).length * perLetter (size x) : ℕ) : ℝ≥0∞) ≤ (3071761 : ℕ) := by
-  have h2 := Lists.expect_sum 100 (fun e : Site => (piece e).length) 1 (by decide +kernel)
-    fun n => (perLetter n : ℝ≥0∞)
-  simp only [← length_second, one_mul] at h2
-  calc _ = ∑' n, Lists.lengthMass 100 n * ((fixed n + n * perLetter n : ℕ) : ℝ≥0∞) := by
-        push_cast
-        simp only [mul_add, ENNReal.tsum_add]
-        exact congrArg₂ (· + ·) (sizedBy fun n => (fixed n : ℝ≥0∞)) h2
-    _ ≤ ∑' n, Lists.lengthMass 100 n *
-          (Lists.polyAt (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) n : ℝ≥0∞) / (2 ^ 9 : ℕ) := by
-        refine ENNReal.tsum_le_tsum fun n => ?_
-        rw [mul_div_assoc]
-        gcongr
-        rw [ENNReal.le_div_iff_mul_le (.inl (by norm_num)) (.inl (by norm_num)), fixed_add, mul_comm]
-        exact_mod_cast Lists.le_logP _ _ 3 1 9 n
-    _ ≤ (Lists.polyMean 100 (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) : ℕ) / (2 ^ 9 : ℕ) := by
-        simp only [div_eq_mul_inv]
-        rw [ENNReal.tsum_mul_right]
-        gcongr
-        exact Lists.expect_polyAt_le 100 _
-    _ ≤ _ := by
-        rw [ENNReal.div_le_iff (by norm_num) (by norm_num)]
-        exact_mod_cast (by decide +kernel :
-          Lists.polyMean 100 (Lists.logP [45, 53, 64] [5, 7, 9] 3 1 9) ≤ 3071761 * 2 ^ 9)
-
-/-- The reference program takes at most 3,071,761 steps on average. -/
-theorem reference_certified : Certified problem reference 3071761 1 :=
-  problem.certify reference _ 3071761 1 (by decide +kernel) (by decide +kernel) trivial
-    (fun x => (spec (small x)).mono fun d n ⟨h1, h2⟩ =>
-      ⟨h1, Nat.cast_le.mpr (h2.trans (bound x))⟩)
-    (average.trans (by simp))
-
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "edit-distance"
@@ -140,6 +49,7 @@ def entry : Entry where
     probability 1/16 each, replaced by a random letter, taken out, or followed by a random \
     letter put in. Two strands that this cannot give, such as (vector 0 1) and \
     (vector 3 3 3 3 3), never come up."
+  severalAnswers := false
   budget := 2000000
   sample := [.nums [0, 3, 1], .nums [0, 1]]
 

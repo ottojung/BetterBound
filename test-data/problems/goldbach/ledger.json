@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "goldbach",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 11639,
+    "exportSha256": "28798a5bf3b5399bd67780830e3cd2955b11b9f858f3f313ecdf72421b52de0a",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/52037019633",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "8859760670084051382054705755828454731622",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-27T01:30:30Z",
+   "recordBefore": "8859760670084051382054705755828454731622",
+   "recordAfter": "8859760670084051382054705755828454731622",
+   "pr": "127",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "6eadaeca7c98abb0ba6731ef5278b6470cff49ac",
+   "bound": "8859760670084051382054705755828454731622",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "8859760670084051382054705755828454731622",
+ "problem": "goldbach",
+ "issued": "0",
+ "initialRecord": "8859760670084051382054705755828454731622",
+ "balances": []
+}

@@ -5,7 +5,7 @@
     node scripts/site/steps.mjs RESULTS       the website's interpreter
     python3 scripts/test-r5rs.py RESULTS      ordinary R5RS Schemes and scripts/scheme.py
 
-Prints lines of JSON {"program": TEXT, "inputs": TEXT}: every program in test-submissions/ on
+Prints lines of JSON {"program": TEXT, "inputs": TEXT}: every program in test-submissions/ and test-data/ on
 its problem's example and on random inputs like it, small random programs, and programs
 with a random mistake. The same ones every time, so that a failure can be looked into.
 """
@@ -111,16 +111,18 @@ def broken(program):
 def cases():
     with open(os.path.join(ROOT, "site", "problems.json"), encoding="utf-8") as f:
         problems = json.load(f)
-    for p in problems:
-        sample = scheme.read(p["sample"])
-        for path in sorted(glob.glob(os.path.join(ROOT, "test-submissions", p["id"], "*", "program.scm"))):
+    samples = {p["id"]: p["sample"] for p in problems}
+    for folder in ("test-submissions", "test-data/submissions"):
+        for path in sorted(glob.glob(os.path.join(ROOT, folder, "*", "*", "program.scm"))):
+            given = samples[path.split(os.sep)[-3]]
+            sample = scheme.read(given)
             with open(path, encoding="utf-8") as f:
                 program = f.read()
-            yield program, p["sample"]
+            yield program, given
             for _ in range(20):
                 yield program, " ".join(text(like(x)) for x in sample)
             for _ in range(3):
-                yield broken(program), p["sample"]
+                yield broken(program), given
     for odd in ("; \r(define (f) 2)", "; \u2028", "; \u202e", "; \u00e9", "\r\n; fine\t\r\n"):
         yield f"(define (f) 1) {odd}", ""
     yield "(define (f) (let* () 1))", ""

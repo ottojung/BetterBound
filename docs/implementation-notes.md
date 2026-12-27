@@ -13,49 +13,63 @@ building, and can be changed.
 | `BetterBound/Reader.lean`, `Text.lean` | Reading a program from its text and explaining a broken rule; printing it, and `prelude`, the R5RS definitions of the two conversions. |
 | `BetterBound/Rules.lean` | The rules for proofs, and the tactics `enter` and `step`. |
 | `BetterBound/Data.lean` | Inputs and answers as values. |
-| `BetterBound/Prices/` | The proofs that the prices are fair (`Digits.lean`) and that nothing useful is free (`Free.lean`). |
-| `BetterBound/Machines/` | The proofs of [how the steps compare to known machines](known-machines.md). No problem and no submission uses them. |
+| `BetterBound/Prices/` | Why the prices are fair (`Digits.lean`), and that nothing useful is free (`Free.lean`). |
+| `BetterBound/Machines/` | [How the steps compare to known machines](known-machines.md). |
 | `BetterBound/EveryInput.lean` | Running a program on every input of a small problem. |
 | `BetterBound/Behaves.lean` | What a problem can ask of a program beyond right answers. |
 | `BetterBound/Problem.lean` | Problems, scores, and `Certified`, the statement that every submission proves. |
 | `BetterBound/Certify.lean` and what it imports | From a bound on the steps to a bound on the average. |
-| `BetterBound/Library/` | Lemmas that several proofs share. |
+| `BetterBound/Library/` | Lemmas that a submission can use. |
 | `BetterBound/Ledger.lean` | The rule for records and points. |
 | `BetterBound/Problems/` | The problems; see [adding a problem](adding-a-problem.md). |
 | `BetterBoundTests/` | What single expressions cost, the conformance cases about points, and what the reader says about broken programs. `lake build` checks them. |
 | `Tools/` | The checker `bb-check`; `bb-export`, which writes a compiled proof as text; `bb-ledger`, which records; `bb-steps`, which runs programs for the comparison with other interpreters. |
 | `test-submissions/` | Submissions that the checker must accept or turn down. |
+| `test-data/` | A few boards as the data branch has them, for the tests of the website. |
 | `.github/workflows/` | `ci.yml` (tests), `submit.yml` (runs in a contributor's fork and calls `check.yml`), `submissions.yml` (records results), `pages.yml` (website), `wake.yml` (starts `submissions.yml` again if it stopped). |
-| `scripts/` | `submit.sh` and `check-submission.sh` for contributors, `problem-facts.lean`, the scripts of the workflows in `ci/`, and the tests. |
+| `scripts/` | `submit.sh` and `check-submission.sh` for contributors, `problem-facts.py`, the scripts of the workflows in `ci/`, and the tests. |
 | `site/`, `scripts/site/` | The website and what builds it. |
 | `config/` | The limits on taking in submissions, the pause switch, and whether the trial before the public launch is on. |
 
 Everything that a proof about steps needs uses only Lean's core library. Mathlib is needed for the
 averages.
 
+There is no program for a problem here and no proof about one. They are all on the `data` branch,
+where they came in as submissions. The library's own lemmas are of two kinds. Those in
+`BetterBound/` and `Library/` are for submissions, and the check sends every one that a submission
+uses through both kernels, along with the submission. `Machines/` and `Prices/` back up what the
+design says, and nothing uses them. CI does not look at them. To check them:
+
+    lake exe cache get && lake build BetterBound.Machines.Examples BetterBound.Prices.Digits BetterBound.Prices.Free
+
 ## Changing something
 
 Run these before a pull request:
 
-    lake build                                   the library, its tests and the tools
-    lake env lean --run scripts/problem-facts.lean     rewrite the generated files
+    lake build                                   the library and the checker
+    lake build BetterBoundTests                  what expressions cost, and the points
+    python3 scripts/problem-facts.py NAME        the facts about a problem that changed
     scripts/test-checker.sh                      the checker, on test-submissions/
     scripts/test-ledger.sh                       the recording tool
     node scripts/site/test.mjs                   the website
 
-CI (`ci.yml`) tests the tools and the website, in three jobs that run side by side. It checks no
+CI (`ci.yml`) tests the tools and the website, in four jobs that run side by side. It checks no
 proof on a board: that is done in the contributor's fork. What a job builds is kept under a name
 that is a hash of its sources, and used again until one of them changes:
 
 - **Taking in submissions** needs only `bb-ledger`.
 - **Website and language** compares the website's interpreter, ordinary R5RS Schemes and Lean, and
-  needs only `bb-steps`.
+  needs only `bb-steps`. It also looks at fifty boards as they are on the `data` branch, the newest
+  among them: whether each starting program does what the problem's page says.
+- **Changed problems** compiles the problems whose files changed, and compares their entries in
+  `site/problems.json`. Of the problems that build on a shared file that changed it takes ten.
 - **Checker** runs `bb-check` on submissions made to test it. The whole job is skipped while
   everything that it reads is as it was when it last passed. `scripts/test-check-workflow.py`
   makes sure that its list of files is complete.
 
 So a change to a text is through in about a minute, and a change to the language in about six. If
-nothing is kept, everything is built again, and only the time differs.
+nothing is kept, everything is built again, and only the time differs. No job goes through all
+problems or all boards, so this stays the same with thousands of them.
 
 GitHub keeps what a pull request leaves behind apart from what `main` and other pull requests
 read, so nobody can put a changed tool there for others. `check.yml` keeps nothing.
@@ -126,7 +140,8 @@ open pull request, `scripts/ci/verify.py` accepts a signed result only if
 - GitHub signed it, on one of its own machines, and the signer is our `check.yml` on `main`;
 - the fork belongs to the account that opened the pull request, by its number and not by its name;
 - the signed files are the pull request's, byte for byte, at the same path;
-- everything that decides a verdict is the same at the signing commit as on `main` now.
+- everything that decides a verdict is the same at the signing commit as on `main` now: the checker,
+  the library, and the problem's own files. A change to another problem does not matter.
 
 Then `bb-ledger` works out the points, and the files, the verdict, GitHub's signature and the
 ledger go to the `data` branch in one commit. The website is built again from there. Nobody writes
@@ -203,17 +218,17 @@ reads no `CNAME` file when a workflow publishes the site. The old address, on gi
 visitors on to it. It is left in one name only, that of the signed check results (`TYPE` in
 `scripts/ci/verify.py`): the records so far are signed with it.
 
-- **Facts about problems** come from `site/problems.json`, which `scripts/problem-facts.lean`
+- **Facts about problems** come from `site/problems.json`, which `scripts/problem-facts.py`
   writes, and words from `site/words.json`. Every problem has every field in both, and no page
   asks which kind of problem it is.
 - **Running a program** happens in the visitor's browser. The page has its own reader and
   evaluator in JavaScript, and one reader for the inputs of all problems, which works them out as
-  expressions of the language. CI compares the JavaScript with Lean, on the starting programs and
-  on many small ones: every answer, step count and error has to agree. A run has a limit on time,
+  expressions of the language. CI compares the JavaScript with Lean, on a few programs from
+  the boards and on many small ones: every answer, step count and error has to agree. A run has a limit on time,
   because a program can call itself forever without a step.
-- **Right answers** come from a program that is proved right: the record's, or the starting one.
-  Where an input can have several right answers, the problem's proved judge decides. If that takes
-  too long, the page says that it can't tell.
+- **Right answers** come from a program that is proved right: the record's, or the one that the
+  board started with. The page says that it can't tell if that takes too long, if there is no such
+  program yet, or if the answers differ and the problem can have several right ones.
 - **The agent and model** in the first lines of `program.scm` are read by `scripts/made_with.py`
   alone. They are untrusted text: 40 characters at most, from a set without markup, never made a
   link, and not repeated in the files for agents.

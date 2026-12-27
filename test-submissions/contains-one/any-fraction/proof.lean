@@ -1,3 +1,4 @@
+import BetterBound.Certify
 import BetterBound.Problems.ContainsOne
 
 /-! Accepted: any positive fraction is a bound, also one that beats nothing. -/
@@ -8,7 +9,30 @@ namespace Submission
 
 def program : Program := scheme_file! "program.scm"
 
-theorem certificate : Certified ContainsOne.problem program 7033 3 := 
-  ContainsOne.reference_certified.weaken 7033 3 (by decide) (by decide) (by decide)
+theorem ofBits_pos (x : List Bool) : 0 < ofBits x ↔ true ∈ x := by
+  induction x with
+  | nil => simp [ofBits]
+  | cons b x ih => cases b <;> simp [ofBits, ← ih]
+
+theorem bools_map (x : List Bool) : bools (x.map .bool) = some x := by
+  induction x with
+  | nil => rfl
+  | cons b x ih => simp [bools, ih]
+
+theorem spec (x : List Bool) : program.Answers (ContainsOne.args x) fun d n =>
+    ContainsOne.Correct x d ∧ n = x.length + 4 := by
+  simp only [Program.Answers, ContainsOne.args, putAll, Data.put, putAll_bools]
+  enter [bools_map]
+  exact ⟨.bool _, rfl, Data.says_bool (by simpa using ofBits_pos x), by omega⟩
+
+theorem sizedBy : SizedBy ContainsOne.problem (List.length (α := Bool)) 1 := sizedBy_length 1
+
+theorem proved : Certified ContainsOne.problem program 5 1 :=
+  sizedBy.certify [4, 1] [] 1 0 0 (by decide +kernel) (by decide +kernel) trivial
+    (fun x => (spec x).mono fun _ _ ⟨h1, h2⟩ => ⟨h1, by rw [h2]; simp [Lists.polyAt]; omega⟩)
+    (by decide +kernel)
+
+theorem certificate : Certified ContainsOne.problem program 7033 3 :=
+  proved.weaken 7033 3 (by decide) (by decide) (by decide)
 
 end Submission

@@ -83,3 +83,17 @@ runs every possible input." Where a problem has few enough inputs, the
 proof is one fixed line that has Lean run the program on all of them, and
 a tool writes it. The result is held to the same rules as any other: both
 kernels, the three standard axioms and the problem's budget.
+
+$id-3067763793432602
+title: The project has no proofs of its own
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+"there should be no such thing as our proofs. all proofs come from
+contributors." The repository says what the problems are and what a
+certificate has to say, and holds no program for a problem and no proof about
+one. Every proof on a board came in as a submission. It was checked once, in
+its contributor's fork: "that's the contributor's cis job". Better Bound's own
+CI "must not check every proof"; it tests the tools and the website. Lemmas
+that the library offers are checked with every submission that uses them.

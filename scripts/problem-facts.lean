@@ -1,41 +1,21 @@
-import BetterBound.ProblemInfo
-import BetterBound.Problems
+import BetterBound.Certify
+import BetterBound.Entry
+import BetterBound.Reader
 import Tools.Runner
-import Tools.Verdict
 
 /-!
-# Everything the tools and the site know about the problems
+# What the tools and the site know about a problem
 
-    lake build BetterBound.ProblemInfo BetterBound.Problems Tools
-    lake env lean --run scripts/problem-facts.lean [DIR]
+    lake env lean --run scripts/problem-facts.lean NAME ...
 
-A problem's own files say everything about it once (`BetterBound.Entry`). This tool goes
-through the problems that `BetterBound/Problems.lean` imports, in that order, reads the facts
-off their definitions and theorems, and writes, under DIR or here:
-
-* `BetterBound/Registry.lean`, for the checker;
-* `site/problems.json`, for the site, the workflows and the scripts;
-* `site/programs/<id>.scm`, the reference programs as R5RS files;
-* `test-submissions/<id>/reference/`, the submission that only repeats the starting
-  record, which people can start from and CI checks.
-
-Run it after a change to a problem, then `lake build`. CI runs it again after such a change and
-fails if anything comes out differently.
+A problem's own files say everything about it once (`BetterBound.Entry`). For each problem
+`BetterBound/Problems/NAME.lean` this reads the facts off its definition and prints them as one
+line of JSON. `scripts/problem-facts.py` calls it and writes them to `site/problems.json`.
 -/
 
 open Lean Meta
 
 namespace BetterBound.ProblemFacts
-
-/-- One problem, with what was read off its definition. -/
-structure Found where
-  entry : Entry
-  info : ProblemInfo
-  reference : Program
-  /-- The operations that a program may not use. -/
-  forbids : List Op
-  /-- The program that says whether an answer is right, if there can be several. -/
-  judge? : Option Program
 
 /-- The number that an expression comes to; `whose` names what it belongs to. -/
 def natOf (whose : Name) (e : Lean.Expr) : MetaM Nat := do
@@ -55,162 +35,38 @@ unsafe def forbidden (problem : Lean.Expr) : MetaM (List Op) := do
       it knows only `Program.Without <operations>`"
   evalExpr (List Op) type (← instantiateMVars os)
 
-unsafe def find (module : Name) : MetaM Found := do
-  let env ← getEnv
-  let opts ← getOptions
+/-- The facts about one problem, in the order in which they are written. -/
+unsafe def facts (module : Name) : MetaM (List (String × Json)) := do
   let problem := mkConst (module ++ `problem)
-  let entry ← ofExcept <| env.evalConstCheck Entry opts ``Entry (module ++ `entry)
-  let theorem? (name : Name) : MetaM (Option Lean.Expr) := do
-    match env.find? (module ++ name) with
-    | some (.thmInfo t) => return some t.type
-    | _ => return none
-  let program (name : Name) : MetaM Program := do
-    let p ← ofExcept <| env.evalConstCheck Program opts ``Program name
-    unless (Reader.read p.text).toOption.map toExpr == some (toExpr p) do
-      throwError "the text of {name} does not read as the same program"
-    return p
-  let some certified ← theorem? `reference_certified
-    | throwError "there is no theorem {module ++ `reference_certified}"
-  let args := certified.getAppArgs
-  unless certified.isAppOfArity ``Certified 4 && args[0]! == problem && args[1]!.isConst do
-    throwError "{module}: reference_certified must state `Certified problem PROGRAM NUM DEN`"
-  let reference ← program args[1]!.constName!
-  let judge? ← match ← theorem? `oneAnswer, ← theorem? `judge_right with
-    | some t, _ =>
-      unless t == mkApp (mkConst ``Problem.OneAnswer) problem do
-        throwError "{module}: oneAnswer must state `problem.OneAnswer`"
-      pure none
-    | none, some t =>
-      let judge := module ++ `judge
-      unless t == mkApp2 (mkConst ``Problem.Judges) problem (mkConst judge) do
-        throwError "{module}: judge_right must state `problem.Judges judge`"
-      some <$> program judge
-    | none, none => throwError "{module} needs a theorem oneAnswer, or a program judge and a \
-        theorem judge_right"
+  let entry ← ofExcept <| (← getEnv).evalConstCheck Entry (← getOptions) ``Entry (module ++ `entry)
   let listing := module ++ `listing
-  let covered := (← theorem? `everyInput).isSome
-  let answer ← match Runner.run 100000000 reference entry.sample with
-    | .ok (v, s) => match s.data v with
-      | some d => pure d
-      | none => throwError "{module}: the answer to the sample is too large"
-    | .error _ => throwError "{module}: the reference program has no answer to the sample"
-  let num ← natOf module args[2]!
-  let den ← natOf module args[3]!
-  if num.gcd den != 1 then throwError "{module}: write the bound in lowest terms"
-  return {
-    entry, reference, judge?, forbids := ← forbidden problem
-    info := {
-      id := entry.id
-      module := toString module
-      num, den
-      maxSize := (← natOf module (mkApp (mkConst ``Problem.maxSize) problem))
-      budget := entry.budget
-      inputsRun := (← if covered then natOf listing (mkApp (mkConst ``Listing.count) (mkConst listing))
-        else pure 0)
-      sample := entry.sample
-      sampleAnswer := answer } }
+  let inputs ← if (← getEnv).contains listing then do
+      let covers := module ++ `everyInput
+      let claim ← mkAppM ``Listing.Covers #[mkConst listing, problem]
+      unless ← isDefEq (← inferType (mkConst covers)) claim do
+        throwError "{module} has a listing, so its EveryInput.lean has to prove {covers} : {claim}"
+      natOf listing (mkApp (mkConst ``Listing.count) (mkConst listing))
+    else pure 0
+  return [
+    ("id", entry.id), ("title", entry.title), ("summary", entry.summary),
+    ("problemConst", toString (module ++ `problem)), ("module", toString module),
+    ("maxSize", ← natOf module (mkApp (mkConst ``Problem.maxSize) problem)), ("budget", entry.budget),
+    ("inputsRun", inputs), ("forbids", toJson ((← forbidden problem).map Op.name)),
+    ("severalAnswers", entry.severalAnswers),
+    ("sample", " ".intercalate (entry.sample.map Data.text))]
 
-/-! ## What is written -/
-
-def bound (f : Found) : String := ratText (mkRat f.info.num f.info.den)
-
-partial def term : Data → String
-  | .int n => if n < 0 then s!".int ({n})" else s!".int {n}"
-  | .bool b => s!".bool {b}"
-  | .vec ds => s!".vec {terms ds}"
-where terms (ds : List Data) : String := s!"[{", ".intercalate (ds.map term)}]"
-
-def note := "/-! Written by `scripts/problem-facts.lean` from the problems' own files. Do not change it by hand. -/"
-
-def registry (all : List Found) : String :=
-  let one (f : Found) :=
-    let i := f.info
-    s!"  \{ id := {i.id.quote}
-    module := {i.module.quote}
-    num := {i.num}
-    den := {i.den}
-    maxSize := {i.maxSize}
-    budget := {i.budget}
-    inputsRun := {i.inputsRun}
-    sample := {term.terms i.sample}
-    sampleAnswer := {term i.sampleAnswer} }"
-  s!"import BetterBound.ProblemInfo
-
-{note}
-
-namespace BetterBound
-
-/-- Every problem. -/
-def problems : List ProblemInfo := [
-{",\n".intercalate (all.map one)}]
-
-/-- Look up a problem by its identifier. -/
-def findProblem? (id : String) : Option ProblemInfo :=
-  problems.find? (·.id = id)
-
-end BetterBound
-"
-
-/-- The `proof.lean` of the starting program. Where every input can be run it is the one that
-the website writes for any program (`site/js/proof.js`), with this program's average. -/
-def proof (f : Found) : String :=
-  let name := (f.info.module.splitOn ".").getLast?.getD ""
-  let how := if f.info.inputsRun > 0 then "everyInput.certify (by decide +kernel)" else "reference_certified"
-  s!"import {f.info.module}
-
-open BetterBound BetterBound.Problems
-
-namespace Submission
-
-def program : Program := scheme_file! \"program.scm\"
-
-theorem certificate : Certified {name}.problem program {f.info.num} {f.info.den} :=
-  {name}.{how}
-
-end Submission
-"
-
-def json (f : Found) : String :=
-  let fields : List (String × Json) := [
-    ("id", f.info.id), ("title", f.entry.title), ("summary", f.entry.summary),
-    ("problemConst", f.info.module ++ ".problem"), ("module", f.info.module),
-    ("initialRecord", bound f), ("maxSize", f.info.maxSize), ("budget", f.info.budget),
-    ("inputsRun", f.info.inputsRun), ("forbids", toJson (f.forbids.map Op.name)),
-    ("judge", (f.judge?.map Program.text).getD ""),
-    ("sample", " ".intercalate (f.info.sample.map Data.text)),
-    ("sampleAnswer", f.info.sampleAnswer.written)]
-  " {" ++ ",\n  ".intercalate (fields.map fun (k, v) => s!"{k.quote}: {v.compress}") ++ "}"
-
-def write (dir : System.FilePath) (all : List Found) : IO Unit := do
-  let file (path text : String) := do
-    let path := dir / path
-    if let some parent := path.parent then IO.FS.createDirAll parent
-    IO.FS.writeFile path text
-  file "BetterBound/Registry.lean" (registry all)
-  file "site/problems.json" ("[\n" ++ ",\n".intercalate (all.map json) ++ "\n]\n")
-  for f in all do
-    file s!"site/programs/{f.info.id}.scm" <| f.reference.file
-      [s!"Better Bound, {f.info.id}: the problem's reference program.",
-       s!"The problem's starting record is {bound f} steps on average."]
-      f.info.sample f.info.sampleAnswer
-    let folder := s!"test-submissions/{f.info.id}/reference"
-    file s!"{folder}/program.scm" f.reference.text
-    file s!"{folder}/proof.lean" (proof f)
-    file s!"{folder}/expected.txt" s!"accepted {bound f}\n"
-
-unsafe def main (args : List String) : IO UInt32 := do
+unsafe def main (names : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let list := `BetterBound.Problems
-  let env ← importModules #[{ module := list }] {} (loadExts := true)
-  let some i := env.getModuleIdx? list | throw (IO.userError s!"no module {list}")
-  let modules := (env.header.moduleData[i.toNat]!.imports.map (·.module)).filter (list.isPrefixOf ·)
-  let (all, _, _) ← MetaM.toIO (modules.toList.mapM fun m => find m)
-    { fileName := "problem-facts", fileMap := default, maxHeartbeats := 0 } { env }
-  let ids := all.map (·.info.id)
-  if ids.eraseDups != ids then throw (IO.userError "two problems have the same id")
-  write (args.headD ".") all
-  IO.println s!"wrote the facts about {all.length} problems"
+  let modules := names.map (`BetterBound.Problems ++ ·.toName)
+  let lemmas ← (modules.map (· ++ `EveryInput)).filterM fun m =>
+    (modToFilePath "." m "lean").pathExists
+  let env ← importModules
+    ((`BetterBound.Certify :: modules ++ lemmas).map fun module => { module }).toArray {} (loadExts := true)
+  for module in modules do
+    let (found, _, _) ← MetaM.toIO (facts module)
+      { fileName := "problem-facts", fileMap := default, maxHeartbeats := 0 } { env }
+    IO.println <| "{" ++ ",\n  ".intercalate (found.map fun (k, v) => s!"{k.quote}: {v.compress}") ++ "}\n"
   return 0
 
 end BetterBound.ProblemFacts

@@ -26,8 +26,4 @@ def args (m : Nat) : List Data := [.int m]
 
 def Correct (m : Nat) (d : Data) : Prop := d.Says (UpTo m)
 
-/-- If Goldbach's conjecture holds, `#t` is always right. -/
-theorem correct_of_conjecture (h : Conjecture) (m : Nat) : Correct m (.bool true) :=
-  Data.says_bool (by simpa using h m)
-
 end BetterBound.Problems.Goldbach

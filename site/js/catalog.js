@@ -5,7 +5,7 @@ import { esc, day, count } from "./text.js";
 import { long } from "./long.js";
 
 export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
-export const STATES = { start: "Not beaten yet", beaten: "Beaten" };
+export const STATES = { open: "No record yet", start: "Not beaten yet", beaten: "Beaten" };
 const PROOFS = { none: "Not needed", yours: "Needed" };
 const SORTS = { "": "Suggested order", newest: "Newest record", quiet: "Fewest submissions", title: "A to Z" };
 const PAGE = 40;    // rows shown before "Show more"
@@ -28,7 +28,7 @@ const kinds = (e) => [e.topic, ...(e.win === "program" ? [] : ["A theorem would 
 
 // The lines of data/problems.json, with what the filters go by and the text that a search looks at.
 export function entries(lines) {
-  return lines.map((p) => ({ ...p, state: p.king ? "beaten" : "start", proof: noProof(p) ? "none" : "yours",
+  return lines.map((p) => ({ ...p, state: p.king ? "beaten" : p.record === null ? "open" : "start", proof: noProof(p) ? "none" : "yours",
     text: `${p.id} ${p.title} ${p.plain} ${kinds(p).join(" ")}`.toLowerCase() }));
 }
 
@@ -59,6 +59,7 @@ const ORDER = new Intl.Collator("en");
 
 // How much of the starting number is left, as a short piece of the tape.
 function gauge(e) {
+  if (e.state === "open") return `<div class="gauge"><small>${STATES.open}</small></div>`;
   const left = 100 * ratio(e.record, e.start);
   const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : "";
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
@@ -70,7 +71,7 @@ function row(e) {
     <div class="about"><h3><a href="#/problem/${esc(e.id)}">${esc(e.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
-    <div class="now"><b>${num(e.record)}</b><small>${e.state === "beaten" ? `down from ${num(e.start)}` : ""}</small></div></li>`;
+    <div class="now"><b>${e.state === "open" ? "Open" : num(e.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.start)}` : ""}</small></div></li>`;
 }
 
 export function rows(list) {
@@ -138,7 +139,7 @@ function closedList(site) {
   return `<div class="wrap block"><h2>Closed boards</h2>
     <p class="lede">These problems had a mistake. Their records stay. <a href="#/rules">Why</a></p>
     <ol class="news">${site.closed.map((c) => `<li><time datetime="${esc(c.closedAt)}">${day(c.closedAt)}</time>
-      <p><a href="#/problem/${esc(c.id)}">${esc(c.title)}</a></p><b>${num(c.record)}<small>average steps</small></b></li>`).join("")}</ol></div>`;
+      <p><a href="#/problem/${esc(c.id)}">${esc(c.title)}</a></p>${c.record === null ? "" : `<b>${num(c.record)}<small>average steps</small></b>`}</li>`).join("")}</ol></div>`;
 }
 
 export function catalog(site, list, query) {
