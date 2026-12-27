@@ -2,7 +2,7 @@ import BetterBound.Entry
 import BetterBound.Problems.GreatestCommonDivisor.Average
 
 /-!
-# Problem `greatest-common-divisor`: what is the largest number that divides both?
+# Problem `greatest-common-divisor`: find the greatest common divisor
 
 * **Distribution:** all pairs of numbers from 0 to 65,535 are equally likely.
 * **Reference program:** takes the smaller number away from the larger one again and again
@@ -59,7 +59,7 @@ theorem reference_certified : Certified problem reference 3650 1 :=
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "greatest-common-divisor"
-  title := "What is the largest number that divides both?"
+  title := "Find the greatest common divisor"
   summary := "The program takes two whole numbers from 0 to 65,535. It returns the largest \
     whole number that divides both. If one of them is 0, that is the other one. All pairs of \
     numbers are equally likely."

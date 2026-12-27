@@ -2,7 +2,7 @@ import BetterBound.Entry
 import BetterBound.Problems.EditDistance.Reference
 
 /-!
-# Problem `edit-distance`: how different are two strands of DNA?
+# Problem `edit-distance`: the edit distance between two strands of DNA
 
 * **Distribution:** the first strand has 100 letters on average: its length is n with
   probability (1/101) · (100/101)^n, and each letter is any of the four with equal chance. The
@@ -130,7 +130,7 @@ theorem reference_certified : Certified problem reference 3071761 1 :=
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "edit-distance"
-  title := "How different are two strands of DNA?"
+  title := "Edit distance between two strands of DNA"
   summary := "A strand of DNA is a vector of letters, and each letter is a whole number from \
     0 to 3, for A, C, G and T. The program takes two strands. It returns the fewest \
     single-letter changes that turn the first into the second, where a change puts in, takes \
