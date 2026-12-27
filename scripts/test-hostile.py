@@ -13,7 +13,7 @@ import subprocess
 import sys
 import tempfile
 
-problem, folder, expected = "contains-one", "test-submissions/contains-one/number", "5"
+problem, folder, expected = "contains-one", "test-submissions/contains-one/guide-example", "55/2"
 with tempfile.TemporaryDirectory() as tmp:
     form = os.path.join(tmp, "good.json")
     subprocess.run(["scripts/check-submission.sh", problem, folder], check=True, env={**os.environ, "EXPORT_OUT": form},
@@ -146,7 +146,7 @@ def claims_checked_name(d):
 def numeral_with_a_new_meaning(d):
     # The bound's numeral stays as it reads, and its instance says that it means more.
     for row in d["exprs"]:
-        if row[0] == "N" and row[1] == expected:
+        if row[0] == "N" and row[1] == expected.split("/")[0]:
             row[1] = "1"
 
 
@@ -188,7 +188,7 @@ programs = [
     ("another program", ALWAYS, "about another program than the one in program.scm"),
     ("the program under another name", good_program.replace(b"(contains-one", b"(contains-two"), "about another program"),
     ("not text", b"\xff\xfe" + good_program, "not plain text"),
-    ("not in the language", good_program.replace(b"(< 0", b"(> 0"), "'>' is not an operation"),
+    ("not in the language", good_program.replace(b"(= i", b"(> i"), "'>' is not an operation"),
     ("nothing", b"", "there is no program"),
     ("too many words", b"(define (f x) (vector" + b" 1" * 1000 + b")) " + good_program, "it may have at most 1000"),
     ("far too long", good_program + b"x " * 50000, "far longer than the 1000 words"),
