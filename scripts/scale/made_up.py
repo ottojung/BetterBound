@@ -62,7 +62,7 @@ def make_main(out, made, texts, base):
         old = base[p["id"]]
         if old == p["id"]:
             continue
-        for copied in ("site/programs/{}.scm", "site/inputs/{}.js", "test-submissions/{}/reference/program.scm"):
+        for copied in ("site/inputs/{}.js", "site/programs/{}.scm", "test-submissions/{}/reference/program.scm"):
             source, target = os.path.join(ROOT, copied.format(old)), os.path.join(out, copied.format(p["id"]))
             if os.path.exists(source):
                 os.makedirs(os.path.dirname(target), exist_ok=True)

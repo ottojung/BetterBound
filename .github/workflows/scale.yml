@@ -1,0 +1,35 @@
+name: Scale
+
+# Records submissions and builds the website with thousands of made-up problems and tens of
+# thousands of made-up submissions, and fails when something got slow (scripts/scale/test.py).
+# Once a week, and after a change to what it tries out.
+
+on:
+  schedule:
+    - cron: "23 9 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/ci/**'
+      - 'scripts/site/**'
+      - 'scripts/scale/**'
+      - '.github/workflows/scale.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  scale:
+    if: github.repository == 'ottojung/BetterBound' # and not in a fork that is brought up to date
+    name: Thousands of problems
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the ledger tool
+        run: scripts/ci/tool.sh bb-ledger
+      - name: Record, check and build
+        run: python3 scripts/scale/test.py
