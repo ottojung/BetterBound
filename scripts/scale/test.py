@@ -38,9 +38,10 @@ LIMITS = {
     "every page's data": (0.02, "MB"),
     "the list of problems": (1, "MB"),
     "the largest board": (0.3, "MB"),
+    "the largest page": (0.1, "MB"),
     "the largest text for agents": (0.05, "MB"),
 }
-VISITOR = list(LIMITS)[-4:]
+VISITOR = list(LIMITS)[-5:]
 
 
 def size(folder):
@@ -110,6 +111,7 @@ def main():
             "files in the website": sum(len(files) for _, _, files in os.walk(site)),
             "every page's data": zipped(site, "data", "site.json"), "the list of problems": zipped(site, "data", "problems.json"),
             "the largest board": zipped(largest(f"{site}/data/boards")),
+            "the largest page": max(zipped(largest(f"{site}/problem")), zipped(site, "problems", "index.html")),
             "the largest text for agents": max(zipped(largest(f"{site}/agents")), zipped(site, "agents.txt"))})
     slow = False
     for what, (limit, unit) in LIMITS.items():

@@ -203,9 +203,20 @@ whole numbers of any size. The Schemes that people use have them.
 
 The site is a set of static files that GitHub Pages serves. `scripts/site/build.py` puts all
 records into it, so a visitor's browser asks GitHub for nothing. The records are in many files, and
-a page fetches those that it shows (`site/js/data.js`): one with a line for each problem for the list,
+a page is made from those that it shows (`site/js/data.js`): one with a line for each problem for the list,
 one for each board, and one for each hundred programs. Pages that show long lists draw the first rows and
 make the others when somebody asks for them (`site/js/long.js`).
+
+Every problem and every other page has an address and a file of its own, such as `/problem/prime/`.
+`site/js/pages.js` makes the pages, twice with the same code. The build writes each one down
+(`scripts/site/pages.mjs`, with `scripts/site/page.html` around it), with its title and its description
+for search engines and link previews, and lists them all in `sitemap.xml`. In the browser `site/js/main.js`
+makes the page again and puts it in place only if it came out differently. That is so where the address
+has a choice in it: a search (`/problems/?q=sort`), a problem on the pages Agents and Submit
+(`/submit/?problem=prime`) or a submission (`/problem/prime/?submission=<id>`). Submissions have no files
+of their own, because tens of thousands of them would bring the site near the limits of GitHub Pages.
+All addresses are written in `site/js/address.js`. A link inside the site that leads nowhere fails the
+website's test.
 
 `scripts/scale/test.py` sees to it that this stays quick. It records submissions and builds the website
 with 5,000 made-up problems and 50,000 made-up submissions, and fails when a step gets slow or a file
