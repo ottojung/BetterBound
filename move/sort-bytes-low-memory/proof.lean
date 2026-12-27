@@ -8,7 +8,7 @@ order, so it brings the smallest number to the front. As many passes as there ar
 sort the list.
 -/
 
-open BetterBound BetterBound.Problems BetterBound.Problems.SortBytesLowMemory BetterBound.Problems.SortBytes
+open BetterBound BetterBound.Problems BetterBound.Problems.SortBytes
 
 namespace Submission
 

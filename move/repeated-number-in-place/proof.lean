@@ -8,7 +8,7 @@ It compares every number with every later one, and stops at the first two that a
 makes no vector, as `repeated-number-in-place` asks.
 -/
 
-open BetterBound BetterBound.Problems BetterBound.Problems.RepeatedNumberInPlace BetterBound.Problems.RepeatedNumber
+open BetterBound BetterBound.Problems BetterBound.Problems.RepeatedNumber
 
 namespace Submission
 
