@@ -459,7 +459,8 @@ for (const state of [NEW, STARTED, BEATEN]) {
   }
   for (const p of all) {
     const html = problem(st, gh, p.id).html;
-    for (const part of [esc(allWords[p.id].start), `data/start/${p.id}.scm`]) assert.equal(html.includes(part), state !== NEW, p.id);
+    // A new problem says nothing yet about the program its board starts with.
+    for (const part of [esc(allWords[p.id].start), `data/start/${p.id}.scm`].filter(Boolean)) assert.equal(html.includes(part), state !== NEW, p.id);
     assert.equal(/There is no program here yet/.test(html) && /no record yet/.test(html), state === NEW, p.id);
   }
 }
