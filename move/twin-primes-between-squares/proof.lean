@@ -211,7 +211,7 @@ theorem spec (n : Nat) : program.Answers (args n) fun d t => Correct n d ∧
   simp only at h1
   step
   refine (look_spec n (n + n) (n * n) false false false _ (Nat.le_refl _) (by omega) (by simp)
-    (by simp; omega) (by simp [none])).mono ?_
+    (by simp <;> omega) (by simp [none])).mono ?_
   rintro v s ⟨⟨a, rfl, h4⟩, h5⟩
   refine ⟨.bool a, rfl, Data.says_bool (h4.trans ?_), by rw [Nat.two_mul]; omega⟩
   have sq := succ_sq n
