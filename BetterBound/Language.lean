@@ -70,7 +70,7 @@ def bools : List Val → Option (List Bool)
 
 /-- Put a new vector into the heap. Each cell costs one step. -/
 def State.new (s : State) (cells : List Val) : Val × State :=
-  (.vec s.heap.length, ⟨s.heap ++ [cells], s.steps + cells.length⟩)
+  (.vec s.heap.length, ⟨s.heap ++ [cells], s.steps + cells.length + 1⟩)
 
 /-- The binary digits of the longest of three numbers after its first. -/
 def longest (a b c : Int) : Nat := Nat.log2 (max (max a.natAbs b.natAbs) c.natAbs)
