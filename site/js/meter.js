@@ -25,19 +25,20 @@ export function at(t) {
 
 const pieces = EVENTS.map(([name, to], i) => ({ name, x: to / 10, w: ((i ? EVENTS[i - 1][1] : START) - to) / 10 }));
 
+// Drawn as it stands at the start, so that nothing jumps when it begins to move.
 export function meter() {
   const box = ({ x, w }) => `x="${x}%" width="${w}%" y="0" height="100%"`;
   const ticks = Array.from({ length: 49 }, (_, i) => i + 1).map((i) =>
     `<line class="tick" x1="${2 * i}%" x2="${2 * i}%" y1="0" y2="${i % 10 ? i % 5 ? 24 : 38 : 100}%"/>${i % 10 ? "" : `<text class="mark" x="${2 * i}%" dx="-6" y="86%">${20 * i}</text>`}`).join("");
-  return `<div class="meter"><div class="tape big" role="img" aria-label="A record falls from ${START.toLocaleString("en-US")} steps to ${EVENTS.at(-1)[1]}, step by step: ${EVENTS.map(([name]) => name.toLowerCase()).join(", ")}.">
-    <div class="flag"><span class="now">Record <b></b></span>${pieces.map((p, i) => `<span class="cause" style="left:${p.x}%;width:${p.w}%"><b>${p.name}</b><i>${i + 1}</i></span>`).join("")}</div>
+  return `<div class="meter" style="--end:100%"><div class="tape big" role="img" aria-label="A record falls from ${START.toLocaleString("en-US")} steps to ${EVENTS.at(-1)[1]}, step by step: ${EVENTS.map(([name]) => name.toLowerCase()).join(", ")}.">
+    <div class="flag"><span class="now">Record <b>${START.toLocaleString("en-US")}</b></span>${pieces.map((p, i) => `<span class="cause" style="left:${p.x}%;width:${p.w}%;opacity:0"><b>${p.name}</b><i>${i + 1}</i></span>`).join("")}</div>
     <div class="strip"><i class="hook"></i><svg width="100%" height="100%">
       <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7"/></pattern>
         <clipPath id="rest"><rect x="0" y="0" width="100%" height="100%"/></clipPath></defs>
-      ${pieces.map((p) => `<g class="off"><rect class="piece" ${box(p)}/><rect class="glow" ${box(p)}/></g>`).join("")}
-      <g clip-path="url(#rest)"><rect class="live" x="0" y="0" width="100%" height="100%"/>${ticks}${pieces.map((p) => `<rect class="aim" ${box(p)}/>`).join("")}</g>
-      <line class="cut" y1="-10" y2="112%"/></svg></div></div>
-    <ol class="key">${pieces.map((p) => `<li>${p.name}</li>`).join("")}</ol></div>`;
+      ${pieces.map((p) => `<g class="off" style="opacity:0"><rect class="piece" ${box(p)}/><rect class="glow" ${box(p)}/></g>`).join("")}
+      <g clip-path="url(#rest)"><rect class="live" x="0" y="0" width="100%" height="100%"/>${ticks}${pieces.map((p) => `<rect class="aim" style="opacity:0" ${box(p)}/>`).join("")}</g>
+      <line class="cut" x1="100%" x2="100%" y1="-10" y2="112%"/></svg></div></div>
+    <ol class="key">${pieces.map((p) => `<li style="opacity:0">${p.name}</li>`).join("")}</ol></div>`;
 }
 
 function draw(box, t) {

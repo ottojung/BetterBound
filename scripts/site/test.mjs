@@ -1,10 +1,10 @@
 // Checks the website's arithmetic and its ranking. Run: node scripts/site/test.mjs
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { cmp, sub, ratio, short, percent, axisLabel } from "../../site/js/num.js";
 import { standings, holder, first, board } from "../../site/js/board.js";
 import { tape } from "../../site/js/tape.js";
@@ -18,6 +18,7 @@ import { queue, line } from "../../site/js/queue.js";
 import { agents as agentsPage } from "../../site/js/agents.js";
 import { catalog as list_, entries, filters, results, topics, select, parse, address, WINS } from "../../site/js/catalog.js";
 import { esc } from "../../site/js/text.js";
+import { to, toProblem } from "../../site/js/address.js";
 import { inputs, Misread, how as kinds, readInputs, write } from "../../site/js/inputs.js";
 import { alone, read as program, expressions, place, size, Refused } from "../../site/js/scheme.js";
 import { prepare, text, same } from "../../site/js/run.js";
@@ -357,7 +358,7 @@ for (const text of ["", "(define (f x) \"<img>", "; <b>&\n)(\t12a -3 \"", "-- a\
 assert.ok(scheme("(define (go n) (go -5))").includes('<span class="p-name">go</span> n'));
 
 // Every page ends with the license, also when the records do not load.
-assert.match(read("site/index.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
+assert.match(read("scripts/site/page.html"), /<footer>[^]*AGPLv3\.0[^]*<\/footer>/);
 
 // Every place that names the disk space for the setup names the same number.
 const gigabytes = /SETUP_GB = (\d+)/.exec(read("scripts/site/agent_text.py"))[1];
@@ -414,6 +415,42 @@ const PROGRAM = "; what it is\n(define (f x) \"<img>\")\n";
   // Every address that carries a version carries the same one.
   const versions = new Set([theirs.version, ...[...readFileSync(join(out, "index.html"), "utf8").matchAll(/\?v=(\w+)/g), ...readFileSync(join(out, "js/main.js"), "utf8").matchAll(/(?:\?v=|data\.site\(")(\w+)/g)].map((m) => m[1])]);
   assert.equal(versions.size, 1);
+
+  // Every page is a file of its own that says what it is about, and the list for search engines has
+  // them all. Every link inside the site leads to a file and a place in it that are there.
+  const { url } = theirs, files = readdirSync(out, { recursive: true }).filter((f) => f.endsWith(".html")), file = (f) => readFileSync(join(out, f), "utf8");
+  const listed = [...file("sitemap.xml").matchAll(/<loc>([^<]+)</g)].map(([, a]) => a), drawn = new Map(files.map((f) => [f, file(f)]));
+  assert.deepEqual(files.sort(), ["404.html", ...listed.map((a) => `${a.slice(url.length)}index.html`)].sort());
+  assert.equal(listed.length, 8 + problems.length);
+  assert.ok(file("robots.txt").includes(`${url}sitemap.xml`));
+  const meta = (html, name) => new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)">`).exec(html)[1], choices = new Set();
+  for (const [f, html] of drawn) {
+    assert.ok(!/\{\{|undefined|NaN|\[object/.test(html), f);
+    assert.equal(html.match(/<h1/g).length, 1, f);
+    assert.ok(meta(html, "description").length > 30 && meta(html, "og:title") && html.includes(`<link rel="canonical" href="${meta(html, "og:url")}">`), f);
+    for (const [, link] of html.matchAll(/ (?:href|src|data-load)="([^"]*)"/g)) {
+      if (/^(?:https:|data:)/.test(link)) continue;
+      const [, path, choice, place] = /^([^?#]*)(\?[^#]*)?(?:#(.*))?$/.exec(link), target = path === "" ? f : `${path.slice(1)}${path.endsWith("/") ? "index.html" : ""}`;
+      assert.ok((path === "" || path.startsWith("/")) && existsSync(join(out, target)), `${f} links to ${link}`);
+      if (place) assert.ok(drawn.get(target).includes(`id="${place}"`), `${f} links to ${link}`);
+      if (choice && target.endsWith(".html")) choices.add(`${path}${choice.replaceAll("&amp;", "&")}`);
+    }
+  }
+  for (const about of [(html) => /<title>([^<]*)/.exec(html)[1], (html) => meta(html, "og:url")]) assert.equal(new Set([...drawn].filter(([f]) => f !== "404.html").map(([, html]) => about(html))).size, listed.length);
+  for (const p of problems) {
+    const html = drawn.get(`problem/${p.id}/index.html`);
+    assert.ok(meta(html, "og:url") === `${url}problem/${p.id}/` && meta(html, "og:title") === esc(p.title) && meta(html, "description").startsWith(esc(words[p.id].plain)), p.id);
+    assert.ok(html.split("<main")[1].includes(esc(words[p.id].plain)), p.id);
+  }
+  // The pages for a choice are drawn in the browser, by the same code: here every one that a link asks for.
+  const code = (name) => import(pathToFileURL(join(out, `js/${name}.js`)) + `?v=${theirs.version}`), { page, names } = { ...await code("pages"), ...await code("address") };
+  assert.ok([...choices].some((x) => x.includes("?submission=")) && [...choices].some((x) => x.startsWith("/submit/")));
+  (await code("data")).from((path) => (existsSync(join(out, "data", path)) ? built(path) : null));
+  const asked = async (address) => page(theirs, names(new URL(address, url).pathname), new URL(address, url).searchParams);
+  for (const x of choices) assert.notEqual((await asked(x)).title, "Not found", x);
+  for (const [x, what] of [["/nope/", "page"], ["/problem/", "page"], ["/problem/nope/", "page"], ["/how/x/", "page"], ["/constructor/", "page"], [`/problem/${real[0]}/x/`, "page"],
+    ["/submit/?problem=nope", "problem"], ["/agents/?problem=nope", "problem"], [`/problem/${real[0]}/?submission=nope`, "submission"]]) assert.ok((await asked(x)).html.includes(`<h1>No such ${what}</h1>`), x);
+  assert.ok(drawn.get("404.html").includes("<h1>No such page</h1>"));
 }
 const home = (st) => front(st, KINDS.map(([, id]) => st.boards[id] || null)), catalog = (st, query) => list_(st, entries(st.lines), query);
 const problem = (st, gh, id) => problemPage(st, gh, st.boards[id] || null, INPUTS[id]), agents = (st, gh, id) => agentsPage(st, entries(st.lines), st.boards[id]?.problem || null);
@@ -481,12 +518,12 @@ for (const trial of [true, false]) {
     boards: { ...st.boards, [p.id]: { ...st.boards[p.id], closed: shut } }, closed: [{ id: p.id, title: p.title, closedAt: shut.closedAt, record: "1" }] };
   const page = problem(one, gh, p.id), text = page.html;
   clean(page, "closed");
-  for (const part of ["closed on", "It &lt;b&gt;missed&lt;/b&gt; a case.", `#/problem/${problems[1].id}`, "alice", `blob/${"0".repeat(40)}/`, "How the record fell"]) assert.ok(text.includes(part), part);
-  assert.ok(!/#\/submit|#\/agents|data-try|record to beat/.test(text));
+  for (const part of ["closed on", "It &lt;b&gt;missed&lt;/b&gt; a case.", toProblem(problems[1].id), "alice", `blob/${"0".repeat(40)}/`, "How the record fell"]) assert.ok(text.includes(part), part);
+  assert.ok(!/(submit|agents)\/\?problem|data-try|record to beat/.test(text));
   clean(submission(one, gh, p.id, "a"), "a submission on a closed board");
   const listed = catalog(one, "").html;
   assert.ok(listed.includes("Closed boards") && !catalog(st, "").html.includes("Closed boards"));
-  assert.ok(!home(one).html.includes(`#/problem/${p.id}"`) && !submit(one, gh).html.includes(`value="${p.id}"`));
+  assert.ok(!home(one).html.includes(`${toProblem(p.id)}"`) && !submit(one, gh).html.includes(`value="${p.id}"`));
 }
 
 // The queue page: empty, paused, and every reason to wait. Text from pull requests is never markup.
@@ -511,10 +548,10 @@ assert.deepEqual([found("win=proof"), found("win=program").length, found("q=tiny
 assert.deepEqual([found("state=start").length, found("state=beaten")], [59, ["p9"]]);
 assert.equal(found("sort=newest")[0], "p9");
 assert.equal(found("sort=quiet").at(-1), "p9");
-assert.equal(address(parse("topic=Two+words&q=", [{ topic: "Two words" }])), "#/problems?topic=Two+words");
+assert.equal(address(parse("topic=Two+words&q=", [{ topic: "Two words" }])), `${to("problems")}?topic=Two+words`);
 // Large and small letters are the same, and a choice that does not exist is none.
 assert.deepEqual(found("topic=text&state=Beaten&win=PROGRAM").concat(found("topic=TEXT")), ["p8"]);
-for (const wrong of ["win=bogus", "win=constructor", "win=both", "topic=Sortin", "state=x&sort=x"]) assert.equal(address(parse(wrong, list)), "#/problems", wrong);
+for (const wrong of ["win=bogus", "win=constructor", "win=both", "topic=Sortin", "state=x&sort=x"]) assert.equal(address(parse(wrong, list)), to("problems"), wrong);
 // The number beside each choice is how many problems it would show. "All" has none.
 for (const query of ["", "win=proof", "q=task+1&state=start", "topic=Text&win=program", "topic=Other&state=beaten"]) {
   const f = parse(query, list);

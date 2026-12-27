@@ -1,8 +1,9 @@
 // The catalog: every problem as one line, and the ways to narrow the list down.
 // The address holds the search and the filters, so a narrowed list can be shared.
-import { ratio, num, plain } from "./num.js";
+import { ratio, spot, num, plain } from "./num.js";
 import { esc, day, count } from "./text.js";
 import { long } from "./long.js";
+import { to, toProblem } from "./address.js";
 
 export const WINS = { program: "A cleverer program", proof: "A theorem", both: "Either" };
 export const STATES = { open: "No record yet", start: "Not beaten yet", beaten: "Beaten" };
@@ -36,10 +37,7 @@ export function parse(query, list) {
     state: one("state", Object.keys(STATES)), sort: one("sort", Object.keys(SORTS)) };
 }
 
-export function address(f) {
-  const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
-  return `#/problems${q.size ? `?${q}` : ""}`;
-}
+export const address = (f) => to("problems", f);
 
 // What a choice asks of a problem, for each group of choices.
 const asks = { win: helps, state: (e, v) => e.state === v, topic: (e, v) => e.topic === v };
@@ -59,7 +57,7 @@ const ORDER = new Intl.Collator("en");
 // How much of the starting number is left, as a short piece of the tape.
 function gauge(e) {
   if (e.state === "open") return `<div class="gauge"><small>${STATES.open}</small></div>`;
-  const left = 100 * ratio(e.record, e.start);
+  const left = spot(100 * ratio(e.record, e.start));
   const note = e.state === "beaten" ? `${esc(e.king.account)}, ${day(e.king.recordedAt)}` : "";
   return `<div class="gauge ${e.state}"><span aria-hidden="true"><i style="width:${left}%"></i></span>
     <small>${note || `<span class="sr">${STATES[e.state]}</span>`}</small></div>`;
@@ -67,7 +65,7 @@ function gauge(e) {
 
 function row(e) {
   return `<li class="row">
-    <div class="about"><h3><a href="#/problem/${esc(e.id)}">${esc(e.title)}</a></h3>
+    <div class="about"><h3><a href="${toProblem(e.id)}">${esc(e.title)}</a></h3>
       <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
     ${gauge(e)}
     <div class="now"><b>${e.state === "open" ? "Open" : num(e.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.start)}` : ""}</small></div></li>`;
@@ -126,7 +124,7 @@ export function filters(list, f) {
 export function results(list, f) {
   const found = select(list, f), narrowed = f.q || f.topic || f.win || f.state;
   const said = `<p class="found" role="status">${narrowed ? `${count(found.length, "problem")} of ${list.length.toLocaleString("en-US")}` : count(list.length, "problem")}
-    ${narrowed ? `<a href="#/problems">Clear the filters</a>` : ""}</p>`;
+    ${narrowed ? `<a href="${to("problems")}">Clear the filters</a>` : ""}</p>`;
   return said + (found.length ? rows(found)
     : `<div class="empty"><p><b>No problem matches.</b> Try another word or clear the filters.</p></div>`);
 }
@@ -135,9 +133,9 @@ export function results(list, f) {
 function closedList(site) {
   if (!site.closed.length) return "";
   return `<div class="wrap block"><h2>Closed boards</h2>
-    <p class="lede">These problems had a mistake. Their records stay. <a href="#/rules">Why</a></p>
+    <p class="lede">These problems had a mistake. Their records stay. <a href="${to("rules")}">Why</a></p>
     <ol class="news">${site.closed.map((c) => `<li><time datetime="${esc(c.closedAt)}">${day(c.closedAt)}</time>
-      <p><a href="#/problem/${esc(c.id)}">${esc(c.title)}</a></p>${c.record === null ? "" : `<b>${num(c.record)}<small>average steps</small></b>`}</li>`).join("")}</ol></div>`;
+      <p><a href="${toProblem(c.id)}">${esc(c.title)}</a></p>${c.record === null ? "" : `<b>${num(c.record)}<small>average steps</small></b>`}</li>`).join("")}</ol></div>`;
 }
 
 export function catalog(site, list, query) {

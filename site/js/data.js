@@ -1,15 +1,18 @@
 // The site's data. The build writes it from the repository (scripts/site/build.py), one file for
 // each thing that a page shows, and a file is fetched when a page needs it. The browser never
 // calls GitHub.
+import { file } from "./address.js";
 const files = new Map();
 let version = "";
 
-async function load(path) {
-  const r = await fetch(`data/${path}?v=${version}`);
+let load = async (path) => {
+  const r = await fetch(file(`data/${path}?v=${version}`));
   if (r.status === 404) return null;
   if (!r.ok) throw new Error(`the server answered ${r.status}`);
   return r.json();
-}
+};
+// The build draws the pages too (scripts/site/pages.mjs), and has a `reader` of its own.
+export const from = (reader) => { load = async (path) => reader(path); };
 
 // A file, or null if there is none. What did not load is asked for again the next time.
 export function get(path) {

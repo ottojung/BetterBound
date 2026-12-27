@@ -343,3 +343,12 @@ what can set a new record, then the way to "send an agent on it".
 
 The problems in that list are "easily recognizable and maybe interesting, but mostly
 recognizable", such as 3-SAT. None of them is also an example of what sets a new record.
+
+$id-1966495286692978
+title: Every problem has a web address of its own
+date: 2026/12/27
+source: @ottojung
+kind: requirement
+
+Each problem, and each other page of the website, has an address of its own. Search engines find what
+the page says there, and a link that somebody shares shows what it is about.

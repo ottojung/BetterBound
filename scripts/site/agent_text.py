@@ -281,7 +281,7 @@ def problem(site, p, start):
     pid, repo = p["id"], f"https://github.com/{site['repository']}"
     w, led = site["words"][pid], site["ledgers"][pid]
     best = holder(led)
-    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}#/problem/{pid}\nGet below: {shown(led['record'])}{' steps on average' if led['record'] else ''}"]
+    parts = [f"BETTER BOUND: {p['title']}", f"Problem id: {pid}\nPage: {site['url']}problem/{pid}/\nGet below: {shown(led['record'])}{' steps on average' if led['record'] else ''}"]
 
     def section(title, *paragraphs):
         parts.append("\n\n".join([title, *paragraphs]))

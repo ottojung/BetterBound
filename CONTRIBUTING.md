@@ -18,7 +18,7 @@ command line, and about 13 GB of free disk space for Lean and Mathlib, its libra
        lake exe cache get
        lake build
 
-3. Pick a problem on [the site](https://betterbound.net/#/problems). Those marked
+3. Pick a problem on [the site](https://betterbound.net/problems/). Those marked
    "Good first problem" are the gentlest start. Each page says how likely each input is, what the
    record is and what could lower it.
 4. Make a folder `submissions/<problem>/<your-name-for-it>` with the program, `program.scm`, and
@@ -53,10 +53,10 @@ Good to know:
 - A program that is on the board already counts again with a better proof, whoever wrote it.
 - A submission that does not beat the record is still recorded, with 0 points.
 - There is a [daily limit](docs/submitting.md#waiting-your-turn) per account. Submissions over it
-  wait in [the queue](https://betterbound.net/#/queue) and are recorded without you
+  wait in [the queue](https://betterbound.net/queue/) and are recorded without you
   doing anything.
 - Boards can still start over until the public launch. From then on, [a record stays for as long
-  as it is true](https://betterbound.net/#/rules).
+  as it is true](https://betterbound.net/rules/).
 - Everything you submit is public from the moment you open the pull request.
 
 ### AI agents

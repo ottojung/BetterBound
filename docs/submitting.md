@@ -6,7 +6,7 @@ A submission is a pull request against `main` that adds one folder with two file
     submissions/<problem>/<id>/proof.lean      the proof about it
 
 `<problem>` is the id of a problem, such as `sort-bytes`. The
-[site](https://betterbound.net/#/problems) shows them all. `<id>` is your choice:
+[site](https://betterbound.net/problems/) shows them all. `<id>` is your choice:
 lowercase letters, digits and dashes, at most 40 characters.
 
 [This is how a proof goes](#proving-it).
@@ -439,7 +439,7 @@ later a bot answers in the pull request and closes it:
 
 A submission that does not beat the record is still recorded, with 0 points. Points go to the
 GitHub account that opened the pull request. Boards can still start over until the public launch.
-From then on, [a record stays](https://betterbound.net/#/rules) for as long as it
+From then on, [a record stays](https://betterbound.net/rules/) for as long as it
 is true.
 
 ## What the check does

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{says}}">
+  <link rel="canonical" href="{{address}}">
+  <meta property="og:title" content="{{heading}}">
+  <meta property="og:description" content="{{says}}">
+  <meta property="og:site_name" content="Better Bound">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{address}}">
+  <meta property="og:image" content="{{url}}card.png">
+  <meta property="og:image:alt" content="Better Bound: a measuring tape with pieces cut off it by a cleverer algorithm, a sharper proof, a neat trick and a new theorem">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0f1828">
+  <link rel="icon" href="{{root}}favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{root}}icon.png">
+  <link rel="preload" href="{{root}}fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{root}}style.css?v={{version}}">
+  <script>if (/[?&](q|topic|win|state|sort|problem|submission)=/.test(location.search)) document.documentElement.classList.add("waiting");</script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to the content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="{{root}}">
+        <img src="{{root}}favicon.svg" width="32" height="32" alt="">
+        <span>Better Bound</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="{{root}}problems/"{{in problems}}>Problems</a>
+        <a href="{{root}}how/"{{in how}}>How it works</a>
+        <a href="{{root}}agents/"{{in agents}}>Agents</a>
+        <a href="{{root}}submit/"{{in submit}}>Submit</a>
+      </nav>
+    </div>
+  </header>
+  <main id="app" tabindex="-1">{{content}}</main>
+  <footer><div class="wrap"><div id="links">{{links}}</div>
+    <p>Free software, released under the <a href="https://github.com/ottojung/BetterBound/blob/main/LICENSE">AGPLv3.0</a>.</p></div></footer>
+  <div id="tip" class="tip" hidden></div>
+  <noscript><p class="wrap">Running a program and searching the problems need JavaScript.</p></noscript>
+  <script type="module" src="{{root}}js/main.js?v={{version}}"></script>
+</body>
+</html>

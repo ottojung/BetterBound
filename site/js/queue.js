@@ -2,6 +2,7 @@
 // contributor's own fork. The list comes from the data branch, which is brought up to date
 // every few minutes, so the page links to GitHub for the state now.
 import { esc, person, count, time } from "./text.js";
+import { to, toProblem } from "./address.js";
 
 const WAITS = {
   "its turn": "Its turn",
@@ -12,7 +13,7 @@ const WAITS = {
 };
 
 const pull = (gh, pr) => `<a href="${gh(`pull/${encodeURIComponent(pr)}`)}">#${esc(pr)}</a>`;
-const task = (s) => (s.title ? `<a href="#/problem/${esc(s.problem)}">${esc(s.title)}</a>` : esc(s.problem || "Not clear yet"));
+const task = (s) => (s.title ? `<a href="${toProblem(s.problem)}">${esc(s.title)}</a>` : esc(s.problem || "Not clear yet"));
 
 const table = (last, rows) => `<div class="listing"><table class="log"><thead><tr><th>Pull request</th><th>Account</th><th class="wide">Problem</th><th>${last}</th></tr></thead>
   <tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td class="wide">${r[2]}</td><td>${r[3]}</td></tr>`).join("")}</tbody></table></div>`;
@@ -21,7 +22,7 @@ const table = (last, rows) => `<div class="listing"><table class="log"><thead><t
 export function line({ queue: q }) {
   const now = q.paused ? "Recording is paused right now. Submissions wait and are recorded later."
     : q.count ? `${count(q.count, "submission")} ${q.count === 1 ? "is" : "are"} waiting right now.` : "";
-  return now && `<p>${now} <a href="#/queue">The queue</a></p>`;
+  return now && `<p>${now} <a href="${to("queue")}">The queue</a></p>`;
 }
 
 export function queue(site, gh) {
