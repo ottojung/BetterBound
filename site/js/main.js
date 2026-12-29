@@ -8,9 +8,10 @@ import * as meter from "./meter.js";
 import * as tryit from "./tryit.js";
 import * as data from "./data.js";
 import * as long from "./long.js";
+import * as topics from "./topics.js";
 
 const app = document.getElementById("app"), tip = document.getElementById("tip"), built = app.innerHTML;
-const come = () => { meter.start(app); tryit.start(app); };
+const come = () => { meter.start(app); tryit.start(app); topics.start(app); };
 let used = false; // whether the visitor has done anything here yet
 for (const what of ["input", "click"]) document.addEventListener(what, () => { used = true; }, { capture: true });
 

@@ -233,7 +233,9 @@ fieldset label:has(:focus-visible) { outline: 3px solid var(--red); outline-offs
 .gauge > span { height: 20px; border: 1px solid var(--under); border-radius: 2px; background: repeating-linear-gradient(-45deg, var(--under) 0 1.5px, transparent 1.5px 6px); }
 .gauge i { display: block; height: 100%; background: var(--tape); border-right: 3px solid var(--red-ink); }
 .gauge.start i { border-right: 0; }
-.topics { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1.6rem 0 2.2rem; }
+/* One line of topics; js/topics.js puts the "..." after the last one that fits. */
+.topics { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 1.6rem 0 2.2rem; height: 1lh; overflow: clip; overflow-clip-margin: 6px; }
+.topics a { white-space: nowrap; }
 .topics a { text-decoration-color: transparent; font-weight: 600; }
 .topics a:hover { text-decoration-color: var(--under); }
 .topics small { color: var(--ink-2); margin-left: .25rem; }

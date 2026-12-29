@@ -44,11 +44,10 @@ export function home(site, examples) {
     <p class="intro">An open record book for algorithms: the fewest steps proved here so far, on ${n} problems from sorting a list to Goldbach's conjecture.${open ? ` <b>${open.toLocaleString("en-US")} ${open === 1 ? "is" : "are"} still unbeaten.</b>` : ""}</p>
     ${meter()}
   </div></section>
-  <section class="wrap block"><div class="lead"><h2>${many ? `${n} problems` : "The problems"}</h2>
-    <p>Change a program and run it on the problem's page.</p></div>
+  <section class="wrap block"><div class="lead"><h2>${many ? `${n} problems` : "The problems"}</h2></div>
     ${many ? `<nav class="topics" aria-label="Topics">${topics.slice(0, 12).map(([t, k]) =>
-      `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}</nav>` : ""}
-    ${rows(entries(few))}
+      `<a href="${esc(address({ topic: t }))}">${esc(t)} <small>${k.toLocaleString("en-US")}</small></a>`).join("")}<a class="rest" href="${to("problems")}" aria-label="All topics">...</a></nav>` : ""}
+    ${rows(entries(few), false)}
     ${many ? `<p class="acts"><a class="btn" href="${to("problems")}">See all ${n} problems</a></p>` : ""}</section>
   <section class="wrap block"><h2>Ways to beat a record</h2><div class="cols two kinds-of">${kinds}</div></section>
   <section class="band inset"><div class="wrap beside"><div><h2>Let your AI agent try</h2>
