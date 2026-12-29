@@ -63,16 +63,17 @@ function gauge(e) {
     <small>${note || `<span class="sr">${STATES[e.state]}</span>`}</small></div>`;
 }
 
-function row(e) {
+function row(e, tags) {
   return `<li class="row">
     <div class="about"><h3><a href="${toProblem(e.id)}">${esc(e.title)}</a></h3>
-      <p>${esc(e.plain)}</p><p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p></div>
+      <p>${esc(e.plain)}</p>${tags ? `<p class="kinds">${kinds(e).map((k) => `<span>${esc(k)}</span>`).join("")}</p>` : ""}</div>
     ${gauge(e)}
     <div class="now"><b>${e.state === "open" ? "Open" : num(e.record)}</b><small>${e.state === "open" ? "the first program sets it" : e.state === "beaten" ? `down from ${num(e.start)}` : ""}</small></div></li>`;
 }
 
-export function rows(list) {
-  const { html, more } = long(list, row, PAGE, PAGE);
+// The front page leaves out the short facts under each problem.
+export function rows(list, tags = true) {
+  const { html, more } = long(list, (e) => row(e, tags), PAGE, PAGE);
   return `<div class="listing"><div class="rowhead" aria-hidden="true"><span>Problem</span><span>Compared with the start</span><span>Average steps</span></div>
     <ol class="rows-list">${html}</ol>
     ${more}</div>`;
