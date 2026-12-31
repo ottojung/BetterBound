@@ -82,10 +82,11 @@ theorem ratio_base (t : ℕ) (ht : 0 < t) :
       _ = _ := by ring
   by_cases h : t < 360
   · exact small t h
-  · have h : 359 ≤ t := by omega
-    induction t, h using Nat.le_induction with
+  · have h' : 359 ≤ t := by omega
+    clear h
+    induction t, h' using Nat.le_induction with
     | base => exact small 359 (by norm_num)
-    | succ s hs ih => exact ratio_t (by nlinarith) (ih (by omega)) (by omega)
+    | succ s hs ih => exact ratio_t (s := s) (by nlinarith) (ih (by omega)) (by omega)
 
 /-- What a term of the series is at most, beside 1/t². -/
 theorem ratio (m : ℕ) (hm : 220 ≤ m) : ∀ t, 0 < t →
@@ -106,12 +107,18 @@ theorem ratio (m : ℕ) (hm : 220 ≤ m) : ∀ t, 0 < t →
         rw [show m + d + 1 + 1 - (m + 1) = d + 1 by omega] at h2
         have h3 : 1627 * (m + 1) ≤ 1000 * (m + d + 2) := by
           by_contra h4
-          push_neg at h2 h4
+          push Not at h2 h4
           nlinarith
-        refine ratio_t ?_ (ihs (by omega)) ?_
-        · zify at h3 ⊢
-          have hm' : (220 : ℤ) ≤ m := by exact_mod_cast hm
-          nlinarith [mul_nonneg (sub_nonneg.mpr h3) (sub_nonneg.mpr h3), mul_nonneg (sub_nonneg.mpr h3) (sub_nonneg.mpr hm')]
+        refine ratio_t (s := m + d + 1) ?_ (ihs (by omega)) ?_
+        · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+          have h4 : 1627 * (220 + k) + 627 ≤ 1000 * (220 + k + d + 1) := by omega
+          have h5 := Nat.mul_le_mul h4 h4
+          have h6 := Nat.mul_le_mul_left (220 + k + 1) h4
+          zify at h4 ⊢
+          have h7 : (0 : ℤ) ≤ (1000 * (220 + k + d + 1) - (1627 * (220 + k) + 627)) *
+            (1000 * (220 + k + d + 1) + 627 * (220 + k) - 400) := by
+            apply mul_nonneg <;> linarith
+          nlinarith
         · by_contra h5
           have : d + 1 ≤ 1 := by omega
           nlinarith
@@ -133,15 +140,15 @@ theorem sum_le (n : ℕ) : (∑ i ∈ range (n + 1), n.choose i * (n + i).choose
           ((i + k).choose i * 8 ^ k * 8 ^ (i + k)) := by
           rw [show 320 = 8 * 8 * 5 by norm_num]; simp only [mul_pow, pow_add]; ring
       _ ≤ _ := h4
-      _ = _ := by norm_num; simp only [mul_pow, pow_add]; ring
+      _ = _ := by simp only [mul_pow, pow_add]; norm_num; ring
   have h2 := sum_le_sum h
   rw [← sum_mul, ← sum_mul, ← mul_sum] at h2
   have h3 : ∑ i ∈ range (n + 1), n.choose i * 13 ^ i * 8 ^ (n - i) = 21 ^ n := by
     rw [show (21 : ℕ) = 13 + 8 by norm_num, add_pow]
-    exact sum_congr rfl fun i _ => by ring
+    exact sum_congr rfl fun i _ => by rw [Nat.cast_id]; ring
   rw [h3] at h2
   refine Nat.le_of_mul_le_mul_right (h2.trans_eq ?_) (show 0 < 8 ^ n by positivity)
-  rw [← mul_pow, ← mul_pow]
+  rw [← mul_pow, ← mul_pow]; norm_num
 
 /-! ## Sums of 1 / ((t + i) (t + j)) -/
 
@@ -189,9 +196,9 @@ theorem pair_lt (n i j : ℕ) (hij : i < j) (hj : j ≤ n) : ∃ z : ℤ,
     have : ∑ l ∈ Ico i j, (1 / ((s : ℝ) + 1 + l) - 1 / ((s : ℝ) + 1 + (l + 1 : ℕ))) =
         1 / ((s : ℝ) + 1 + i) - 1 / ((s : ℝ) + 1 + j) := by
       have := sum_Ico_sub (fun l : ℕ => - (1 / ((s : ℝ) + 1 + l))) hij.le
-      rw [← neg_inj, ← sum_neg_distrib] at this ⊢
-      rw [← neg_inj, ← sum_neg_distrib]
-      convert this using 1 <;> [refine sum_congr rfl fun l _ => ?_; skip] <;> ring
+      rw [show 1 / ((s : ℝ) + 1 + i) - 1 / ((s : ℝ) + 1 + j) =
+        -(1 / ((s : ℝ) + 1 + j)) - -(1 / ((s : ℝ) + 1 + i)) by ring, ← this]
+      exact sum_congr rfl fun l _ => by ring
     rw [this, hd]
     have p1 : (s : ℝ) + 1 + i ≠ 0 := by positivity
     have p2 : (s : ℝ) + 1 + j ≠ 0 := by positivity
