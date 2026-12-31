@@ -71,7 +71,7 @@ theorem walk_spec (k : Nat) : ∀ i t,
       v = .int (fib (i + k)) ∧
         20 * s.steps ≤ 20 * t + k * (281 + (14 * i + 7 * k)) + 20 * logs k + 100 := by
   induction k with
-  | zero => intro i t; enter; rw [Nat.zero_mul, show logs 0 = 0 from rfl]; simp only [Nat.add_zero, true_and]; omega
+  | zero => intro i t; enter; rw [Nat.zero_mul, show logs 0 = 0 from rfl]; omega
   | succ k ih =>
     intro i t
     have h1 : longest (k + 1 : Nat) 1 k ≤ (k + 1).log2 :=
