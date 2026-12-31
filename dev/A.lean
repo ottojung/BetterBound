@@ -49,9 +49,10 @@ theorem lcm_dvd (n : ℕ) : lcmUpto n * ((n / 2)! * (n / 3)! * (n / 7)! * (n / 4
     Nat.factorization_mul (by simp [hf]) (hf _), Nat.factorization_mul (by simp [hf]) (hf _),
     Nat.factorization_mul (hf _) (hf _), Nat.factorization_mul h1 (hf _)]
   simp only [add_apply, Nat.factorization_lcmUpto _ hp, hfac _ (hd _), hfac _ le_rfl]
-  rw [hlog n le_rfl, hlog _ (hd _)]
+  rw [hlog _ (hd 1806)]
+  conv_lhs => enter [1]; rw [hlog n le_rfl]
   simp only [← sum_add_distrib]
-  refine Finset.sum_le_sum (N := ℕ) fun i _ => ?_
+  refine Finset.sum_le_sum fun i _ => ?_
   have hq : 0 < p ^ i := Nat.pow_pos hp.pos
   have e (c : ℕ) : n / c / p ^ i = n / p ^ i / c := by
     rw [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, mul_comm]

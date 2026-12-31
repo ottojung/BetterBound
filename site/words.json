@@ -927,7 +927,7 @@
     "by": "ottojung",
     "topic": "Number theory",
     "win": "program",
-    "plain": "In the row 0, 1, 1, 2, 3, 5, 8, 13, … each number is the sum of the two before it. Take a number n and give the n-th number in the row, with all its digits, counting from 0.",
+    "plain": "Given n, find the n-th Fibonacci number, with all its digits. The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, 13, …, where each one is the sum of the two before it. Counting starts at 0.",
     "examples": [
       [
         "10",

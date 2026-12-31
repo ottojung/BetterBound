@@ -31,7 +31,7 @@ theorem partial_fractions (n : ℕ) (P : Polynomial ℝ) (hP : P.degree < (n + 1
     induction n, hn using Nat.le_induction with
     | base =>
       rw [range_add_one, erase_insert (by simp), Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one]
-      have : ∀ k ≤ i, ∏ j ∈ range k, (-(i : ℝ) - -(j : ℝ)) * (i - k)! = (-1) ^ k * i ! := by
+      have : ∀ k ≤ i, (∏ j ∈ range k, (-(i : ℝ) - -(j : ℝ))) * (i - k)! = (-1) ^ k * i ! := by
         intro k
         induction k with
         | zero => simp
@@ -67,7 +67,7 @@ noncomputable def term (n t : ℕ) : ℝ :=
   (∑ i ∈ range (n + 1), (-1) ^ (n + i) * (n.choose i * (n + i).choose n : ℕ) / ((t : ℝ) + i)) *
     ∑ j ∈ range (n + 1), (-1) ^ j * (n.choose j : ℕ) / ((t : ℝ) + j)
 
-theorem prod_up (n t : ℕ) (ht : 0 < t) :
+theorem prod_up (n t : ℕ) :
     ∏ i ∈ range (n + 1), ((t : ℝ) + i) = t * n ! * (t + n).choose n := by
   have h : ∏ i ∈ range (n + 1), (t + i) = t * n ! * (t + n).choose n := by
     rw [prod_range_succ', mul_assoc, ← Nat.ascFactorial_eq_factorial_mul_choose,
@@ -128,8 +128,8 @@ theorem term_eq (n t : ℕ) (ht : 0 < t) :
     have : (j ! : ℝ) * (n - j)! ≠ 0 := by positivity
     rw [eq_div_iff this, Polynomial.eval_C, ← h4]
     ring
-  rw [term, e1, e2, ← h1, ← h2, prod_up n t ht, up, Polynomial.eval_prod, Polynomial.eval_C]
-  have h5 : ∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1)).eval (t : ℝ) = n ! * (t - 1).choose n := by
+  rw [term, e1, e2, ← h1, ← h2, prod_up n t, up, Polynomial.eval_prod, Polynomial.eval_C]
+  have h5 : ∏ l ∈ range n, Polynomial.eval (t : ℝ) ((Polynomial.X : Polynomial ℝ) - Polynomial.C ((l : ℝ) + 1)) = n ! * (t - 1).choose n := by
     have := Nat.descFactorial_eq_factorial_mul_choose (t - 1) n
     rw [Nat.descFactorial_eq_prod_range] at this
     have h6 : ((∏ l ∈ range n, (t - 1 - l) : ℕ) : ℝ) = n ! * (t - 1).choose n := by exact_mod_cast this
