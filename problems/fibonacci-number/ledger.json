@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "fibonacci-number",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 8131,
+    "exportSha256": "38dbe3e247583a96894a6b4dd284543362000ca9f52454e61218bdceb9c4a58e",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/53006922439",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "70276229",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-31T17:20:05Z",
+   "recordBefore": "70276229",
+   "recordAfter": "70276229",
+   "pr": "178",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "4b282ba675d19b66e4990cb16030739d8bdecd67",
+   "bound": "70276229",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "70276229",
+ "problem": "fibonacci-number",
+ "issued": "0",
+ "initialRecord": "70276229",
+ "balances": []
+}
