@@ -69,9 +69,9 @@ theorem fib_mono {i j : Nat} (h : i ≤ j) : fib i ≤ fib j := by
 theorem walk_spec (k : Nat) : ∀ i t,
     Calls program 0 [.int k, .int (fib i), .int (fib (i + 1))] ⟨[], t⟩ fun v s =>
       v = .int (fib (i + k)) ∧
-        20 * s.steps ≤ 20 * t + k * (281 + 14 * i + 7 * k) + 20 * logs k + 100 := by
+        20 * s.steps ≤ 20 * t + k * (281 + (14 * i + 7 * k)) + 20 * logs k + 100 := by
   induction k with
-  | zero => intro i t; enter; simp
+  | zero => intro i t; enter; simp only [Nat.zero_mul, Nat.add_zero, logs]; exact ⟨trivial, by omega⟩
   | succ k ih =>
     intro i t
     have h1 : longest (k + 1 : Nat) 1 k ≤ (k + 1).log2 :=
@@ -81,8 +81,8 @@ theorem walk_spec (k : Nat) : ∀ i t,
       rw [← fib_add]
       exact longest_log (fib_mono (by omega)) (fib_mono (by omega)) (Nat.le_refl _)
     have h4 := fib_log (i + 2)
-    have h5 : (k + 1) * (281 + 14 * i + 7 * (k + 1)) =
-        k * (281 + 14 * (i + 1) + 7 * k) + (288 + 14 * i) := by
+    have h5 : (k + 1) * (281 + (14 * i + 7 * (k + 1))) =
+        k * (281 + (14 * (i + 1) + 7 * k)) + (288 + 14 * i) := by
       simp only [Nat.succ_mul, Nat.mul_add]; omega
     enter
     rw [← fib_add i] at h3 ⊢
@@ -94,7 +94,9 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
     Correct n d ∧ 20 * k ≤ n * (281 + 7 * n) + 20 * logs n + 120 := by
   simp only [Program.Answers, args, putAll, Data.put]
   enter
-  exact (walk_spec n 0 _).mono fun v s ⟨h1, h2⟩ =>
+  have h := walk_spec n 0
+  rw [Nat.mul_zero, Nat.zero_add] at h
+  exact (h _).mono fun v s ⟨h1, h2⟩ =>
     ⟨.int _, h1, by rw [Nat.zero_add]; rfl, by omega⟩
 
 /-- The size of an input, which decides how likely it is. -/
@@ -106,13 +108,12 @@ theorem sizedBy : SizedBy problem size 10000 := sizedBy_nat 10000
 theorem bound (n : ℕ) : n * (281 + 7 * n) + 20 * logs n + 120 ≤
     Lists.logsAt [[140, 261, 7], [20, 20]] n (1 * n + 0).log2 := by
   have := logs_le n
-  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero, mul_one]; nlinarith
+  simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero]; nlinarith
 
-#eval ([11, 12, 13, 14, 15] : List Nat).map fun k =>
-  (Lists.polyMean 10000 (Lists.logsP 1 0 k [[140, 261, 7], [20, 20]]) : Rat) / (2 ^ (k * 2) * 20)
 
-/-- The program takes at most this many steps on average. -/
-theorem certificate : Certified problem program 70300000 1 :=
+
+/-- The program takes at most 70,276,229 steps on average. -/
+theorem certificate : Certified problem program 70276229 1 :=
   sizedBy.certify_logs 20 [[140, 261, 7], [20, 20]] 1 0 13
     (by decide +kernel) (by decide +kernel) trivial
     (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound x)⟩)
