@@ -2,6 +2,7 @@ import BetterBound.Problems.DigitOfPi
 import BetterBound.Certify
 import BetterBound.Library.BinaryDigits
 import BetterBound.Library.DigitsOfPi
+import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 
 /-! # The starting program for `digit-of-pi`
 -/
@@ -270,12 +271,17 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
 def told (p q L : Nat) (sure : Bool) : Int :=
   if sure = true ∨ q < 1000000000 * (q - p * 10 ^ L % q) then (p * 10 ^ L / q % 10 : Nat) else -1
 
+/-- What it costs to take q away once, and to get to the next digit. -/
+def once (w : Nat) : Nat := 2 * w + 30
+def next (w l : Nat) : Nat := 9 * once w + (w + cost 4 w + l + 30)
+
 theorem last_digit {q w l : Nat} (hq0 : 0 < q) (hq : q < 2 ^ w) (sure : Bool) (f : Nat) :
     ∀ (L p count : Nat) (h : Heap) (t : Nat), 11 * L + p / q = f → count * q + p < 10 * q → L < 2 ^ l →
     Calls program 4 [.int L, .int p, .int q, .int count, .bool sure] ⟨h, t⟩ fun v s =>
       v = .int (told (count * q + p) q L sure) ∧
-        s.steps ≤ t + p / q * (2 * w + 30) + L * (9 * (2 * w + 30) + (w + cost 4 w + l + 30)) +
-          (4 * w + cost 30 w + 50) := by
+        s.steps ≤ t + p / q * once w + L * next w l + (4 * w + cost 30 w + 50) := by
+  have hw : once w = 2 * w + 30 := rfl
+  have hl : next w l = 9 * once w + (w + cost 4 w + l + 30) := rfl
   induction f using Nat.strongRecOn with
   | ind f ih =>
     intro L p count h t hf hc hL
@@ -308,15 +314,14 @@ theorem last_digit {q w l : Nat} (hq0 : 0 < q) (hq : q < 2 ^ w) (sure : Bool) (f
           refine (times (k := 30) (w := w) (a := 1000000000) (b := (q : Int) - p) (by norm_num) (by omega) _ _).mono ?_
           rintro _ ⟨_, t1⟩ ⟨rfl, -, b1⟩
           have c3 : shorter q ((1000000000 : Nat) * ((q : Int) - p)) ≤ w := shorter_le (by omega)
+          have c5 : shorter q (1000000000 * ((q - p : Nat) : Int)) ≤ w := shorter_le (by omega)
           rw [hsub] at c3 c2 b1 ⊢
           rw [show ((1000000000 : Nat) : Int) * (q - p : Nat) = (1000000000 * (q - p) : Nat) by push_cast; rfl] at c3 ⊢
           step
           simp only at b1
           by_cases h9 : q < 1000000000 * (q - p)
-          · simp only [h9, not_true_eq_false, ite_false, or_true, ite_true]
-            simp; omega
-          · simp only [h9, not_false_eq_true, ite_true, or_false, Bool.false_eq_true, ite_false]
-            simp; omega
+          · simp [h9]; omega
+          · simp [h9]; omega
       | succ L =>
         have hten : told (count * q + p) q (L + 1) sure = told (0 * q + 10 * p) q L sure := by
           unfold told
@@ -335,7 +340,7 @@ theorem last_digit {q w l : Nat} (hq0 : 0 < q) (hq : q < 2 ^ w) (sure : Bool) (f
         refine (ih (11 * L + 10 * p / q) (by omega) L (10 * p) 0 _ _ rfl (by omega) (by omega)).mono
           fun v s ⟨h1, h2⟩ => ⟨h1, ?_⟩
         simp only at b1
-        have h3 := Nat.mul_le_mul_right (2 * w + 30) (show 10 * p / q ≤ 9 by omega)
+        have h3 := Nat.mul_le_mul_right (once w) (show 10 * p / q ≤ 9 by omega)
         rw [hdiv, Nat.succ_mul]
         omega
     · have hdiv : p / q = (p - q) / q + 1 := Nat.div_eq_sub_div hq0 (by omega)
@@ -369,7 +374,7 @@ theorem value {sq p₀ q₀ : ℕ} {e₀ : ℤ} {x c : ℝ} (hsq : 0 < sq) (hq :
     obtain ⟨i1, i2, i3⟩ := ih
     refine ⟨Nat.mul_pos (Nat.mul_pos (by omega) hsq) i1, ?_, ?_⟩
     · rw [E, Q]; push_cast; rw [i2]
-      linear_combination (-(2 * (J : ℝ) + 3) * c * (-1) ^ J * x ^ (2 * J + 1) * Q sq q₀ J) * (1 - hx)
+      linear_combination (-(2 * (J : ℝ) + 3) * c * (-1) ^ J * x ^ (2 * J + 1) * Q sq q₀ J) * (-hx)
     · rw [P, Q, sums, Finset.sum_range_succ, ← sums]; push_cast; rw [i2, i3]
       have h0 : (2 * ((J : ℝ) + 1) + 1) ≠ 0 := by positivity
       have h1 : (-1 : ℝ) ^ (J + 1) * (x ^ (2 * (J + 1) + 1) / (2 * ((J : ℝ) + 1) + 1)) * (2 * J + 3) =
@@ -454,8 +459,9 @@ theorem settled {n p q M : ℕ} (hq : 0 < q) (h0 : (p : ℝ) / q ≤ Real.pi) (h
   rcases h with hM | ⟨hM, h9⟩
   · by_contra hcon
     push Not at hcon
-    have hfar := PiDigits.pi_far n (F + 1)
-    rw [← hM] at hfar
+    have hfar : 1 / (10 : ℝ) ^ M < |Real.pi - (F + 1 : ℕ) / 10 ^ n| := by
+      rw [hM]; exact PiDigits.pi_far n (F + 1)
+    clear hM
     have e1 : ((F + 1 : ℕ) : ℝ) / 10 ^ n ≤ Real.pi := by
       rw [div_le_iff₀ ht]; push_cast; exact hcon
     have e2 : (p : ℝ) / q ≤ ((F + 1 : ℕ) : ℝ) / 10 ^ n := by
@@ -474,5 +480,76 @@ theorem settled {n p q M : ℕ} (hq : 0 < q) (h0 : (p : ℝ) / q ≤ Real.pi) (h
     have e4 := mul_lt_mul_of_pos_right h1 ht
     rw [sub_mul, hval] at e4
     linarith
+
+/-! ## The whole program -/
+
+/-- How many binary digits the denominators have after `K` rounds with 1/5, and after `K'` more
+with 1/239. -/
+def wide (o K : Nat) : Nat := 3 + K * (o + 5)
+def wider (o K K' : Nat) : Nat := wide o K + 8 + K' * (o + 16)
+
+/-- What `below-pi` costs, twice. -/
+def sumCost (o u K K' : Nat) : Nat :=
+  K * each 5 o u 3 0 K + K' * each 16 o u (wide o K + 8) 0 K' +
+    2 * (cost 3 (wide o K) + 2 * cost 8 (wide o K + 3) + 2 * (wide o K + 11)) + 200
+
+/-- `below-pi` finds a fraction less than 1/10^M below π. -/
+theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 14)
+    (u1 : 3 * M + (K + 1) * 4 < 2 ^ u) (u2 : 3 * M + (K' + 1) * 14 < 2 ^ u)
+    (o1 : 2 * (0 + (K + 1)) + 3 < 2 ^ o) (o2 : 2 * (0 + (K' + 1)) + 3 < 2 ^ o) (h : Heap) (t : Nat) :
+    Calls program 3 [.int (3 * M : Nat)] ⟨h, t⟩ fun v s => ∃ id p q : Nat, v = .vec id ∧
+      s.heap[id]? = some [.int p, .int q] ∧ 0 < q ∧ q < 2 ^ wider o (K + 1) (K' + 1) ∧
+        (p : ℝ) / q ≤ Real.pi ∧ Real.pi - p / q < 1 / 10 ^ M ∧
+          2 * s.steps ≤ 2 * t + sumCost o u (K + 1) (K' + 1) := by
+  have hpi := Real.four_mul_arctan_inv_5_sub_arctan_inv_239
+  have hpi3 := Real.pi_gt_three
+  have ht0 : (0 : ℝ) < 1 / 10 ^ M := by positivity
+  have ht1 : 1 / (10 : ℝ) ^ M ≤ 1 := by
+    rw [div_le_one (by positivity)]; exact one_le_pow₀ (by norm_num)
+  enter
+  -- 16 arctan(1/5)
+  refine (add_terms (sq := 25) (step := 4) (κ := 5) (o := o) (u := u) (w := 3) (p₀ := 16) (q₀ := 5)
+    (e₀ := 16) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (K + 1) 0
+    (3 * M : Nat) h _ (Or.inr ⟨K, rfl, by exact_mod_cast h1⟩) (by simpa using u1) o1).mono ?_
+  rintro _ ⟨_, t1⟩ ⟨J, id, rfl, hJ, hJs, hJe, ⟨g1, rfl⟩, hid, b1⟩
+  obtain ⟨v1, v2, v3⟩ := value (sq := 25) (p₀ := 16) (q₀ := 5) (e₀ := 16) (x := 5⁻¹) (c := 16)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) J
+  obtain ⟨z1, z2⟩ := sizes 25 16 5 16 (by norm_num) (by norm_num) (by norm_num) J
+  have hQ := Q_lt 25 5 (κ := 5) (o := o) (w := 3) (by norm_num) (by norm_num) J (by omega)
+  have hQw : 2 ^ (3 + J * (o + 5)) ≤ 2 ^ wide o (K + 1) :=
+    Nat.pow_le_pow_right (by norm_num) (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by omega)) _)
+  obtain ⟨p1, hp1⟩ := Int.eq_ofNat_of_zero_le ((abs_nonneg _).trans z1)
+  rw [hp1] at hid v3 z1 z2
+  have he1 : (16 : ℝ) * (-1) ^ J < 0 := by
+    have h3 : (E 16 J : ℝ) < 0 := by exact_mod_cast hJe
+    rw [v2] at h3
+    have h4 : (0 : ℝ) < 5⁻¹ ^ (2 * J + 1) * Q 25 5 J := by positivity
+    by_contra h5; push Not at h5
+    have := mul_nonneg h5 h4.le
+    linarith
+  obtain ⟨r1, r2⟩ := tail (x := 5⁻¹) (c := 16) (by norm_num) (by norm_num) J he1
+  have r3 := small (x := 5⁻¹) (sq := 25) (a := 4) (M := M) (J := J) (by norm_num) (by norm_num)
+    (by norm_num) (by push_cast at hJs; omega)
+  generalize Q 25 5 J = q1 at *
+  have hq1 : (0 : ℝ) < q1 := by exact_mod_cast v1
+  have v4 : (p1 : ℝ) / q1 = 16 * sums 5⁻¹ (J + 1) := by
+    rw [div_eq_iff hq1.ne']; push_cast at v3; rw [v3]; ring
+  rw [abs_of_pos (by norm_num)] at r2
+  have r4 : (16 : ℝ) * Real.arctan 5⁻¹ - p1 / q1 ≤ 16 / 125 * (1 / 10 ^ M) := by
+    rw [v4]; norm_num at r2 r3 ⊢; linarith
+  have r5 : (0 : ℝ) ≤ 16 * Real.arctan 5⁻¹ - p1 / q1 := by rw [v4]; linarith
+  have hmid : 0 ≤ Real.arctan 239⁻¹ := Real.arctan_nonneg.mpr (by norm_num)
+  have hpq : q1 ≤ p1 := by
+    have : (1 : ℝ) ≤ p1 / q1 := by linarith
+    rw [le_div_iff₀ hq1, one_mul] at this
+    exact_mod_cast this
+  have hbq : q1 < 2 ^ wide o (K + 1) := by omega
+  have hbp : ((p1 : Nat) : Int).natAbs < 2 ^ (wide o (K + 1) + 3) := by
+    have := abs_nonneg (E 16 J)
+    rw [pow_add]; omega
+  clear v2 v3 z1 hQ hQw he1 hJe r1 r2 r3 hp1
+  -- 4 arctan(1/239)
+  step [hid]
+  sorry
 
 end Submission
