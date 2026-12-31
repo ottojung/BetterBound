@@ -10,8 +10,8 @@ import Mathlib.Tactic
 
 A program that computes digits of π works with a number a little below π. If a long row of 9s
 follows a digit, such a number can show the wrong digit, and nobody knows how long such rows can
-be. `pi_far` gives a limit: a fraction with n digits after the point is never closer to π than 1/10^(45 n + 720). So
-that many digits always tell.
+be. `pi_far` gives a limit: a fraction with n digits after the point is never closer to π than
+1/10^(45 n + 720). So that many digits always tell.
 
 The proof is Roger Apéry's for π²/6, in the form of a series. For every n,
 
@@ -19,8 +19,11 @@ The proof is Roger Apéry's for π²/6, in the form of a series. For every n,
 
 is A π²/6 - B with whole numbers A and B, after it is multiplied with the square of the least common
 multiple of 1, ..., n. It is not zero, and it is so small that π²/6 cannot be very close to a
-fraction with a small denominator. A better limit makes a better proof for `digit-of-pi`: the best
-one known has 7.1 n digits for large n (Zeilberger and Zudilin, 2020).
+fraction with a small denominator.
+
+A better limit makes a better proof for `digit-of-pi`. For large n, Zeilberger and Zudilin (2020)
+come down to about 7.1 n digits. A preprint by Moor and Rieck (November 2026, arXiv 2611.37544)
+says that 6.0455 n are enough for every n from 1 on.
 -/
 
 namespace BetterBound.PiDigits
