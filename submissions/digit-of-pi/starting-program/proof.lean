@@ -457,11 +457,11 @@ theorem settled {n p q M : ℕ} (hq : 0 < q) (h0 : (p : ℝ) / q ≤ Real.pi) (h
   have hlow := mul_le_mul_of_nonneg_right h0 ht.le
   refine ⟨by linarith, ?_⟩
   rcases h with hM | ⟨hM, h9⟩
-  · by_contra hcon
-    push Not at hcon
-    have hfar : 1 / (10 : ℝ) ^ M < |Real.pi - (F + 1 : ℕ) / 10 ^ n| := by
-      rw [hM]; exact PiDigits.pi_far n (F + 1)
+  · have hfar : 1 / (10 : ℝ) ^ M < |Real.pi - (F + 1 : ℕ) / 10 ^ n| :=
+      hM.symm ▸ PiDigits.pi_far n (F + 1)
     clear hM
+    by_contra hcon
+    push Not at hcon
     have e1 : ((F + 1 : ℕ) : ℝ) / 10 ^ n ≤ Real.pi := by
       rw [div_le_iff₀ ht]; push_cast; exact hcon
     have e2 : (p : ℝ) / q ≤ ((F + 1 : ℕ) : ℝ) / 10 ^ n := by
@@ -510,7 +510,7 @@ theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 
   -- 16 arctan(1/5)
   refine (add_terms (sq := 25) (step := 4) (κ := 5) (o := o) (u := u) (w := 3) (p₀ := 16) (q₀ := 5)
     (e₀ := 16) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (K + 1) 0
-    (3 * M : Nat) h _ (Or.inr ⟨K, rfl, by exact_mod_cast h1⟩) (by simpa using u1) o1).mono ?_
+    (3 * M : Nat) h _ (Or.inr ⟨K, rfl, by exact_mod_cast h1⟩) (by rw [Int.natAbs_natCast]; exact u1) o1).mono ?_
   rintro _ ⟨_, t1⟩ ⟨J, id, rfl, hJ, hJs, hJe, ⟨g1, rfl⟩, hid, b1⟩
   obtain ⟨v1, v2, v3⟩ := value (sq := 25) (p₀ := 16) (q₀ := 5) (e₀ := 16) (x := 5⁻¹) (c := 16)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) J
@@ -550,6 +550,7 @@ theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 
   clear v2 v3 z1 hQ hQw he1 hJe r1 r2 r3 hp1
   -- 4 arctan(1/239)
   step [hid]
+  trace_state
   sorry
 
 end Submission
