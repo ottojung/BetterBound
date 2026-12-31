@@ -111,6 +111,8 @@ theorem sum_large {n : ℕ} (hn : 0 < n) {S : ℝ} (h : HasSum (fun s : ℕ => t
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast key
 
+/-! Comparisons of numbers with many digits, as comparisons of logarithms. -/
+
 /-- Logarithms of a comparison between products of powers, which the kernel checks. -/
 theorem log_pows {a b c i j k : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (h : a ^ i ≤ b ^ j * c ^ k) :
     (i : ℝ) * Real.log a ≤ j * Real.log b + k * Real.log c := by

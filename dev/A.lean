@@ -4,21 +4,27 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 namespace BetterBound.PiDigits
 open Nat Finset
 
+/-! ## The least common multiple of 1, ..., n -/
+
 /-- One term of the binomial theorem. -/
+theorem choose_mul_le (a b x y : ℕ) : (a + b).choose a * (x ^ a * y ^ b) ≤ (x + y) ^ (a + b) := by
+  rw [add_pow]
+  have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
+    (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
+  rw [mul_comm]
+  simpa using this
+
 theorem choose_term (a b x y : ℕ) : (a + b)! * (x ^ a * y ^ b) ≤ a ! * b ! * (x + y) ^ (a + b) := by
-  have h : x ^ a * y ^ b * (a + b).choose a ≤ (x + y) ^ (a + b) := by
-    rw [add_pow]
-    have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
-      (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
-    simpa using this
   have h2 : (a + b)! = (a + b).choose a * (a ! * b !) := by
     have := Nat.choose_mul_factorial_mul_factorial (show a ≤ a + b by omega)
     rw [Nat.add_sub_cancel_left] at this
     rw [← this, mul_assoc]
   rw [h2]
-  calc _ = a ! * b ! * (x ^ a * y ^ b * (a + b).choose a) := by ring
-    _ ≤ _ := Nat.mul_le_mul_left _ h
+  calc _ = a ! * b ! * ((a + b).choose a * (x ^ a * y ^ b)) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ (choose_mul_le a b x y)
 
+/-- Because 1/2 + 1/3 + 1/7 + 1/43 + 1/1806 = 1, every number y from 1 to 1805 is more than
+y/2 + y/3 + y/7 + y/43 + y/1806, each rounded down. (The idea is Denis Hanson's, 1972.) -/
 theorem lcm_dvd (n : ℕ) : lcmUpto n * ((n / 2)! * (n / 3)! * (n / 7)! * (n / 43)! * (n / 1806)!) ∣
     lcmUpto (n / 1806) * n ! := by
   have h0 := lcmUpto_ne_zero n

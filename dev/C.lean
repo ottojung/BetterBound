@@ -7,14 +7,6 @@ import Mathlib.Tactic
 namespace BetterBound.PiDigits
 open Nat Finset
 
-/-- One term of the binomial theorem. -/
-theorem choose_mul_le (a b x y : ℕ) : (a + b).choose a * (x ^ a * y ^ b) ≤ (x + y) ^ (a + b) := by
-  rw [add_pow]
-  have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
-    (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
-  rw [mul_comm]
-  simpa using this
-
 /-! ## How large the terms are -/
 
 /-- Moving t up by one does not help once t is large. -/

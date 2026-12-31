@@ -5,24 +5,48 @@ import Mathlib.NumberTheory.Chebyshev
 import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Tactic
 
+/-!
+# How close a fraction can come to π
+
+A program that computes digits of π works with a number a little below π. If a long row of 9s
+follows a digit, such a number can show the wrong digit, and nobody knows how long such rows can
+be. `pi_far` gives a limit: a fraction with n digits after the point is never closer to π than 1/10^(45 n + 720). So
+that many digits always tell.
+
+The proof is Roger Apéry's for π²/6, in the form of a series. For every n,
+
+    the sum over t = 1, 2, 3, ... of C(t-1, n) / (t² C(t+n, n)²)
+
+is A π²/6 - B with whole numbers A and B, after it is multiplied with the square of the least common
+multiple of 1, ..., n. It is not zero, and it is so small that π²/6 cannot be very close to a
+fraction with a small denominator. A better limit makes a better proof for `digit-of-pi`: the best
+one known has 7.1 n digits for large n (Zeilberger and Zudilin, 2020).
+-/
+
 namespace BetterBound.PiDigits
 open Nat Finset
 
+/-! ## The least common multiple of 1, ..., n -/
+
 /-- One term of the binomial theorem. -/
+theorem choose_mul_le (a b x y : ℕ) : (a + b).choose a * (x ^ a * y ^ b) ≤ (x + y) ^ (a + b) := by
+  rw [add_pow]
+  have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
+    (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
+  rw [mul_comm]
+  simpa using this
+
 theorem choose_term (a b x y : ℕ) : (a + b)! * (x ^ a * y ^ b) ≤ a ! * b ! * (x + y) ^ (a + b) := by
-  have h : x ^ a * y ^ b * (a + b).choose a ≤ (x + y) ^ (a + b) := by
-    rw [add_pow]
-    have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
-      (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
-    simpa using this
   have h2 : (a + b)! = (a + b).choose a * (a ! * b !) := by
     have := Nat.choose_mul_factorial_mul_factorial (show a ≤ a + b by omega)
     rw [Nat.add_sub_cancel_left] at this
     rw [← this, mul_assoc]
   rw [h2]
-  calc _ = a ! * b ! * (x ^ a * y ^ b * (a + b).choose a) := by ring
-    _ ≤ _ := Nat.mul_le_mul_left _ h
+  calc _ = a ! * b ! * ((a + b).choose a * (x ^ a * y ^ b)) := by ring
+    _ ≤ _ := Nat.mul_le_mul_left _ (choose_mul_le a b x y)
 
+/-- Because 1/2 + 1/3 + 1/7 + 1/43 + 1/1806 = 1, every number y from 1 to 1805 is more than
+y/2 + y/3 + y/7 + y/43 + y/1806, each rounded down. (The idea is Denis Hanson's, 1972.) -/
 theorem lcm_dvd (n : ℕ) : lcmUpto n * ((n / 2)! * (n / 3)! * (n / 7)! * (n / 43)! * (n / 1806)!) ∣
     lcmUpto (n / 1806) * n ! := by
   have h0 := lcmUpto_ne_zero n
@@ -320,14 +344,6 @@ theorem term_eq (n t : ℕ) (ht : 0 < t) :
       simp
   rw [h5]
   field_simp
-
-/-- One term of the binomial theorem. -/
-theorem choose_mul_le (a b x y : ℕ) : (a + b).choose a * (x ^ a * y ^ b) ≤ (x + y) ^ (a + b) := by
-  rw [add_pow]
-  have := single_le_sum (f := fun m => x ^ m * y ^ (a + b - m) * (a + b).choose m)
-    (fun i _ => Nat.zero_le _) (mem_range.mpr (show a < a + b + 1 by omega))
-  rw [mul_comm]
-  simpa using this
 
 /-! ## How large the terms are -/
 
@@ -654,6 +670,8 @@ theorem sum_large {n : ℕ} (hn : 0 < n) {S : ℝ} (h : HasSum (fun s : ℕ => t
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast key
+
+/-! Comparisons of numbers with many digits, as comparisons of logarithms. -/
 
 /-- Logarithms of a comparison between products of powers, which the kernel checks. -/
 theorem log_pows {a b c i j k : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (h : a ^ i ≤ b ^ j * c ^ k) :
