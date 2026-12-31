@@ -458,7 +458,7 @@ theorem settled {n p q M : ℕ} (hq : 0 < q) (h0 : (p : ℝ) / q ≤ Real.pi) (h
   refine ⟨by linarith, ?_⟩
   rcases h with hM | ⟨hM, h9⟩
   · have hfar : 1 / (10 : ℝ) ^ M < |Real.pi - (F + 1 : ℕ) / 10 ^ n| :=
-      hM.symm ▸ PiDigits.pi_far n (F + 1)
+      PiDigits.pi_far hM (F + 1)
     clear hM
     by_contra hcon
     push Not at hcon
@@ -549,8 +549,75 @@ theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 
     rw [pow_add]; omega
   clear v2 v3 z1 hQ hQw he1 hJe r1 r2 r3 hp1
   -- 4 arctan(1/239)
+  have hid : (h ++ g1)[id]? = some [.int p1, .int q1] := hid
+  simp only at b1
   step [hid]
-  trace_state
-  sorry
+  generalize hwide : wide o (K + 1) = W at *
+  have w2 : 2 ^ (W + 3) = 2 ^ W * 8 := by rw [pow_add]; rfl
+  have w3 : 2 ^ (W + 8) = 2 ^ W * 256 := by rw [pow_add]; rfl
+  have w4 : 2 ^ (W + 10 + 1) = 2 ^ W * 2048 := by rw [pow_add, pow_add]; omega
+  have hp8 : (p1 : Int) ≤ 8 * q1 := by have := abs_nonneg (E 16 J); omega
+  refine (times (k := 3) (w := W) (a := 4) (b := q1) (by norm_num) (by omega) _ _).mono ?_
+  rintro _ ⟨_, t2⟩ ⟨rfl, ⟨g2, rfl⟩, b2⟩
+  step [keep hid g2]
+  refine (times (k := 8) (w := W + 3) (a := 239) (b := p1) (by norm_num) hbp _ _).mono ?_
+  rintro _ ⟨_, t3⟩ ⟨rfl, ⟨g3, rfl⟩, b3⟩
+  step
+  refine (times (k := 8) (w := W + 3) (a := 239) (b := q1) (by norm_num) (by omega) _ _).mono ?_
+  rintro _ ⟨_, t4⟩ ⟨rfl, ⟨g4, rfl⟩, b4⟩
+  step
+  have c1 : longest 0 ((4 : Nat) * (q1 : Int)) (0 - (4 : Nat) * (q1 : Int)) ≤ W + 10 :=
+    longest_le (by omega) (by omega) (by omega)
+  have c2 : longest ((239 : Nat) * (p1 : Int)) (0 - (4 : Nat) * (q1 : Int))
+      ((239 : Nat) * (p1 : Int) + (0 - (4 : Nat) * (q1 : Int))) ≤ W + 10 :=
+    longest_le (by omega) (by omega) (by omega)
+  obtain ⟨p0, hp0⟩ : ∃ p0 : Nat, (p0 : Int) = (239 : Nat) * (p1 : Int) + (0 - (4 : Nat) * (q1 : Int)) :=
+    ⟨239 * p1 - 4 * q1, by omega⟩
+  obtain ⟨e0, he0⟩ : ∃ e0 : Int, e0 = 0 - (4 : Nat) * (q1 : Int) := ⟨_, rfl⟩
+  have hea : |e0| = 4 * q1 := by rw [he0, abs_of_nonpos (by omega)]; push_cast; ring
+  rw [← hp0, ← he0] at c2
+  rw [← he0] at c1 hp0
+  rw [← he0, ← hp0, show ((239 : Nat) : Int) * (q1 : Int) = (239 * q1 : Nat) by push_cast; ring]
+  refine (add_terms (sq := 57121) (step := 14) (κ := 16) (o := o) (u := u) (w := W + 8) (p₀ := p0)
+    (q₀ := 239 * q1) (e₀ := e0) (by norm_num) (by omega) (by omega) (by norm_num) (by omega) (by omega)
+    (K' + 1) 0 (3 * M : Nat) _ _ (Or.inr ⟨K', rfl, by exact_mod_cast h2⟩)
+    (by rw [Int.natAbs_natCast]; exact u2) o2).mono ?_
+  rintro _ ⟨_, t5⟩ ⟨J', id', rfl, hJ', hJs', hJe', ⟨g5, rfl⟩, hid', b5⟩
+  have her : (e0 : ℝ) = -4 * 239⁻¹ * (239 * q1 : ℕ) := by rw [he0]; push_cast; ring
+  have hpr : (p0 : ℝ) = 239 * p1 - 4 * q1 := by
+    have : (p0 : ℤ) = 239 * p1 - 4 * q1 := by rw [hp0, he0]; push_cast; ring
+    exact_mod_cast this
+  obtain ⟨v1', v2', v3'⟩ := value (sq := 57121) (p₀ := p0) (q₀ := 239 * q1) (e₀ := e0) (x := 239⁻¹)
+    (c := -4) (by norm_num) (by omega) (by norm_num) her J'
+  obtain ⟨z1', -⟩ := sizes 57121 p0 (239 * q1) e0 (by norm_num) (by omega) (by omega) J'
+  have hQ' := Q_lt 57121 (239 * q1) (κ := 16) (o := o) (w := W + 8) (by norm_num) (by omega) J' (by omega)
+  have hQw' : 2 ^ (W + 8 + J' * (o + 16)) ≤ 2 ^ wider o (K + 1) (K' + 1) := by
+    refine Nat.pow_le_pow_right (by norm_num) ?_
+    rw [wider, hwide]
+    exact Nat.add_le_add_left (Nat.mul_le_mul_right _ (by omega)) _
+  obtain ⟨p2, hp2⟩ := Int.eq_ofNat_of_zero_le ((abs_nonneg _).trans z1')
+  rw [hp2] at hid' v3'
+  have he1' : (-4 : ℝ) * (-1) ^ J' < 0 := by
+    have h3 : (E e0 J' : ℝ) < 0 := by exact_mod_cast hJe'
+    rw [v2'] at h3
+    have h4 : (0 : ℝ) < 239⁻¹ ^ (2 * J' + 1) * Q 57121 (239 * q1) J' := by positivity
+    by_contra h5; push Not at h5
+    have := mul_nonneg h5 h4.le
+    linarith
+  obtain ⟨r1', r2'⟩ := tail (x := 239⁻¹) (c := -4) (by norm_num) (by norm_num) J' he1'
+  have r3' := small (x := 239⁻¹) (sq := 57121) (a := 14) (M := M) (J := J') (by norm_num) (by norm_num)
+    (by norm_num) (by push_cast at hJs'; omega)
+  generalize Q 57121 (239 * q1) J' = q2 at *
+  have hq2 : (0 : ℝ) < q2 := by exact_mod_cast v1'
+  have v4' : (p2 : ℝ) / q2 = p1 / q1 - 4 * sums 239⁻¹ (J' + 1) := by
+    rw [div_eq_iff hq2.ne']; push_cast at v3'; rw [v3', hpr]; field_simp; ring
+  rw [show |(-4 : ℝ)| = 4 by norm_num] at r2'
+  refine ⟨id', p2, q2, rfl, hid', v1', by omega, ?_, ?_, ?_⟩
+  · rw [v4']; linarith
+  · rw [v4']; norm_num at r2' r3' ⊢; linarith
+  · simp only at b2 b3 b4 b5
+    unfold sumCost
+    rw [hwide]
+    omega
 
 end Submission

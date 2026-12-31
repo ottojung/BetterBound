@@ -134,13 +134,12 @@ theorem log_729 : 1000 * Real.log 729 ≤ 1057 * Real.log 10 + 1000 * Real.log 6
   exact_mod_cast log_pows (a := 729) (b := 10) (c := 64) (i := 1000) (j := 1057) (k := 1000)
     (by decide) (by decide) (by decide) (by decide +kernel)
 
-/-- The digits of π end up on neither side of a decimal fraction by accident: a fraction with n
-places after the point is never closer to π than this. -/
-theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10 ^ n| := by
+/-- A fraction with n places after the point is never closer to π than this. So 45 n + 720 digits
+of π always tell on which side of such a fraction it lies, however many of them are 0 or 9. -/
+theorem pi_far {n e : ℕ} (he : e = 45 * n + 720) (m : ℕ) :
+    1 / (10 : ℝ) ^ e < |Real.pi - m / 10 ^ n| := by
   by_contra hcon
   push Not at hcon
-  obtain ⟨e, he⟩ : ∃ e, e = 45 * n + 720 := ⟨_, rfl⟩
-  rw [← he] at hcon
   have her : (e : ℝ) = 45 * n + 720 := by rw [he]; push_cast; ring
   obtain ⟨N, hN⟩ : ∃ N, N = 21 * n + 330 := ⟨_, rfl⟩
   obtain ⟨S, Y, hS, hY⟩ := form N
