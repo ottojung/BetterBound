@@ -203,16 +203,8 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
         have e1 : (2 * j + 3 : Nat) * E e₀ j = - E e₀ (j + 1) := by rw [E]; ring
         rw [e1]
         exact longest_le (by omega) (by omega) (by omega)
-      have hcont : ∀ t', ¬(left < 1 ∧ E e₀ j < 0) := fun _ => hstop
-      -- the four products
-      have go : ∀ t', t' ≤ t + 20 → WP program [.int left, .int step, .int sq, .int (2 * j + 3 : Nat),
-          .int (P sq p₀ e₀ j), .int (Q sq q₀ j), .int (E e₀ j)] (program[2]'(by decide)).body.elseBranch
-          ⟨h, t'⟩ fun v s => ∃ J id, v = .vec id ∧ J ≤ j + (K + 1) ∧
-        left ≤ ((J : Int) - j) * step ∧ E e₀ J < 0 ∧ (∃ h', s.heap = h ++ h') ∧
-        s.heap[id]? = some [.int (P sq p₀ e₀ J), .int (Q sq q₀ J)] ∧
-        2 * s.steps ≤ 2 * t + (K + 1) * (2 * rest κ o u + 2 * ((4 * (o + κ) + 2 * o + 2) * W) +
-          (4 * (o + κ) + 2 * o + 2) * (o + κ) * (K + 1)) + 40 := by
-        sorry
+      enter
+      trace_state
       sorry
 
 end Submission
