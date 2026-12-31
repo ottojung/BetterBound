@@ -411,7 +411,7 @@ const PROGRAM = "; what it is\n(define (f x) \"<img>\")\n";
   const shown = [...theirs.front.rows.map((e) => e.id), ...KINDS.map(([, id]) => id)];
   assert.deepEqual([theirs.front.rows.length, new Set(shown).size], [6, 8], `the front page shows six problems and two examples: ${shown}`);
   assert.deepEqual(KINDS.map(([, id]) => id).sort(), problems.map((p) => p.id).filter((id) => words[id].featured).sort());
-  assert.ok(theirs.front.rows[0].id === "three-sat" && theirs.front.rows[0].title.startsWith("3-SAT"));
+  assert.deepEqual(theirs.front.rows.slice(0, 5).map((e) => e.id), ["prime", "digit-of-pi", "fibonacci-number", "three-sat", "multiply"]);
   // Every address that carries a version carries the same one.
   const versions = new Set([theirs.version, ...[...readFileSync(join(out, "index.html"), "utf8").matchAll(/\?v=(\w+)/g), ...readFileSync(join(out, "js/main.js"), "utf8").matchAll(/(?:\?v=|data\.site\(")(\w+)/g)].map((m) => m[1])]);
   assert.equal(versions.size, 1);
