@@ -2,7 +2,7 @@ import BetterBound.Entry
 import BetterBound.Problems.TwoSat.Task
 
 /-!
-# Problem `two-sat`: can all conditions be true at once?
+# Problem `two-sat`: can this expression be true?
 
 * **Distribution:** the number of conditions is m with probability (1/101) · (100/101)^m, 100 on
   average. There are two unknowns for every three conditions, rounded up, and all lists of m
@@ -46,14 +46,13 @@ noncomputable def problem : Problem where
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "two-sat"
-  title := "2-SAT: can all conditions be true at once?"
-  summary := "The program takes a vector of m conditions about unknowns that are each true or \
-    false. The unknowns are numbered from 1 to 2m/3, rounded up. Each condition is a vector of \
-    two whole numbers: 7 says that unknown 7 is true, and -7 says that it is false. A condition \
-    is met if at least one of its two statements holds. The program returns #t if some choice of \
-    the unknowns meets every condition, and #f otherwise. The mean of m is 100: m has probability \
-    (1/101) * (100/101)^m, and each statement is about any of the unknowns, true or false, all \
-    equally likely."
+  title := "2-SAT: can this expression be true?"
+  summary := "The program takes a Boolean expression as a vector of m clauses, joined by 'and'. Its \
+    variables are numbered from 1 to 2m/3, rounded up. Each clause is a vector of two whole \
+    numbers, joined by 'or': 7 stands for variable 7, and -7 for 'not variable 7'. The program \
+    returns #t if the variables can be set to true or false so that every clause is true, and #f \
+    otherwise. The mean of m is 100: m has probability (1/101) * (100/101)^m, and each number is \
+    about any of the variables, with or without 'not', all equally likely."
   severalAnswers := false
   budget := 2000000
   sample := [.vec [.ints [1, -2], .ints [2, 2], .ints [-1, 2]]]

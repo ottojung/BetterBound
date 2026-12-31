@@ -2,7 +2,7 @@ import BetterBound.Entry
 import BetterBound.Problems.ThreeSat.Task
 
 /-!
-# Problem `three-sat`: can all conditions be true at once?
+# Problem `three-sat`: can this expression be true?
 
 * **Distribution:** there are 51 conditions on average, about 4.26 for each unknown, where
   random puzzles are hardest to settle. The number of conditions is m with probability
@@ -31,14 +31,13 @@ noncomputable def problem : Problem where
 /-- What the site says about the problem. -/
 def entry : Entry where
   id := "three-sat"
-  title := "3-SAT: can all conditions be true at once?"
-  summary := "There are 12 unknowns, numbered 1 to 12, each true or false. The program takes a \
-    vector of conditions. Each condition is a vector of three whole numbers from -12 to 12, \
-    without 0: 7 says that unknown 7 is true, and -7 says that it is false. A condition is \
-    met if at least one of its three statements holds. The program returns #t if some choice \
-    of the 12 unknowns meets every condition, and #f otherwise. The number of \
-    conditions is m with probability (1/52) * (51/52)^m, which is 51 on average, and each of \
-    the three statements is any of the 24, all equally likely."
+  title := "3-SAT: can this expression be true?"
+  summary := "The program takes a Boolean expression as a vector of clauses, joined by 'and'. Each clause \
+    is a vector of three whole numbers from -12 to 12, without 0, joined by 'or': 7 stands for \
+    variable 7, and -7 for 'not variable 7'. The program returns #t if the 12 variables can be \
+    set to true or false so that every clause is true, and #f otherwise. The number of clauses \
+    is m with probability (1/52) * (51/52)^m, which is 51 on average, and each of the three \
+    numbers is any of the 24, all equally likely."
   severalAnswers := false
   budget := 2000000
   sample := [.vec [.ints [3, -7, 12], .ints [-3, -3, 5]]]
