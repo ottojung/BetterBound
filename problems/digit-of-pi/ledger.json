@@ -1,0 +1,42 @@
+{
+ "submissions": [
+  {
+   "verdict": {
+    "reason": "accepted",
+    "problem": "digit-of-pi",
+    "mathlib": "b19a33db3379b26e9dd8e640ee93c4f0548fca0a",
+    "lean": "Lean (version 4.37.0, x86_64-unknown-linux-gnu, commit 8ace68f13a4e75a6379035dc8cb6366221ca8c1d, Release)",
+    "heartbeats": 46891,
+    "exportSha256": "493c5323c3d5994bfbbfa8a3c7a3bce6e2b3a1e512903956c655c5dfe5912de5",
+    "exportRun": "https://github.com/ottojung/BetterBound/actions/runs/53010240928",
+    "checkers": [
+     "Lean 4.37.0 kernel",
+     "con-ron (shipped with Lean 4.37.0)"
+    ],
+    "budget": 2000000,
+    "bound": "7297209926007",
+    "axioms": [
+     "propext",
+     "Classical.choice",
+     "Quot.sound"
+    ],
+    "accepted": true
+   },
+   "recordedAt": "2026-12-31T17:44:13Z",
+   "recordBefore": "7297209926007",
+   "recordAfter": "7297209926007",
+   "pr": "180",
+   "points": "0",
+   "id": "starting-program",
+   "checkedBy": "64c80c90b230270ad36a1fce2f6722d4f1d155b7",
+   "bound": "7297209926007",
+   "account": "ottojung",
+   "accountId": 121908118
+  }
+ ],
+ "record": "7297209926007",
+ "problem": "digit-of-pi",
+ "issued": "0",
+ "initialRecord": "7297209926007",
+ "balances": []
+}
