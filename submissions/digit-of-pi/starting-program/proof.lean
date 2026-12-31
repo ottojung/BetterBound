@@ -264,4 +264,215 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
       rw [hEach]
       omega
 
+/-! ## The digits of a fraction -/
+
+/-- What `last-digit` answers: the digit, or -1 where the next nine digits could all be 9. -/
+def told (p q L : Nat) (sure : Bool) : Int :=
+  if sure = true ∨ q < 1000000000 * (q - p * 10 ^ L % q) then (p * 10 ^ L / q % 10 : Nat) else -1
+
+theorem last_digit {q w l : Nat} (hq0 : 0 < q) (hq : q < 2 ^ w) (sure : Bool) (f : Nat) :
+    ∀ (L p count : Nat) (h : Heap) (t : Nat), 11 * L + p / q = f → count * q + p < 10 * q → L < 2 ^ l →
+    Calls program 4 [.int L, .int p, .int q, .int count, .bool sure] ⟨h, t⟩ fun v s =>
+      v = .int (told (count * q + p) q L sure) ∧
+        s.steps ≤ t + p / q * (2 * w + 30) + L * (9 * (2 * w + 30) + (w + cost 4 w + l + 30)) +
+          (4 * w + cost 30 w + 50) := by
+  induction f using Nat.strongRecOn with
+  | ind f ih =>
+    intro L p count h t hf hc hL
+    have w1 : 2 ^ (w + 1) = 2 ^ w * 2 := Nat.pow_succ ..
+    have w4 : 2 ^ (w + 3 + 1) = 2 ^ w * 16 := by rw [pow_add, pow_add _ _ 3]; omega
+    have hp : p < 10 * q := by omega
+    have c1 : shorter p q ≤ w := shorter_le (by omega)
+    by_cases hpq : p < q
+    · have hdiv : p / q = 0 := Nat.div_eq_of_lt hpq
+      cases L with
+      | zero =>
+        have e1 : (count * q + p) % q = p := by
+          rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hpq]
+        have e2 : (count * q + p) / q = count := by
+          rw [Nat.add_comm, Nat.add_mul_div_right _ _ hq0, hdiv, Nat.zero_add]
+        have hcount : count < 10 := by
+          by_contra h; have := Nat.mul_le_mul_right q (show 10 ≤ count by omega); omega
+        have e3 : told (count * q + p) q 0 sure =
+            if sure = true ∨ q < 1000000000 * (q - p) then (count : Int) else -1 := by
+          unfold told; rw [pow_zero, Nat.mul_one, e1, e2, Nat.mod_eq_of_lt hcount]
+        rw [e3]
+        have hsub : (q : Int) - p = (q - p : Nat) := by omega
+        have c2 : longest q p (q - p) ≤ w := longest_le (by omega) (by omega) (by omega)
+        cases sure with
+        | true =>
+          enter [hpq]
+          simp; omega
+        | false =>
+          enter [hpq]
+          refine (times (k := 30) (w := w) (a := 1000000000) (b := (q : Int) - p) (by norm_num) (by omega) _ _).mono ?_
+          rintro _ ⟨_, t1⟩ ⟨rfl, -, b1⟩
+          have c3 : shorter q ((1000000000 : Nat) * ((q : Int) - p)) ≤ w := shorter_le (by omega)
+          rw [hsub] at c3 c2 b1 ⊢
+          rw [show ((1000000000 : Nat) : Int) * (q - p : Nat) = (1000000000 * (q - p) : Nat) by push_cast; rfl] at c3 ⊢
+          step
+          simp only at b1
+          by_cases h9 : q < 1000000000 * (q - p)
+          · simp only [h9, not_true_eq_false, ite_false, or_true, ite_true]
+            simp; omega
+          · simp only [h9, not_false_eq_true, ite_true, or_false, Bool.false_eq_true, ite_false]
+            simp; omega
+      | succ L =>
+        have hten : told (count * q + p) q (L + 1) sure = told (0 * q + 10 * p) q L sure := by
+          unfold told
+          have e1 : (count * q + p) * 10 ^ (L + 1) = (0 * q + 10 * p) * 10 ^ L + count * 10 ^ L * 10 * q := by
+            rw [pow_succ]; ring
+          rw [e1, Nat.add_mul_mod_self_right, Nat.add_mul_div_right _ _ hq0, Nat.add_mul_mod_self_right]
+        have hlt : 10 * p / q < 10 := (Nat.div_lt_iff_lt_mul hq0).mpr (by omega)
+        have c2 : longest (L + 1 : Nat) 1 L ≤ l := by
+          have : 2 ^ (l + 1) = 2 ^ l * 2 := Nat.pow_succ ..
+          exact longest_le (by omega) (by omega) (by omega)
+        enter [hpq]
+        refine (times (k := 4) (w := w) (a := 10) (b := p) (by norm_num) (by omega) _ _).mono ?_
+        rintro _ ⟨_, t1⟩ ⟨rfl, -, b1⟩
+        step
+        rw [show ((10 : Nat) : Int) * p = (10 * p : Nat) by push_cast; rfl, hten]
+        refine (ih (11 * L + 10 * p / q) (by omega) L (10 * p) 0 _ _ rfl (by omega) (by omega)).mono
+          fun v s ⟨h1, h2⟩ => ⟨h1, ?_⟩
+        simp only at b1
+        have h3 := Nat.mul_le_mul_right (2 * w + 30) (show 10 * p / q ≤ 9 by omega)
+        rw [hdiv, Nat.succ_mul]
+        omega
+    · have hdiv : p / q = (p - q) / q + 1 := Nat.div_eq_sub_div hq0 (by omega)
+      have hcount : count < 10 := by
+        by_contra h; have := Nat.mul_le_mul_right q (show 10 ≤ count by omega); omega
+      have hs : (count + 1) * q = count * q + q := Nat.succ_mul ..
+      have c2 : longest p q (p - q : Nat) ≤ w + 3 := longest_le (by omega) (by omega) (by omega)
+      have c3 : longest count 1 (count + 1 : Nat) ≤ 3 := longest_le (by omega) (by omega) (by omega)
+      enter [hpq]
+      rw [show (p : Int) - q = (p - q : Nat) by omega] at *
+      refine (ih (11 * L + (p - q) / q) (by omega) L (p - q) (count + 1) _ _ rfl (by omega) hL).mono
+        fun v s ⟨h1, h2⟩ => ⟨by rw [h1, show (count + 1) * q + (p - q) = count * q + p by omega], ?_⟩
+      rw [hdiv, Nat.succ_mul]
+      omega
+
+/-! ## How close the sum comes to π -/
+
+/-- The first `k` terms of the series of arctan. -/
+noncomputable def sums (x : ℝ) (k : ℕ) : ℝ := ∑ i ∈ Finset.range k, (-1) ^ i * (x ^ (2 * i + 1) / (2 * i + 1 : ℕ))
+
+theorem value {sq p₀ q₀ : ℕ} {e₀ : ℤ} {x c : ℝ} (hsq : 0 < sq) (hq : 0 < q₀) (hx : x ^ 2 * sq = 1)
+    (he : (e₀ : ℝ) = c * x * q₀) (J : ℕ) : 0 < Q sq q₀ J ∧
+      (E e₀ J : ℝ) = c * (-1) ^ J * x ^ (2 * J + 1) * Q sq q₀ J ∧
+      (P sq p₀ e₀ J : ℝ) = (p₀ / q₀ - c * x + c * sums x (J + 1)) * Q sq q₀ J := by
+  induction J with
+  | zero =>
+    have : (q₀ : ℝ) ≠ 0 := by positivity
+    refine ⟨hq, by simp [E, Q, he], ?_⟩
+    simp [P, Q, sums]; field_simp
+  | succ J ih =>
+    obtain ⟨i1, i2, i3⟩ := ih
+    refine ⟨Nat.mul_pos (Nat.mul_pos (by omega) hsq) i1, ?_, ?_⟩
+    · rw [E, Q]; push_cast; rw [i2]
+      linear_combination (-(2 * (J : ℝ) + 3) * c * (-1) ^ J * x ^ (2 * J + 1) * Q sq q₀ J) * (1 - hx)
+    · rw [P, Q, sums, Finset.sum_range_succ, ← sums]; push_cast; rw [i2, i3]
+      have h0 : (2 * ((J : ℝ) + 1) + 1) ≠ 0 := by positivity
+      have h1 : (-1 : ℝ) ^ (J + 1) * (x ^ (2 * (J + 1) + 1) / (2 * ((J : ℝ) + 1) + 1)) * (2 * J + 3) =
+          (-1) ^ (J + 1) * x ^ (2 * (J + 1) + 1) := by
+        rw [show (2 * (J : ℝ) + 3) = 2 * ((J : ℝ) + 1) + 1 by ring]; field_simp
+      linear_combination (-c * sq * Q sq q₀ J) * h1 + (c * (-1) ^ J * x ^ (2 * J + 1) * Q sq q₀ J) * hx
+
+theorem tail {x c : ℝ} (h0 : 0 < x) (h1 : x < 1) (J : ℕ) (hc : c * (-1) ^ J < 0) :
+    0 ≤ c * (Real.arctan x - sums x (J + 1)) ∧
+      c * (Real.arctan x - sums x (J + 1)) ≤ |c| * x ^ (2 * J + 3) := by
+  have hs : Filter.Tendsto (fun n => ∑ i ∈ Finset.range n, (-1 : ℝ) ^ i * (x ^ (2 * i + 1) / (2 * i + 1 : ℕ)))
+      Filter.atTop (nhds (Real.arctan x)) := by
+    have := (Real.hasSum_arctan (x := x) (by rw [Real.norm_of_nonneg h0.le]; exact h1)).tendsto_sum_nat
+    simpa only [mul_div_assoc] using this
+  have ha : Antitone fun i : ℕ => x ^ (2 * i + 1) / (2 * i + 1 : ℕ) := by
+    refine antitone_nat_of_succ_le fun i => ?_
+    have := pow_le_pow_of_le_one h0.le h1.le (show 2 * i + 1 ≤ 2 * (i + 1) + 1 by omega)
+    gcongr
+    omega
+  have hterm : ∀ i : ℕ, x ^ (2 * i + 1) / ((2 * i + 1 : ℕ) : ℝ) ≤ x ^ (2 * i + 1) := fun i =>
+    div_le_self (by positivity) (by push_cast; linarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)])
+  have hnext : sums x (J + 2) = sums x (J + 1) + (-1) ^ (J + 1) * (x ^ (2 * (J + 1) + 1) / (2 * (J + 1) + 1 : ℕ)) :=
+    Finset.sum_range_succ _ _
+  have ht := hterm (J + 1)
+  have ht0 : 0 ≤ x ^ (2 * (J + 1) + 1) / ((2 * (J + 1) + 1 : ℕ) : ℝ) := by positivity
+  rw [show 2 * J + 3 = 2 * (J + 1) + 1 by ring]
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' J
+  · have hc : c < 0 := by simpa [pow_mul] using hc
+    have b1 := ha.tendsto_le_alternating_series hs k
+    have b2 := ha.alternating_series_le_tendsto hs (k + 1)
+    rw [show 2 * (k + 1) = 2 * k + 2 by ring] at b2
+    change _ ≤ sums x (2 * k + 1) at b1
+    change sums x (2 * k + 2) ≤ _ at b2
+    rw [hnext, show (-1 : ℝ) ^ (2 * k + 1) = -1 by rw [pow_succ, pow_mul]; norm_num] at b2
+    rw [abs_of_neg hc]
+    constructor <;> nlinarith
+  · have hc : 0 < c := by
+      rw [pow_succ, pow_mul] at hc; norm_num at hc; exact hc
+    have b1 := ha.alternating_series_le_tendsto hs (k + 1)
+    have b2 := ha.tendsto_le_alternating_series hs (k + 1)
+    change sums x (2 * k + 1 + 1) ≤ _ at b1
+    change _ ≤ sums x (2 * k + 1 + 2) at b2
+    rw [hnext, show (-1 : ℝ) ^ (2 * k + 1 + 1) = 1 by rw [show 2 * k + 1 + 1 = 2 * (k + 1) by ring, pow_mul]; norm_num] at b2
+    rw [abs_of_pos hc]
+    constructor <;> nlinarith
+
+/-- A power of a root is as small as the power it comes from says. -/
+theorem small {x : ℝ} {sq a M J : ℕ} (h0 : 0 < x) (hx : x ^ 2 * sq = 1) (ha : 10 ^ a ≤ sq ^ 3)
+    (hJ : 3 * M ≤ J * a) : x ^ (2 * J + 3) ≤ x ^ 3 * (1 / 10 ^ M) := by
+  have h1 : (10 ^ M) ^ 3 ≤ (sq ^ J) ^ 3 := by
+    calc (10 ^ M) ^ 3 = 10 ^ (3 * M) := by rw [← pow_mul, mul_comm]
+      _ ≤ 10 ^ (J * a) := Nat.pow_le_pow_right (by norm_num) hJ
+      _ = (10 ^ a) ^ J := by rw [← pow_mul, mul_comm]
+      _ ≤ (sq ^ 3) ^ J := Nat.pow_le_pow_left ha J
+      _ = _ := by rw [← pow_mul, ← pow_mul, mul_comm]
+  have h2 : (10 : ℝ) ^ M ≤ (sq : ℝ) ^ J := by
+    exact_mod_cast (Nat.pow_le_pow_iff_left (by norm_num : (3 : ℕ) ≠ 0)).mp h1
+  have h3 : x ^ (2 * J) * (sq : ℝ) ^ J = 1 := by rw [pow_mul, ← mul_pow, hx, one_pow]
+  have h4 : x ^ (2 * J) ≤ 1 / 10 ^ M := by
+    rw [le_div_iff₀ (by positivity), ← h3]; gcongr
+  rw [pow_add, mul_comm]; gcongr
+
+/-- Where the fraction is close enough to π and its digits are not all 9, they are those of π. -/
+theorem settled {n p q M : ℕ} (hq : 0 < q) (h0 : (p : ℝ) / q ≤ Real.pi) (h1 : Real.pi - p / q < 1 / 10 ^ M)
+    (h : M = 45 * n + 720 ∨ n + 9 ≤ M ∧ q < 1000000000 * (q - p * 10 ^ n % q)) :
+    digit n = p * 10 ^ n / q % 10 := by
+  have hq' : (0 : ℝ) < q := by exact_mod_cast hq
+  have ht : (0 : ℝ) < 10 ^ n := by positivity
+  have hdm : p * 10 ^ n = q * (p * 10 ^ n / q) + p * 10 ^ n % q := (Nat.div_add_mod _ _).symm
+  have hr : p * 10 ^ n % q < q := Nat.mod_lt _ hq
+  rw [digit]
+  congr 1
+  rw [Nat.floor_eq_iff (by positivity)]
+  generalize p * 10 ^ n / q = F at *
+  generalize p * 10 ^ n % q = r at *
+  have hdm' : (p : ℝ) * 10 ^ n = q * F + r := by exact_mod_cast hdm
+  have hval : (p : ℝ) / q * 10 ^ n = F + r / q := by field_simp; linarith
+  have hr0 : (0 : ℝ) ≤ r / q := by positivity
+  have hr1 : (r : ℝ) / q < 1 := by rw [div_lt_one hq']; exact_mod_cast hr
+  have hlow := mul_le_mul_of_nonneg_right h0 ht.le
+  refine ⟨by linarith, ?_⟩
+  rcases h with hM | ⟨hM, h9⟩
+  · by_contra hcon
+    push Not at hcon
+    have hfar := PiDigits.pi_far n (F + 1)
+    rw [← hM] at hfar
+    have e1 : ((F + 1 : ℕ) : ℝ) / 10 ^ n ≤ Real.pi := by
+      rw [div_le_iff₀ ht]; push_cast; exact hcon
+    have e2 : (p : ℝ) / q ≤ ((F + 1 : ℕ) : ℝ) / 10 ^ n := by
+      rw [le_div_iff₀ ht, hval]; push_cast; linarith
+    rw [abs_of_nonneg (by linarith)] at hfar
+    linarith
+  · have e1 : (q : ℝ) < 1000000000 * (q - r) := by
+      have : ((q - r : ℕ) : ℝ) = q - r := Nat.cast_sub hr.le
+      rw [← this]; exact_mod_cast h9
+    have e2 : 1 / 1000000000 < 1 - (r : ℝ) / q := by
+      rw [show 1 - (r : ℝ) / q = (q - r) / q by field_simp, div_lt_div_iff₀ (by norm_num) hq']; linarith
+    have e3 : 1 / (10 : ℝ) ^ M * 10 ^ n ≤ 1 / 1000000000 := by
+      rw [div_mul_eq_mul_div, one_mul, div_le_div_iff₀ (by positivity) (by norm_num), one_mul]
+      calc (10 : ℝ) ^ n * 1000000000 = 10 ^ (n + 9) := by rw [pow_add]; norm_num
+        _ ≤ _ := pow_le_pow_right₀ (by norm_num) hM
+    have e4 := mul_lt_mul_of_pos_right h1 ht
+    rw [sub_mul, hval] at e4
+    linarith
+
 end Submission
