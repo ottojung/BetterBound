@@ -17,7 +17,7 @@ theorem partial_fractions (n : ℕ) (P : Polynomial ℝ) (hP : P.degree < (n + 1
     intro i _ h; have : (0 : ℝ) ≤ i := by positivity
     linarith
   have h1 := Lagrange.eq_interpolate (f := P) hinj (by simpa using hP)
-  have h2 := Lagrange.eval_interpolate_not_at_node (fun i => P.eval (-(i : ℝ))) hne
+  have h2 := Lagrange.eval_interpolate_not_at_node (v := fun i : ℕ => -(i : ℝ)) (fun i => P.eval (-(i : ℝ))) hne
   rw [← h1, Lagrange.eval_nodal] at h2
   simp only [sub_neg_eq_add] at h2
   have hprod : ∏ i ∈ range (n + 1), (t + i) ≠ 0 := by
@@ -59,6 +59,9 @@ theorem partial_fractions (n : ℕ) (P : Polynomial ℝ) (hP : P.degree < (n + 1
 
 /-! ## A series between the integers and π² -/
 
+/-- The numerator (t - 1) (t - 2) ... (t - n). -/
+noncomputable def up (n : ℕ) : Polynomial ℝ := ∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1))
+
 /-- The terms of the series, for t = 1, 2, 3, ... -/
 noncomputable def term (n t : ℕ) : ℝ :=
   (∑ i ∈ range (n + 1), (-1) ^ (n + i) * (n.choose i * (n + i).choose n : ℕ) / ((t : ℝ) + i)) *
@@ -67,8 +70,10 @@ noncomputable def term (n t : ℕ) : ℝ :=
 theorem prod_up (n t : ℕ) (ht : 0 < t) :
     ∏ i ∈ range (n + 1), ((t : ℝ) + i) = t * n ! * (t + n).choose n := by
   have h : ∏ i ∈ range (n + 1), (t + i) = t * n ! * (t + n).choose n := by
-    rw [← Nat.ascFactorial_eq_prod_range, Nat.ascFactorial_succ', mul_assoc,
-      ← Nat.ascFactorial_eq_factorial_mul_choose]
+    rw [prod_range_succ', mul_assoc, ← Nat.ascFactorial_eq_factorial_mul_choose,
+      Nat.ascFactorial_eq_prod_range, add_zero, mul_comm]
+    congr 1
+    exact prod_congr rfl fun i _ => by ring
   exact_mod_cast h
 
 /-- The terms in a closed form. In particular they are never negative. -/
@@ -77,22 +82,22 @@ theorem term_eq (n t : ℕ) (ht : 0 < t) :
   have ht' : (0 : ℝ) < t := by exact_mod_cast ht
   have hc : (0 : ℝ) < (t + n).choose n := by exact_mod_cast Nat.choose_pos (by omega)
   have hf : (0 : ℝ) < n ! := by exact_mod_cast Nat.factorial_pos n
-  have h1 := partial_fractions n (∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1))) (by
-    rw [Polynomial.degree_prod]
+  have h1 := partial_fractions n (up n) (by
+    rw [up, Polynomial.degree_prod]
     simp only [Polynomial.degree_X_sub_C]
     simp; exact_mod_cast Nat.lt_succ_self n) t ht'
   have h2 := partial_fractions n (Polynomial.C (n ! : ℝ)) (by
     refine lt_of_le_of_lt Polynomial.degree_C_le ?_
     exact_mod_cast Nat.succ_pos n) t ht'
   have e1 : ∑ i ∈ range (n + 1), (-1) ^ (n + i) * (n.choose i * (n + i).choose n : ℕ) / ((t : ℝ) + i) =
-      ∑ i ∈ range (n + 1), (-1) ^ i * (∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1))).eval (-(i : ℝ)) /
+      ∑ i ∈ range (n + 1), (-1) ^ i * (up n).eval (-(i : ℝ)) /
         (i ! * (n - i)!) / (t + i) := by
     refine sum_congr rfl fun i hi => ?_
     have hi : i ≤ n := by simpa [Nat.lt_succ_iff] using hi
     congr 1
-    have h3 : (∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1))).eval (-(i : ℝ)) =
+    have h3 : (up n).eval (-(i : ℝ)) =
         (-1) ^ n * (n ! * (n + i).choose n) := by
-      rw [Polynomial.eval_prod]
+      rw [up, Polynomial.eval_prod]
       have : ∏ l ∈ range n, ((i + 1 + l : ℕ) : ℝ) = n ! * (n + i).choose n := by
         have := Nat.ascFactorial_eq_factorial_mul_choose i n
         rw [Nat.ascFactorial_eq_prod_range] at this
@@ -123,7 +128,7 @@ theorem term_eq (n t : ℕ) (ht : 0 < t) :
     have : (j ! : ℝ) * (n - j)! ≠ 0 := by positivity
     rw [eq_div_iff this, Polynomial.eval_C, ← h4]
     ring
-  rw [term, e1, e2, ← h1, ← h2, prod_up n t ht, Polynomial.eval_prod, Polynomial.eval_C]
+  rw [term, e1, e2, ← h1, ← h2, prod_up n t ht, up, Polynomial.eval_prod, Polynomial.eval_C]
   have h5 : ∏ l ∈ range n, (Polynomial.X - Polynomial.C ((l : ℝ) + 1)).eval (t : ℝ) = n ! * (t - 1).choose n := by
     have := Nat.descFactorial_eq_factorial_mul_choose (t - 1) n
     rw [Nat.descFactorial_eq_prod_range] at this
