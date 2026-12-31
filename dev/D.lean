@@ -245,10 +245,11 @@ theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10
       rw [hV, hr]; push_cast
       rw [show (10 : ℝ) ^ (2 * n) = (10 ^ n) ^ 2 by rw [← pow_mul, mul_comm]]
       field_simp
+      rw [hDdef, hAdef]; ring
     obtain ⟨k, hk⟩ := hint
     have hk0 : k ≠ 0 := by
       rintro rfl
-      rw [Int.cast_zero, mul_eq_zero] at hk
+      rw [Int.cast_zero, _root_.mul_eq_zero] at hk
       rcases hk with h | h
       · exact hV0 h
       · linarith

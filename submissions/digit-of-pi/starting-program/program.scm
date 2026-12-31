@@ -22,8 +22,8 @@
          (e (- 0 (times 4 q))))
     (add-terms goal 14 57121 3 (+ (times 239 (vector-ref v 0)) e) (times 239 q) e)))
 
-; the digits of p/q one by one. If the ones after the last are all 9 the answer is below zero,
-; unless we are sure
+; the digits of p/q one by one. If the next nine after the last one could all be 9, the answer is
+; below zero, unless we are sure
 (define (last-digit left p q count sure)
   (if (< p q)
       (if (= left 0)
@@ -35,8 +35,10 @@
   (let* ((v (below-pi goal)))
     (last-digit n (vector-ref v 0) (vector-ref v 1) 0 sure)))
 
+; nine digits more than asked nearly always do. pi is never closer to a fraction with n digits
+; than 45 n + 720 digits can tell, so that many settle it
 (define (digit-of-pi n)
   (let* ((d (try n (+ 27 (times 3 n)) #f)))
     (if (< d 0)
-        (try n (+ 5000 (times 170 n)) #t)
+        (try n (+ 2160 (times 135 n)) #t)
         d)))
