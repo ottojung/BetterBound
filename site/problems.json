@@ -428,5 +428,15 @@
   "budget": 2000000,
   "forbids": [],
   "severalAnswers": false,
-  "sample": "10"}
+  "sample": "10"},
+ {"id": "digit-of-pi",
+  "title": "What is the n-th digit of pi?",
+  "summary": "The program takes a whole number n, 0 or more, and returns the decimal digit of pi = 3.14159265... that stands n places after the point. For n = 0 that is the 3 in front of the point, and for n = 1 the 1 right after it. The mean of n is 1,000: n has probability (1/1001) * (1000/1001)^n.",
+  "problemConst": "BetterBound.Problems.DigitOfPi.problem",
+  "module": "BetterBound.Problems.DigitOfPi",
+  "maxSize": 1000,
+  "budget": 2000000,
+  "forbids": [],
+  "severalAnswers": false,
+  "sample": "4"}
 ]
