@@ -575,6 +575,8 @@ theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 
     ⟨239 * p1 - 4 * q1, by omega⟩
   obtain ⟨e0, he0⟩ : ∃ e0 : Int, e0 = 0 - (4 : Nat) * (q1 : Int) := ⟨_, rfl⟩
   have hea : |e0| = 4 * q1 := by rw [he0, abs_of_nonpos (by omega)]; push_cast; ring
+  have c1' := c1
+  have c2' := c2
   rw [← hp0, ← he0] at c2
   rw [← he0] at c1 hp0
   rw [← he0, ← hp0, show ((239 : Nat) : Int) * (q1 : Int) = (239 * q1 : Nat) by push_cast; ring]
@@ -614,10 +616,118 @@ theorem below_pi {M K K' o u : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 
   rw [show |(-4 : ℝ)| = 4 by norm_num] at r2'
   refine ⟨id', p2, q2, rfl, hid', v1', by omega, ?_, ?_, ?_⟩
   · rw [v4']; linarith
-  · rw [v4']; norm_num at r2' r3' ⊢; linarith
+  · have r3'' : (239⁻¹ : ℝ) ^ (2 * J' + 3) ≤ 1 / 1000 * (1 / 10 ^ M) :=
+      r3'.trans (mul_le_mul_of_nonneg_right (by norm_num) ht0.le)
+    rw [v4']; linarith
   · simp only at b2 b3 b4 b5
     unfold sumCost
     rw [hwide]
+    show 2 * t5 ≤ _
     omega
+
+/-- What `try` costs, twice. -/
+def tryCost (n o u l K K' : Nat) : Nat :=
+  sumCost o u K K' + 2 * (3 * once (wider o K K') + n * next (wider o K K') l +
+    (4 * wider o K K' + cost 30 (wider o K K') + 50) + 30)
+
+/-- `try` answers with the digit, or below zero where it is not sure. -/
+theorem try_spec {n M K K' o u l : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K' * 14)
+    (u1 : 3 * M + (K + 1) * 4 < 2 ^ u) (u2 : 3 * M + (K' + 1) * 14 < 2 ^ u)
+    (o1 : 2 * (0 + (K + 1)) + 3 < 2 ^ o) (o2 : 2 * (0 + (K' + 1)) + 3 < 2 ^ o) (hn : n < 2 ^ l)
+    (sure : Bool) (hM : sure = true ∧ M = 45 * n + 720 ∨ sure = false ∧ n + 9 ≤ M) (h : Heap) (t : Nat) :
+    Calls program 5 [.int n, .int (3 * M : Nat), .bool sure] ⟨h, t⟩ fun v s =>
+      (v = .int (digit n) ∨ sure = false ∧ v = .int (-1)) ∧
+        2 * s.steps ≤ 2 * t + tryCost n o u l (K + 1) (K' + 1) := by
+  enter
+  refine (below_pi h1 h2 u1 u2 o1 o2 h _).mono ?_
+  rintro _ ⟨h', t1⟩ ⟨id, p, q, rfl, hid, hq0, hq, h3, h4, b1⟩
+  have hid : h'[id]? = some [.int p, .int q] := hid
+  step [hid]
+  have hlt : p / q ≤ 3 := by
+    have h5 : (p : ℝ) / q < 4 := by linarith [Real.pi_lt_four]
+    rw [div_lt_iff₀ (by exact_mod_cast hq0)] at h5
+    have h5 : p < 4 * q := by exact_mod_cast h5
+    exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul hq0).mpr h5)
+  have h4q : 0 * q + p < 10 * q := by
+    have := Nat.lt_mul_div_succ p hq0
+    have := Nat.mul_le_mul_left q (show p / q + 1 ≤ 4 by omega)
+    omega
+  refine (last_digit hq0 hq sure _ n p 0 _ _ rfl h4q hn).mono fun v s ⟨h5, h6⟩ => ⟨?_, ?_⟩
+  · rw [h5, Nat.zero_mul, Nat.zero_add]
+    unfold told
+    rcases hM with ⟨rfl, hM⟩ | ⟨rfl, hM⟩
+    · rw [ite_eq_left (Or.inl rfl), settled hq0 h3 h4 (Or.inl hM)]; exact Or.inl rfl
+    · split
+      · next h9 =>
+        rw [settled hq0 h3 h4 (Or.inr ⟨hM, h9.resolve_left (by decide)⟩)]; exact Or.inl rfl
+      · exact Or.inr ⟨rfl, rfl⟩
+  · have := Nat.mul_le_mul_right (once (wider o (K + 1) (K' + 1))) hlt
+    simp only at b1
+    unfold tryCost
+    omega
+
+/-- The program's bound, twice, where `L` is the number of binary digits of 68 n + 1200 after its
+first. -/
+def total (n L : Nat) : Nat :=
+  tryCost n (L + 1) (L + 4) (L + 1) (n + 7 + 1) (n + 2 + 1) +
+    tryCost n (L + 1) (L + 4) (L + 1) (34 * n + 540 + 1) (10 * n + 155 + 1) +
+    2 * (cost 2 (L + 1) + cost 8 (L + 1) + 4 * L + 200)
+
+/-- The program is right, and this is how many steps it takes at most. -/
+theorem spec (n : Nat) : program.Answers (args n) fun d k =>
+    Correct n d ∧ 2 * k ≤ total n (68 * n + 1200).log2 := by
+  have hL : 68 * n + 1200 < 2 ^ ((68 * n + 1200).log2 + 1) := Nat.lt_log2_self
+  unfold total
+  generalize (68 * n + 1200).log2 = L at *
+  have hL4 : 2 ^ (L + 4) = 2 ^ (L + 1) * 8 := by rw [show L + 4 = L + 1 + 3 by ring, pow_add _ _ 3]; rfl
+  have hL2 : 2 ^ (L + 2) = 2 ^ (L + 1) * 2 := Nat.pow_succ ..
+  simp only [Program.Answers, args, putAll, Data.put]
+  enter
+  refine (times (k := 2) (w := L + 1) (a := 3) (b := n) (by norm_num) (by omega) _ _).mono ?_
+  rintro _ ⟨_, t1⟩ ⟨rfl, ⟨g1, rfl⟩, b1⟩
+  step
+  have c1 : longest 27 ((3 : Nat) * (n : Int)) (27 + (3 : Nat) * (n : Int)) ≤ L + 1 :=
+    longest_le (by omega) (by omega) (by omega)
+  have e1 : (27 + (3 : Nat) * (n : Int) : Int) = (3 * (n + 9) : Nat) := by push_cast; ring
+  rw [e1] at c1 ⊢
+  refine (try_spec (n := n) (M := n + 9) (K := n + 7) (K' := n + 2) (o := L + 1) (u := L + 4) (l := L + 1)
+    (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) false
+    (Or.inr ⟨rfl, by omega⟩) _ _).mono ?_
+  rintro v ⟨h2, t2⟩ ⟨hv, b2⟩
+  simp only at b1 b2
+  rcases hv with rfl | ⟨-, rfl⟩
+  · have h0 : ¬ ((digit n : Nat) : Int) < 0 := by omega
+    step [h0]
+    exact ⟨.int (digit n), rfl, rfl, by omega⟩
+  · step [show (-1 : Int) < 0 by decide]
+    refine (times (k := 8) (w := L + 1) (a := 135) (b := n) (by norm_num) (by omega) _ _).mono ?_
+    rintro _ ⟨_, t3⟩ ⟨rfl, ⟨g3, rfl⟩, b3⟩
+    step
+    have c2 : longest 2160 ((135 : Nat) * (n : Int)) (2160 + (135 : Nat) * (n : Int)) ≤ L + 3 :=
+      longest_le (by omega) (by omega) (by omega)
+    have e2 : (2160 + (135 : Nat) * (n : Int) : Int) = (3 * (45 * n + 720) : Nat) := by push_cast; ring
+    rw [e2] at c2 ⊢
+    refine (try_spec (n := n) (M := 45 * n + 720) (K := 34 * n + 540) (K' := 10 * n + 155) (o := L + 1)
+      (u := L + 4) (l := L + 1) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+      (by omega) true (Or.inl ⟨rfl, rfl⟩) _ _).mono ?_
+    rintro v ⟨h4, t4⟩ ⟨hv, b4⟩
+    simp only at b3 b4
+    obtain rfl : v = .int (digit n) := by simpa using hv
+    exact ⟨.int (digit n), rfl, rfl, by simp only; omega⟩
+
+/-- The size of an input, which decides how likely it is. -/
+def size : problem.Input → ℕ := id
+
+theorem sizedBy : SizedBy problem size 1000 := sizedBy_nat 1000
+
+/-- The bound as polynomials in n, one for each power of the logarithm. -/
+def powers : List (List ℕ) := [[155139908, 19814890, 634062], [41733770, 5288692, 167762], [2932572, 369384, 11640]]
+
+theorem bound (n L : ℕ) : total n L = Lists.logsAt powers n L := by
+  simp only [total, tryCost, sumCost, once, next, wider, wide, each, rest, cost, powers, Lists.logsAt, Lists.polyAt]
+  ring
+
+#eval ([13, 14, 15, 16, 17, 18, 19] : List Nat).map fun k =>
+  ((Lists.polyMean 1000 (Lists.logsP 68 1200 k powers) : Rat) / (2 ^ (k * 3) * 2)).ceil
 
 end Submission
