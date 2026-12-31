@@ -23,13 +23,13 @@ theorem form (n : ℕ) : ∃ (S : ℝ) (Y : ℤ), HasSum (fun s : ℕ => term n 
     have hj := mem_range.mp hj
     rcases lt_trichotomy i j with h | h | h
     · obtain ⟨z, hz⟩ := pair_lt n i j h (by omega)
-      exact ⟨z, by rw [if_neg (by omega), zero_add]; exact hz⟩
+      exact ⟨z, by rw [ite_eq_right (by omega), zero_add]; exact hz⟩
     · subst h
       obtain ⟨z, hz⟩ := pair_eq n i (by omega)
-      exact ⟨z, by rw [if_pos rfl]; exact hz⟩
+      exact ⟨z, by rw [ite_eq_left rfl]; exact hz⟩
     · obtain ⟨z, hz⟩ := pair_lt n j i h (by omega)
       refine ⟨z, ?_⟩
-      rw [if_neg (by omega), zero_add]
+      rw [ite_eq_right (by omega), zero_add]
       simpa only [mul_comm] using hz
   choose! z hz using h
   let a : ℕ → ℤ := fun i => (-1) ^ (n + i) * (n.choose i * (n + i).choose n : ℕ)
@@ -48,7 +48,7 @@ theorem form (n : ℕ) : ∃ (S : ℝ) (Y : ℤ), HasSum (fun s : ℕ => term n 
     congr 1
     · rw [big, Nat.cast_sum, mul_sum, mul_sum, sum_mul]
       refine sum_congr rfl fun i hi => ?_
-      rw [if_pos hi]
+      rw [ite_eq_left hi]
       have : (-1 : ℝ) ^ (n + i) * (-1) ^ i = (-1) ^ n := by
         rw [pow_add, mul_assoc, ← mul_pow]; norm_num
       simp only [a, b]; push_cast
@@ -67,7 +67,8 @@ theorem sum_small {n : ℕ} (hn : 220 ≤ n) {S : ℝ} (h : HasSum (fun s : ℕ 
       exact_mod_cast ratio n hn (s + 1) (Nat.succ_pos s)
     have hc : (0 : ℝ) < ((s + 1 + n).choose n : ℕ) := by exact_mod_cast Nat.choose_pos (by omega)
     have hs : (0 : ℝ) < ((s + 1 : ℕ) : ℝ) := by positivity
-    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by positivity)]
+    rw [show 3 / (11 : ℝ) ^ n * (1 / ((s + 1 : ℕ) : ℝ) ^ 2) = 3 / (11 ^ n * ((s + 1 : ℕ) : ℝ) ^ 2) by
+      field_simp, div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_right h3 (sq_nonneg ((s + 1 : ℕ) : ℝ))]
   · have := Real.pi_lt_d2
     have := Real.pi_gt_three
@@ -98,8 +99,8 @@ theorem sum_large {n : ℕ} (hn : 0 < n) {S : ℝ} (h : HasSum (fun s : ℕ => t
       (2 * n - 1).choose n * (729 ^ n * (16 * n ^ 3)) := by
     have h4 := Nat.pow_le_pow_left h3 2
     have h5 := Nat.mul_le_mul h4 h1
-    have e1 : (27 : ℕ) ^ n * 27 ^ n = 729 ^ n := by rw [← mul_pow]
-    have e2 : (4 : ℕ) ^ n * 4 ^ n * 4 ^ n = 64 ^ n := by rw [← mul_pow, ← mul_pow]
+    have e1 : (27 : ℕ) ^ n * 27 ^ n = 729 ^ n := by rw [← mul_pow]; norm_num
+    have e2 : (4 : ℕ) ^ n * 4 ^ n * 4 ^ n = 64 ^ n := by rw [← mul_pow, ← mul_pow]; norm_num
     rw [← e1, ← e2]
     calc _ = ((2 * n + n).choose n * 4 ^ n) ^ 2 * 4 ^ n * (4 * n ^ 2) := by ring
       _ ≤ (27 ^ n) ^ 2 * (2 * n * (2 * n).choose n) * (4 * n ^ 2) := Nat.mul_le_mul_right _ h5
@@ -110,11 +111,37 @@ theorem sum_large {n : ℕ} (hn : 0 < n) {S : ℝ} (h : HasSum (fun s : ℕ => t
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
   exact_mod_cast key
 
+/-- Logarithms of a comparison between products of powers, which the kernel checks. -/
+theorem log_pows {a b c i j k : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (h : a ^ i ≤ b ^ j * c ^ k) :
+    (i : ℝ) * Real.log a ≤ j * Real.log b + k * Real.log c := by
+  have ha' : (0 : ℝ) < a := by exact_mod_cast ha
+  have hb' : (0 : ℝ) < b := by exact_mod_cast hb
+  have hc' : (0 : ℝ) < c := by exact_mod_cast hc
+  have h1 : (a : ℝ) ^ i ≤ b ^ j * c ^ k := by exact_mod_cast h
+  have := Real.log_le_log (by positivity) h1
+  rwa [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_pow] at this
+
+theorem log_2154 : 3 * Real.log 2154 ≤ 10 * Real.log 10 := by
+  simpa using log_pows (a := 2154) (b := 10) (c := 1) (i := 3) (j := 10) (k := 1)
+    (by decide) (by decide) (by decide) (by decide +kernel)
+theorem log_3549 : 200 * Real.log 3549 ≤ 209 * Real.log 10 + 200 * Real.log 320 := by
+  exact_mod_cast log_pows (a := 3549) (b := 10) (c := 320) (i := 200) (j := 209) (k := 200)
+    (by decide) (by decide) (by decide) (by decide +kernel)
+theorem log_11 : 76 * Real.log 10 ≤ 73 * Real.log 11 := by
+  simpa using log_pows (a := 10) (b := 11) (c := 1) (i := 76) (j := 73) (k := 1)
+    (by decide) (by decide) (by decide) (by decide +kernel)
+theorem log_729 : 1000 * Real.log 729 ≤ 1057 * Real.log 10 + 1000 * Real.log 64 := by
+  exact_mod_cast log_pows (a := 729) (b := 10) (c := 64) (i := 1000) (j := 1057) (k := 1000)
+    (by decide) (by decide) (by decide) (by decide +kernel)
+
 /-- The digits of π end up on neither side of a decimal fraction by accident: a fraction with n
 places after the point is never closer to π than this. -/
 theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10 ^ n| := by
   by_contra hcon
   push Not at hcon
+  obtain ⟨e, he⟩ : ∃ e, e = 45 * n + 720 := ⟨_, rfl⟩
+  rw [← he] at hcon
+  have her : (e : ℝ) = 45 * n + 720 := by rw [he]; push_cast; ring
   obtain ⟨N, hN⟩ : ∃ N, N = 21 * n + 330 := ⟨_, rfl⟩
   obtain ⟨S, Y, hS, hY⟩ := form N
   have hS1 := sum_small (by omega) hS
@@ -131,30 +158,21 @@ theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10
     have h1 : Real.log N = Real.log (N / 2154) + Real.log 2154 := by
       rw [← Real.log_mul (by positivity) (by norm_num)]; congr 1; field_simp
     have h2 := Real.log_le_sub_one_of_pos (show 0 < (N : ℝ) / 2154 by positivity)
-    have h3 : 3 * Real.log 2154 ≤ 10 * Real.log 10 := by
-      have := Real.log_le_log (by norm_num) (show (2154 : ℝ) ^ 3 ≤ 10 ^ 10 by norm_num)
-      rw [Real.log_pow, Real.log_pow] at this; exact_mod_cast this
+    have h3 := log_2154
     nlinarith
   have lA : Real.log (big N) ≤ Real.log 10 * (1.045 * N) := by
     have h1 : (big N : ℝ) * 320 ^ N ≤ 3549 ^ N := by exact_mod_cast sum_le N
     have h2 := Real.log_le_log (by positivity) h1
     rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow] at h2
-    have h3 : 200 * Real.log 3549 ≤ 209 * Real.log 10 + 200 * Real.log 320 := by
-      have := Real.log_le_log (by norm_num) (show (3549 : ℝ) ^ 200 ≤ 10 ^ 209 * 320 ^ 200 by norm_num)
-      rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_pow] at this
-      exact_mod_cast this
+    have h3 := log_3549
     nlinarith
-  have l11 : 76 * Real.log 10 ≤ 73 * Real.log 11 := by
-    have := Real.log_le_log (by norm_num) (show (10 : ℝ) ^ 76 ≤ 11 ^ 73 by norm_num)
-    rw [Real.log_pow, Real.log_pow] at this; exact_mod_cast this
-  have l729 : 1000 * Real.log 729 ≤ 1057 * Real.log 10 + 1000 * Real.log 64 := by
-    have := Real.log_le_log (by norm_num) (show (729 : ℝ) ^ 1000 ≤ 10 ^ 1057 * 64 ^ 1000 by norm_num)
-    rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow, Real.log_pow] at this
-    exact_mod_cast this
+  have l11 := log_11
+  have l729 := log_729
   have l100 (x : ℝ) (h0 : 0 < x) (h : x ≤ 100) : Real.log x ≤ 2 * Real.log 10 := by
     have := Real.log_le_log h0 (show x ≤ 10 ^ 2 by linarith)
     rw [Real.log_pow] at this; exact_mod_cast this
   have hnL : 0 ≤ Real.log 10 * n := by positivity
+  have heL : (e : ℝ) * Real.log 10 = 45 * (Real.log 10 * n) + 720 * Real.log 10 := by rw [her]; ring
   have hNn : (N : ℝ) * Real.log 10 = 21 * (Real.log 10 * n) + 330 * Real.log 10 := by rw [hNr]; ring
   have h11 := mul_le_mul_of_nonneg_left l11 hN0.le
   have h729 := mul_le_mul_of_nonneg_left l729 hN0.le
@@ -165,15 +183,15 @@ theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10
     have := l100 72 (by norm_num) (by norm_num)
     push_cast
     nlinarith
-  have V1 : 14 * (lcmUpto N : ℝ) ^ 2 * big N * 10 ^ (2 * n) < 10 ^ (45 * n + 720) := by
+  have V1 : 14 * (lcmUpto N : ℝ) ^ 2 * big N * 10 ^ (2 * n) < 10 ^ e := by
     rw [← Real.log_lt_log_iff (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
       Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
       Real.log_pow, Real.log_pow, Real.log_pow]
     have := l100 14 (by norm_num) (by norm_num)
     push_cast
     nlinarith
-  have V2 : 7 * big N * (729 ^ N * (16 * (N : ℝ) ^ 3)) < 6 * 64 ^ N * 10 ^ (45 * n + 720) := by
-    have h : 19 * big N * (729 ^ N * (N : ℝ) ^ 3) < 64 ^ N * 10 ^ (45 * n + 720) := by
+  have V2 : 7 * big N * (729 ^ N * (16 * (N : ℝ) ^ 3)) < 6 * 64 ^ N * 10 ^ e := by
+    have h : 19 * big N * (729 ^ N * (N : ℝ) ^ 3) < 64 ^ N * 10 ^ e := by
       rw [← Real.log_lt_log_iff (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
         Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity) (by positivity),
         Real.log_mul (by positivity) (by positivity),
@@ -184,7 +202,7 @@ theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10
     have : 0 < big N * (729 ^ N * (N : ℝ) ^ 3) := by positivity
     nlinarith
   -- what the fraction gives in place of π
-  set E : ℝ := 10 ^ (45 * n + 720) with hE
+  set E : ℝ := 10 ^ e with hE
   have hE0 : 0 < E := by positivity
   set r : ℝ := m / 10 ^ n with hr
   have hr0 : 0 ≤ r := by positivity
@@ -200,8 +218,8 @@ theorem pi_far (n m : ℕ) : 1 / (10 : ℝ) ^ (45 * n + 720) < |Real.pi - m / 10
       abs_of_nonneg (show 0 ≤ (Real.pi + r) / 6 by positivity)]
     calc _ ≤ 1 / E * (7 / 6) := by gcongr; linarith
       _ = _ := by ring
-  set D : ℝ := lcmUpto N with hDdef
-  set A : ℝ := big N with hAdef
+  set D : ℝ := ((lcmUpto N : ℕ) : ℝ) with hDdef
+  set A : ℝ := ((big N : ℕ) : ℝ) with hAdef
   set V : ℝ := (-1) ^ N * (D ^ 2 * A) * (r ^ 2 / 6) + Y with hV
   have hdiff : |D ^ 2 * S - V| ≤ D ^ 2 * A * (7 / 6 / E) := by
     rw [hY, hV, show (-1) ^ N * (D ^ 2 * A) * (Real.pi ^ 2 / 6) + Y - ((-1) ^ N * (D ^ 2 * A) * (r ^ 2 / 6) + Y)
