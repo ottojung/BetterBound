@@ -48,10 +48,10 @@ theorem lcm_dvd (n : ℕ) : lcmUpto n * ((n / 2)! * (n / 3)! * (n / 7)! * (n / 4
   rw [Nat.factorization_mul h0 (by simp [hf]), Nat.factorization_mul (by simp [hf]) (hf _),
     Nat.factorization_mul (by simp [hf]) (hf _), Nat.factorization_mul (by simp [hf]) (hf _),
     Nat.factorization_mul (hf _) (hf _), Nat.factorization_mul h1 (hf _)]
-  simp only [Finsupp.add_apply, Nat.factorization_lcmUpto _ hp, hfac _ (hd _), hfac _ le_rfl]
+  simp only [add_apply, Nat.factorization_lcmUpto _ hp, hfac _ (hd _), hfac _ le_rfl]
   rw [hlog n le_rfl, hlog _ (hd _)]
   simp only [← sum_add_distrib]
-  refine sum_le_sum fun i _ => ?_
+  refine Finset.sum_le_sum (M := ℕ) fun i _ => ?_
   have hq : 0 < p ^ i := Nat.pow_pos hp.pos
   have e (c : ℕ) : n / c / p ^ i = n / p ^ i / c := by
     rw [Nat.div_div_eq_div_mul, Nat.div_div_eq_div_mul, mul_comm]
@@ -96,12 +96,12 @@ theorem lcm_le (n : ℕ) (hn : 0 < n) : lcmUpto n ≤ lcmUpto (n / 1806) * n ^ 5
       _ = _ := by ring
   have h3 : 1806 ^ (a + b + c + d + e) = (2 ^ a * 3 ^ b * 7 ^ c * 43 ^ d * 1806 ^ e) *
       (903 ^ a * 602 ^ b * 258 ^ c * 42 ^ d) := by
-    rw [pow_add, pow_add, pow_add, pow_add, show (1806 : ℕ) ^ a = 2 ^ a * 903 ^ a by rw [← mul_pow],
-      show (1806 : ℕ) ^ b = 3 ^ b * 602 ^ b by rw [← mul_pow],
-      show (1806 : ℕ) ^ c = 7 ^ c * 258 ^ c by rw [← mul_pow],
-      show (1806 : ℕ) ^ d = 43 ^ d * 42 ^ d by rw [← mul_pow]]
+    rw [pow_add, pow_add, pow_add, pow_add, show (1806 : ℕ) ^ a = 2 ^ a * 903 ^ a by rw [← mul_pow]; norm_num,
+      show (1806 : ℕ) ^ b = 3 ^ b * 602 ^ b by rw [← mul_pow]; norm_num,
+      show (1806 : ℕ) ^ c = 7 ^ c * 258 ^ c by rw [← mul_pow]; norm_num,
+      show (1806 : ℕ) ^ d = 43 ^ d * 42 ^ d by rw [← mul_pow]; norm_num]
     ring
-  rw [h3, ← mul_assoc] at h2
+  rw [h3, ← mul_assoc (a ! * b ! * c ! * d ! * e !)] at h2
   have h4 := Nat.le_of_mul_le_mul_right h2 (by positivity)
   have hq : 0 < a ! * b ! * c ! * d ! * e ! := by positivity
   refine Nat.le_of_mul_le_mul_right (h.trans ?_) hq
@@ -113,7 +113,7 @@ theorem lcm_le (n : ℕ) (hn : 0 < n) : lcmUpto n ≤ lcmUpto (n / 1806) * n ^ 5
 theorem log_ten_gt : 2.3 < Real.log 10 := by
   rw [Real.lt_log_iff_exp_lt (by norm_num)]
   have h : Real.exp 2.3 ^ 10 < 10 ^ 10 := by
-    rw [← Real.exp_nat_mul, show ((10 : ℕ) : ℝ) * 2.3 = (23 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul, show ((10 : ℕ) : ℝ) * 2.3 = (23 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     calc _ ≤ (2.7182818286 : ℝ) ^ 23 := by gcongr; exact Real.exp_one_lt_d9.le
       _ < _ := by norm_num
   exact lt_of_pow_lt_pow_left₀ 10 (by norm_num) h
@@ -121,10 +121,10 @@ theorem log_ten_gt : 2.3 < Real.log 10 := by
 theorem log_ten_lt : Real.log 10 < 2.3031 := by
   rw [Real.log_lt_iff_lt_exp (by norm_num)]
   have h : (10 : ℝ) ^ 33 < Real.exp 2.3031 ^ 33 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     calc (10 : ℝ) ^ 33 < 2.7182818283 ^ 76 := by norm_num
       _ ≤ Real.exp 1 ^ 76 := by gcongr; exact Real.exp_one_gt_d9.le
-      _ = Real.exp ((76 : ℕ) * 1) := by rw [Real.exp_nat_mul]
+      _ = Real.exp ((76 : ℕ) * 1) := by rw [Real.exp_natCast_mul]
       _ ≤ _ := by apply Real.exp_le_exp.mpr; norm_num
   exact lt_of_pow_lt_pow_left₀ 33 (by positivity) h
 
