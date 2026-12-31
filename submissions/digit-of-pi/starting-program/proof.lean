@@ -6,6 +6,7 @@ import BetterBound.Library.DigitsOfPi
 /-! # The starting program for `digit-of-pi`
 -/
 
+set_option maxHeartbeats 1000000
 open BetterBound BetterBound.Problems BetterBound.Problems.DigitOfPi
 
 namespace Submission
@@ -145,6 +146,21 @@ theorem shorter_one (a : Int) : shorter a 1 = 0 := by
   have : shorter a 1 ≤ 0 := shorter_le (Or.inr (by decide))
   omega
 
+/-- The lengths of the numbers in a round. -/
+theorem lengths {W G q q' : Nat} {p e p' e' : Int} (s1 : |e| ≤ p) (s2 : p + |e| ≤ 8 * q)
+    (s3 : |e'| ≤ p') (s4 : p' + |e'| ≤ 8 * q') (hq : q < 2 ^ W) (hq' : q' < 2 ^ (W + G)) :
+    p.natAbs < 2 ^ (W + 3) ∧ e.natAbs < 2 ^ (W + 2) ∧ longest (p' + e) e p' ≤ W + G + 3 ∧
+      longest 0 (-e') e' ≤ W + G + 3 := by
+  have a1 := abs_nonneg e
+  have a2 := abs_nonneg e'
+  have a3 : (e.natAbs : Int) = |e| := by simp
+  have a4 : (e'.natAbs : Int) = |e'| := by simp
+  have p3 : 2 ^ (W + 3) = 2 ^ W * 8 := by rw [pow_add]; rfl
+  have p2 : 2 ^ (W + 2) = 2 ^ W * 4 := by rw [pow_add]; rfl
+  have p4 : 2 ^ (W + G + 3 + 1) = 2 ^ (W + G) * 16 := by rw [pow_add, pow_add _ _ 3]; omega
+  have p6 : 2 ^ W ≤ 2 ^ (W + G) := Nat.pow_le_pow_right (by decide) (by omega)
+  refine ⟨by omega, by omega, longest_le ?_ ?_ ?_, longest_le ?_ ?_ ?_⟩ <;> omega
+
 /-- `add-terms`, from the state after `j` rounds on, takes at most `K` more. -/
 theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ sq) (h1 : |e₀| ≤ p₀)
     (h2 : p₀ + |e₀| ≤ 8 * q₀) (hκ : sq < 2 ^ κ) (hw : q₀ < 2 ^ w) (he0 : e₀ ≠ 0) (K : Nat) : ∀ (j : Nat)
@@ -193,17 +209,8 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
     generalize hW : w + j * (o + κ) = W at *
     have hc : cost o κ + cost (o + κ) (W + 3) + cost (o + κ) W + cost o (W + 2) + 2 * (W + (o + κ)) + u + o + 60
         = rest κ o u + (4 * (o + κ) + 2 * o + 2) * W := by unfold rest cost; ring
-    have a1 := abs_nonneg (E e₀ j)
-    have a2 := abs_nonneg (E e₀ (j + 1))
-    have a3 : ((E e₀ j).natAbs : Int) = |E e₀ j| := by simp
-    have a4 : ((E e₀ (j + 1)).natAbs : Int) = |E e₀ (j + 1)| := by simp
-    have p3 : 2 ^ (W + 3) = 2 ^ W * 8 := by rw [pow_add]; rfl
-    have p2 : 2 ^ (W + 2) = 2 ^ W * 4 := by rw [pow_add]; rfl
-    have p4 : 2 ^ (W + (o + κ) + 3 + 1) = 2 ^ (W + (o + κ)) * 16 := by rw [pow_add, pow_add]; omega
-    have p6 : 2 ^ W ≤ 2 ^ (W + (o + κ)) := Nat.pow_le_pow_right (by decide) (by omega)
-    have bP : (P sq p₀ e₀ j).natAbs < 2 ^ (W + 3) := by omega
+    obtain ⟨bP, bE, c3, c4⟩ := lengths s1 s2 s3 s4 hq hq'
     have bQ : ((Q sq q₀ j : Nat) : Int).natAbs < 2 ^ W := by simpa using hq
-    have bE : (E e₀ j).natAbs < 2 ^ (W + 2) := by omega
     have bS : ((sq : Nat) : Int).natAbs < 2 ^ κ := by simpa using hκ
     have u1 : 2 ^ (u + 1) = 2 ^ u * 2 := Nat.pow_succ ..
     have o1 : 2 ^ (o + 1) = 2 ^ o * 2 := Nat.pow_succ ..
@@ -215,11 +222,10 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
     have eQ : ((Q sq q₀ (j + 1) : Nat) : Int) = ((2 * j + 3 : Nat) * (sq : Int)) * (Q sq q₀ j : Nat) := by
       rw [Q]; push_cast; ring
     have eE : E e₀ (j + 1) = 0 - (2 * j + 3 : Nat) * E e₀ j := by rw [E]; ring
-    have c3 : longest (((2 * j + 3 : Nat) * (sq : Int)) * P sq p₀ e₀ j) (E e₀ j)
-        (((2 * j + 3 : Nat) * (sq : Int)) * P sq p₀ e₀ j - E e₀ j) ≤ W + (o + κ) + 3 :=
-      longest_le (by omega) (by omega) (by omega)
-    have c4 : longest 0 ((2 * j + 3 : Nat) * E e₀ j) (0 - (2 * j + 3 : Nat) * E e₀ j) ≤ W + (o + κ) + 3 :=
-      longest_le (by omega) (by omega) (by omega)
+    rw [show P sq p₀ e₀ (j + 1) + E e₀ j = ((2 * j + 3 : Nat) * (sq : Int)) * P sq p₀ e₀ j by
+      rw [eP]; ring, eP] at c3
+    rw [show -E e₀ (j + 1) = (2 * j + 3 : Nat) * E e₀ j by rw [eE]; ring, eE] at c4
+    clear s1 s2 s3 s4 hq hq' h1 h2
     have next := fun h' t' => ih (j + 1) (left - step) h' t' (by
       rcases Nat.eq_zero_or_pos K with hK0 | hK0
       · subst hK0
