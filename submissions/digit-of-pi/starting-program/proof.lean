@@ -231,17 +231,16 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
       · subst hK0
         have hpos : 0 < E e₀ j := by
           have := hE j; by_contra h; exact hstop ⟨by omega, by omega⟩
-        exact Or.inl ⟨rfl, by omega, by rw [eE]; nlinarith⟩
+        have := mul_pos (show (0 : Int) < (2 * j + 3 : Nat) by omega) hpos
+        exact Or.inl ⟨rfl, by omega, by rw [eE]; omega⟩
       · obtain ⟨K', rfl⟩ := Nat.exists_eq_add_of_lt hK0
         refine Or.inr ⟨K', by omega, ?_⟩
         push_cast at H ⊢; linarith) (by omega) (by omega)
-    have main : WP program [.int left, .int step, .int sq, .int (2 * j + 3 : Nat), .int (P sq p₀ e₀ j),
-        .int (Q sq q₀ j), .int (E e₀ j)] (.bind "m" (.call 1 [.var 3, .var 2])
-          (.call 2 [.op .sub [.var 0, .var 1], .var 1, .var 2, .op .add [.var 3, .int 2],
-            .op .sub [.call 1 [.var 7, .var 4], .var 6], .call 1 [.var 7, .var 5],
-            .op .sub [.int 0, .call 1 [.var 3, .var 6]]])) ⟨h, t + 10⟩
-        (Ends sq step p₀ q₀ e₀ j (K + 1) left h (2 * t + (K + 1) * each κ o u w j (K + 1) + 40)) := by
-      step
+    have hgo : ¬ left < 1 ∨ left < 1 ∧ ¬ E e₀ j < 0 := by omega
+    rcases hgo with hl | ⟨hl, he⟩
+    on_goal 1 => enter [hl, shorter_one]
+    on_goal 2 => enter [hl, he, shorter_one]
+    all_goals
       refine (times hg bS h _).mono ?_
       rintro _ ⟨_, t1⟩ ⟨rfl, ⟨g1, rfl⟩, b1⟩
       step
@@ -261,13 +260,8 @@ theorem add_terms {sq step κ o u w p₀ q₀ : Nat} {e₀ : Int} (hsq : 2 ≤ s
       refine ⟨J, id, r1, by omega, by push_cast at r3 ⊢; linarith, r4,
         ⟨g1 ++ (g2 ++ (g3 ++ (g4 ++ g5))), by rw [r5]; simp only [List.append_assoc]⟩, r6, ?_⟩
       simp only at b1 b2 b3 b4
+      rw [← eE] at c4
       rw [hEach]
       omega
-    by_cases hl : left < 1
-    · have he : ¬ E e₀ j < 0 := fun he => hstop ⟨hl, he⟩
-      refine Calls.intro rfl rfl ?_
-      trace_state
-      sorry
-    · sorry
 
 end Submission
