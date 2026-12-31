@@ -927,7 +927,7 @@
     "by": "ottojung",
     "topic": "Number theory",
     "win": "program",
-    "plain": "Given n, find the n-th Fibonacci number, with all its digits. The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, 13, …, where each one is the sum of the two before it. Counting starts at 0.",
+    "plain": "Given n, find the nth Fibonacci number, with all its digits. The Fibonacci numbers are 0, 1, 1, 2, 3, 5, 8, 13, …, where each one is the sum of the two before it. Counting starts at 0.",
     "examples": [
       [
         "10",
@@ -965,7 +965,7 @@
       ]
     ],
     "likely": "1,000 places after the point on average. A program has room for a table of about 250 digits, which hardly helps.",
-    "start": "",
+    "start": "It adds up an old formula for π as one fraction and takes the digits off one by one. If the next nine digits could all be 9, it starts again with many more. Its proof counts that second round every time, though it almost never happens, so most runs take a few thousand times fewer steps than the record.",
     "rules": [],
     "hint": "If the next digits are a long row of 9s, a sum that is a little too small can still show the wrong digit. Nobody can rule such rows out, but a proof can say how long they can get at most, or check the first few thousand digits. The best formulas for π give 14 digits with every term."
   }
