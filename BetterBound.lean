@@ -3,6 +3,7 @@ import BetterBound.Entry
 import BetterBound.Ledger
 import BetterBound.Library.BinaryDigits
 import BetterBound.Library.Counting
+import BetterBound.Library.DigitsOfPi
 import BetterBound.Library.Divides
 import BetterBound.Library.EveryInput
 import BetterBound.Library.Extend

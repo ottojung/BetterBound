@@ -325,8 +325,8 @@ For bounds with several powers of the logarithm there is `SizedBy.certify_logs`,
 [`Certify.lean`](../BetterBound/Certify.lean).
 The proofs on a problem's board show which one fits it.
 [`BetterBound/Library/`](../BetterBound/Library/) has lemmas that several proofs share: counting
-loops, binary digits, division by taking away, and sorted lists. They are checked together with
-every proof that uses them, by both kernels.
+loops, binary digits, division by taking away, sorted lists, and how close a fraction can come to π.
+They are checked together with every proof that uses them, by both kernels.
 
 ### A sharper proof
 
