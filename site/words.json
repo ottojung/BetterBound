@@ -942,5 +942,31 @@
     "start": "",
     "rules": [],
     "hint": "Two neighbours in the row give the ones at twice the place, with a few products. That takes 14 rounds for n = 10,000, not 10,000. Each product has to be made from additions, so it matters how you multiply."
+  },
+  "digit-of-pi": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "both",
+    "plain": "Given n, find the decimal digit of π that stands n places after the point. π is 3.14159265…, so n = 1 gives 1 and n = 2 gives 4. For n = 0 it is the 3 in front of the point.",
+    "examples": [
+      [
+        "0",
+        "3, the digit in front of the point"
+      ],
+      [
+        "4",
+        "5, because π begins with 3.1415"
+      ],
+      [
+        "100",
+        "9"
+      ]
+    ],
+    "likely": "1,000 places after the point on average. A program has room for a table of about 250 digits, which hardly helps.",
+    "start": "",
+    "rules": [],
+    "hint": "If the next digits are a long row of 9s, a sum that is a little too small can still show the wrong digit. Nobody can rule such rows out, but a proof can say how long they can get at most, or check the first few thousand digits. The best formulas for π give 14 digits with every term."
   }
 }

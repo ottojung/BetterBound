@@ -5,6 +5,18 @@ import BetterBound.Library.DigitsOfPi
 import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 
 /-! # The starting program for `digit-of-pi`
+
+It adds up π = 16 arctan(1/5) - 4 arctan(1/239), John Machin's formula, as one fraction p/q that
+is a little below π. Then it takes the digits of p/q one by one.
+
+If p/q is less than 1/10^M below π, its digit at place n is the one of π, except where π · 10^n has
+just passed a whole number that p/q · 10^n has not reached. Then all digits of p/q after place n
+are 9, up to place M or so. So the program takes M = n + 9 first and looks at the next nine digits.
+If they are all 9, it starts again with M = 45 n + 720. That is always enough, because no fraction
+with n digits is that close to π (`PiDigits.pi_far`).
+
+Nobody can rule out that second round, so it counts for every n here. It is nearly all of the
+bound: the program itself takes a few thousand times fewer steps on average.
 -/
 
 set_option maxHeartbeats 1000000
@@ -712,7 +724,7 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
     obtain ⟨M, hM⟩ : ∃ M, M = 45 * n + 720 := ⟨_, rfl⟩
     obtain ⟨K, hK⟩ : ∃ K, K = 34 * n + 540 := ⟨_, rfl⟩
     obtain ⟨K', hK'⟩ : ∃ K', K' = 10 * n + 155 := ⟨_, rfl⟩
-    rw [← hM]
+    rw [← hM] at c2 ⊢
     refine (try_spec (n := n) (M := M) (K := K) (K' := K') (o := L + 1) (u := L + 4) (l := L + 1)
       (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) true
       (Or.inl ⟨rfl, hM⟩) _ _).mono ?_
