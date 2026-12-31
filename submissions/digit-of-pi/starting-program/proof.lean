@@ -669,8 +669,8 @@ theorem try_spec {n M K K' o u l : Nat} (h1 : 3 * M ≤ K * 4) (h2 : 3 * M ≤ K
 /-- The program's bound, twice, where `L` is the number of binary digits of 68 n + 1200 after its
 first. -/
 def total (n L : Nat) : Nat :=
-  tryCost n (L + 1) (L + 4) (L + 1) (n + 7 + 1) (n + 2 + 1) +
-    tryCost n (L + 1) (L + 4) (L + 1) (34 * n + 540 + 1) (10 * n + 155 + 1) +
+  tryCost n (L + 1) (L + 4) (L + 1) (n + 8) (n + 3) +
+    tryCost n (L + 1) (L + 4) (L + 1) (34 * n + 541) (10 * n + 156) +
     2 * (cost 2 (L + 1) + cost 8 (L + 1) + 4 * L + 200)
 
 /-- The program is right, and this is how many steps it takes at most. -/
@@ -680,7 +680,8 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
   unfold total
   generalize (68 * n + 1200).log2 = L at *
   have hL4 : 2 ^ (L + 4) = 2 ^ (L + 1) * 8 := by rw [show L + 4 = L + 1 + 3 by ring, pow_add _ _ 3]; rfl
-  have hL2 : 2 ^ (L + 2) = 2 ^ (L + 1) * 2 := Nat.pow_succ ..
+  have hL3 : 2 ^ (L + 3 + 1) = 2 ^ (L + 1) * 8 := hL4
+  have hL2 : 2 ^ (L + 1 + 1) = 2 ^ (L + 1) * 2 := Nat.pow_succ ..
   simp only [Program.Answers, args, putAll, Data.put]
   enter
   refine (times (k := 2) (w := L + 1) (a := 3) (b := n) (by norm_num) (by omega) _ _).mono ?_
@@ -694,7 +695,8 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
     (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) false
     (Or.inr ⟨rfl, by omega⟩) _ _).mono ?_
   rintro v ⟨h2, t2⟩ ⟨hv, b2⟩
-  simp only at b1 b2
+  replace b2 : 2 * t2 ≤ _ + tryCost n (L + 1) (L + 4) (L + 1) (n + 8) (n + 3) := b2
+  simp only at b1
   rcases hv with rfl | ⟨-, rfl⟩
   · have h0 : ¬ ((digit n : Nat) : Int) < 0 := by omega
     step [h0]
@@ -707,10 +709,15 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
       longest_le (by omega) (by omega) (by omega)
     have e2 : (2160 + (135 : Nat) * (n : Int) : Int) = (3 * (45 * n + 720) : Nat) := by push_cast; ring
     rw [e2] at c2 ⊢
-    refine (try_spec (n := n) (M := 45 * n + 720) (K := 34 * n + 540) (K' := 10 * n + 155) (o := L + 1)
-      (u := L + 4) (l := L + 1) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) true (Or.inl ⟨rfl, rfl⟩) _ _).mono ?_
+    obtain ⟨M, hM⟩ : ∃ M, M = 45 * n + 720 := ⟨_, rfl⟩
+    obtain ⟨K, hK⟩ : ∃ K, K = 34 * n + 540 := ⟨_, rfl⟩
+    obtain ⟨K', hK'⟩ : ∃ K', K' = 10 * n + 155 := ⟨_, rfl⟩
+    rw [← hM]
+    refine (try_spec (n := n) (M := M) (K := K) (K' := K') (o := L + 1) (u := L + 4) (l := L + 1)
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) true
+      (Or.inl ⟨rfl, hM⟩) _ _).mono ?_
     rintro v ⟨h4, t4⟩ ⟨hv, b4⟩
+    rw [show K + 1 = 34 * n + 541 by omega, show K' + 1 = 10 * n + 156 by omega] at b4
     simp only at b3 b4
     obtain rfl : v = .int (digit n) := by simpa using hv
     exact ⟨.int (digit n), rfl, rfl, by simp only; omega⟩
@@ -727,7 +734,11 @@ theorem bound (n L : ℕ) : total n L = Lists.logsAt powers n L := by
   simp only [total, tryCost, sumCost, once, next, wider, wide, each, rest, cost, powers, Lists.logsAt, Lists.polyAt]
   ring
 
-#eval ([13, 14, 15, 16, 17, 18, 19] : List Nat).map fun k =>
-  ((Lists.polyMean 1000 (Lists.logsP 68 1200 k powers) : Rat) / (2 ^ (k * 3) * 2)).ceil
+/-- The program takes at most 7,297,209,926,007 steps on average. -/
+theorem certificate : Certified problem program 7297209926007 1 :=
+  sizedBy.certify_logs 2 powers 68 1200 17
+    (by decide +kernel) (by decide +kernel) trivial
+    (fun x : ℕ => (spec x).mono fun d k ⟨h1, h2⟩ => ⟨h1, h2.trans_eq (bound x _)⟩)
+    (by decide +kernel)
 
 end Submission
