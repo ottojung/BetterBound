@@ -90,7 +90,7 @@ def line(p, words, ledger):
 
 # The problems that the front page lists: ones that a programmer knows by name. The two in
 # KINDS (site/js/views.js) are shown in a section of their own there, so they are not here.
-KNOWN = ["three-sat", "prime", "multiply", "greatest-common-divisor", "edit-distance", "find-word"]
+KNOWN = ["prime", "digit-of-pi", "fibonacci-number", "three-sat", "multiply", "greatest-common-divisor"]
 
 
 def front(lines, ledgers):
