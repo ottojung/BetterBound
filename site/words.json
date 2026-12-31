@@ -920,5 +920,27 @@
     "start": "For each unknown it supposes one value, goes over all the conditions again and again to see what has to follow, and checks whether that is the opposite value. Then it does the same the other way round. If both happen, the conditions cannot all hold.",
     "rules": [],
     "hint": "If one statement of a condition is false, the other has to be true, and that settles more conditions in turn. 3-SAT has no such chain, and no quick method is known for it. 2-SAT is NL-complete: it can be solved with very little memory by a machine that guesses right. The starting program goes over the conditions far more often than it has to: most of its rounds change nothing."
+  },
+  "fibonacci-number": {
+    "featured": false,
+    "first": false,
+    "by": "ottojung",
+    "topic": "Number theory",
+    "win": "program",
+    "plain": "In the row 0, 1, 1, 2, 3, 5, 8, 13, … each number is the sum of the two before it. Take a number n and give the n-th number in the row, with all its digits, counting from 0.",
+    "examples": [
+      [
+        "10",
+        "55"
+      ],
+      [
+        "100",
+        "354224848179261915075"
+      ]
+    ],
+    "likely": "Numbers of 10,000 on average. The answer then has about 2,000 decimal digits.",
+    "start": "",
+    "rules": [],
+    "hint": "Two neighbours in the row give the ones at twice the place, with a few products. That takes 14 rounds for n = 10,000, not 10,000. Each product has to be made from additions, so it matters how you multiply."
   }
 }

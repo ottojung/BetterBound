@@ -71,7 +71,7 @@ theorem walk_spec (k : Nat) : ∀ i t,
       v = .int (fib (i + k)) ∧
         20 * s.steps ≤ 20 * t + k * (281 + (14 * i + 7 * k)) + 20 * logs k + 100 := by
   induction k with
-  | zero => intro i t; enter; simp only [Nat.zero_mul, Nat.add_zero, logs]; exact ⟨trivial, by omega⟩
+  | zero => intro i t; enter; rw [Nat.zero_mul, show logs 0 = 0 from rfl]; simp only [Nat.add_zero, true_and]; omega
   | succ k ih =>
     intro i t
     have h1 : longest (k + 1 : Nat) 1 k ≤ (k + 1).log2 :=
@@ -95,9 +95,9 @@ theorem spec (n : Nat) : program.Answers (args n) fun d k =>
   simp only [Program.Answers, args, putAll, Data.put]
   enter
   have h := walk_spec n 0
-  rw [Nat.mul_zero, Nat.zero_add] at h
+  simp only [Nat.mul_zero, Nat.zero_add] at h
   exact (h _).mono fun v s ⟨h1, h2⟩ =>
-    ⟨.int _, h1, by rw [Nat.zero_add]; rfl, by omega⟩
+    ⟨.int _, h1, rfl, by omega⟩
 
 /-- The size of an input, which decides how likely it is. -/
 def size : problem.Input → ℕ := id
@@ -110,11 +110,9 @@ theorem bound (n : ℕ) : n * (281 + 7 * n) + 20 * logs n + 120 ≤
   have := logs_le n
   simp only [Lists.logsAt, Lists.polyAt, one_mul, add_zero, mul_zero]; nlinarith
 
-
-
 /-- The program takes at most 70,276,229 steps on average. -/
 theorem certificate : Certified problem program 70276229 1 :=
-  sizedBy.certify_logs 20 [[140, 261, 7], [20, 20]] 1 0 13
+  sizedBy.certify_logs 20 [[140, 261, 7], [20, 20]] 1 0 14
     (by decide +kernel) (by decide +kernel) trivial
     (fun x : ℕ => (spec x).mono fun d n ⟨h1, h2⟩ => ⟨h1, h2.trans (bound x)⟩)
     (by decide +kernel)
